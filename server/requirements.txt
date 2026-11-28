@@ -1,7 +1,7 @@
 camera-ui-sdk==1.5.0
 camera-ui-common==1.0.29
-camera-ui-rpc==1.1.5
-certifi==2026.10.23
+camera-ui-rpc==1.1.6
+certifi==2026.11.20
 msgpack==1.2.4
 setproctitle==1.3.8; sys_platform != "win32"
 ormsgpack==1.13.1
