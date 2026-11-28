@@ -1,5 +1,8 @@
 import { randomBytes } from 'node:crypto';
 
+import { getObservableSensorProperties, getWritableSensorProperties, sensorPropertySpec } from '../sensors/types.js';
+
+import type { SensorPropertySpec } from '@camera.ui/sdk';
 import type { DBAutomationEdge, DBAutomationNode } from '../api/database/types.js';
 
 export interface CatalogField {
@@ -28,7 +31,13 @@ export interface FlowEdgeInput {
   sourceHandle?: string;
 }
 
+export interface CatalogSensor {
+  type: string;
+  propertySpecs: Readonly<Record<string, SensorPropertySpec>>;
+}
+
 const ID_PATTERN = /^[a-zA-Z0-9_-]{1,64}$/;
+const TEMPLATE = /\{\{.*\}\}/;
 const LAYOUT_X = 320;
 const LAYOUT_Y = 192;
 const LAYOUT_ROW = 224;
@@ -57,7 +66,7 @@ export const AUTOMATION_CATALOG: CatalogNode[] = [
     description: 'Fires when a sensor property changes.',
     fields: [
       { name: 'sensorId', type: 'string', required: true, description: 'Sensor id from the sensors list' },
-      { name: 'properties', type: 'string[]', description: 'Property names to watch; empty = any' },
+      { name: 'properties', type: 'string[]', description: 'Property names to watch, e.g. the stateProperty of the sensor; empty = any' },
     ],
   },
   {
@@ -114,7 +123,12 @@ export const AUTOMATION_CATALOG: CatalogNode[] = [
     description: 'Checks the live state of a sensor. Continues on "true" or "false".',
     fields: [
       { name: 'sensorId', type: 'string', required: true, description: 'Sensor id' },
-      { name: 'conditions', type: '{property: string, expectedValue: string}[]', required: true, description: 'Properties and the values they must have' },
+      {
+        name: 'conditions',
+        type: '{property: string, expectedValue: string}[]',
+        required: true,
+        description: 'Properties and the values they must have, for the stateProperty a value from stateValues of the sensor',
+      },
       { name: 'logic', type: 'string', description: 'AND | OR, default AND' },
     ],
     handles: ['true', 'false'],
@@ -164,7 +178,9 @@ export const AUTOMATION_CATALOG: CatalogNode[] = [
         name: 'properties',
         type: '{property: string, value: string}[]',
         required: true,
-        description: 'Command property and value as string, e.g. [{"property":"on","value":"true"}]',
+        description:
+          'Command property and value as string, the value from commandValues of the sensor: an enum takes its number, ' +
+          'e.g. [{"property":"on","value":"true"}] or [{"property":"targetState","value":"1"}]',
       },
     ],
   },
@@ -177,7 +193,9 @@ export const AUTOMATION_CATALOG: CatalogNode[] = [
         name: 'properties',
         type: '{property: string, value: string}[]',
         required: true,
-        description: 'Setting path and value, e.g. [{"property":"disabled","value":"true"}]',
+        description:
+          'Setting path and value as string, e.g. [{"property":"disabled","value":"true"}]. Paths: disabled, detectionSettings.snooze, ' +
+          'privacy.enabled, privacy.pauseRecording, recordingSettings.enabled, recordingSettings.mode (continuous | event | adhoc), ptzAutotrack.enabled',
       },
     ],
   },
@@ -329,6 +347,107 @@ export function buildFlow(nodes: FlowNodeInput[], edges: FlowEdgeInput[]): { flo
   return { flow: { nodes: positioned, edges: builtEdges } };
 }
 
+export function sensorValues(spec: SensorPropertySpec | undefined): unknown {
+  if (!spec) return undefined;
+  if (spec.choices?.length) return spec.choices.map(({ label, value }) => ({ label, value }));
+  switch (spec.type) {
+    case 'enum':
+      return spec.values;
+    case 'boolean':
+      return 'true | false';
+    case 'number':
+      return { min: spec.min, max: spec.max, unit: spec.unit };
+    case 'object':
+      return spec.keys && { keys: spec.keys };
+    default:
+      return undefined;
+  }
+}
+
+export function completeSensorNodes(nodes: FlowNodeInput[], findSensor: (id: string) => CatalogSensor | undefined): { nodes: FlowNodeInput[] } | { errors: string[] } {
+  const errors: string[] = [];
+  const completed = nodes.map((node) => {
+    const sensorId = node.data?.sensorId;
+    if (!['action-sensor', 'condition-sensorstate', 'trigger-sensor'].includes(node.type) || typeof sensorId !== 'string' || !sensorId) return node;
+
+    const sensor = findSensor(sensorId);
+    if (!sensor) {
+      errors.push(`Node "${node.id}" (${node.type}): no sensor with id "${sensorId}", use an id from automation_catalog.`);
+      return node;
+    }
+
+    const data: Record<string, unknown> = { ...node.data, sensorType: sensor.type };
+    const writable = getWritableSensorProperties(sensor.type);
+    const observable = getObservableSensorProperties(sensor.type);
+    const fail = (message: string) => errors.push(`Node "${node.id}" (${node.type}): ${message}`);
+
+    if (node.type === 'action-sensor') {
+      const properties = objectList(data.properties);
+      if (!properties.length) fail('properties needs at least one {property, value}.');
+      data.properties = properties.map((entry) => ({
+        property: text(entry.property),
+        value: checkedValue(sensor, entry.property, entry.value, writable, fail),
+      }));
+    } else if (node.type === 'condition-sensorstate') {
+      const conditions = objectList(data.conditions);
+      if (!conditions.length) fail('conditions needs at least one {property, expectedValue}.');
+      data.conditions = conditions.map((entry) => ({
+        property: text(entry.property),
+        expectedValue: checkedValue(sensor, entry.property, entry.expectedValue, observable, fail),
+      }));
+    } else {
+      const unwatchable = (Array.isArray(data.properties) ? data.properties : []).map(text).filter((property) => !observable.includes(property));
+      if (unwatchable.length) fail(`${unwatchable.join(', ')} cannot be watched, use one of ${observable.join(', ')}.`);
+    }
+    return { ...node, data };
+  });
+  return errors.length ? { errors } : { nodes: completed };
+}
+
 export function newNodeId(): string {
   return randomBytes(6).toString('hex');
+}
+
+function text(value: unknown): string {
+  if (typeof value === 'object' && value !== null) return JSON.stringify(value);
+  return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? String(value).trim() : '';
+}
+
+function objectList(value: unknown): Record<string, unknown>[] {
+  return Array.isArray(value) ? value.filter((entry): entry is Record<string, unknown> => typeof entry === 'object' && entry !== null) : [];
+}
+
+function checkedValue(sensor: CatalogSensor, property: unknown, value: unknown, allowed: string[], fail: (message: string) => void): string {
+  const raw = text(value);
+  const name = text(property);
+  if (!allowed.includes(name)) {
+    fail(`"${name}" is not one of ${allowed.join(', ')}.`);
+    return raw;
+  }
+  if (TEMPLATE.test(raw)) return raw;
+
+  const spec = sensorPropertySpec(sensor, name);
+  const wire = spec ? wireValue(spec, raw) : raw;
+  if (wire === undefined) fail(`"${raw}" does not fit ${name}, it takes ${JSON.stringify(sensorValues(spec))}.`);
+  return wire ?? raw;
+}
+
+function wireValue(spec: SensorPropertySpec, raw: string): string | undefined {
+  const lower = raw.toLowerCase();
+  if (spec.choices?.length) {
+    const choice = spec.choices.find(({ label, value }) => String(value) === raw || label.toLowerCase() === lower);
+    return choice && String(choice.value);
+  }
+  switch (spec.type) {
+    case 'enum': {
+      const entry = Object.entries(spec.values ?? {}).find(([key, value]) => String(value) === raw || key.toLowerCase() === lower);
+      return entry && String(entry[1]);
+    }
+    case 'boolean':
+      return lower === 'true' || lower === 'false' ? lower : undefined;
+    case 'number':
+      return raw !== '' && Number.isFinite(Number(raw)) ? raw : undefined;
+    default:
+      return raw;
+  }
 }

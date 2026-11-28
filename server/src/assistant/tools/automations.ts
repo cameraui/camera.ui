@@ -6,10 +6,12 @@ import { CamerasService } from '../../api/services/cameras.service.js';
 import { RoomsService } from '../../api/services/rooms.service.js';
 import { SensorsService } from '../../api/services/sensors.service.js';
 import { inject } from '../../container.js';
-import { AUTOMATION_CATALOG, AUTOMATION_VARIABLES, buildFlow } from '../automation-catalog.js';
+import { sensorPropertySpec } from '../../sensors/types.js';
+import { AUTOMATION_CATALOG, AUTOMATION_VARIABLES, buildFlow, completeSensorNodes, sensorValues } from '../automation-catalog.js';
 import { approvalSchema, toolError } from './shared.js';
 
 import type { CreateAutomationInput } from '../../api/schemas/automations.schema.js';
+import type { FlowEdgeInput, FlowNodeInput } from '../automation-catalog.js';
 import type { CoreTool, ToolContext } from './shared.js';
 
 const nodeSchema = zod.object({
@@ -23,6 +25,12 @@ const edgeSchema = zod.object({
   target: zod.string(),
   sourceHandle: zod.string().optional().describe('"true" or "false" when the source is a condition'),
 });
+
+function checkedFlow(nodes: FlowNodeInput[], edges: FlowEdgeInput[]): ReturnType<typeof buildFlow> {
+  const sensors = new SensorsService();
+  const completed = completeSensorNodes(nodes, (id) => sensors.getById(id));
+  return 'errors' in completed ? completed : buildFlow(completed.nodes, edges);
+}
 
 const automationCatalog = toolDefinition({
   name: 'automation_catalog',
@@ -42,7 +50,9 @@ const automationCatalog = toolDefinition({
       type: sensor.type,
       writable: sensor.semantics?.commandProperty !== undefined,
       commandProperty: sensor.semantics?.commandProperty,
+      commandValues: sensor.semantics?.commandProperty ? sensorValues(sensorPropertySpec(sensor, sensor.semantics.commandProperty)) : undefined,
       stateProperty: sensor.semantics?.stateProperty,
+      stateValues: sensor.semantics?.stateProperty ? sensorValues(sensorPropertySpec(sensor, sensor.semantics.stateProperty)) : undefined,
       cameras: sensor.assignedCameraIds,
     }));
 
@@ -78,7 +88,7 @@ const createAutomation = toolDefinition({
   const parsed = createInput.safeParse(args);
   if (!parsed.success) return toolError(`Invalid arguments: ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join(', ')}`);
 
-  const built = buildFlow(parsed.data.nodes, parsed.data.edges);
+  const built = checkedFlow(parsed.data.nodes, parsed.data.edges);
   if ('errors' in built) return toolError(built.errors.join(' '));
 
   const automation = await new AutomationsService().create({
@@ -121,7 +131,7 @@ const updateAutomation = toolDefinition({
   if (parsed.data.name !== undefined) patch.name = parsed.data.name;
   if (parsed.data.enabled !== undefined) patch.enabled = parsed.data.enabled;
   if (parsed.data.nodes) {
-    const built = buildFlow(parsed.data.nodes, parsed.data.edges ?? []);
+    const built = checkedFlow(parsed.data.nodes, parsed.data.edges ?? []);
     if ('errors' in built) return toolError(built.errors.join(' '));
     patch.nodes = built.flow.nodes as CreateAutomationInput['nodes'];
     patch.edges = built.flow.edges;
