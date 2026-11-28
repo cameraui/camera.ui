@@ -5,9 +5,6 @@
 
   <div v-else class="overview-container">
     <div class="relative">
-      <div v-if="cameraObject?.disabled" class="absolute inset-0 z-2 flex items-center justify-center bg-black/80 pointer-events-none">
-        <i-fluent:video-off-32-filled class="w-8 h-8 text-white/60" />
-      </div>
       <div v-if="cameraObject?.disabled" class="absolute top-2 right-2 z-3 flex items-center gap-1 px-2 py-1 bg-black/60 rounded-full pointer-events-none">
         <i-fluent:video-off-32-filled class="w-3.5 h-3.5 text-red-400" />
         <span class="text-xs text-white/80">{{ $t('views.camera.camera_disabled') }}</span>

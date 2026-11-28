@@ -16,9 +16,10 @@
         height: `calc(${height} / 2)`,
       }"
     />
+    <i-fluent:video-off-32-filled v-else-if="isDisabled" role="img" :aria-label="$t('views.camera.camera_disabled')" class="w-8 h-8 text-white/60" />
     <i-mdi:eye-off v-else-if="isPrivate" role="img" :aria-label="$t('views.camera.camera_privacy')" class="w-8 h-8 text-white/60" />
     <CuiImage
-      v-else-if="!isDisabled"
+      v-else
       ref="cuiImageRef"
       :src="snapshotSrc"
       image-container-class="w-full h-full flex items-center justify-center"

@@ -38,11 +38,7 @@
           @click="resumeStream"
         >
           <TransitionGroup name="fade">
-            <div
-              v-if="cameraDisabled && !nvrPlaybackVisible"
-              key="disabled"
-              class="absolute inset-0 bg-black/80 flex items-center justify-center z-8 pointer-events-none"
-            >
+            <div v-if="cameraDisabled && !nvrPlaybackVisible" key="disabled" class="absolute inset-0 bg-black flex items-center justify-center z-8 pointer-events-none">
               <div class="flex flex-col items-center justify-center text-center gap-2">
                 <i-fluent:video-off-32-filled class="text-white/60 w-[50px] h-[50px]" />
                 <p v-if="isFullPlayer" class="text-white/50 text-sm max-w-xs">{{ $t('views.camera.camera_disabled') }}</p>

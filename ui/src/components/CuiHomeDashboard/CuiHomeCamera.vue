@@ -40,7 +40,12 @@
         {{ t('views.home_dashboard.live') }}
       </span>
       <span class="home-camera__name">
-        <span class="home-camera__title">{{ shown.name }}</span>
+        <span class="home-camera__heading">
+          <span class="home-camera__title">{{ shown.name }}</span>
+          <span v-for="state in states" :key="state.key" v-tooltip.top="state.label" role="img" :aria-label="state.label" class="home-camera__state">
+            <component :is="state.icon" class="home-camera__state-icon" :style="{ color: state.color }" />
+          </span>
+        </span>
         <span v-if="room" class="home-camera__room">{{ room }}</span>
       </span>
       <span v-if="detection" class="home-camera__detection">
@@ -187,15 +192,17 @@ const shownCameras = new Map<string, string>();
 
 <script setup lang="ts">
 import { useNvrPlayback, useRecordingExport } from '@camera.ui/nvr';
+import VideoOffIcon from '~icons/fluent/video-off-32-filled';
 import LogIcon from '~icons/icon-park-outline/terminal';
 import SettingsIcon from '~icons/mdi/cog';
 import PowerIcon from '~icons/mdi/power';
 
 import { bulkPatchCamerasFn } from '@/api/routes/cameras.js';
-import { inPrivacy, usePrivacyActive, usePrivacySwitch } from '@/common/cameraPrivacy.js';
+import { inPrivacy, usePrivacyActive, usePrivacyLabel, usePrivacySwitch } from '@/common/cameraPrivacy.js';
 import { detectionStyle } from '@/common/detectionLabels.js';
 import { detectionLabelKey } from '@/common/eventLabels.js';
-import { extractErrorMessage } from '@/common/utils.js';
+import { toneColor } from '@/common/sensorDisplay.js';
+import { extractErrorMessage, formatDayTime } from '@/common/utils.js';
 import CuiCameraCard from '@/components/CuiCameraCard/CuiCameraCard.vue';
 import { useRelativeTime } from '@/components/CuiSensorTile/useRelativeTime.js';
 
@@ -204,11 +211,11 @@ import { useCameraRotation } from './useCameraRotation.js';
 
 import type { BulkPatchCamerasInput } from '@shared/types';
 import type { MenuItem } from '../CuiMenu/types.js';
-import type { CuiHomeCameraProps, HomeCameraTool } from './types.js';
+import type { CuiHomeCameraProps, HomeCameraState, HomeCameraTool } from './types.js';
 
 const props = defineProps<CuiHomeCameraProps>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { now, timeAgo } = useRelativeTime();
 const drawer = useCuiCameraDrawer();
 const toast = useCuiToast();
@@ -244,6 +251,7 @@ const { width: cardWidth, height: cardHeight } = useElementSize(rootRef);
 
 const shown = computed(() => props.cameras.find((camera) => camera._id === shownId.value) ?? props.camera);
 const isPrivate = usePrivacyActive(shown);
+const privacyLabel = usePrivacyLabel(shown);
 const room = computed(() => (shown.value.roomId ? props.roomNames.get(shown.value.roomId) : undefined));
 const cameraPath = computed(() => `/cameras/${encodeURIComponent(shown.value.name)}`);
 const morphTarget = computed(() => routerStore.morphCamera === shown.value.name);
@@ -262,6 +270,21 @@ const followable = computed(
 );
 const pictureFit = computed(() => (props.fit === 'aspect' ? 'contain' : props.fit));
 const playable = computed(() => !shown.value.disabled && !isPrivate.value);
+const states = computed<HomeCameraState[]>(() => {
+  const camera = shown.value;
+  if (camera.disabled) return [{ key: 'disabled', label: t('views.camera.camera_disabled'), icon: VideoOffIcon, color: toneColor('alarm') }];
+
+  const { privacy, snooze, recording } = HOME_ACTION_LOOKS;
+  const states: HomeCameraState[] = [];
+  if (isPrivate.value) states.push({ key: 'privacy', label: privacyLabel.value, icon: privacy.onIcon, color: privacy.color });
+  if (camera.detectionSettings?.snooze) {
+    states.push({ key: 'snooze', label: pausedLabel('snoozed', camera.detectionSettings.snoozeUntil), icon: snooze.onIcon, color: snooze.color });
+  }
+  if (hasNvr.value && camera.recordingSettings?.enabled && camera.recordingSettings.paused) {
+    states.push({ key: 'recording', label: pausedLabel('recording_paused', camera.recordingSettings.pausedUntil), icon: recording.onIcon, color: recording.color });
+  }
+  return states;
+});
 const tools = computed<HomeCameraTool[]>(() => {
   if (!isAdmin) return [];
   const camera = shown.value;
@@ -390,6 +413,10 @@ const nvrController = useNvrPlayback(
   { sourceRole: computed(() => shown.value.interfaceSettings.playbackSource) },
 );
 
+function pausedLabel(state: 'snoozed' | 'recording_paused', until: number | undefined) {
+  return until ? t(`views.camera.camera_${state}_until`, { time: formatDayTime(until, locale.value) }) : t(`views.camera.camera_${state}`);
+}
+
 async function patch(key: string, cameraData: BulkPatchCamerasInput['cameraData']) {
   busy.value = key;
   try {
@@ -503,11 +530,29 @@ watch(
   height: 0.875rem;
 }
 
-/* the name needs the room on a narrow card */
 @container home-camera (width < 20rem) {
   .home-camera__detection {
     display: none;
   }
+}
+
+.home-camera__heading {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.home-camera__state {
+  display: flex;
+  flex-shrink: 0;
+  pointer-events: auto;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5));
+}
+
+.home-camera__state-icon {
+  width: 1rem;
+  height: 1rem;
 }
 
 .home-camera__title,

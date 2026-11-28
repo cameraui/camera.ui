@@ -2837,6 +2837,8 @@ export default {
       camera_disabled_hint: 'Enable this camera to start the live stream and detection',
       camera_snoozed: 'Detections paused',
       camera_snoozed_until: 'Detections paused until {time}',
+      camera_recording_paused: 'Recording paused',
+      camera_recording_paused_until: 'Recording paused until {time}',
       camera_privacy: 'Privacy mode',
       camera_privacy_until: 'Privacy mode until {time}',
       detections: 'Detections',

@@ -2855,6 +2855,8 @@ export default {
       camera_disabled_hint: 'Aktiviere die Kamera, um den Livestream und die Erkennung zu starten',
       camera_snoozed: 'Erkennung pausiert',
       camera_snoozed_until: 'Erkennung pausiert bis {time}',
+      camera_recording_paused: 'Aufnahme pausiert',
+      camera_recording_paused_until: 'Aufnahme pausiert bis {time}',
       camera_privacy: 'Privatsphäre-Modus',
       camera_privacy_until: 'Privatsphäre-Modus bis {time}',
       detections: 'Erkennungen',

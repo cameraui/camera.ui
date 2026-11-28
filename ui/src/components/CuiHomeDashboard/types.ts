@@ -206,6 +206,13 @@ export interface HomeCameraTool {
   run: () => void;
 }
 
+export interface HomeCameraState {
+  key: string;
+  label: string;
+  icon: Component;
+  color: string;
+}
+
 export interface CuiHomeCameraProps {
   camera: DBCamera;
   cameras: DBCamera[];
