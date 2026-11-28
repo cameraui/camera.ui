@@ -974,11 +974,11 @@ const mcpClientOptions = computed(() => [
 
 const mcpSnippet = computed(() => {
   const url = mcpEndpoint.value;
-  if (mcpClient.value === 'claude-code') return `claude mcp add --transport http camera-ui ${url} --header "Authorization: Bearer <api token>"`;
+  if (mcpClient.value === 'claude-code') return `claude mcp add --transport http camera-ui ${url}`;
   if (mcpClient.value === 'cursor') {
-    return JSON.stringify({ mcpServers: { 'camera-ui': { url, headers: { Authorization: 'Bearer <api token>' } } } }, null, 2);
+    return JSON.stringify({ mcpServers: { 'camera-ui': { url } } }, null, 2);
   }
-  return JSON.stringify({ mcpServers: { 'camera-ui': { command: 'npx', args: ['-y', 'mcp-remote', url, '--header', 'Authorization: Bearer <api token>'] } } }, null, 2);
+  return JSON.stringify({ mcpServers: { 'camera-ui': { command: 'npx', args: ['-y', 'mcp-remote', url] } } }, null, 2);
 });
 
 const deliverOptions = computed(() =>

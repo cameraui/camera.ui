@@ -4,7 +4,7 @@ import { getMeFn } from '@/api/routes/auth.js';
 import { UsersQuery } from '@/api/routes/users.js';
 import { isEmbedded, isHaIngress, proxyLogoutUrl, runtimeBase } from '@/common/base.js';
 import { login as connectionLogin, verify2FA as connectionVerify2FA, getServerKey, isTwoFactorPending, logoutCurrent, useConnection } from '@/connection/index.js';
-import router, { resolveLandingPage } from '@/router/index.js';
+import router, { resolvePostLoginPage } from '@/router/index.js';
 
 import type { NavLayoutSettings } from '@shared/types';
 import type { UserLanguage } from '@shared/types';
@@ -102,7 +102,7 @@ export const useAuthStore = defineStore('auth', () => {
         return;
       }
       setUserFromLogin(outcome.user);
-      router.push(resolveLandingPage());
+      router.push(resolvePostLoginPage());
     } finally {
       loginLoading.value = false;
     }
@@ -115,7 +115,7 @@ export const useAuthStore = defineStore('auth', () => {
       const result = await connectionVerify2FA(pending2FA.value.tempToken, code);
       setUserFromLogin(result.user);
       pending2FA.value = null;
-      router.push(resolveLandingPage());
+      router.push(resolvePostLoginPage());
     } finally {
       verify2FALoading.value = false;
     }

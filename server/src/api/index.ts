@@ -36,6 +36,7 @@ import { SocketIoPlugin } from './plugins/socket.plugin.js';
 import { SystemPlugin } from './plugins/system.plugin.js';
 import { normalizeEmbed } from './render-index.js';
 import { FastifyRoutes } from './routes/index.js';
+import { OAuthService } from './services/oauth.service.js';
 import { SharesService } from './services/shares.service.js';
 import { CertificateGeneration } from './utils/cert.js';
 import { customSecureContext, logCustomCertificate } from './utils/custom-cert.js';
@@ -540,10 +541,16 @@ export class Server {
 
   private startTokenSweep(): void {
     const tokensDB = inject('dbs').tokensDB;
-    const run = () =>
+    const oauthService = new OAuthService();
+    const run = () => {
       sweepExpiredTokens(tokensDB)
         .then((removed) => removed && this.logger.debug(`Removed ${removed} expired sessions`))
         .catch(() => {});
+      oauthService
+        .sweep()
+        .then((removed) => removed && this.logger.debug(`Removed ${removed} expired app connections`))
+        .catch(() => {});
+    };
 
     run();
     this.tokenSweepTimer = setInterval(run, TOKEN_SWEEP_INTERVAL_MS);

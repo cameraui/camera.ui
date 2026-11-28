@@ -2,6 +2,7 @@ import { toolDefinition } from '@tanstack/ai';
 import * as zod from 'zod';
 
 import { inject } from '../../container.js';
+import { internalCallHeaders } from '../../api/utils/internal-call.js';
 import { approvalSchema, toolError, withImages } from './shared.js';
 
 import type { ApiCatalog, ApiMethod } from '../api-catalog.js';
@@ -102,6 +103,7 @@ async function request(
     method,
     url,
     headers: {
+      ...internalCallHeaders(),
       authorization: ctx.context.authorization,
       accept: 'application/json, image/*, text/plain',
       ...(body === undefined ? {} : { 'content-type': 'application/json' }),

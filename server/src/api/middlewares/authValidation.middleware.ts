@@ -4,9 +4,11 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { inject } from '../../container.js';
 import { streamTokenMatches } from '../../utils/utils.js';
 import { AuthService } from '../services/auth.service.js';
+import { MCP_RESOURCE_PATH, OAuthService, requestIssuer } from '../services/oauth.service.js';
 import { UsersService } from '../services/users.service.js';
-import { API_TOKEN_PREFIX } from '../types/index.js';
+import { API_TOKEN_PREFIX, OAUTH_ACCESS_PREFIX, OAUTH_SCOPE } from '../types/index.js';
 import { AttemptLimiter } from '../utils/attempt-limiter.js';
+import { isInternalCall } from '../utils/internal-call.js';
 import { isManagedDevice, mustSetPassword } from '../utils/utils.js';
 
 import type { FastifyReply, FastifyRequest } from 'fastify';
@@ -125,20 +127,36 @@ export async function validJWTNeeded(req: FastifyRequest<AuthLoginRequest>, repl
 
   const authHeader = req.headers.authorization ?? (req.query.token ? `Bearer ${req.query.token}` : undefined);
   if (!authHeader) {
-    return reply.code(401).send({ statusCode: 401, message: 'Unauthorized' });
+    return unauthorized(req, reply, 'Unauthorized');
   }
 
   const authorization = authHeader.split(/\s+/);
   if (authorization[0] !== 'Bearer' || !authorization[1]) {
-    return reply.code(401).send({ statusCode: 401, message: 'Unauthorized' });
+    return unauthorized(req, reply, 'Unauthorized');
   }
 
   const accessToken = authorization[1];
 
+  if (accessToken.startsWith(OAUTH_ACCESS_PREFIX)) {
+    const allowed = req.headers.authorization !== undefined && (req.routeOptions.config.oauthResource === true || isInternalCall(req));
+    const grant = allowed ? new OAuthService().verifyAccessToken(accessToken, req.ip) : undefined;
+    if (!grant) {
+      return unauthorized(req, reply, 'Token expired or revoked', 'invalid_token');
+    }
+
+    const user = userService.findById(grant.user_id);
+    if (!user) {
+      return reply.code(403).send({ statusCode: 403, message: 'User is not in database' });
+    }
+
+    req.locals = { user, authKind: 'oauth' };
+    return {} as FastifyReply;
+  }
+
   if (accessToken.startsWith(API_TOKEN_PREFIX)) {
     const dbToken = authService.findByAccessToken(accessToken);
     if (dbToken?.type !== 'api') {
-      return reply.code(401).send({ statusCode: 401, message: 'Token revoked' });
+      return unauthorized(req, reply, 'Token revoked');
     }
 
     const user = userService.findById(dbToken.user_id);
@@ -157,12 +175,12 @@ export async function validJWTNeeded(req: FastifyRequest<AuthLoginRequest>, repl
     decoded = jwt.verify(accessToken, configService.SECRETS.jwtAccessKey) as JwtTokenDecoded;
   } catch (error: any) {
     const expired = error?.name === 'TokenExpiredError';
-    return reply.code(401).send({ statusCode: 401, message: expired ? 'Token expired' : 'Unauthorized' });
+    return unauthorized(req, reply, expired ? 'Token expired' : 'Unauthorized');
   }
 
   const dbToken = authService.resolveAccessToken(accessToken)?.token;
   if (!dbToken) {
-    return reply.code(401).send({ statusCode: 401, message: 'Token revoked' });
+    return unauthorized(req, reply, 'Token revoked');
   }
 
   const user = userService.findById(decoded._id);
@@ -186,6 +204,14 @@ export async function validJWTNeeded(req: FastifyRequest<AuthLoginRequest>, repl
   authService.bumpLastSeen(dbToken.id, req.ip);
 
   return {} as FastifyReply;
+}
+
+function unauthorized(req: FastifyRequest, reply: FastifyReply, message: string, error?: string): FastifyReply {
+  if (req.routeOptions.config.oauthResource) {
+    const metadata = `${requestIssuer(req)}/.well-known/oauth-protected-resource${MCP_RESOURCE_PATH}`;
+    reply.header('www-authenticate', `Bearer resource_metadata="${metadata}", scope="${OAUTH_SCOPE}"${error ? `, error="${error}"` : ''}`);
+  }
+  return reply.code(401).send({ statusCode: 401, message });
 }
 
 export async function validStreamTokenNeeded(req: FastifyRequest<CamerasStreamRequest>, reply: FastifyReply): Promise<FastifyReply> {

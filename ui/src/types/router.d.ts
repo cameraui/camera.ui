@@ -3,6 +3,7 @@ import type { _RouterClassic } from 'vue-router';
 interface RouteMetaAuth {
   requiresAuth: boolean;
   role: 'master' | 'admin' | 'user' | 'none';
+  returnAfterLogin?: boolean;
 }
 
 interface RouteMetaUi {

@@ -68,6 +68,7 @@ import Login from '@/views/Login.vue';
 
 const NotFound = () => import('@/views/404.vue');
 const FirstSteps = () => import('@/views/FirstSteps.vue');
+const Authorize = () => import('@/views/Authorize.vue');
 const Cameras = () => import('@/views/Cameras.vue');
 const Sensors = () => import('@/views/Sensors.vue');
 const Assistant = () => import('@/views/Assistant.vue');
@@ -133,6 +134,24 @@ export const routes: RouteRecordRaw[] = [
       auth: {
         requiresAuth: false,
         role: 'none',
+      },
+      ui: {
+        containerSettings: {
+          disableScroll: true,
+        },
+      },
+    },
+  },
+  {
+    name: 'Authorize',
+    path: '/authorize',
+    component: Authorize,
+    meta: {
+      name: 'authorize',
+      auth: {
+        requiresAuth: true,
+        role: 'user',
+        returnAfterLogin: true,
       },
       ui: {
         containerSettings: {
@@ -1395,6 +1414,25 @@ export function resolveLandingPage(): string {
   return '/home';
 }
 
+export function resolvePostLoginPage(): string {
+  let path: string | null = null;
+  try {
+    path = sessionStorage.getItem(RETURN_PATH_KEY);
+    sessionStorage.removeItem(RETURN_PATH_KEY);
+  } catch {
+    // ignore
+  }
+  return path && router.resolve(path).meta.auth?.returnAfterLogin ? path : resolveLandingPage();
+}
+
+function rememberReturnPath(path: string): void {
+  try {
+    sessionStorage.setItem(RETURN_PATH_KEY, path);
+  } catch {
+    // ignore
+  }
+}
+
 function getTransitionInfo(path: string): { group: string; key: string; ignore?: string; depth?: number } | null {
   const p = path.toLowerCase();
   if (p === '/home') return { group: 'main', key: 'home', ignore: 'camview', depth: 0 };
@@ -1423,6 +1461,7 @@ function getTransitionInfo(path: string): { group: string; key: string; ignore?:
   return null;
 }
 
+const RETURN_PATH_KEY = 'cui-return-path';
 const scrollPositions = new Map<string, number>();
 
 function returnsToParent(to: string, from: string): boolean {
@@ -1574,6 +1613,7 @@ router.beforeEach(async (to, from) => {
       return `/settings/${settingsViews.includes(view) ? view : 'account'}`;
     }
   } else if (pageName !== 'login') {
+    if (to.meta.auth?.returnAfterLogin) rememberReturnPath(to.fullPath);
     return '/';
   }
 });

@@ -39,6 +39,8 @@ import {
   NOTIFICATION_ENTRIES_ID,
   NOTIFICATION_HISTORY_ID,
   NOTIFICATIONS_ID,
+  OAUTH_CLIENTS_ID,
+  OAUTH_GRANTS_ID,
   PLUGINS_ID,
   REMOTE_ID,
   ROOMS_ID,
@@ -75,7 +77,7 @@ import type { Database as DB, Key, RootDatabase as RootDB } from 'lmdb';
 import type { ConfigService } from '../../services/config/index.js';
 import type { AppliedRestore } from '../../services/config/restore.js';
 import type { LoggerService } from '../../services/logger/index.js';
-import type { BackupInfo, DBToken } from '../types/index.js';
+import type { BackupInfo, DBOAuthClient, DBOAuthGrant, DBToken } from '../types/index.js';
 import type {
   DBAssistant,
   DBAssistantAttachmentRecord,
@@ -116,6 +118,8 @@ export class Database {
   public workerStateDB!: DB<DBWorkerState, 'state'>;
 
   public tokensDB!: DB<DBToken, string>;
+  public oauthClientsDB!: DB<DBOAuthClient, string>;
+  public oauthGrantsDB!: DB<DBOAuthGrant, string>;
   public settingsDB!: DB<DBSettings, 'settings'>;
   public serverDB!: DB<DBServer, 'server'>;
   public remoteDB!: DB<DBRemote, 'remote'>;
@@ -179,6 +183,8 @@ export class Database {
 
     this.tokensDB = this.lowdb.openDB({ name: TOKENS_ID });
     tokenIndex(this.tokensDB);
+    this.oauthClientsDB = this.lowdb.openDB({ name: OAUTH_CLIENTS_ID });
+    this.oauthGrantsDB = this.lowdb.openDB({ name: OAUTH_GRANTS_ID });
 
     this.camerasDB = this.lowdb.openDB({ name: CAMERAS_ID });
     this.pluginsDB = this.lowdb.openDB({ name: PLUGINS_ID });
@@ -479,6 +485,8 @@ export class Database {
       cloudflare: { mode: 'quick', hostname: null, token: null, tunnelId: null },
     });
     await this.tokensDB.clearAsync();
+    await this.oauthGrantsDB.clearAsync();
+    await this.oauthClientsDB.clearAsync();
 
     const settings = this.settingsDB.get('settings');
     if (settings) {

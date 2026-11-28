@@ -52,6 +52,7 @@ const DENIED = [
   /^\/api\/download(\/|$)/,
   /^\/api\/tunnel(\/|$)/,
   /^\/api\/assistant(\/|$)/,
+  /^\/api\/oauth(\/|$)/,
   /^\/api\/server\/(reset|log\/download|cert|certificate)(\/|$)/,
   /^\/api\/users\/[^/]+\/password/,
   /\/(logo|readme|image|video|snapshot|rtsp|stream)(\/|$)/,

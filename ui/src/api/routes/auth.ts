@@ -1,15 +1,18 @@
 import { useConnection } from '@/connection/index.js';
 import { axiosInstance as api } from '..';
 
+import { isAxiosError } from '@/api/errors.js';
 import { i18n } from '@/i18n/index.js';
 import type { LoginUserData } from '@/connection/index.js';
 import type { LoginUserInput } from '@/schemas/users.schema.js';
 import type {
   ApiTokenCreatedResponse,
   ApiTokenInfo,
+  ConnectedAppInfo,
   JwtTokenResponse,
   LogoutResponse,
   MethodKeys,
+  OAuthConsentRequest,
   PaginationQuery,
   SessionInfo,
   SessionResponse,
@@ -73,6 +76,31 @@ export async function createApiTokenFn({ name }: { name: string }): Promise<ApiT
 
 export async function revokeApiTokenFn({ id }: { id: string }): Promise<void> {
   await api.delete(`/auth/tokens/${id}`);
+}
+
+export async function listConnectedAppsFn(signal?: AbortSignal): Promise<ConnectedAppInfo[]> {
+  try {
+    const response: AxiosResponse<ConnectedAppInfo[]> = await api.get('/oauth/apps', { signal });
+    return response.data ?? [];
+  } catch (error) {
+    // the app can be newer than the server it talks to
+    if (isAxiosError(error) && error.response?.status === 404) return [];
+    throw error;
+  }
+}
+
+export async function removeConnectedAppFn({ id }: { id: string }): Promise<void> {
+  await api.delete(`/oauth/apps/${id}`);
+}
+
+export async function getConsentRequestFn(id: string): Promise<OAuthConsentRequest> {
+  const response: AxiosResponse<OAuthConsentRequest> = await api.get(`/oauth/requests/${encodeURIComponent(id)}`);
+  return response.data;
+}
+
+export async function answerConsentRequestFn({ id, approve }: { id: string; approve: boolean }): Promise<string> {
+  const response: AxiosResponse<{ redirect: string }> = await api.post(`/oauth/requests/${encodeURIComponent(id)}`, { approve });
+  return response.data.redirect;
 }
 
 export async function loginFn({ loginInformation }: { loginInformation: LoginUserInput }): Promise<LoginResponse> {
@@ -145,6 +173,10 @@ export class AuthQuery {
     },
     {
       name: 'listApiTokensQuery',
+      enabled: true,
+    },
+    {
+      name: 'listConnectedAppsQuery',
       enabled: true,
     },
   ]);
@@ -237,6 +269,24 @@ export class AuthQuery {
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['auth', 'apiTokens'] });
         this.toast.add({ severity: 'success', detail: this.t('views.settings.api_tokens.revoke_success'), life: 3000 });
+      },
+    });
+  }
+
+  public listConnectedAppsQuery() {
+    return useQueryEnhanced({
+      queryKey: ['auth', 'connectedApps'],
+      queryFn: ({ signal }) => listConnectedAppsFn(signal),
+      enabled: () => this.queryActivator.value.some((query) => query.name === 'listConnectedAppsQuery' && query.enabled),
+    });
+  }
+
+  public removeConnectedAppQuery() {
+    return useMutation({
+      mutationFn: removeConnectedAppFn,
+      onSuccess: async () => {
+        await this._queryClient.refetchQueries({ queryKey: ['auth', 'connectedApps'] });
+        this.toast.add({ severity: 'success', detail: this.t('views.settings.connected_apps.disconnect_success'), life: 3000 });
       },
     });
   }

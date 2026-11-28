@@ -14,6 +14,7 @@ import { InstancesRoute } from './instances.routes.js';
 import { MqttRoute } from './mqtt.routes.js';
 import { NotificationsRoute } from './notifications.routes.js';
 import { NvrRoute } from './nvr.routes.js';
+import { OAuthRoute, WellKnownRoute } from './oauth.routes.js';
 import { OAuthCallbackRoute } from './oauthCallback.routes.js';
 import { PluginsRoute } from './plugins.routes.js';
 import { RemoteRoute } from './remote.routes.js';
@@ -67,7 +68,9 @@ export class FastifyRoutes {
     await this.app.register(NotificationsRoute, { prefix: '/api/notifications' });
     await this.app.register(NvrRoute, { prefix: '/api/nvr' });
     await this.app.register(TrainingRoute, { prefix: '/api/training' });
+    await this.app.register(OAuthRoute, { prefix: '/api/oauth' });
     await this.app.register(OAuthCallbackRoute, { prefix: '/oauth' });
+    await this.app.register(WellKnownRoute, { prefix: '/.well-known' });
 
     const serveIndex = (req: FastifyRequest, reply: FastifyReply): void => {
       try {
@@ -88,7 +91,7 @@ export class FastifyRoutes {
     this.app.setNotFoundHandler((req, reply) => {
       const path = (req.url ?? '').split('?')[0];
       const isAsset = path.startsWith('/assets/') || ASSET_EXT.test(path);
-      const isApi = path.startsWith('/api/') || path.startsWith('/oauth/') || path.startsWith('/tunnel/');
+      const isApi = path.startsWith('/api/') || path.startsWith('/oauth/') || path.startsWith('/tunnel/') || path.startsWith('/.well-known/');
 
       if (req.method !== 'GET' || isApi || isAsset) {
         reply.code(404).send({ statusCode: 404, error: 'Not Found', message: `Route ${req.method}:${path} not found` });

@@ -262,6 +262,60 @@
           </Card>
         </div>
 
+        <div v-if="connectedApps?.length">
+          <span class="card-title">{{ $t('views.settings.connected_apps.title') }}</span>
+          <Card class="cui-card">
+            <template #content>
+              <div class="flex flex-col gap-6">
+                <span class="text-sm">{{ $t('views.settings.connected_apps.info') }}</span>
+
+                <CuiDataTable :value="connectedApps" data-key="id" :pt="sessionsTablePt" striped-rows scrollable>
+                  <Column field="name" :header="$t('views.settings.connected_apps.name_label')" header-class="p-2 h-7 min-h-7 max-h-7" class="p-2 h-7 min-h-7 max-h-7">
+                    <template #body="{ data }">
+                      <div class="flex items-center gap-3">
+                        <i-mdi:connection class="cui-session-icon" />
+                        <div class="flex flex-col min-w-0">
+                          <span class="text-sm font-semibold text-color truncate">{{ data.name || $t('views.settings.connected_apps.unnamed') }}</span>
+                          <span class="text-xs text-muted truncate font-mono">{{ data.redirect.host }}</span>
+                        </div>
+                      </div>
+                    </template>
+                  </Column>
+
+                  <Column
+                    field="last_used_at"
+                    :header="$t('views.settings.connected_apps.last_used')"
+                    header-class="p-2 h-7 min-h-7 max-h-7"
+                    class="p-2 h-7 min-h-7 max-h-7"
+                  >
+                    <template #body="{ data }">
+                      <span class="text-xs text-muted">{{ formatRelativeTime(data.last_used_at) }}</span>
+                    </template>
+                  </Column>
+
+                  <Column field="action" header-class="p-2 h-7 min-h-7 max-h-7" class="p-2 h-7 min-h-7 max-h-7 text-right">
+                    <template #body="{ data }">
+                      <Button
+                        v-tooltip="{ value: $t('views.settings.connected_apps.disconnect') }"
+                        severity="danger"
+                        text
+                        rounded
+                        class="cui-icon-md"
+                        :loading="removingAppId === data.id"
+                        @click="onRemoveConnectedApp(data)"
+                      >
+                        <template #icon>
+                          <i-mdi:link-variant-off width="100%" height="100%" />
+                        </template>
+                      </Button>
+                    </template>
+                  </Column>
+                </CuiDataTable>
+              </div>
+            </template>
+          </Card>
+        </div>
+
         <div>
           <span class="card-title">{{ $t('views.settings.active_sessions.title') }}</span>
           <Card class="cui-card">
@@ -364,7 +418,7 @@ import type { TwoFactorDisableProps } from '@/components/CuiDialog/templates/Two
 import type { TwoFactorRegenerateProps } from '@/components/CuiDialog/templates/TwoFactorRegenerate/types.js';
 import type { TwoFactorSetupProps } from '@/components/CuiDialog/templates/TwoFactorSetup/types.js';
 import type { PassThrough } from '@openvue/core';
-import type { ApiTokenInfo, ClientKind } from '@shared/types';
+import type { ApiTokenInfo, ClientKind, ConnectedAppInfo } from '@shared/types';
 import type { DataTablePassThroughOptions } from 'openvue';
 
 const authQuery = new AuthQuery();
@@ -390,6 +444,8 @@ const { mutateAsync: revokeOtherSessions } = authQuery.revokeOtherSessionsQuery(
 const { data: apiTokens, isBusy: apiTokensLoading } = authQuery.toggleQueryActivator('listApiTokensQuery', !firststeps.value).listApiTokensQuery();
 const { mutateAsync: createApiToken, isPending: createTokenLoading } = authQuery.createApiTokenQuery();
 const { mutateAsync: revokeApiToken } = authQuery.revokeApiTokenQuery();
+const { data: connectedApps } = authQuery.toggleQueryActivator('listConnectedAppsQuery', !firststeps.value).listConnectedAppsQuery();
+const { mutateAsync: removeConnectedApp } = authQuery.removeConnectedAppQuery();
 
 const firststepsSchema = z
   .object({
@@ -415,6 +471,7 @@ const setupCode = ref('');
 const revokingId = ref<string | null>(null);
 const revokeAllLoading = ref(false);
 const revokingTokenId = ref<string | null>(null);
+const removingAppId = ref<string | null>(null);
 
 const biometryAvailable = ref(false);
 const biometricEnabled = ref(false);
@@ -510,6 +567,27 @@ function onRevokeApiToken(token: ApiTokenInfo): void {
         toast.add({ severity: 'error', detail: error, life: 3000 });
       } finally {
         revokingTokenId.value = null;
+      }
+    },
+  });
+}
+
+function onRemoveConnectedApp(app: ConnectedAppInfo): void {
+  dialog.openTextDialog({
+    data: {
+      title: t('views.settings.connected_apps.disconnect_title'),
+      contentText: t('views.settings.connected_apps.disconnect_confirm', { name: app.name || t('views.settings.connected_apps.unnamed') }),
+      confirmText: t('views.settings.connected_apps.disconnect'),
+      confirmButtonProps: { severity: 'danger' },
+    },
+    onConfirm: async () => {
+      removingAppId.value = app.id;
+      try {
+        await removeConnectedApp({ id: app.id });
+      } catch (error: any) {
+        toast.add({ severity: 'error', detail: error, life: 3000 });
+      } finally {
+        removingAppId.value = null;
       }
     },
   });

@@ -148,6 +148,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
     method: 'POST',
     preValidation: [validJWTNeeded],
     handler: controller.mcp.bind(controller),
+    config: { oauthResource: true },
     schema: {
       tags: ['Assistant'],
       summary: 'MCP endpoint (Streamable HTTP, stateless) exposing the assistant tools to external AI clients',
@@ -159,6 +160,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
     method: ['GET', 'DELETE'],
     preValidation: [validJWTNeeded],
     handler: controller.mcpMethodNotAllowed.bind(controller),
+    config: { oauthResource: true },
     schema: { hide: true },
   });
 

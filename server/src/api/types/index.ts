@@ -156,6 +156,38 @@ export interface DBToken {
 }
 
 export const API_TOKEN_PREFIX = 'cui_';
+export const OAUTH_ACCESS_PREFIX = 'cuo_';
+export const OAUTH_REFRESH_PREFIX = 'cur_';
+export const OAUTH_SCOPE = 'mcp';
+
+export type OAuthClientAuthMethod = 'none' | 'client_secret_post' | 'client_secret_basic';
+
+export interface DBOAuthClient {
+  readonly client_id: string;
+  client_secret_hash?: string;
+  client_name: string;
+  redirect_uris: string[];
+  token_endpoint_auth_method: OAuthClientAuthMethod;
+  created_at: number;
+  last_used_at: number;
+  ip: string;
+}
+
+export interface DBOAuthGrant {
+  readonly id: string;
+  client_id: string;
+  user_id: string;
+  scope: string;
+  access_hash: string;
+  access_expires_at: number;
+  refresh_hash: string;
+  refresh_expires_at: number;
+  previous_refresh_hash?: string;
+  rotated_at?: number;
+  created_at: number;
+  last_used_at: number;
+  ip: string;
+}
 
 export interface ApiTokenInfo {
   id: string;
@@ -167,6 +199,25 @@ export interface ApiTokenInfo {
 
 export interface ApiTokenCreatedResponse extends ApiTokenInfo {
   token: string;
+}
+
+export interface ConnectedAppInfo {
+  id: string;
+  name: string;
+  redirect: OAuthRedirectTarget;
+  created_at: number;
+  last_used_at: number;
+}
+
+export interface OAuthRedirectTarget {
+  host: string;
+  local: boolean;
+}
+
+export interface OAuthConsentRequest {
+  client_name: string;
+  redirect: OAuthRedirectTarget;
+  writes: boolean;
 }
 
 export interface UserData {
@@ -218,6 +269,15 @@ export const TOKEN_LIFETIME = {
   REFRESH_PERSISTENT_MS: numberFromEnv('JWT_REFRESH_PERSISTENT_TTL_MS', 90 * 24 * 60 * 60 * 1000),
   REFRESH_NON_PERSISTENT_MS: numberFromEnv('JWT_REFRESH_NON_PERSISTENT_TTL_MS', 24 * 60 * 60 * 1000),
   ROTATION_GRACE_MS: numberFromEnv('JWT_ROTATION_GRACE_MS', 30_000),
+} as const;
+
+export const OAUTH_LIFETIME = {
+  ACCESS_SECONDS: 60 * 60,
+  REFRESH_MS: 90 * 24 * 60 * 60 * 1000,
+  CODE_MS: 5 * 60 * 1000,
+  REQUEST_MS: 10 * 60 * 1000,
+  ROTATION_GRACE_MS: 30_000,
+  UNUSED_CLIENT_MS: 30 * 24 * 60 * 60 * 1000,
 } as const;
 
 export interface CameraCamviewSettings {

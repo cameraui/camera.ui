@@ -5,7 +5,7 @@ export interface CustomLocals {
   user?: DBUser;
   items?: any[];
   jwt?: JwtTokenDecoded;
-  authKind?: 'session' | 'api';
+  authKind?: 'session' | 'api' | 'oauth';
 }
 
 declare module 'fastify' {
@@ -14,5 +14,6 @@ declare module 'fastify' {
   }
   interface FastifyContextConfig {
     uploadToDisk?: boolean;
+    oauthResource?: boolean;
   }
 }
