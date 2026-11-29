@@ -188,6 +188,7 @@
 
 <script lang="ts">
 const shownCameras = new Map<string, string>();
+const openedFrom = shallowRef<{ card: string; camera: string }>();
 </script>
 
 <script setup lang="ts">
@@ -254,7 +255,11 @@ const isPrivate = usePrivacyActive(shown);
 const privacyLabel = usePrivacyLabel(shown);
 const room = computed(() => (shown.value.roomId ? props.roomNames.get(shown.value.roomId) : undefined));
 const cameraPath = computed(() => `/cameras/${encodeURIComponent(shown.value.name)}`);
-const morphTarget = computed(() => routerStore.morphCamera === shown.value.name);
+const morphTarget = computed(() => {
+  if (routerStore.morphCamera !== shown.value.name) return false;
+  if (openedFrom.value?.camera === shown.value._id) return openedFrom.value.card === props.camera._id;
+  return shown.value._id === props.camera._id;
+});
 const talking = computed(() => !!cardRef.value?.micActive);
 const speakerOn = computed(() => !!cardRef.value?.speakerOn);
 const detection = computed(() => {
@@ -401,7 +406,10 @@ useEventListener(
   rootRef,
   'click',
   (event: MouseEvent) => {
-    if (!dragged) return;
+    if (!dragged) {
+      openedFrom.value = { card: props.camera._id, camera: shown.value._id };
+      return;
+    }
     event.preventDefault();
     event.stopPropagation();
   },
