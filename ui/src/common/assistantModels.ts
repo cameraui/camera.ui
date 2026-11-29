@@ -36,8 +36,13 @@ export function capabilityTags(entry: Pick<AssistantModelView, 'capabilities'>):
   return tags;
 }
 
+export function enabledModels(models: AssistantModelView[]): AssistantModelView[] {
+  return models.filter((entry) => entry.enabled);
+}
+
 export function defaultModel(settings: Pick<AssistantMaskedSettings, 'models' | 'defaultModelId'>): AssistantModelView | undefined {
-  return settings.models.find((entry) => entry._id === settings.defaultModelId) ?? settings.models[0];
+  const models = enabledModels(settings.models);
+  return models.find((entry) => entry._id === settings.defaultModelId) ?? models[0];
 }
 
 export function modelInput(entry: AssistantModelView): AssistantModelInput {
@@ -49,6 +54,7 @@ export function modelInput(entry: AssistantModelView): AssistantModelInput {
     model: entry.model,
     sendImages: entry.sendImages,
     userAccess: entry.userAccess,
+    enabled: entry.enabled,
     contextTokens: entry.contextTokens,
     toolRouting: entry.toolRouting,
   };

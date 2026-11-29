@@ -665,7 +665,6 @@ declare module 'vue' {
     'IMdi:sourceBranch': typeof import('~icons/mdi/source-branch')['default']
     'IMdi:speedometer': typeof import('~icons/mdi/speedometer')['default']
     'IMdi:star': typeof import('~icons/mdi/star')['default']
-    'IMdi:starOutline': typeof import('~icons/mdi/star-outline')['default']
     'IMdi:stop': typeof import('~icons/mdi/stop')['default']
     'IMdi:storeSearch': typeof import('~icons/mdi/store-search')['default']
     'IMdi:textBoxOutline': typeof import('~icons/mdi/text-box-outline')['default']

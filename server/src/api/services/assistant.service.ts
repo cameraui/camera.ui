@@ -205,6 +205,7 @@ export class AssistantService {
               model: input.model,
               sendImages: input.sendImages ?? existing?.sendImages ?? false,
               userAccess: input.userAccess ?? existing?.userAccess ?? true,
+              enabled: input.enabled ?? existing?.enabled ?? true,
               contextTokens: input.contextTokens === undefined ? (existing?.contextTokens ?? null) : input.contextTokens,
               toolRouting: input.toolRouting === undefined ? (existing?.toolRouting ?? null) : input.toolRouting,
               capabilities: existing?.capabilities ?? null,

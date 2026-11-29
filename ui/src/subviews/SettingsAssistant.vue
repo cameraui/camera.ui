@@ -38,10 +38,11 @@
 
               <div v-if="models.length" class="flex flex-col divide-y divide-(--border-color)">
                 <div v-for="entry in models" :key="entry._id" class="flex items-start gap-3 py-3 text-sm">
-                  <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+                  <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1" :class="{ 'opacity-60': !entry.enabled }">
                     <span class="max-w-full basis-full truncate font-medium text-color md:basis-auto">{{ entry.name }}</span>
                     <div class="order-3 mt-1 flex flex-wrap items-center gap-1.5 md:order-2 md:mt-0">
                       <Tag v-if="entry._id === defaultEntry?._id" severity="info" :value="$t('views.settings.assistant_model_default')" class="text-[10px]" />
+                      <Tag v-if="!entry.enabled" severity="secondary" :value="$t('views.settings.assistant_model_off')" class="text-[10px]" />
                       <Tag v-if="entry.userAccess === false" severity="secondary" :value="$t('views.settings.assistant_model_admins_only')" class="text-[10px]" />
                       <Tag
                         v-if="unavailableModels?.includes(entry._id)"
@@ -64,51 +65,16 @@
                     </div>
                     <div v-if="providerStatus(entry.provider)" class="order-4 basis-full text-xs text-muted line-clamp-2">{{ providerStatus(entry.provider) }}</div>
                   </div>
-                  <div class="hidden shrink-0 items-center gap-1 md:flex">
+                  <div class="shrink-0">
                     <Button
-                      v-if="entry._id !== defaultEntry?._id"
-                      v-tooltip.top="{ value: $t('views.settings.assistant_model_make_default') }"
+                      v-tooltip.top="{ value: $t('views.settings.assistant_schedule_actions') }"
                       type="button"
                       severity="secondary"
                       text
                       rounded
                       class="cui-icon-md"
-                      :disabled="patchMutation.isPending.value"
-                      @click="makeDefault(entry)"
+                      @click="openModelMenu($event, entry)"
                     >
-                      <template #icon>
-                        <i-mdi:star-outline width="100%" height="100%" />
-                      </template>
-                    </Button>
-                    <Button
-                      v-tooltip.top="{ value: $t('views.settings.assistant_model_edit') }"
-                      type="button"
-                      severity="secondary"
-                      text
-                      rounded
-                      class="cui-icon-md"
-                      @click="openModelDialog(entry)"
-                    >
-                      <template #icon>
-                        <i-mdi:pencil-outline width="100%" height="100%" />
-                      </template>
-                    </Button>
-                    <Button
-                      v-tooltip.top="{ value: $t('views.settings.assistant_model_delete') }"
-                      type="button"
-                      severity="danger"
-                      text
-                      rounded
-                      class="cui-icon-md"
-                      @click="confirmDeleteModel(entry)"
-                    >
-                      <template #icon>
-                        <i-mdi:delete-outline width="100%" height="100%" />
-                      </template>
-                    </Button>
-                  </div>
-                  <div class="shrink-0 md:hidden">
-                    <Button type="button" severity="secondary" text rounded class="cui-icon-md" @click="openModelMenu($event, entry)">
                       <template #icon>
                         <i-mdi:dots-vertical width="100%" height="100%" />
                       </template>
@@ -162,6 +128,7 @@
                     :options="pluginOptions"
                     option-label="label"
                     option-value="value"
+                    option-disabled="disabled"
                     fluid
                     @update:model-value="(value) => setPluginChoice(plugin.id, value)"
                   />
@@ -545,7 +512,7 @@
                     <Select
                       v-model="scheduleForm.modelId"
                       input-id="scheduleModel"
-                      :options="models"
+                      :options="activeModels"
                       option-label="name"
                       option-value="_id"
                       show-clear
@@ -785,12 +752,13 @@ import RunIcon from '~icons/mdi/lightning-bolt-outline';
 import PauseIcon from '~icons/mdi/pause';
 import EditIcon from '~icons/mdi/pencil-outline';
 import PlayIcon from '~icons/mdi/play-outline';
+import PowerIcon from '~icons/mdi/power';
 import StarIcon from '~icons/mdi/star-outline';
 
 import { axiosInstance } from '@/api/index.js';
 import { AssistantQuery } from '@/api/routes/assistant.js';
 import { CamerasQuery } from '@/api/routes/cameras.js';
-import { ASSISTANT_PROVIDERS, capabilityTags, defaultModel, modelInput } from '@/common/assistantModels.js';
+import { ASSISTANT_PROVIDERS, capabilityTags, defaultModel, enabledModels, modelInput } from '@/common/assistantModels.js';
 import { NVR_PLUGIN_NAME } from '@/common/constants.js';
 import { languageOptions } from '@/common/languageOptions.js';
 import { deepToRaw, randomId } from '@/common/utils.js';
@@ -914,15 +882,20 @@ const toolSource = ref('core');
 const rowMenuRef = useTemplateRef<InstanceType<typeof CuiMenu>>('rowMenuRef');
 
 const models = computed(() => info.value?.settings.models ?? []);
+const activeModels = computed(() => enabledModels(models.value));
 const defaultEntry = computed(() => (info.value ? defaultModel(info.value.settings) : undefined));
 const nvrModelAccess = computed(() => {
   const nvr = info.value?.plugins.find((plugin) => plugin.pluginName === NVR_PLUGIN_NAME);
   return info.value?.settings.plugins.find((row) => row.pluginId === nvr?.id);
 });
-const nvrModel = computed(() => models.value.find((model) => model._id === nvrModelAccess.value?.modelId) ?? defaultEntry.value);
+const nvrModel = computed(() => activeModels.value.find((model) => model._id === nvrModelAccess.value?.modelId) ?? defaultEntry.value);
 const pluginOptions = computed(() => [
-  { label: t('views.settings.assistant_plugin_no_access'), value: NO_PLUGIN_ACCESS },
-  ...models.value.map((model) => ({ label: model.name, value: model._id })),
+  { label: t('views.settings.assistant_plugin_no_access'), value: NO_PLUGIN_ACCESS, disabled: false },
+  ...models.value.map((model) => ({
+    label: model.enabled ? model.name : t('views.settings.assistant_model_option_off', { name: model.name }),
+    value: model._id,
+    disabled: !model.enabled,
+  })),
 ]);
 
 const toolSources = computed(() => {
@@ -1192,15 +1165,28 @@ async function saveModels(next: AssistantModelInput[]): Promise<AssistantInfo> {
   return patchMutation.mutateAsync({ models: next });
 }
 
+async function setModelEnabled(entry: AssistantModelView, enabled: boolean): Promise<void> {
+  await saveModels(models.value.map((model) => (model._id === entry._id ? { ...modelInput(model), enabled } : modelInput(model))));
+}
+
 function openModelMenu(event: Event, entry: AssistantModelView): void {
   rowMenuItems.value = [
     {
       label: t('views.settings.assistant_model_make_default'),
       icon: StarIcon,
-      hide: entry._id === defaultEntry.value?._id,
+      hide: entry._id === defaultEntry.value?._id || !entry.enabled,
       disabled: patchMutation.isPending.value,
       onClick: () => makeDefault(entry),
     },
+    entry.enabled
+      ? {
+          label: t('components.form.button.disable'),
+          description: entry._id === defaultEntry.value?._id ? t('views.settings.assistant_model_default_stays_on') : undefined,
+          icon: PowerIcon,
+          disabled: patchMutation.isPending.value || entry._id === defaultEntry.value?._id,
+          onClick: () => setModelEnabled(entry, false),
+        }
+      : { label: t('components.form.button.enable'), icon: PowerIcon, disabled: patchMutation.isPending.value, onClick: () => setModelEnabled(entry, true) },
     { label: t('views.settings.assistant_model_edit'), icon: EditIcon, onClick: () => openModelDialog(entry) },
     { ...DELETE_ITEM, label: t('views.settings.assistant_model_delete'), onClick: () => confirmDeleteModel(entry) },
   ];
@@ -1262,7 +1248,7 @@ function openTextAlertModelDialog(alert: TextAlert): void {
       title: alert.title,
       confirmText: t('components.form.button.save'),
       contentProps: {
-        models: toRaw(models.value).filter((model) => model.capabilities?.vision !== false),
+        models: toRaw(activeModels.value).filter((model) => model.capabilities?.vision !== false),
         modelId: alert.modelId,
         fallback: textAlertModelFallback(),
         hint: t('views.settings.assistant_text_alert_model_hint'),
@@ -1358,7 +1344,7 @@ function usageModelLabel(row: AssistantUsageRow): string {
 }
 
 function modelChoice(modelId: string | null | undefined): string | null {
-  return models.value.some((model) => model._id === modelId) ? (modelId ?? null) : null;
+  return activeModels.value.some((model) => model._id === modelId) ? (modelId ?? null) : null;
 }
 
 function defaultModelLabel(model: AssistantModelView | undefined): string | undefined {
@@ -1367,7 +1353,7 @@ function defaultModelLabel(model: AssistantModelView | undefined): string | unde
 
 function scheduleModelFallback(profileId: string | null | undefined): string | undefined {
   const profile = profiles.value?.find((entry) => entry._id === profileId);
-  return defaultModelLabel(models.value.find((model) => model._id === profile?.modelId) ?? defaultEntry.value);
+  return defaultModelLabel(activeModels.value.find((model) => model._id === profile?.modelId) ?? defaultEntry.value);
 }
 
 function openScheduleModelDialog(schedule: AssistantScheduleRow): void {
@@ -1376,7 +1362,7 @@ function openScheduleModelDialog(schedule: AssistantScheduleRow): void {
       title: schedule.title,
       confirmText: t('components.form.button.save'),
       contentProps: {
-        models: toRaw(models.value),
+        models: toRaw(activeModels.value),
         modelId: schedule.modelId,
         fallback: scheduleModelFallback(schedule.profileId),
         hint: t('views.settings.assistant_schedule_model_hint'),

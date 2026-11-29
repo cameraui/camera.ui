@@ -268,7 +268,7 @@ export class AssistantManager {
 
   public resolveModel(user: Pick<DBUser, '_id' | 'role'>, pick: { modelId?: string; profileId?: string } = {}): DBAssistantModel | undefined {
     const settings = this.settings();
-    const models = modelsFor(settings.models, user.role);
+    const models = modelsFor(settings.models, user.role).filter((entry) => entry.enabled);
     const profile = pick.profileId ? this.profiles.get(user._id, pick.profileId) : undefined;
     return (
       models.find((entry) => entry._id === pick.modelId) ??
@@ -1149,7 +1149,8 @@ export class AssistantManager {
     const settings = this.settings();
     const access = settings.plugins.find((row) => row.pluginId === pluginId);
     if (!access) return undefined;
-    return settings.models.find((entry) => entry._id === modelId) ?? settings.models.find((entry) => entry._id === access.modelId) ?? defaultEntry(settings);
+    const models = settings.models.filter((entry) => entry.enabled);
+    return models.find((entry) => entry._id === modelId) ?? models.find((entry) => entry._id === access.modelId) ?? defaultEntry(settings);
   }
 
   private chatAdapter(model: AssistantSettings, entry: DBAssistantModel, language = 'en'): AssistantAdapter {
@@ -1486,7 +1487,8 @@ function isClientToolInterrupt(payload: unknown): boolean {
 }
 
 function defaultEntry(record: Pick<DBAssistant, 'models' | 'defaultModelId'>): DBAssistantModel | undefined {
-  return record.models.find((entry) => entry._id === record.defaultModelId) ?? record.models[0];
+  const models = record.models.filter((entry) => entry.enabled);
+  return models.find((entry) => entry._id === record.defaultModelId) ?? models[0];
 }
 
 function entryConfigured(entry: DBAssistantModel): boolean {

@@ -10,7 +10,7 @@
 
 <script setup lang="ts">
 import { AssistantQuery } from '@/api/routes/assistant.js';
-import { defaultModel, modelInput } from '@/common/assistantModels.js';
+import { defaultModel, enabledModels, modelInput } from '@/common/assistantModels.js';
 
 import type { CuiAssistantSettingProps } from './types.js';
 
@@ -26,7 +26,7 @@ const patchMutation = assistantQuery.patchAssistantInfoMutation();
 
 const isAdmin = computed(() => user.value?.role === 'admin' || user.value?.role === 'master');
 const models = computed(() => info.value?.settings.models ?? []);
-const model = computed(() => models.value.find((entry) => entry._id === props.modelId) ?? (info.value ? defaultModel(info.value.settings) : undefined));
+const model = computed(() => enabledModels(models.value).find((entry) => entry._id === props.modelId) ?? (info.value ? defaultModel(info.value.settings) : undefined));
 const enabled = computed(() => (props.setting === 'sendImages' ? model.value?.sendImages === true : info.value?.settings[props.setting] === true));
 
 async function toggle(value: boolean): Promise<void> {

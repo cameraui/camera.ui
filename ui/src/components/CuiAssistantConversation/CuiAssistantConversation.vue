@@ -262,7 +262,7 @@
 
 <script setup lang="ts">
 import { AssistantQuery, branchAssistantThread, getAssistantThread, replaceAssistantThreadMessages } from '@/api/routes/assistant.js';
-import { defaultModel } from '@/common/assistantModels.js';
+import { defaultModel, enabledModels } from '@/common/assistantModels.js';
 import { isContinueMark } from '@/components/CuiAssistantMessage/types.js';
 import { BUILTIN_TOOL_GROUPS, KEYBOARD_EASING, KEYBOARD_GAP, KEYBOARD_MS, PENDING_ANSWER } from './types.js';
 
@@ -333,7 +333,7 @@ const chat = useAssistantChat({
 const welcome = computed(() => chat.messages.value.length === 0);
 const trayMax = computed(() => Math.max(160, Math.round(composerTop.value - rootTop.value - 12)));
 
-const models = computed(() => info.value?.settings.models ?? []);
+const models = computed(() => enabledModels(info.value?.settings.models ?? []));
 const defaultEntry = computed(() => (info.value ? defaultModel(info.value.settings) : undefined));
 const activeModel = computed(() => models.value.find((entry) => entry._id === modelId.value) ?? defaultEntry.value);
 const visionMissing = computed(() => (activeModel.value?.capabilities?.vision === false ? activeModel.value.name : undefined));

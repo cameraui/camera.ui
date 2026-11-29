@@ -346,6 +346,7 @@ export interface DBAssistantModel {
   model: string;
   sendImages: boolean;
   userAccess: boolean;
+  enabled: boolean;
   contextTokens: number | null;
   toolRouting: boolean | null;
   capabilities: DBAssistantModelCapabilities | null;
