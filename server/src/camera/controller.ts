@@ -59,7 +59,7 @@ import type { StoredSnapshot } from './snapshot-store.js';
 
 const PRELOAD_KINDS: ProbeConfig = { video: true, audio: true, microphone: true };
 const COLD_PROBE_TIMEOUT_MS = 30_000;
-const SOURCE_CODEC_KEYS: (keyof SourceCodecInfo)[] = ['videoCodec', 'audioCodecs', 'backchannelAudioCodec'];
+const SOURCE_CODEC_KEYS: (keyof SourceCodecInfo)[] = ['videoCodec', 'audioCodecs', 'hasAudio', 'backchannelAudioCodec'];
 const SNAPSHOT_CONCURRENCY = 16;
 const CARD_WIDTH = 1280;
 const CARD_QUALITY = 80;
@@ -708,6 +708,8 @@ export class CameraController extends CameraDevice implements CameraDeviceInterf
     const info: SourceCodecInfo = {
       videoCodec: videoCodecs.length > 1 ? known?.videoCodec : videoCodecs[0],
       audioCodecs: audioCodecs.length ? audioCodecs : undefined,
+      // also for a codec the sdk has no name for, a consumer that can't take it transcodes it
+      hasAudio: native(offers.audio).length ? true : undefined,
       backchannelAudioCodec: native(offers.backchannel?.codecs ?? []).flatMap((codec) => sdkAudioCodec(codec.codec) ?? [])[0],
     };
     if (isEqual(known, info, true)) return;

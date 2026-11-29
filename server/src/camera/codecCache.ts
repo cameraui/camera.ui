@@ -3,6 +3,7 @@ import type { AudioCodec, VideoCodec } from '@camera.ui/sdk';
 export interface SourceCodecInfo {
   videoCodec?: VideoCodec;
   audioCodecs?: AudioCodec[];
+  hasAudio?: boolean;
   backchannelAudioCodec?: AudioCodec;
 }
 
