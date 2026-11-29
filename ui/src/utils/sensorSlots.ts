@@ -19,10 +19,9 @@ export interface SlotCamera {
 export function sensorProvidedForCamera(sensor: SlotSensor, camera: SlotCamera | undefined): boolean {
   if (!sensor.boundCameraId || sensor.pluginId === VIRTUAL_SENSOR_OWNER_ID) return true;
   if (!camera || camera._id !== sensor.boundCameraId) return true;
-  if (!DETECTION_SENSOR_TYPES.has(sensor.type)) {
-    if (sensor.pluginId === camera.pluginInfo?.id) return true;
-    if (holdsSlot(camera.assignments?.cameraController, sensor.pluginId)) return true;
-  }
+  // the camera's own detectors keep their state beside another source
+  if (sensor.pluginId === camera.pluginInfo?.id) return true;
+  if (!DETECTION_SENSOR_TYPES.has(sensor.type) && holdsSlot(camera.assignments?.cameraController, sensor.pluginId)) return true;
   const key = getAssignmentKey(sensor.type) as keyof PluginAssignments;
   if (holdsSlot(camera.assignments?.[key], sensor.pluginId)) return true;
   return sensor.type === SensorType.Object && holdsSlot(camera.assignments?.objectAssist, sensor.pluginId);

@@ -32,7 +32,7 @@ import type { DeviceInfo, DiscoveredSensor, ModelSpec, PluginContract, PropertyS
 import type { SensorDeviceState, SensorJSON, SensorMembership, SensorSourcePatch } from '@camera.ui/sdk/internal';
 import type { Database } from '../api/database/index.js';
 import type { DBSensor, DBSensorDevice, DBSensorHistoryEntry } from '../api/database/types.js';
-import type { CoordinatorSensorInfo, DetectionCoordinatorInterface } from '../rpc/interfaces/detection.js';
+import type { CoordinatorSensorInfo, CoordinatorSensorRole, DetectionCoordinatorInterface } from '../rpc/interfaces/detection.js';
 import type { RegisterSensorOptions, SensorRefreshedState, SensorRegistration, StoredSensorData } from '../rpc/interfaces/sensor.js';
 import type { SensorContext } from '../sensors/sensor.js';
 import type { VirtualSensorType } from '../sensors/types.js';
@@ -472,6 +472,7 @@ export class SensorRegistry {
     this.announceAssignment(record, cameraId, true);
     this.autoEnableDoorbellTrigger(record, cameraId).catch((error: unknown) => this.logger.warn('Failed to enable doorbell sensor as detection trigger:', error));
     if (this.runtime.has(sensorId)) this.enqueue(cameraId, () => this.pushSensorToCoordinator(record, cameraId));
+    this.resyncOtherCameras(record, cameraId);
   }
 
   public async unassignCamera(sensorId: string, cameraId: string): Promise<void> {
@@ -482,6 +483,7 @@ export class SensorRegistry {
     this.persistRecord(sensorId, () => {});
     this.announceAssignment(record, cameraId, false);
     this.enqueue(cameraId, () => this.removeSensorFromCoordinator(sensorId, cameraId));
+    this.resyncOtherCameras(record, cameraId);
   }
 
   public async setAssignedCameras(sensorId: string, cameraIds: string[]): Promise<void> {
@@ -1002,6 +1004,7 @@ export class SensorRegistry {
     for (const record of this.records.values()) {
       if (!record.assignedCameraIds.includes(cameraId) || !this.runtime.has(record._id)) continue;
       await this.enqueue(cameraId, () => this.pushSensorToCoordinator(record, cameraId));
+      this.resyncOtherCameras(record, cameraId);
     }
   }
 
@@ -1009,11 +1012,12 @@ export class SensorRegistry {
     for (const record of this.records.values()) {
       if (!record.assignedCameraIds.includes(cameraId) || !this.runtime.has(record._id)) continue;
 
-      if (!this.feedsCamera(record, cameraId) && !this.witnessesCamera(record)) continue;
+      const role = this.coordinatorRole(record, cameraId);
+      if (!role) continue;
 
       for (let attempt = 1; attempt <= maxRetries; attempt++) {
         try {
-          await this.coordinatorFor(cameraId).onSensorAdded(this.coordinatorInfoFor(record, cameraId));
+          await this.coordinatorFor(cameraId).onSensorAdded(this.coordinatorInfoFor(record, cameraId, role));
           break;
         } catch (error) {
           if (attempt < maxRetries) {
@@ -1102,11 +1106,12 @@ export class SensorRegistry {
     if (!this.hasFrameWorker(cameraId)) return;
 
     try {
-      if (!this.feedsCamera(record, cameraId) && !this.witnessesCamera(record)) {
+      const role = this.coordinatorRole(record, cameraId);
+      if (!role) {
         await this.coordinatorFor(cameraId).onSensorRemoved(record._id);
         return;
       }
-      await this.coordinatorFor(cameraId).onSensorAdded(this.coordinatorInfoFor(record, cameraId));
+      await this.coordinatorFor(cameraId).onSensorAdded(this.coordinatorInfoFor(record, cameraId, role));
     } catch {
       // worker not running, reconcileCamera replays on start
     }
@@ -1122,7 +1127,7 @@ export class SensorRegistry {
     }
   }
 
-  private coordinatorInfoFor(record: DBSensor, cameraId: string): CoordinatorSensorInfo {
+  private coordinatorInfoFor(record: DBSensor, cameraId: string, role: CoordinatorSensorRole): CoordinatorSensorInfo {
     const runtime = this.runtime.get(record._id);
     return {
       pluginId: record.pluginInfo.id,
@@ -1131,13 +1136,24 @@ export class SensorRegistry {
       capabilities: [...(runtime?.capabilities ?? [])],
       requiresFrames: runtime?.requiresFrames ?? false,
       modelSpec: runtime?.modelSpec,
-      role: this.feedsCamera(record, cameraId) ? 'feeding' : 'witness',
+      role,
     };
   }
 
-  private witnessesCamera(record: DBSensor): boolean {
-    if (record.type !== SensorType.Object) return false;
-    return this.runtime.get(record._id)?.requiresFrames === false;
+  private coordinatorRole(record: DBSensor, cameraId: string): CoordinatorSensorRole | undefined {
+    if (this.feedsCamera(record, cameraId)) return 'feeding';
+    if (this.runtime.get(record._id)?.requiresFrames !== false) return undefined;
+    // a detector no camera takes as source keeps its own state, otherwise that camera writes it
+    if (!record.assignedCameraIds.some((id) => this.feedsCamera(record, id))) return 'bystander';
+    return record.type === SensorType.Object ? 'witness' : undefined;
+  }
+
+  private resyncOtherCameras(record: DBSensor, cameraId: string): void {
+    if (!DETECTION_SENSOR_TYPES.has(record.type) || !this.runtime.has(record._id)) return;
+    // the role of a detector depends on all of its cameras
+    for (const otherId of record.assignedCameraIds) {
+      if (otherId !== cameraId) this.enqueue(otherId, () => this.pushSensorToCoordinator(record, otherId));
+    }
   }
 
   private coordinatorSensorType(record: DBSensor, cameraId: string): SensorType {

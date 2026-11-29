@@ -192,6 +192,7 @@ export class DetectionCoordinator {
   private readonly classifierLabels = new Map<string, Set<string>>();
   private readonly feedingSensors = new Map<string, SensorType>();
   private readonly witnessSensors = new Set<string>();
+  private readonly bystanderSensors = new Set<string>();
   private readonly witnessSeen = new Map<string, number>();
   private readonly heldMoments = new Map<number, SegmentMoment>();
   private readonly dwell = new DwellManager();
@@ -605,13 +606,18 @@ export class DetectionCoordinator {
     // main reseeds the values of a (re-)registered sensor
     this.emptyWrittenAt.delete(sensor.sensorId);
 
-    if (sensor.role === 'witness') {
-      this.feedingSensors.delete(sensor.sensorId);
-      this.witnessSensors.add(sensor.sensorId);
+    if (sensor.role === 'witness' || sensor.role === 'bystander') {
+      // a source that steps down clears what it reported for the camera
+      if (this.feedingSensors.has(sensor.sensorId)) await this.onSensorRemoved(sensor.sensorId);
+      // an object report confirms glimpses, a bystander also keeps its own state for automations
+      if (sensor.sensorType === SensorType.Object) this.witnessSensors.add(sensor.sensorId);
+      if (sensor.role === 'bystander') this.bystanderSensors.add(sensor.sensorId);
+      else this.bystanderSensors.delete(sensor.sensorId);
       return;
     }
 
     this.witnessSensors.delete(sensor.sensorId);
+    this.bystanderSensors.delete(sensor.sensorId);
 
     if (DETECTION_SENSOR_TYPES.has(sensor.sensorType)) {
       this.feedingSensors.set(sensor.sensorId, sensor.sensorType);
@@ -634,6 +640,7 @@ export class DetectionCoordinator {
   public async onSensorRemoved(sensorId: string): Promise<void> {
     this.emptyWrittenAt.delete(sensorId);
     this.witnessSensors.delete(sensorId);
+    this.bystanderSensors.delete(sensorId);
     this.classifierLabels.delete(sensorId);
     const sensorType = this.feedingSensors.get(sensorId);
     if (sensorType === SensorType.Face) {
@@ -669,12 +676,14 @@ export class DetectionCoordinator {
 
   @RPCMethod
   public async reportSensorWrite(sensorId: string, sensorType: SensorType, properties: Record<string, unknown>): Promise<void> {
-    if (sensorType === SensorType.Object && this.witnessSensors.has(sensorId)) {
-      this.recordWitness(sensorId, properties);
+    if (this.witnessSensors.has(sensorId) || this.bystanderSensors.has(sensorId)) {
+      if (sensorType === SensorType.Object && this.witnessSensors.has(sensorId)) this.recordWitness(sensorId, properties);
+      // no camera's source: the sensor keeps its own state, the camera takes no event from it
+      if (this.bystanderSensors.has(sensorId)) this.writeSensorProperties(sensorId, properties);
       return;
     }
 
-    // the registry announces only the assigned plugin and the witnesses, the rest is ignored
+    // the registry announces only the assigned plugin, the witnesses and the bystanders, the rest is ignored
     if (!this.feedingSensors.has(sensorId)) return;
 
     // a detector reports its spec again once its models finished loading

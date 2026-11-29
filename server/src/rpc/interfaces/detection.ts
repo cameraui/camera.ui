@@ -90,6 +90,8 @@ export type PlateShortfall = 'confidence' | 'ocr' | 'length';
 
 export type WeakPlate = LicensePlateDetection & { shortfall: PlateShortfall };
 
+export type CoordinatorSensorRole = 'feeding' | 'witness' | 'bystander';
+
 export interface CoordinatorSensorInfo {
   pluginId: string;
   sensorId: string;
@@ -97,7 +99,7 @@ export interface CoordinatorSensorInfo {
   capabilities: string[];
   requiresFrames: boolean;
   modelSpec?: AnyModelSpec;
-  role?: 'feeding' | 'witness';
+  role?: CoordinatorSensorRole;
 }
 
 export interface DetectionCoordinatorInterface {
