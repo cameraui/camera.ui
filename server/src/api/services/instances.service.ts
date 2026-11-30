@@ -1,16 +1,21 @@
 import { randomUUID } from 'node:crypto';
 import { cpus, loadavg, platform } from 'node:os';
 import { currentLoad, mem } from 'systeminformation';
+import { fetch as undiciFetch } from 'undici';
 
 import { inject } from '../../container.js';
 import { ConfigService } from '../../services/config/index.js';
 import { decryptPassword, encryptPassword } from '../utils/encryption.js';
+import { pinnedAgent, PinMismatchError, readPrivateIssuer } from '../utils/pinned-tls.js';
 import { RemoteService } from './remote.service.js';
 
 import type { Database } from '../database/index.js';
 import type { DBInstance, DBInstanceCachedUser, DBInstancesConfig } from '../database/types.js';
 import type { CreateInstanceInput, UpdateInstanceInput } from '../schemas/instances.schema.js';
 import type { UserData } from '../types/index.js';
+import type { Agent } from 'undici';
+
+type RemoteTarget = Pick<DBInstance, 'url' | 'certificateFingerprint'>;
 
 type RemoteLoginOutcome = { userData: UserData } | { requires2fa: true; tempToken: string };
 
@@ -52,8 +57,13 @@ export interface ServerStatus {
   };
 }
 
+export class UntrustedCertificateError extends Error {}
+
 let _localStatusCache: { data: ServerStatus; ts: number } | null = null;
 const LOCAL_STATUS_TTL = 5_000;
+const CONNECT_TIMEOUT_MS = 5_000;
+const UNTRUSTED_CERTIFICATE_ERRORS = new Set(['SELF_SIGNED_CERT_IN_CHAIN', 'DEPTH_ZERO_SELF_SIGNED_CERT']);
+const pinnedAgents = new Map<string, Agent>();
 
 export class InstancesService {
   private dbs: Database;
@@ -101,10 +111,11 @@ export class InstancesService {
       encryptedPassword: encrypted,
       iv,
     };
+    await this.pinCertificate(instance);
 
     let requires2fa = false;
     try {
-      const outcome = await this.loginRemote(instance.url, input.credentials.username, input.credentials.password);
+      const outcome = await this.loginRemote(instance, input.credentials.username, input.credentials.password);
       if ('requires2fa' in outcome) {
         requires2fa = true;
         instance.pending2fa = Date.now();
@@ -118,7 +129,7 @@ export class InstancesService {
         };
 
         try {
-          const res = await fetch(`${instance.url}/api/instances/identity`, {
+          const res = await this.remoteFetch(instance, '/api/instances/identity', {
             headers: { Authorization: `Bearer ${userData.access_token}` },
             signal: AbortSignal.timeout(5_000),
           });
@@ -149,6 +160,8 @@ export class InstancesService {
 
     if (input.name !== undefined) instance.name = input.name;
     if (input.url !== undefined) instance.url = input.url.replace(/\/+$/, '');
+    // a new address or the password entered again trusts the certificate the server shows now
+    if (input.url !== undefined || input.credentials) await this.pinCertificate(instance);
 
     let requires2fa = false;
 
@@ -165,7 +178,7 @@ export class InstancesService {
       delete instance.tokenCache;
 
       try {
-        const outcome = await this.loginRemote(instance.url, input.credentials.username, input.credentials.password);
+        const outcome = await this.loginRemote(instance, input.credentials.username, input.credentials.password);
         if ('requires2fa' in outcome) {
           requires2fa = true;
           instance.pending2fa = Date.now();
@@ -241,7 +254,7 @@ export class InstancesService {
 
     if (!code && instance.tokenCache?.refreshToken) {
       try {
-        const tokens = await this.refreshToken(instance.url, instance.tokenCache.refreshToken);
+        const tokens = await this.refreshToken(instance, instance.tokenCache.refreshToken);
         const user = instance.tokenCache.user;
         await this.cacheToken(id, tokens.access_token, tokens.refresh_token, user);
         return this.composeUserData(tokens, user, instance.credentials?.username);
@@ -253,13 +266,13 @@ export class InstancesService {
     const credentials = this.getCredentials(id);
     if (!credentials) throw new Error('No credentials configured for this instance');
 
-    const outcome = await this.loginRemote(instance.url, credentials.username, credentials.password);
+    const outcome = await this.loginRemote(instance, credentials.username, credentials.password);
 
     if ('requires2fa' in outcome) {
       if (!code) {
         return { requires2fa: true };
       }
-      const userData = await this.verifyRemote2FA(instance.url, outcome.tempToken, code);
+      const userData = await this.verifyRemote2FA(instance, outcome.tempToken, code);
       await this.cacheToken(id, userData.access_token, userData.refresh_token, pickCachedUser(userData));
       return userData;
     }
@@ -337,7 +350,7 @@ export class InstancesService {
 
     const token = await this.getValidToken(id);
 
-    const res = await fetch(`${instance.url}/api/instances/status`, {
+    const res = await this.remoteFetch(instance, '/api/instances/status', {
       headers: { Authorization: `Bearer ${token}` },
       signal: AbortSignal.timeout(10_000),
     });
@@ -403,12 +416,12 @@ export class InstancesService {
     const cached = instance.tokenCache;
 
     if (cached?.accessToken) {
-      const ok = await this.testToken(instance.url, cached.accessToken);
+      const ok = await this.testToken(instance, cached.accessToken);
       if (ok) return cached.accessToken;
 
       if (cached.refreshToken) {
         try {
-          const tokens = await this.refreshToken(instance.url, cached.refreshToken);
+          const tokens = await this.refreshToken(instance, cached.refreshToken);
           await this.cacheToken(id, tokens.access_token, tokens.refresh_token);
           return tokens.access_token;
         } catch {
@@ -420,7 +433,7 @@ export class InstancesService {
     const credentials = this.getCredentials(id);
     if (!credentials) throw new Error('No credentials configured for this instance');
 
-    const outcome = await this.loginRemote(instance.url, credentials.username, credentials.password);
+    const outcome = await this.loginRemote(instance, credentials.username, credentials.password);
     if ('requires2fa' in outcome) {
       throw new Error('Remote account requires a 2FA code — open the instance to log in');
     }
@@ -429,9 +442,9 @@ export class InstancesService {
     return outcome.userData.access_token;
   }
 
-  private async testToken(url: string, token: string): Promise<boolean> {
+  private async testToken(target: RemoteTarget, token: string): Promise<boolean> {
     try {
-      const res = await fetch(`${url}/api/auth/check`, {
+      const res = await this.remoteFetch(target, '/api/auth/check', {
         headers: { Authorization: `Bearer ${token}` },
         signal: AbortSignal.timeout(5_000),
       });
@@ -441,8 +454,8 @@ export class InstancesService {
     }
   }
 
-  private async refreshToken(url: string, refreshToken: string): Promise<RemoteTokens> {
-    const res = await fetch(`${url}/api/auth/refresh`, {
+  private async refreshToken(target: RemoteTarget, refreshToken: string): Promise<RemoteTokens> {
+    const res = await this.remoteFetch(target, '/api/auth/refresh', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refresh_token: refreshToken }),
@@ -453,8 +466,8 @@ export class InstancesService {
     return (await res.json()) as RemoteTokens;
   }
 
-  private async loginRemote(url: string, username: string, password: string): Promise<RemoteLoginOutcome> {
-    const res = await fetch(`${url}/api/auth/login`, {
+  private async loginRemote(target: RemoteTarget, username: string, password: string): Promise<RemoteLoginOutcome> {
+    const res = await this.remoteFetch(target, '/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -485,8 +498,8 @@ export class InstancesService {
     return { userData: data as UserData };
   }
 
-  private async verifyRemote2FA(url: string, tempToken: string, code: string): Promise<UserData> {
-    const res = await fetch(`${url}/api/auth/verify-2fa`, {
+  private async verifyRemote2FA(target: RemoteTarget, tempToken: string, code: string): Promise<UserData> {
+    const res = await this.remoteFetch(target, '/api/auth/verify-2fa', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ tempToken, code }),
@@ -499,6 +512,39 @@ export class InstancesService {
     }
 
     return (await res.json()) as UserData;
+  }
+
+  private async pinCertificate(instance: DBInstance): Promise<void> {
+    delete instance.certificateFingerprint;
+    const { protocol, hostname, port } = new URL(instance.url);
+    if (protocol !== 'https:') return;
+
+    try {
+      const fingerprint = await readPrivateIssuer(hostname.replace(/^\[(.*)\]$/, '$1'), Number(port) || 443, CONNECT_TIMEOUT_MS);
+      if (fingerprint) instance.certificateFingerprint = fingerprint;
+    } catch {
+      // not reachable now, entering the password again pins it later
+    }
+  }
+
+  private async remoteFetch(target: RemoteTarget, path: string, init: RequestInit): Promise<Response> {
+    const url = `${target.url}${path}`;
+    try {
+      if (!target.certificateFingerprint) return await fetch(url, init);
+
+      let agent = pinnedAgents.get(target.certificateFingerprint);
+      if (!agent) {
+        agent = pinnedAgent(target.certificateFingerprint, CONNECT_TIMEOUT_MS);
+        pinnedAgents.set(target.certificateFingerprint, agent);
+      }
+      return (await undiciFetch(url, { ...init, dispatcher: agent } as never)) as unknown as Response;
+    } catch (error) {
+      const cause = (error as { cause?: { code?: string } }).cause;
+      if (cause instanceof PinMismatchError || UNTRUSTED_CERTIFICATE_ERRORS.has(cause?.code ?? '')) {
+        throw new UntrustedCertificateError(`The certificate of ${target.url} is not trusted`);
+      }
+      throw error;
+    }
   }
 
   private composeUserData(tokens: RemoteTokens, user: DBInstanceCachedUser | undefined, fallbackUsername?: string): UserData {

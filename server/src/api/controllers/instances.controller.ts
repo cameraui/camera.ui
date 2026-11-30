@@ -1,4 +1,4 @@
-import { InstancesService } from '../services/instances.service.js';
+import { InstancesService, UntrustedCertificateError } from '../services/instances.service.js';
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type {
@@ -114,7 +114,8 @@ export class InstancesController {
       return reply.code(200).send(status);
     } catch (error: any) {
       const statusCode = error.message.includes('not found') ? 404 : 502;
-      return reply.code(statusCode).send({ statusCode, message: error.message });
+      const code = error instanceof UntrustedCertificateError ? 'untrusted_certificate' : undefined;
+      return reply.code(statusCode).send({ statusCode, message: error.message, ...(code && { code }) });
     }
   }
 }

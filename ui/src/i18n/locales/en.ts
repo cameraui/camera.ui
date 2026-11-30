@@ -2489,6 +2489,7 @@ export default {
   instances: {
     local: 'Local',
     unreachable: 'Cannot reach {name} from this device',
+    blocked: '{name} does not allow this page yet. Add {origin} there under Allowed websites.',
     switch_timeout: 'Switching to {name} timed out',
     two_factor_title: 'Two-Factor Authentication',
     two_factor_hint: 'The account on "{name}" is protected with two-factor authentication. Enter the 6-digit code from your authenticator app.',
@@ -5165,8 +5166,10 @@ export default {
       no_instances_hint: 'Add another camera.ui server to switch to it without logging in again.',
       active: 'Active',
       offline: 'Offline',
+      blocked: 'Blocked',
       switch_to: 'Switch',
       server_offline: 'Server is offline or unreachable.',
+      untrusted_certificate: 'Certificate not trusted. If this is your server, enter its login again under Edit.',
       no_data: 'Loading...',
       two_factor_pending_hint: 'Two-factor confirmation pending',
       two_factor_enter_code: 'Enter code',

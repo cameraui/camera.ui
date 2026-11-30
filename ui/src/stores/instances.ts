@@ -2,7 +2,16 @@ import { resetClientState } from '@camera.ui/browser';
 import { clearEventDataCache, resetEventStore } from '@camera.ui/nvr';
 import { localAccessExpiry } from '@camera.ui/transport';
 
-import { createInstanceFn, deleteInstanceFn, getInstancesFn, isRequires2fa, loginToRemoteFn, toggleFavoriteFn, updateInstanceFn } from '@/api/routes/instances.js';
+import {
+  createInstanceFn,
+  deleteInstanceFn,
+  getInstancesFn,
+  getRemoteStatusFn,
+  isRequires2fa,
+  loginToRemoteFn,
+  toggleFavoriteFn,
+  updateInstanceFn,
+} from '@/api/routes/instances.js';
 import InstanceTwoFactorPrompt from '@/components/CuiDialog/templates/InstanceTwoFactorPrompt/InstanceTwoFactorPrompt.vue';
 import { createStorageAdapter } from '@/connection/adapters/storage.js';
 import { getServerKey } from '@/connection/cloudHandoff.js';
@@ -12,7 +21,8 @@ import { i18n } from '@/i18n/index.js';
 import router, { resolveLandingPage } from '@/router/index.js';
 
 import type { CreateInstancePayload, UpdateInstancePayload } from '@/api/routes/instances.js';
-import type { InstanceEntry, InstanceTokenEntry, InstanceTokens, RedirectInfo } from '@/components/CuiInstanceSwitcher/types.js';
+import type { InstanceEntry, InstanceReachability, InstanceTokenEntry, InstanceTokens, RedirectInfo } from '@/components/CuiInstanceSwitcher/types.js';
+import type { CuiToastMessage } from '@/components/CuiToast/types.js';
 import type { Endpoint, Tokens } from '@camera.ui/transport';
 import type { DBInstance, UserData } from '@shared/types';
 
@@ -26,17 +36,25 @@ const SLOT_SECRET_PREFIX = 'instanceTokens.';
 const log = useLogger('Instances');
 const slotSecrets = isCapacitor ? createStorageAdapter() : null;
 
-async function probeInstanceReachability(url: string, externalSignal?: AbortSignal): Promise<boolean> {
+async function probeInstanceReachability(url: string, externalSignal?: AbortSignal): Promise<InstanceReachability> {
+  const timeout = AbortSignal.timeout(PROBE_TIMEOUT_MS);
+  const signal = externalSignal ? AbortSignal.any([timeout, externalSignal]) : timeout;
   try {
-    const timeout = AbortSignal.timeout(PROBE_TIMEOUT_MS);
-    const signal = externalSignal ? AbortSignal.any([timeout, externalSignal]) : timeout;
     const response = await fetch(`${url}/api/health`, { signal });
     log.debug('[probe]', `${url} → ${response.ok ? 'OK' : `HTTP ${response.status}`}`);
-    return response.ok;
+    return response.ok ? 'online' : 'offline';
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     log.debug('[probe]', `${url} → FAIL`, msg);
-    return false;
+    if (signal.aborted) return 'offline';
+  }
+  try {
+    // an opaque answer means the server is there but this page is not among its allowed websites
+    await fetch(`${url}/api/health`, { mode: 'no-cors', signal });
+    log.debug('[probe]', `${url} → blocked for this page`);
+    return 'blocked';
+  } catch {
+    return 'offline';
   }
 }
 
@@ -137,10 +155,13 @@ export const useInstanceStore = defineStore('instances', () => {
     }
   }
 
+  function isOwnServer(si: DBInstance): boolean {
+    return !!si.remoteHomeId && si.remoteHomeId === serverHomeId.value;
+  }
+
   const instances = computed<InstanceEntry[]>(() => {
-    const ownHomeId = serverHomeId.value;
     return serverInstances.value
-      .filter((si) => !(ownHomeId && si.remoteHomeId && si.remoteHomeId === ownHomeId))
+      .filter((si) => !isOwnServer(si))
       .map((si) => {
         const tokenEntry = instanceTokens.value[si.id];
         return {
@@ -216,10 +237,18 @@ export const useInstanceStore = defineStore('instances', () => {
     if (index !== -1) serverInstances.value[index] = updated;
   }
 
-  async function probeInstance(id: string, signal?: AbortSignal): Promise<boolean> {
+  async function probeInstance(id: string, signal?: AbortSignal): Promise<InstanceReachability> {
     const inst = serverInstances.value.find((s) => s.id === id);
-    if (!inst) return false;
-    return probeInstanceReachability(inst.url, signal);
+    if (!inst) return 'offline';
+    const reachability = await probeInstanceReachability(inst.url, signal);
+    // this page cannot ask a plain http or localhost target, the handoff navigates there instead
+    if (reachability === 'offline' && needsUrlHandoff(inst.url)) return 'unknown';
+    if (reachability !== 'blocked' || !inst.credentials) return reachability;
+    // the error page of a proxy in front of a stopped server answers too, the server's own request tells them apart
+    return getRemoteStatusFn(id, signal).then(
+      () => 'blocked' as const,
+      () => 'offline' as const,
+    );
   }
 
   function saveCurrentTokens(): void {
@@ -281,7 +310,11 @@ export const useInstanceStore = defineStore('instances', () => {
       return;
     }
 
-    const target: InstanceEntry = targetId === null ? homeEntry() : (instances.value.find((i) => i.id === targetId) ?? homeEntry());
+    const target = targetId === null ? homeEntry() : instances.value.find((i) => i.id === targetId);
+    if (!target) {
+      log.warn('[switch]', `no instance ${targetId} to switch to`);
+      return;
+    }
     if (targetId !== null && needsUrlHandoff(target.url)) {
       const confirmed = await confirmInsecureHandoff(target.name);
       if (!confirmed) {
@@ -297,17 +330,23 @@ export const useInstanceStore = defineStore('instances', () => {
     log.debug('[switch]', `START targetId=${targetId ?? 'home'} gen=${generation}`);
     log.debug('[switch]', `target resolved — name="${target.name}" url=${target.url} hasCreds=${target.hasCredentials}`);
 
+    let notice: CuiToastMessage | undefined;
     try {
       // the backend may reach a LAN url the browser cannot, check before disconnecting
       if (targetId !== null) {
-        const reachable = await probeInstanceReachability(target.url);
+        const reachability = await probeInstance(targetId);
         if (generation !== _switchGeneration) {
           log.debug('[switch]', `aborted after probe — newer gen=${_switchGeneration}`);
           return;
         }
-        if (!reachable) {
+        if (reachability === 'blocked') {
+          log.warn('[switch]', `target blocks this page — ${target.url}`);
+          notice = { severity: 'warn', detail: t('instances.blocked', { name: target.name, origin: window.location.origin }), life: 10_000 };
+          return;
+        }
+        if (reachability === 'offline') {
           log.warn('[switch]', `target unreachable — ${target.url}`);
-          toast.add({ severity: 'warn', detail: t('instances.unreachable', { name: target.name }), life: 3000 });
+          notice = { severity: 'warn', detail: t('instances.unreachable', { name: target.name }), life: 3000 };
           return;
         }
       }
@@ -426,15 +465,19 @@ export const useInstanceStore = defineStore('instances', () => {
       const msg = err instanceof Error ? err.message : String(err);
       if (msg === 'switch_timeout') {
         log.error('[switch]', `TIMEOUT after ${SWITCH_TIMEOUT_MS}ms`);
-        toast.add({ severity: 'error', detail: t('instances.switch_timeout', { name: switchTargetName.value ?? '' }), life: 3000 });
+        notice = { severity: 'error', detail: t('instances.switch_timeout', { name: switchTargetName.value ?? '' }), life: 3000 };
       } else {
         log.error('[switch]', 'failed', err);
-        toast.add({ severity: 'error', detail: err, life: 3000 });
+        notice = { severity: 'error', detail: err, life: 3000 };
       }
     } finally {
       if (generation === _switchGeneration) {
         isSwitching.value = false;
         switchTargetName.value = null;
+        if (notice) {
+          await nextTick();
+          toast.add(notice);
+        }
       }
     }
   }
@@ -609,6 +652,7 @@ export const useInstanceStore = defineStore('instances', () => {
     switchInstance,
     leaveRemote,
     probeInstance,
+    isOwnServer,
     complete2FALogin,
     reset,
     saveCurrentTokens,

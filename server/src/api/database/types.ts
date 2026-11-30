@@ -726,12 +726,12 @@ export interface DBInstance {
   name: string;
   url: string;
   remoteHomeId?: string;
+  certificateFingerprint?: string;
   credentials?: DBInstanceCredentials;
   tokenCache?: DBInstanceTokenCache;
   favorite?: boolean;
   addedAt: number;
   addedBy: string;
-  // timestamp of a 2FA challenge not completed yet
   pending2fa?: number;
 }
 

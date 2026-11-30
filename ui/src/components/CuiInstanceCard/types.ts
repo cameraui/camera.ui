@@ -1,12 +1,15 @@
+import type { InstanceReachability } from '@/components/CuiInstanceSwitcher/types.js';
+
 export interface InstanceInfo {
   id: string;
   name: string;
   url: string;
-  status: 'online' | 'offline' | 'unknown';
+  status: InstanceReachability;
   active: boolean;
   favorite: boolean;
   hasCredentials: boolean;
   pending2fa?: boolean;
+  untrustedCertificate?: boolean;
   version?: string;
   lastUpdatedAt?: number;
   cameras?: {

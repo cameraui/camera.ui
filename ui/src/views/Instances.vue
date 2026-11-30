@@ -118,14 +118,14 @@ import TwoFactorIcon from '~icons/mdi/two-factor-authentication';
 import SelectIcon from '~icons/tabler/dots-filled';
 import PlusIcon from '~icons/typcn/plus';
 
-import { InstancesQuery } from '@/api/routes/instances.js';
+import { InstancesQuery, isUntrustedCertificate } from '@/api/routes/instances.js';
 import { useCardSelection } from '@/composables/useCardSelection.js';
 import EditInstanceDialog from '@/components/CuiDialog/templates/EditInstanceDialog/EditInstanceDialog.vue';
 import CuiMenu from '@/components/CuiMenu/CuiMenu.vue';
 
 import type { ServerStatus } from '@/api/routes/instances.js';
 import type { InstanceInfo } from '@/components/CuiInstanceCard/types.js';
-import type { InstanceEntry } from '@/components/CuiInstanceSwitcher/types.js';
+import type { InstanceEntry, InstanceReachability } from '@/components/CuiInstanceSwitcher/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 
 const instancesQuery = new InstancesQuery();
@@ -157,7 +157,7 @@ let _reachabilityAbort: AbortController | undefined;
 const menuRef = useTemplateRef<InstanceType<typeof CuiMenu>>('menuRef');
 const isLoading = ref(false);
 const searchQuery = ref('');
-const browserReachable = reactive<Record<string, 'checking' | 'online' | 'offline'>>({});
+const browserReachable = reactive<Record<string, 'checking' | InstanceReachability>>({});
 
 const skeletonCount = computed(() => {
   const cols = smBreakpoint.value ? 1 : Math.max(1, Math.floor(windowWidth.value / CARD_MIN_WIDTH));
@@ -185,20 +185,20 @@ const allInstances = computed(() => {
     const query = statusQueries.value[statusIndex++];
     const status: ServerStatus | undefined = query?.data;
 
+    const ownServer = instanceStore.isOwnServer(si);
     const reachable = browserReachable[si.id];
-    let connectionStatus: InstanceInfo['status'] = 'unknown';
-    if (reachable === 'online') connectionStatus = 'online';
-    else if (reachable === 'offline') connectionStatus = 'offline';
+    const connectionStatus = ownServer ? 'online' : reachable === undefined || reachable === 'checking' ? 'unknown' : reachable;
 
     return {
       id: si.id,
       name: si.name,
       url: si.url,
       status: connectionStatus,
-      active: si.id === instanceStore.activeId,
+      active: ownServer || si.id === instanceStore.activeId,
       favorite: instanceStore.isFavorite(si.id),
       hasCredentials,
       pending2fa: !!si.pending2fa,
+      untrustedCertificate: isUntrustedCertificate(query?.error),
       version: status?.version,
       lastUpdatedAt: query?.dataUpdatedAt,
       cameras: status?.cameras,
@@ -256,11 +256,12 @@ function refreshReachability(): void {
   const { signal } = _reachabilityAbort;
 
   for (const si of instancesWithCredentials.value) {
+    if (instanceStore.isOwnServer(si)) continue;
     if (browserReachable[si.id] === undefined) browserReachable[si.id] = 'checking';
     instanceStore
       .probeInstance(si.id, signal)
-      .then((reachable) => {
-        if (!signal.aborted) browserReachable[si.id] = reachable ? 'online' : 'offline';
+      .then((reachability) => {
+        if (!signal.aborted) browserReachable[si.id] = reachability;
       })
       .catch(() => {
         if (!signal.aborted) browserReachable[si.id] = 'offline';

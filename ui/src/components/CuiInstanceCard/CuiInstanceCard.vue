@@ -29,6 +29,7 @@
           <div class="flex items-center gap-1 shrink-0">
             <Tag v-if="instance.pending2fa" severity="warn" value="2FA" class="text-xs" />
             <Tag v-if="instance.status === 'offline'" severity="danger" :value="$t('views.instances.offline')" class="text-xs" />
+            <Tag v-else-if="instance.status === 'blocked'" severity="warn" :value="$t('views.instances.blocked')" class="text-xs" />
             <Tag v-if="instance.active" severity="success" :value="$t('views.instances.active')" />
             <Button v-if="!selectionMode" severity="secondary" text rounded class="cui-icon-sm" @click.stop="emit('open-menu', $event)">
               <template #icon>
@@ -57,6 +58,7 @@
             :class="{
               'bg-green-500': instance.status === 'online',
               'bg-red-500': instance.status === 'offline',
+              'bg-orange-500': instance.status === 'blocked',
               'bg-gray-400': instance.status === 'unknown',
             }"
           />
@@ -88,6 +90,10 @@
 
         <div v-else-if="instance.pending2fa" class="mt-1">
           <span class="text-sm text-orange-500">{{ $t('views.instances.two_factor_pending_hint') }}</span>
+        </div>
+
+        <div v-else-if="instance.untrustedCertificate" class="mt-1">
+          <span class="text-sm text-orange-500">{{ $t('views.instances.untrusted_certificate') }}</span>
         </div>
 
         <div v-else class="mt-1">

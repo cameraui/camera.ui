@@ -98,6 +98,7 @@ export const dbInstanceSchema = zod.object({
   name: zod.string(),
   url: zod.string(),
   remoteHomeId: zod.string().optional(),
+  certificateFingerprint: zod.string().optional(),
   credentials: zod
     .object({
       username: zod.string(),

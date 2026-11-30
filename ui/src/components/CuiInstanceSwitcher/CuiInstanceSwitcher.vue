@@ -37,6 +37,7 @@ import SettingsIcon from '~icons/mdi/cog';
 import { redirectOrigin } from '@/connection/authParamHandoff.js';
 
 import type CuiMenu from '@/components/CuiMenu/CuiMenu.vue';
+import type { InstanceReachability } from '@/components/CuiInstanceSwitcher/types';
 import type { MenuItem } from '@/components/CuiMenu/types';
 
 const { t } = useI18n();
@@ -45,9 +46,10 @@ const { smBreakpoint } = useSharedCuiBreakpoint();
 const instanceStore = useInstanceStore();
 
 const OFFLINE_BADGE_PROPS = { style: 'background: color-mix(in srgb,var(--p-red-500),transparent 84%); color: var(--p-red-400);' };
+const BLOCKED_BADGE_PROPS = { style: 'background: color-mix(in srgb,var(--p-orange-500),transparent 84%); color: var(--p-orange-400);' };
 
 const menuRef = useTemplateRef<InstanceType<typeof CuiMenu>>('menuRef');
-const instanceStatuses = reactive<Record<string, 'checking' | 'online' | 'offline'>>({});
+const instanceStatuses = reactive<Record<string, 'checking' | InstanceReachability>>({});
 let statusAbort: AbortController | null = null;
 
 const items = computed<MenuItem[]>(() => {
@@ -71,8 +73,11 @@ const items = computed<MenuItem[]>(() => {
       let badgeProps: Record<string, string> | undefined;
 
       if (isOffline) {
-        badge = 'Offline';
+        badge = t('views.instances.offline');
         badgeProps = OFFLINE_BADGE_PROPS;
+      } else if (instance.hasCredentials && status === 'blocked') {
+        badge = t('views.instances.blocked');
+        badgeProps = BLOCKED_BADGE_PROPS;
       }
 
       return {
@@ -127,8 +132,8 @@ function onMenuShow() {
   for (const inst of targets) {
     instanceStore
       .probeInstance(inst.id, signal)
-      .then((reachable) => {
-        if (!signal.aborted) instanceStatuses[inst.id] = reachable ? 'online' : 'offline';
+      .then((reachability) => {
+        if (!signal.aborted) instanceStatuses[inst.id] = reachability;
       })
       .catch(() => {
         if (!signal.aborted) instanceStatuses[inst.id] = 'offline';

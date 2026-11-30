@@ -9,6 +9,8 @@ export interface InstanceTokenEntry {
 
 export type InstanceTokens = Record<string, InstanceTokenEntry>;
 
+export type InstanceReachability = 'online' | 'blocked' | 'offline' | 'unknown';
+
 export interface ActiveInstanceInfo {
   id: string;
   name: string;

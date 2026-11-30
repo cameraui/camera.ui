@@ -1,5 +1,6 @@
 import { useQueries } from '@tanstack/vue-query';
 
+import { isAxiosError } from '@/api/errors.js';
 import { i18n } from '@/i18n/index.js';
 import { axiosInstance as api } from '..';
 
@@ -98,6 +99,10 @@ export async function toggleFavoriteFn(id: string): Promise<{ favorite: boolean 
 export async function loginToRemoteFn(id: string, code?: string): Promise<InstanceLoginResult> {
   const response: AxiosResponse<InstanceLoginResult> = await api.post(`/instances/${id}/login`, code ? { code } : {});
   return response.data;
+}
+
+export function isUntrustedCertificate(error: unknown): boolean {
+  return isAxiosError(error) && (error.response?.data as { code?: string } | undefined)?.code === 'untrusted_certificate';
 }
 
 export async function getRemoteStatusFn(id: string, signal?: AbortSignal): Promise<ServerStatus> {

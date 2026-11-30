@@ -2506,6 +2506,7 @@ export default {
   instances: {
     local: 'Lokal',
     unreachable: '{name} ist von diesem Gerät aus nicht erreichbar',
+    blocked: '{name} lässt diese Seite noch nicht zu. Trag dort {origin} unter Erlaubte Websites ein.',
     switch_timeout: 'Wechsel zu {name} hat zu lange gedauert',
     two_factor_title: 'Zwei-Faktor-Authentifizierung',
     two_factor_hint: 'Das Konto auf "{name}" ist mit Zwei-Faktor-Authentifizierung geschützt. Gib den 6-stelligen Code aus deiner Authenticator-App ein.',
@@ -5200,8 +5201,10 @@ export default {
       no_instances_hint: 'Füge einen weiteren camera.ui-Server hinzu, um ohne neue Anmeldung zu ihm zu wechseln.',
       active: 'Aktiv',
       offline: 'Offline',
+      blocked: 'Blockiert',
       switch_to: 'Wechseln',
       server_offline: 'Server ist offline oder nicht erreichbar.',
+      untrusted_certificate: 'Zertifikat nicht vertraut. Ist das dein Server, gib unter Bearbeiten die Zugangsdaten neu ein.',
       no_data: 'Laden...',
       two_factor_pending_hint: 'Zwei-Faktor-Bestätigung ausstehend',
       two_factor_enter_code: 'Code eingeben',
