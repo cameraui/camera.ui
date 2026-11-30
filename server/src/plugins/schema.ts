@@ -1,6 +1,8 @@
 import { isEqual } from '@camera.ui/common/utils';
 import * as zod from 'zod';
 
+import { validationError, validationText } from '../api/schemas/validation.js';
+
 import type {
   JsonNumberSchema,
   JsonSchema,
@@ -477,13 +479,13 @@ export function generateZodSchemaField(schema: JsonSchema): zod.ZodType {
             zod
               .string()
               .trim()
-              .refine((val) => schema.enum.includes(val), { error: 'Invalid selection' }),
+              .refine((val) => schema.enum.includes(val), validationError('option')),
           );
 
           if (schema.minItems !== undefined) {
-            arraySchema = arraySchema.min(schema.minItems, { error: `Select at least ${schema.minItems}` });
+            arraySchema = arraySchema.min(schema.minItems);
           } else if (schema.required) {
-            arraySchema = arraySchema.min(1, { error: 'Required' });
+            arraySchema = arraySchema.min(1);
           }
 
           return schema.required ? arraySchema : arraySchema.optional();
@@ -496,7 +498,7 @@ export function generateZodSchemaField(schema: JsonSchema): zod.ZodType {
       let strSchema = zod.string().trim();
 
       if (schema.required) {
-        strSchema = strSchema.nonempty('Required');
+        strSchema = strSchema.nonempty();
       }
 
       if (schema.minLength !== undefined) {
@@ -508,9 +510,10 @@ export function generateZodSchemaField(schema: JsonSchema): zod.ZodType {
       }
 
       if (schema.format) {
-        strSchema = strSchema.refine((val) => !val || val.trim() === '' || isValidFormat(val, schema.format), {
-          message: `Invalid ${schema.format} format`,
-        });
+        strSchema = strSchema.refine(
+          (val) => !val || val.trim() === '' || isValidFormat(val, schema.format),
+          validationError(schema.format === 'email' ? 'email' : 'format'),
+        );
       }
 
       return schema.required ? strSchema : strSchema.optional();
@@ -526,10 +529,6 @@ export function generateZodSchemaField(schema: JsonSchema): zod.ZodType {
         numSchema = numSchema.max(schema.maximum);
       }
 
-      if (schema.required) {
-        numSchema = numSchema.refine((val) => val !== undefined && val !== null, { error: 'Required' });
-      }
-
       return schema.required ? numSchema : numSchema.optional();
 
     case 'boolean':
@@ -539,7 +538,7 @@ export function generateZodSchemaField(schema: JsonSchema): zod.ZodType {
       const schemaItems = schema.items ? generateZodSchemaField(schema.items as any) : zod.any();
       let arraySchema = zod.array(schemaItems);
       if (schema.minItems !== undefined) {
-        arraySchema = arraySchema.min(schema.minItems, { error: `At least ${schema.minItems} entries required` });
+        arraySchema = arraySchema.min(schema.minItems);
       }
       return schema.required ? arraySchema : arraySchema.optional();
     }
@@ -607,7 +606,7 @@ export function generateZodSchema(schemas: JsonSchema[]): zod.ZodObject<any> {
               if (value === undefined || value === null || value === '') {
                 ctx.addIssue({
                   code: 'custom',
-                  message: 'Required',
+                  message: validationText('required'),
                   path: [schema.key],
                 });
               }
@@ -623,7 +622,7 @@ export function generateZodSchema(schemas: JsonSchema[]): zod.ZodObject<any> {
           if (value === undefined || value === null || value === '') {
             ctx.addIssue({
               code: 'custom',
-              message: 'Required',
+              message: validationText('required'),
               path: [schema.key],
             });
           }

@@ -31,7 +31,7 @@ export const backupSchedulerSettingsSchema = zod
       .default('03:00'),
     weekday: zod.number().int().min(0).max(6).default(0),
     dayOfMonth: zod.number().int().min(1).max(28).default(1),
-    retention: zod.number().int().min(1, 'Minimum 1').max(60, 'Maximum 60').default(7),
+    retention: zod.number().int().min(1).max(60).default(7),
     destinationPath: zod.string().trim().default(''),
   })
   .strict();

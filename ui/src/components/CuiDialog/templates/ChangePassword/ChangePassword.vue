@@ -36,6 +36,7 @@
 </template>
 
 <script setup lang="ts">
+import { validationError } from '@shared/types';
 import { ErrorMessage, Field, Form } from 'vee-validate';
 import { z } from 'zod';
 
@@ -54,12 +55,12 @@ const authStore = useAuthStore();
 const isProxy = isProxySignIn();
 const schema = z
   .object({
-    currentPassword: isProxy ? z.string().optional() : z.string().min(1, 'Current password is required'),
+    currentPassword: isProxy ? z.string().optional() : z.string().min(1),
     password: userPasswordSchema,
     passwordConfirm: z.string(),
   })
   .refine((data) => data.password === data.passwordConfirm, {
-    message: 'Passwords do not match',
+    ...validationError('passwords_mismatch'),
     path: ['passwordConfirm'],
   });
 

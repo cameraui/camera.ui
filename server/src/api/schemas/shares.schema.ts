@@ -1,20 +1,20 @@
 import * as zod from 'zod';
 
 export const createShareSchema = zod.object({
-  cameraId: zod.string().min(1, 'Camera ID is required'),
-  sourceId: zod.string().min(1, 'Source ID is required'),
+  cameraId: zod.string().min(1),
+  sourceId: zod.string().min(1),
   ttlHours: zod
     .number()
     .int()
-    .min(1, 'Minimum 1 hour')
-    .max(30 * 24, 'Maximum 720 hours'),
-  maxViewers: zod.number().int().min(0, 'Minimum 0').optional(),
+    .min(1)
+    .max(30 * 24),
+  maxViewers: zod.number().int().min(0).optional(),
   label: zod.string().trim().optional(),
   turn: zod.boolean().optional(),
 });
 
 export const shareTokenParamsSchema = zod.object({
-  token: zod.string().min(1, 'Token is required'),
+  token: zod.string().min(1),
 });
 
 export const sharesListQuerySchema = zod.object({

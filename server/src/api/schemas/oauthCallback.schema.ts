@@ -1,7 +1,7 @@
 import * as zod from 'zod';
 
 export const oauthCallbackParamsSchema = zod.object({
-  pluginId: zod.string().min(1, 'Plugin id is required'),
+  pluginId: zod.string().min(1),
 });
 
 export const oauthCallbackQuerySchema = zod.object({

@@ -10,6 +10,7 @@ import { randomBytes } from 'node:crypto';
 
 import { checkOrphanedProcesses } from './api/database/checks.js';
 import { Database } from './api/database/index.js';
+import { installValidationText } from './api/schemas/validation.js';
 import { tryInject } from './container.js';
 import { ProxyServer } from './rpc/index.js';
 import { ConfigService } from './services/config/index.js';
@@ -26,6 +27,8 @@ import { ensureWorkerPaired } from './workers/pairing.js';
 import type { CameraUi } from './master.js';
 
 const BOOT_ID = randomBytes(4).toString('hex');
+
+installValidationText();
 
 class CameraUiWorker {
   public readonly logger: LoggerService;

@@ -2,13 +2,13 @@ import * as zod from 'zod';
 
 export const nvrEventParamsSchema = zod
   .object({
-    eventId: zod.string().trim().min(1, 'Event id is required'),
+    eventId: zod.string().trim().min(1),
   })
   .strict();
 
 export const nvrEventThumbnailQuerySchema = zod
   .object({
-    cameraId: zod.string().trim().min(1, 'Camera id is required'),
+    cameraId: zod.string().trim().min(1),
     startMs: zod.coerce.number(),
   })
   .strict();

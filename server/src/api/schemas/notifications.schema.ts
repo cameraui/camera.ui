@@ -31,17 +31,17 @@ export const notificationUnmuteQuerySchema = zod.object({
 });
 
 export const registerDeviceSchema = zod.object({
-  pluginName: zod.string().trim().min(1, 'Plugin name is required'),
+  pluginName: zod.string().trim().min(1),
   input: zod.record(zod.string(), zod.unknown()),
 });
 
 export const updateDeviceSchema = zod.object({
-  name: zod.string().trim().min(1, 'Name is required').optional(),
+  name: zod.string().trim().min(1).optional(),
   active: zod.boolean().optional(),
 });
 
 export const deviceParamsSchema = zod.object({
-  id: zod.string().min(1, 'ID is required'),
+  id: zod.string().min(1),
 });
 
 export const NOTIFICATION_FILTERS = ['all', 'unread', 'problems', 'cameras', 'plugins', 'system', 'automations'] as const;

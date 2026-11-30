@@ -6,8 +6,8 @@ import type { output } from 'zod';
 
 export const authValidationSchema = z
   .object({
-    username: z.string().trim().min(1, 'Username is required'),
-    password: z.string().trim().min(1, 'Password is required'),
+    username: z.string().trim().min(1),
+    password: z.string().trim().min(1),
     rememberMe: z.boolean().optional(),
   })
   .strict();

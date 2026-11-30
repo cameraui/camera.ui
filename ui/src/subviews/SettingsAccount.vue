@@ -387,6 +387,7 @@
 </template>
 
 <script setup lang="ts">
+import { validationError } from '@shared/types';
 import { ErrorMessage, Field, Form } from 'vee-validate';
 import { z } from 'zod';
 import PhoneIcon from '~icons/mdi/cellphone';
@@ -454,7 +455,7 @@ const firststepsSchema = z
     passwordConfirm: z.string().min(1),
   })
   .refine((data) => data.password === data.passwordConfirm, {
-    message: 'Passwords do not match',
+    ...validationError('passwords_mismatch'),
     path: ['passwordConfirm'],
   });
 

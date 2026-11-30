@@ -8,8 +8,9 @@ import { trustEntry } from '../../utils/trusted-addresses.js';
 import { logLevelSchema } from './config.schema.js';
 import { logLevelGo2rtcSchema } from './go2rtc.schema.js';
 import { listenPortSchema, streamingSettingsSchema } from './streaming.schema.js';
+import { validationError } from './validation.js';
 
-const serverPortSchema = zod.number({ error: 'Required' }).int().min(1024, 'Minimum 1024').max(49151, 'Maximum 49151');
+const serverPortSchema = zod.number().int().min(1024).max(49151);
 const addressSchema = zod
   .string()
   .trim()
@@ -49,10 +50,10 @@ export const settingsPatchSchema = zod
         proxyAuth: zod
           .object({
             port: listenPortSchema,
-            header: zod.string().trim().toLowerCase().refine(isProxyAuthHeader, 'Not a usable header name'),
+            header: zod.string().trim().toLowerCase().refine(isProxyAuthHeader, validationError('header_name')),
             trust: addressSchema.array(),
-            secret: zod.union([zod.literal(''), zod.string().trim().min(MIN_PROXY_AUTH_SECRET_LENGTH, `Minimum ${MIN_PROXY_AUTH_SECRET_LENGTH} characters`)]),
-            logoutUrl: zod.union([zod.literal(''), zod.url({ protocol: /^https?$/, error: 'Not a web address' })]),
+            secret: zod.union([zod.literal(''), zod.string().trim().min(MIN_PROXY_AUTH_SECRET_LENGTH)]),
+            logoutUrl: zod.union([zod.literal(''), zod.url({ protocol: /^https?$/, ...validationError('web_address') })]),
           })
           .partial()
           .strict()

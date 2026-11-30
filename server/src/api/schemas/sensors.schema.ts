@@ -5,13 +5,13 @@ import { VIRTUAL_SENSOR_TYPES } from '../../sensors/types.js';
 import type { VirtualSensorType } from '../../sensors/types.js';
 
 export const sensorParamsSchema = zod.object({
-  id: zod.string().min(1, 'Sensor ID is required'),
+  id: zod.string().min(1),
 });
 
 export const createVirtualSensorSchema = zod.object({
   cameraId: zod.string().min(1).optional(),
   type: zod.enum(VIRTUAL_SENSOR_TYPES as [VirtualSensorType, ...VirtualSensorType[]]),
-  name: zod.string().trim().min(1, 'Name is required').max(100, 'Name cannot be more than 100 characters'),
+  name: zod.string().trim().min(1).max(100),
   capabilities: zod.array(zod.string().min(1)).optional(),
   sources: zod.array(zod.string().trim().min(1).max(64)).max(96).optional(),
   kind: zod.string().min(1).max(32).optional(),
@@ -21,7 +21,7 @@ export const createVirtualSensorSchema = zod.object({
 
 export const patchSensorSchema = zod
   .object({
-    displayName: zod.string().trim().min(1, 'Display name is required').max(100, 'Display name cannot be more than 100 characters').optional(),
+    displayName: zod.string().trim().min(1).max(100).optional(),
     assignedCameraIds: zod.array(zod.string().min(1)).optional(),
     exposed: zod.boolean().optional(),
     deviceId: zod.string().min(1).nullable().optional(),
@@ -35,13 +35,13 @@ export const patchSensorSchema = zod
   });
 
 export const createSensorDeviceSchema = zod.object({
-  name: zod.string().trim().min(1, 'Name is required').max(100, 'Name cannot be more than 100 characters'),
+  name: zod.string().trim().min(1).max(100),
   sensorIds: zod.array(zod.string().min(1)).min(1).max(100),
 });
 
 export const patchSensorDeviceSchema = zod
   .object({
-    displayName: zod.string().trim().min(1, 'Display name is required').max(100, 'Display name cannot be more than 100 characters').optional(),
+    displayName: zod.string().trim().min(1).max(100).optional(),
     exposed: zod.boolean().optional(),
     roomId: zod.string().min(1).max(100).nullable().optional(),
   })
@@ -59,7 +59,7 @@ export const adoptSensorSettingsSchema = zod.object({
 });
 
 export const sensorCommandSchema = zod.object({
-  property: zod.string().trim().min(1, 'Property is required'),
+  property: zod.string().trim().min(1),
   value: zod.unknown(),
 });
 

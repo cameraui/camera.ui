@@ -72,6 +72,7 @@
 </template>
 
 <script setup lang="ts">
+import { validationError } from '@shared/types';
 import { ErrorMessage, Field, Form } from 'vee-validate';
 
 import { UsersQuery } from '@/api/routes/users.js';
@@ -102,7 +103,7 @@ const ownAccount = !!props.user && props.user._id === authStore.user?._id;
 const asksCurrentPassword = ownAccount && !isHaIngress() && !isProxySignIn();
 const patchSchema = asksCurrentPassword
   ? userPatchSchema.refine((data) => (!data.password && (!data.username || data.username === props.user?.username)) || !!data.currentPassword, {
-      message: 'Current password is required',
+      ...validationError('required'),
       path: ['currentPassword'],
     })
   : userPatchSchema;

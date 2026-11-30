@@ -9,8 +9,9 @@ import {
   objectZoneSchema,
   patchCameraSchema,
   privacyZoneSchema,
-  refineUniqueSourceNames,
+  refineSources,
   streamingSourceRole,
+  validationError,
 } from '@shared/types';
 import * as zod from 'zod';
 
@@ -18,15 +19,11 @@ import type { patchStorageSchema, previewCameraSchema } from '@shared/types';
 
 const protocolRegex = new RegExp(`^(${allowedSourceProtocols.join('|')})`);
 
-export const inputSourceUrlSchema = zod
-  .string()
-  .trim()
-  .min(1, 'Camera Source is required')
-  .regex(protocolRegex, 'Unsupported protocol — start the URL with a supported one (e.g. rtsp://)');
+export const inputSourceUrlSchema = zod.string().trim().min(1).regex(protocolRegex, validationError('source_url'));
 
 export const inputSchema = zod
   .object({
-    name: zod.string().trim().min(1, 'Camera Source Name is required'),
+    name: zod.string().trim().min(1),
     urls: inputSourceUrlSchema.array(),
     role: inputRoleSchema,
     useForSnapshot: zod.boolean().default(false),
@@ -46,33 +43,7 @@ export const inputSchema = zod
 export const createCameraSchema = zod
   .object({
     ..._createCameraBaseSchema.shape,
-    sources: inputSchema
-      .array()
-      .refine((sources) => sources.some((source) => source.role === 'high-resolution' || source.role === 'mid-resolution' || source.role === 'low-resolution'), {
-        path: ['sources[].role'],
-        message: 'One of the roles "high-resolution", "mid-resolution" or "low-resolution" is required',
-      })
-      .refine(
-        (sources) => {
-          const snapshotSources = sources.filter((source) => source.useForSnapshot);
-          return snapshotSources.length <= 1;
-        },
-        {
-          message: 'Only one source can be used for snapshot',
-          path: ['sources'],
-        },
-      )
-      .refine(
-        (sources) => {
-          const roles = sources.map((source) => source.role).filter(Boolean);
-          return new Set(roles).size === roles.length;
-        },
-        {
-          message: 'Each source role can be assigned to only one source',
-          path: ['sources'],
-        },
-      )
-      .superRefine(refineUniqueSourceNames),
+    sources: inputSchema.array().superRefine(refineSources),
   })
   .strict();
 

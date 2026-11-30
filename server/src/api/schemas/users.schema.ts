@@ -7,6 +7,7 @@ import type { SensorShortcutType } from '../database/types.js';
 
 import { uploadSchema } from '../utils/upload.js';
 import { pointsSchema } from './cameras.schema.js';
+import { validationError } from './validation.js';
 
 export const LANGUAGES = [
   'ar',
@@ -89,7 +90,7 @@ export const userPreferencesCamviewViewsLayout = zod.object({
     .string()
     .default(uuidv4())
     .transform(() => uuidv4()),
-  name: zod.string().trim().min(1, 'Layout name is required'),
+  name: zod.string().trim().min(1),
   viewSize: camviewViewSizeSchema,
   cameras: userPreferencesCamviewViewsLayoutCameras.array(),
   type: camviewViewTypeSchema,
@@ -98,7 +99,7 @@ export const userPreferencesCamviewViewsLayout = zod.object({
 
 export const patchPreferencesCamviewViewsLayout = zod
   .object({
-    name: zod.string().trim().min(1, 'Layout name is required'),
+    name: zod.string().trim().min(1),
     viewSize: camviewViewSizeSchema,
     cameras: userPreferencesCamviewViewsLayoutCameras.array(),
     cardFit: camviewCardFitSchema,
@@ -328,10 +329,10 @@ export const userPreferences = zod.object({
 export const passwordSchema = zod
   .string()
   .trim()
-  .min(10, 'Password must be at least 10 characters long')
-  .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
-  .regex(/[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/, 'Password must contain at least one special character (!@#$%^&*()_+-=[]{};:\'"\\|,.<>/?)')
-  .max(32, 'Password cannot be more than 32 characters');
+  .min(10)
+  .regex(/[A-Z]/, validationError('password_uppercase'))
+  .regex(/[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/, validationError('password_special'))
+  .max(32);
 
 export const createUserSchema = zod
   .object({
@@ -339,7 +340,7 @@ export const createUserSchema = zod
       .string()
       .default(uuidv4())
       .transform(() => uuidv4()),
-    username: zod.string().trim().min(1, 'Username is required'),
+    username: zod.string().trim().min(1),
     password: passwordSchema.optional(),
     passwordConfirm: zod.string().trim().optional(),
     role: zod.union([zod.literal('admin'), zod.literal('user')]),
@@ -355,25 +356,25 @@ export const createUserSchema = zod
   .strict()
   .refine((data) => data.password === data.passwordConfirm, {
     path: ['passwordConfirm'],
-    message: 'Passwords do not match',
+    ...validationError('passwords_mismatch'),
   });
 
 export const loginUserSchema = zod
   .object({
-    username: zod.string().trim().min(1, 'Username is required'),
-    password: zod.string().trim().min(1, 'Password is required'),
+    username: zod.string().trim().min(1),
+    password: zod.string().trim().min(1),
     kind: zod.enum(['native', 'web', 'tv']),
     persistent: zod.boolean().default(false),
     device: zod.object({
-      id: zod.string().min(1, 'Device id is required').max(128, 'Device id cannot be more than 128 characters'),
-      name: zod.string().trim().min(1, 'Device name is required').max(100, 'Device name cannot be more than 100 characters'),
+      id: zod.string().min(1).max(128),
+      name: zod.string().trim().min(1).max(100),
     }),
   })
   .strict();
 
 export const patchUserSchema = zod
   .object({
-    username: zod.string().trim().min(1, 'Username is required').optional(),
+    username: zod.string().trim().min(1).optional(),
     password: passwordSchema.optional(),
     passwordConfirm: zod.string().trim().optional(),
     currentPassword: zod.string().optional(),
@@ -385,7 +386,7 @@ export const patchUserSchema = zod
   .strict()
   .refine((data) => data.password === data.passwordConfirm, {
     path: ['passwordConfirm'],
-    message: 'Passwords do not match',
+    ...validationError('passwords_mismatch'),
   });
 
 export const usernameParamsSchema = zod.object({

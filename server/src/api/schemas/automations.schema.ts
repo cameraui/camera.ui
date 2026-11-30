@@ -29,16 +29,16 @@ const VALID_NODE_TYPES = [
 ] as const;
 
 const automationNodeSchema = zod.object({
-  id: zod.string().min(1, 'ID is required'),
+  id: zod.string().min(1),
   type: zod.enum(VALID_NODE_TYPES),
   position: zod.object({ x: zod.number(), y: zod.number() }),
   data: zod.record(zod.string(), zod.unknown()),
 });
 
 const automationEdgeSchema = zod.object({
-  id: zod.string().min(1, 'ID is required'),
-  source: zod.string().min(1, 'Source is required'),
-  target: zod.string().min(1, 'Target is required'),
+  id: zod.string().min(1),
+  source: zod.string().min(1),
+  target: zod.string().min(1),
   sourceHandle: zod.string().optional(),
   targetHandle: zod.string().optional(),
 });
@@ -50,7 +50,7 @@ function validateEdgeRefs(nodes: { id: string }[], edges: { source: string; targ
 
 export const createAutomationSchema = zod
   .object({
-    name: zod.string().trim().min(1, 'Name is required').max(200, 'Name cannot be more than 200 characters'),
+    name: zod.string().trim().min(1).max(200),
     enabled: zod.boolean().default(false),
     nodes: zod.array(automationNodeSchema).default([]),
     edges: zod.array(automationEdgeSchema).default([]),
@@ -62,7 +62,7 @@ export const createAutomationSchema = zod
   });
 
 export const patchAutomationSchema = zod.object({
-  name: zod.string().trim().min(1, 'Name is required').max(200, 'Name cannot be more than 200 characters').optional(),
+  name: zod.string().trim().min(1).max(200).optional(),
   enabled: zod.boolean().optional(),
   nodes: zod.array(automationNodeSchema).optional(),
   edges: zod.array(automationEdgeSchema).optional(),
@@ -73,9 +73,9 @@ export const patchAutomationSchema = zod.object({
 export const importBlueprintSchema = zod
   .object({
     version: zod.union([zod.literal(1), zod.literal(2)]),
-    name: zod.string().trim().min(1, 'Name is required').max(200, 'Name cannot be more than 200 characters'),
+    name: zod.string().trim().min(1).max(200),
     description: zod.string().trim().optional(),
-    nodes: zod.array(automationNodeSchema).min(1, 'Blueprint must contain at least one node'),
+    nodes: zod.array(automationNodeSchema).min(1),
     edges: zod.array(automationEdgeSchema),
   })
   .refine((data) => validateEdgeRefs(data.nodes, data.edges), {
@@ -87,7 +87,7 @@ export const webhookBodySchema = zod.record(zod.string(), zod.unknown()).optiona
 export const locationBodySchema = zod.record(zod.string(), zod.unknown()).optional().default({});
 
 export const automationParamsSchema = zod.object({
-  id: zod.string().min(1, 'ID is required'),
+  id: zod.string().min(1),
 });
 
 export const automationStoreQuerySchema = zod.object({
@@ -95,15 +95,15 @@ export const automationStoreQuerySchema = zod.object({
 });
 
 export const automationStoreParamsSchema = zod.object({
-  id: zod.string().min(1, 'ID is required'),
+  id: zod.string().min(1),
 });
 
 export const webhookParamsSchema = zod.object({
-  webhookId: zod.string().min(1, 'Webhook ID is required'),
+  webhookId: zod.string().min(1),
 });
 
 export const geofenceParamsSchema = zod.object({
-  geofenceId: zod.string().min(1, 'Geofence ID is required'),
+  geofenceId: zod.string().min(1),
 });
 
 export const bulkPatchAutomationsSchema = zod.object({

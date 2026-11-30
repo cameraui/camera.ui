@@ -3,6 +3,7 @@ import { BASE_AUDIO_LABELS } from '@camera.ui/sdk';
 import * as zod from 'zod';
 
 import { normalizeZones } from '../../camera/zones.js';
+import { validationError, validationText } from './validation.js';
 
 import type { CameraAspectRatio, DetectionLabel, VideoStreamingMode, ZoneLabel } from '@camera.ui/sdk';
 
@@ -68,9 +69,9 @@ export const DEFAULT_NOTIFICATION_SETTINGS: zod.infer<typeof notificationSetting
   speed: 'balanced',
 };
 
-export const detectionLabelSchema = zod.string().trim().min(1, 'Detection label is required') as zod.ZodType<DetectionLabel>;
+export const detectionLabelSchema = zod.string().trim().min(1) as zod.ZodType<DetectionLabel>;
 
-export const zoneLabelSchema = zod.string().trim().min(1, 'Zone label is required') as zod.ZodType<ZoneLabel>;
+export const zoneLabelSchema = zod.string().trim().min(1) as zod.ZodType<ZoneLabel>;
 
 export const pointsSchema = zod.tuple([zod.number(), zod.number()]);
 
@@ -82,16 +83,16 @@ const zoneColorSchema = zod
 
 export const motionZoneSchema = zod
   .object({
-    name: zod.string().trim().min(1, 'Zone Name is required'),
-    points: pointsSchema.array().min(3, 'At least 3 points are required'),
+    name: zod.string().trim().min(1),
+    points: pointsSchema.array().min(3),
     color: zoneColorSchema,
   })
   .array();
 
 export const objectZoneSchema = zod
   .object({
-    name: zod.string().trim().min(1, 'Zone Name is required'),
-    points: pointsSchema.array().min(3, 'At least 3 points are required'),
+    name: zod.string().trim().min(1),
+    points: pointsSchema.array().min(3),
     type: zod.union([zod.literal('intersect'), zod.literal('contain')]).default('intersect'),
     labels: zoneLabelSchema.array(),
     color: zoneColorSchema,
@@ -100,16 +101,16 @@ export const objectZoneSchema = zod
 
 export const privacyZoneSchema = zod
   .object({
-    name: zod.string().trim().min(1, 'Zone Name is required'),
-    points: pointsSchema.array().min(3, 'At least 3 points are required'),
+    name: zod.string().trim().min(1),
+    points: pointsSchema.array().min(3),
     dropDetections: zod.boolean().default(true),
   })
   .array();
 
 export const alertZoneSchema = zod
   .object({
-    name: zod.string().trim().min(1, 'Zone Name is required'),
-    points: pointsSchema.array().min(3, 'At least 3 points are required'),
+    name: zod.string().trim().min(1),
+    points: pointsSchema.array().min(3),
     labels: detectionLabelSchema.array(),
     faces: zod.string().trim().min(1).array().optional(),
     plates: zod.string().trim().min(1).array().optional(),
@@ -124,7 +125,7 @@ export const alertZoneSchema = zod
 
 export const detectionLineSchema = zod
   .object({
-    name: zod.string().trim().min(1, 'Line Name is required'),
+    name: zod.string().trim().min(1),
     points: zod.tuple([pointsSchema, pointsSchema]),
     direction: zod.union([zod.literal('both'), zod.literal('a-to-b'), zod.literal('b-to-a')]),
     labels: detectionLabelSchema.array(),
@@ -152,53 +153,53 @@ export const DEFAULT_AUDIO_LABELS = [...BASE_AUDIO_LABELS, 'other'] as const;
 export const detectionSettingsSchema = zod.object({
   motion: zod.object({
     resolution: zod.union([zod.literal('low'), zod.literal('medium'), zod.literal('high')]),
-    timeout: zod.number().min(10, 'Minimum 10 seconds'),
+    timeout: zod.number().min(10),
   }),
   object: zod.object({
     confidences: zod
       .object({
-        person: zod.number().min(0.3, 'Minimum 0.3').max(1, 'Maximum 1').default(0.5),
-        vehicle: zod.number().min(0.3, 'Minimum 0.3').max(1, 'Maximum 1').default(0.5),
-        animal: zod.number().min(0.3, 'Minimum 0.3').max(1, 'Maximum 1').default(0.5),
+        person: zod.number().min(0.3).max(1).default(0.5),
+        vehicle: zod.number().min(0.3).max(1).default(0.5),
+        animal: zod.number().min(0.3).max(1).default(0.5),
       })
       .default({ person: 0.5, vehicle: 0.5, animal: 0.5 }),
     suppressStatic: zod.boolean().default(true),
-    timeout: zod.number().min(10, 'Minimum 10 seconds').default(15),
+    timeout: zod.number().min(10).default(15),
   }),
   audio: zod.object({
-    minDecibels: zod.number().min(-100, 'Minimum -100 dBFS').max(0, 'Maximum 0 dBFS'),
-    timeout: zod.number().min(10, 'Minimum 10 seconds'),
-    confidence: zod.number().min(0, 'Minimum 0').max(1, 'Maximum 1').default(0.7),
+    minDecibels: zod.number().min(-100).max(0),
+    timeout: zod.number().min(10),
+    confidence: zod.number().min(0).max(1).default(0.7),
     labels: zod.array(zod.enum(DEFAULT_AUDIO_LABELS)).default(() => [...DEFAULT_AUDIO_LABELS]),
   }),
   face: zod
     .object({
-      confidence: zod.number().min(0, 'Minimum 0').max(1, 'Maximum 1').default(0.5),
+      confidence: zod.number().min(0).max(1).default(0.5),
       matchSensitivity: zod.enum(['strict', 'balanced', 'relaxed']).default('balanced'),
     })
     .default({ confidence: 0.5, matchSensitivity: 'balanced' }),
   licensePlate: zod
     .object({
-      confidence: zod.number().min(0, 'Minimum 0').max(1, 'Maximum 1').default(0.3),
-      ocrConfidence: zod.number().min(0, 'Minimum 0').max(1, 'Maximum 1').default(0.9),
-      minLength: zod.number().int().min(1, 'Minimum 1').max(10, 'Maximum 10').default(4),
+      confidence: zod.number().min(0).max(1).default(0.3),
+      ocrConfidence: zod.number().min(0).max(1).default(0.9),
+      minLength: zod.number().int().min(1).max(10).default(4),
     })
     .default({ confidence: 0.3, ocrConfidence: 0.9, minLength: 4 }),
   sensor: zod.object({
-    timeout: zod.number().min(10, 'Minimum 10 seconds'),
-    triggers: zod.array(zod.string().trim().min(1, 'Sensor id is required')).default([]),
+    timeout: zod.number().min(10),
+    triggers: zod.array(zod.string().trim().min(1)).default([]),
   }),
   cascadeDetection: zod.boolean().default(true),
-  cascadeTimeout: zod.number().min(1, 'Minimum 1 second').max(300, 'Maximum 300 seconds').default(10),
+  cascadeTimeout: zod.number().min(1).max(300).default(10),
   snooze: zod.boolean().default(false),
   snoozeSince: zod.number().int().positive().optional(),
   snoozeUntil: zod.number().int().positive().optional(),
 });
 
 export const timeWindowSchema = zod.object({
-  from: zod.string().regex(/^\d{1,2}:\d{2}$/, 'Use HH:mm'),
-  to: zod.string().regex(/^\d{1,2}:\d{2}$/, 'Use HH:mm'),
-  timezone: zod.string().trim().min(1, 'Timezone is required'),
+  from: zod.string().regex(/^\d{1,2}:\d{2}$/, validationError('time_hhmm')),
+  to: zod.string().regex(/^\d{1,2}:\d{2}$/, validationError('time_hhmm')),
+  timezone: zod.string().trim().min(1),
 });
 
 export const DEFAULT_PTZ_AUTOTRACK_SETTINGS = {
@@ -217,16 +218,16 @@ export const DEFAULT_PTZ_AUTOTRACK_SETTINGS = {
 
 export const ptzAutotrackSettingsSchema = zod.object({
   enabled: zod.boolean().default(false),
-  targetLabels: zod.string().trim().min(1, 'Target label is required').array().default(['person']),
-  minConfidence: zod.number().min(0.3, 'Minimum 0.3').max(1, 'Maximum 1').default(0.5),
-  triggerDeadZone: zod.number().min(0, 'Minimum 0').max(0.3, 'Maximum 0.3').default(0.05),
-  trackingSpeed: zod.number().min(1, 'Minimum 1').max(5, 'Maximum 5').default(2),
-  leadMs: zod.number().min(0, 'Minimum 0').max(4000, 'Maximum 4000 ms').default(1500),
-  panRate: zod.number().min(0.1, 'Minimum 0.1').max(3, 'Maximum 3').default(0.85),
+  targetLabels: zod.string().trim().min(1).array().default(['person']),
+  minConfidence: zod.number().min(0.3).max(1).default(0.5),
+  triggerDeadZone: zod.number().min(0).max(0.3).default(0.05),
+  trackingSpeed: zod.number().min(1).max(5).default(2),
+  leadMs: zod.number().min(0).max(4000).default(1500),
+  panRate: zod.number().min(0.1).max(3).default(0.85),
   returnToHome: zod.boolean().default(false),
-  homeWaitMs: zod.number().min(1000, 'Minimum 1000 ms').max(60000, 'Maximum 60000 ms').default(10000),
-  minTargetSize: zod.number().min(0, 'Minimum 0').max(0.5, 'Maximum 0.5').default(0),
-  maxTargetSize: zod.number().min(0, 'Minimum 0').max(1, 'Maximum 1').default(0),
+  homeWaitMs: zod.number().min(1000).max(60000).default(10000),
+  minTargetSize: zod.number().min(0).max(0.5).default(0),
+  maxTargetSize: zod.number().min(0).max(1).default(0),
   activeHours: timeWindowSchema.optional(),
 });
 
@@ -272,28 +273,36 @@ export const inputProtocolSchema = zod.union([
 export const allowedSourceProtocols = inputProtocolSchema.options.map((option) => option.value);
 const protocolRegex = new RegExp(`^(${allowedSourceProtocols.join('|')})`);
 
-const urlSchema = zod.string().refine(
-  (val) => {
-    if (!protocolRegex.test(val)) return false;
+const urlSchema = zod.string().refine((val) => {
+  if (!protocolRegex.test(val)) return false;
 
-    try {
-      new URL(val);
-      return true;
-    } catch {
-      return false;
-    }
-  },
-  {
-    message: 'Invalid URL format or unsupported protocol',
-  },
-);
+  try {
+    new URL(val);
+    return true;
+  } catch {
+    return false;
+  }
+}, validationError('source_url'));
 
-export function refineUniqueSourceNames(sources: { name: string }[], ctx: zod.RefinementCtx): void {
+const MAIN_ROLES = new Set(['high-resolution', 'mid-resolution', 'low-resolution']);
+
+export function refineSources(sources: { name: string; role?: string | null; useForSnapshot?: boolean | null }[], ctx: zod.RefinementCtx): void {
+  if (!sources.some((source) => source.role && MAIN_ROLES.has(source.role))) {
+    ctx.addIssue({ code: 'custom', message: validationText('source_main_role'), path: ['sources[].role'] });
+  }
+  if (sources.filter((source) => source.useForSnapshot).length > 1) {
+    ctx.addIssue({ code: 'custom', message: validationText('source_one_snapshot'), path: ['sources'] });
+  }
+  const roles = sources.map((source) => source.role).filter(Boolean);
+  if (new Set(roles).size !== roles.length) {
+    ctx.addIssue({ code: 'custom', message: validationText('source_role_once'), path: ['sources'] });
+  }
+
   const seen = new Set<string>();
   sources.forEach((source, index) => {
     const key = source.name.replace(/ /g, '_').toLowerCase();
     if (seen.has(key)) {
-      ctx.addIssue({ code: 'custom', message: 'Source name is already used by another source', path: [index, 'name'] });
+      ctx.addIssue({ code: 'custom', message: validationText('source_name_taken'), path: [index, 'name'] });
     }
     seen.add(key);
   });
@@ -308,7 +317,7 @@ export const inputSchema = zod
     name: zod
       .string()
       .trim()
-      .min(1, 'Camera Source Name is required')
+      .min(1)
       .transform((val) => val.replace(/ /g, '_').toLowerCase()),
     role: inputRoleSchema,
     useForSnapshot: zod.boolean().default(false),
@@ -321,18 +330,18 @@ export const inputSchema = zod
     rtmpDisabled: zod.boolean().optional(),
     timeout: zod.number().int().min(5).max(120).optional(),
     handshakeTimeout: zod.number().int().min(1).max(60).optional(),
-    urls: urlSchema.array().min(1, 'At least one valid URL is required'),
+    urls: urlSchema.array().min(1),
     childSourceId: zod
       .string()
       .trim()
-      .min(1, 'Child Source ID is required')
+      .min(1)
       .nullish()
       .transform((value) => value ?? undefined)
       .optional(),
     childCameraId: zod
       .string()
       .trim()
-      .min(1, 'Child Camera ID is required')
+      .min(1)
       .nullish()
       .transform((value) => value ?? undefined)
       .optional(),
@@ -355,7 +364,7 @@ export const patchInputSchema = zod
     name: zod
       .string()
       .trim()
-      .min(1, 'Camera Source Name is required')
+      .min(1)
       .transform((val) => val.replace(/ /g, '_').toLowerCase()),
     role: inputRoleSchema,
     useForSnapshot: zod.boolean().default(false),
@@ -368,18 +377,18 @@ export const patchInputSchema = zod
     rtmpDisabled: zod.boolean().optional(),
     timeout: zod.number().int().min(5).max(120).optional(),
     handshakeTimeout: zod.number().int().min(1).max(60).optional(),
-    urls: urlSchema.array().min(1, 'At least one valid URL is required'),
+    urls: urlSchema.array().min(1),
     childSourceId: zod
       .string()
       .trim()
-      .min(1, 'Child Source ID is required')
+      .min(1)
       .nullish()
       .transform((value) => value ?? undefined)
       .optional(),
     childCameraId: zod
       .string()
       .trim()
-      .min(1, 'Child Camera ID is required')
+      .min(1)
       .nullish()
       .transform((value) => value ?? undefined)
       .optional(),
@@ -473,11 +482,11 @@ export const streamingModeSchema: zod.ZodType<VideoStreamingMode> = zod.union([
 
 export const aspectRatioSchema: zod.ZodType<CameraAspectRatio> = zod
   .string()
-  .regex(/^\d+(?:\.\d+)?:\d+(?:\.\d+)?$/, 'Use a width:height ratio, e.g. 16:9')
+  .regex(/^\d+(?:\.\d+)?:\d+(?:\.\d+)?$/, validationError('aspect_ratio'))
   .refine((value) => {
     const [w, h] = value.split(':').map(Number);
     return Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0;
-  }, 'Both sides must be greater than 0')
+  }, validationError('aspect_ratio_positive'))
   .transform((value) => value as CameraAspectRatio);
 
 export const frameWorkerDecoderSchema = zod
@@ -532,8 +541,8 @@ export const cameraPluginInfo = zod
 export const snapshotSettingsSchema = zod
   .object({
     mode: zod.enum(['interval', 'onView', 'onDemand']).default('interval'),
-    interval: zod.number().min(10, 'Minimum 10 seconds').max(3600, 'Maximum 1 hour').default(60),
-    maxAge: zod.number().min(10, 'Minimum 10 seconds').max(3600, 'Maximum 1 hour').default(60),
+    interval: zod.number().min(10).max(3600).default(60),
+    maxAge: zod.number().min(10).max(3600).default(60),
   })
   .strict();
 
@@ -558,7 +567,7 @@ export const privacySchema = zod
 
 export const DEFAULT_PRIVACY: zod.infer<typeof privacySchema> = { enabled: false, pauseRecording: false };
 
-const ONVIF_PORT_REQUIRED = { message: 'Port is required', path: ['onvifPort'] };
+const ONVIF_PORT_REQUIRED = { ...validationError('required'), path: ['onvifPort'] };
 
 function hasOnvifPort(settings: { onvif?: boolean; onvifPort?: number }): boolean {
   return !settings.onvif || settings.onvifPort !== undefined;
@@ -574,8 +583,8 @@ export const createCameraBaseSchema = zod
     pluginInfo: cameraPluginInfo.optional(),
     disabled: zod.boolean().default(false),
     privacy: privacySchema.default(DEFAULT_PRIVACY),
-    name: zod.string().trim().min(1, 'Camera name is required'),
-    room: zod.string().trim().min(1, 'Room is required').default('Default'),
+    name: zod.string().trim().min(1),
+    room: zod.string().trim().min(1).default('Default'),
     roomId: zod.string().trim().min(1).nullable().default(null),
     type: cameraTypeSchema.default('camera'),
     isCloud: zod.boolean().default(false),
@@ -592,33 +601,7 @@ export const createCameraBaseSchema = zod
       firmwareVersion: 'Unknown',
       supportUrl: 'Unknown',
     }),
-    sources: inputSchema
-      .array()
-      .refine((sources) => sources.some((source) => source.role === 'high-resolution' || source.role === 'mid-resolution' || source.role === 'low-resolution'), {
-        path: ['sources[].role'],
-        message: 'One of the roles "high-resolution", "mid-resolution" or "low-resolution" is required',
-      })
-      .refine(
-        (sources) => {
-          const snapshotSources = sources.filter((source) => source.useForSnapshot);
-          return snapshotSources.length <= 1;
-        },
-        {
-          message: 'Only one source can be used for snapshot',
-          path: ['sources'],
-        },
-      )
-      .refine(
-        (sources) => {
-          const roles = sources.map((source) => source.role).filter(Boolean);
-          return new Set(roles).size === roles.length;
-        },
-        {
-          message: 'Each source role can be assigned to only one source',
-          path: ['sources'],
-        },
-      )
-      .superRefine(refineUniqueSourceNames),
+    sources: inputSchema.array().superRefine(refineSources),
     plugins: pluginInfo.array().default([]),
     assignments: assignmentsSchema.default({}),
     interfaceSettings: interfaceSettingsSchema.default({
@@ -705,40 +688,13 @@ export const patchCameraSchema = zod
     disabled: zod.boolean().optional(),
     privacy: privacySchema.partial().optional(),
     type: cameraTypeSchema.optional(),
-    name: zod.string().trim().min(1, 'Camera name is required').optional(),
-    room: zod.string().trim().min(1, 'Room is required').optional(),
+    name: zod.string().trim().min(1).optional(),
+    room: zod.string().trim().min(1).optional(),
     roomId: zod.string().trim().min(1).nullable().optional(),
     isCloud: zod.boolean().optional(),
     snapshotSettings: snapshotSettingsSchema.partial().optional(),
     info: cameraInfoSchema.partial().optional(),
-    sources: patchInputSchema
-      .array()
-      .refine((sources) => sources.some((source) => source.role === 'high-resolution' || source.role === 'mid-resolution' || source.role === 'low-resolution'), {
-        path: ['sources[].role'],
-        message: 'One of the roles "high-resolution", "mid-resolution" or "low-resolution" is required',
-      })
-      .refine(
-        (sources) => {
-          const snapshotSources = sources.filter((source) => source.useForSnapshot);
-          return snapshotSources.length <= 1;
-        },
-        {
-          message: 'Only one source can be used for snapshot',
-          path: ['sources'],
-        },
-      )
-      .refine(
-        (sources) => {
-          const roles = sources.map((source) => source.role).filter(Boolean);
-          return new Set(roles).size === roles.length;
-        },
-        {
-          message: 'Each source role can be assigned to only one source',
-          path: ['sources'],
-        },
-      )
-      .superRefine(refineUniqueSourceNames)
-      .optional(),
+    sources: patchInputSchema.array().superRefine(refineSources).optional(),
     plugins: pluginInfo.array().optional(),
     assignments: assignmentsSchema.partial().optional(),
     interfaceSettings: interfaceSettingsSchema.partial().optional(),

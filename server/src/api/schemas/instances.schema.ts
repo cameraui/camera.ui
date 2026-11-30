@@ -1,33 +1,33 @@
 import * as zod from 'zod';
 
 export const createInstanceSchema = zod.object({
-  name: zod.string().trim().min(1, 'Name is required').max(100, 'Name cannot be more than 100 characters'),
-  url: zod.url('Must be a valid URL').trim(),
+  name: zod.string().trim().min(1).max(100),
+  url: zod.url().trim(),
   credentials: zod.object({
-    username: zod.string().trim().min(1, 'Username is required'),
-    password: zod.string().min(1, 'Password is required'),
+    username: zod.string().trim().min(1),
+    password: zod.string().min(1),
   }),
 });
 
 export const updateInstanceSchema = zod.object({
-  name: zod.string().trim().min(1, 'Name is required').max(100, 'Name cannot be more than 100 characters').optional(),
-  url: zod.url('Must be a valid URL').trim().optional(),
+  name: zod.string().trim().min(1).max(100).optional(),
+  url: zod.url().trim().optional(),
   credentials: zod
     .object({
-      username: zod.string().trim().min(1, 'Username is required'),
-      password: zod.string().min(1, 'Password is required'),
+      username: zod.string().trim().min(1),
+      password: zod.string().min(1),
     })
     .nullable()
     .optional(),
 });
 
 export const instanceParamsSchema = zod.object({
-  id: zod.string().min(1, 'ID is required'),
+  id: zod.string().min(1),
 });
 
 export const instanceLoginSchema = zod
   .object({
-    code: zod.string().trim().min(1, 'Code is required').optional(),
+    code: zod.string().trim().min(1).optional(),
   })
   .optional();
 

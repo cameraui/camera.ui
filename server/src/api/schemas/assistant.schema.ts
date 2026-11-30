@@ -1,6 +1,7 @@
 import * as zod from 'zod';
 
 import { LANGUAGES } from './users.schema.js';
+import { validationError } from './validation.js';
 
 export const assistantBuiltinProviderSchema = zod.enum(['openai-compatible', 'ollama', 'openai', 'anthropic', 'gemini', 'openrouter']);
 
@@ -9,12 +10,12 @@ export const assistantProviderSchema = zod.union([assistantBuiltinProviderSchema
 export const assistantModelInputSchema = zod
   .object({
     id: zod.string().trim().min(1).max(64).optional(),
-    name: zod.string().trim().max(40, 'Name cannot be more than 40 characters').optional(),
+    name: zod.string().trim().max(40).optional(),
     provider: assistantProviderSchema,
-    baseURL: zod.string().trim().max(500, 'Base URL cannot be more than 500 characters').nullable().optional(),
-    apiKey: zod.string().max(1000, 'API key cannot be more than 1000 characters').nullable().optional(),
+    baseURL: zod.string().trim().max(500).nullable().optional(),
+    apiKey: zod.string().max(1000).nullable().optional(),
     copyKeyFrom: zod.string().trim().min(1).max(64).optional(),
-    model: zod.string().trim().max(200, 'Model cannot be more than 200 characters'),
+    model: zod.string().trim().max(200),
     sendImages: zod.boolean().optional(),
     userAccess: zod.boolean().optional(),
     enabled: zod.boolean().optional(),
@@ -27,7 +28,7 @@ export const assistantModelInputSchema = zod
 export const patchAssistantSchema = zod
   .object({
     enabled: zod.boolean().optional(),
-    models: zod.array(assistantModelInputSchema).max(20, 'At most 20 models').optional(),
+    models: zod.array(assistantModelInputSchema).max(20).optional(),
     defaultModelId: zod.string().trim().min(1).max(64).nullable().optional(),
     plugins: zod
       .array(zod.object({ pluginId: zod.string().trim().min(1).max(200), modelId: zod.string().trim().min(1).max(64) }).strict())
@@ -42,7 +43,7 @@ export const patchAssistantSchema = zod
     terminalEnabled: zod.boolean().optional(),
     webSearchEnabled: zod.boolean().optional(),
     reasoning: zod.enum(['default', 'off', 'low', 'high']).optional(),
-    systemPromptExtra: zod.string().max(4000, 'Additional instructions cannot be more than 4000 characters').optional(),
+    systemPromptExtra: zod.string().max(4000).optional(),
     mcpEnabled: zod.boolean().optional(),
     mcpWrites: zod.boolean().optional(),
     mcpServers: zod
@@ -50,8 +51,8 @@ export const patchAssistantSchema = zod
         zod
           .object({
             id: zod.string().trim().min(1).max(64).optional(),
-            name: zod.string().trim().min(1, 'Name is required').max(40, 'Name cannot be more than 40 characters'),
-            url: zod.url('Enter a valid URL').max(500),
+            name: zod.string().trim().min(1).max(40),
+            url: zod.url().max(500),
             token: zod.string().max(4000).nullable().optional(),
             enabled: zod.boolean().default(true),
             insecure: zod.boolean().default(false),
@@ -60,7 +61,7 @@ export const patchAssistantSchema = zod
           })
           .strict(),
       )
-      .max(10, 'At most 10 external servers')
+      .max(10)
       .optional(),
     memoryEnabled: zod.boolean().optional(),
   })
@@ -102,10 +103,10 @@ export const branchAssistantThreadSchema = zod.object({ until: zod.number().int(
 
 export const createAssistantProfileSchema = zod
   .object({
-    name: zod.string().trim().min(1, 'Name is required').max(40, 'Name cannot be more than 40 characters'),
+    name: zod.string().trim().min(1).max(40),
     modelId: zod.string().trim().max(64).default(''),
     disabledGroups: zod.array(zod.string().max(100)).max(50).default([]),
-    instructions: zod.string().max(2000, 'Instructions cannot be more than 2000 characters').default(''),
+    instructions: zod.string().max(2000).default(''),
   })
   .strict();
 
@@ -123,9 +124,9 @@ export const assistantScheduleDeliverySchema = zod.enum(['push', 'thread', 'both
 
 export const createAssistantScheduleSchema = zod
   .object({
-    title: zod.string().trim().min(1, 'Title is required').max(80, 'Title cannot be more than 80 characters'),
-    prompt: zod.string().trim().min(1, 'Prompt is required').max(2000, 'Prompt cannot be more than 2000 characters'),
-    cron: zod.string().trim().min(9, 'Cron expression is required').max(100),
+    title: zod.string().trim().min(1).max(80),
+    prompt: zod.string().trim().min(1).max(2000),
+    cron: zod.string().trim().min(9, validationError('required')).max(100),
     profileId: zod.string().trim().max(64).nullable().optional(),
     modelId: zod.string().trim().max(64).nullable().optional(),
     timezone: zod.string().trim().max(64).optional(),

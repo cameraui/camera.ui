@@ -2,14 +2,14 @@ import * as zod from 'zod';
 
 export const floorPlanLevelSchema = zod.object({
   id: zod.string().trim().min(1),
-  name: zod.string().trim().min(1, 'Level name is required').max(64),
+  name: zod.string().trim().min(1).max(64),
   order: zod.number().int().min(0).default(0),
 });
 
 export const floorPlanRoomSchema = zod.object({
   id: zod.string().trim().min(1),
   roomId: zod.string().trim().min(1),
-  name: zod.string().trim().min(1, 'Room name is required').max(64),
+  name: zod.string().trim().min(1).max(64),
   levelId: zod.string().trim().min(1),
   outdoor: zod.boolean().default(false),
   publicSpace: zod.boolean().default(false),

@@ -1,14 +1,16 @@
 import * as zod from 'zod';
 
-export const listenPortSchema = zod.number({ error: 'Required' }).int().min(1, 'Minimum 1').max(65535, 'Maximum 65535');
+import { validationError } from './validation.js';
+
+export const listenPortSchema = zod.number().int().min(1).max(65535);
 
 export const rtspLoginSchema = zod
   .string()
   .trim()
-  .min(1, 'Required')
-  .max(64, 'Maximum 64 characters')
+  .min(1)
+  .max(64)
   // RTSP clients put the login into the URL unencoded
-  .regex(/^[A-Za-z0-9._~-]+$/, 'Only letters, digits and - . _ ~');
+  .regex(/^[A-Za-z0-9._~-]+$/, validationError('rtsp_login'));
 
 export const streamingSettingsSchema = zod
   .object({
@@ -17,7 +19,7 @@ export const streamingSettingsSchema = zod
         port: listenPortSchema,
         username: rtspLoginSchema,
         password: rtspLoginSchema,
-        defaultQuery: zod.string().trim().min(1, 'Required'),
+        defaultQuery: zod.string().trim().min(1),
       })
       .partial()
       .strict(),
@@ -28,7 +30,7 @@ export const streamingSettingsSchema = zod
         candidates: zod
           .string()
           .trim()
-          .regex(/^\S+:\d+$/, 'Address and port, like stun:8555 or 192.168.1.10:8555')
+          .regex(/^\S+:\d+$/, validationError('host_port'))
           .array(),
       })
       .partial()

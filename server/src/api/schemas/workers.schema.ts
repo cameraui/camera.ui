@@ -3,17 +3,17 @@ import * as zod from 'zod';
 import { SUBJECT_TOKEN } from '../../rpc/namespaces.js';
 
 export const assignCameraSchema = zod.object({
-  cameraId: zod.string().min(1, 'Camera ID is required'),
-  agentId: zod.string().min(1, 'Agent ID is required'),
+  cameraId: zod.string().min(1),
+  agentId: zod.string().min(1),
   workerOnly: zod.boolean().optional(),
 });
 
 export const unassignCameraSchema = zod.object({
-  cameraId: zod.string().min(1, 'Camera ID is required'),
+  cameraId: zod.string().min(1),
 });
 
 export const agentParamsSchema = zod.object({
-  agentId: zod.string().min(1, 'Agent ID is required'),
+  agentId: zod.string().min(1),
 });
 
 export const updateWorkerSchema = zod
@@ -29,24 +29,24 @@ export const createPairingSchema = zod
   .optional();
 
 export const pairWorkerSchema = zod.object({
-  code: zod.string().min(1, 'Pairing code is required'),
+  code: zod.string().min(1),
   agentId: zod.string().regex(SUBJECT_TOKEN, 'Agent ID may only contain letters, digits, _ and -'),
-  name: zod.string().min(1, 'Worker name is required'),
+  name: zod.string().min(1),
 });
 
 export const assignPluginSchema = zod.object({
-  pluginName: zod.string().min(1, 'Plugin name is required'),
-  agentId: zod.string().min(1, 'Agent ID is required'),
+  pluginName: zod.string().min(1),
+  agentId: zod.string().min(1),
   workerOnly: zod.boolean().optional(),
 });
 
 export const unassignPluginSchema = zod.object({
-  pluginName: zod.string().min(1, 'Plugin name is required'),
+  pluginName: zod.string().min(1),
 });
 
 export const patchWorkerSchema = zod
   .object({
-    name: zod.string().trim().min(1, 'Name is required').max(64, 'Maximum 64 characters').optional(),
+    name: zod.string().trim().min(1).max(64).optional(),
     serverAddresses: zod.union([zod.ipv4().trim(), zod.ipv6().trim()]).array().optional(),
   })
   .strict();
@@ -55,7 +55,7 @@ export const patchWorkersConfigSchema = zod
   .object({
     enabled: zod.boolean().optional(),
     address: zod.string().trim().optional(),
-    port: zod.number().min(1024, 'Minimum 1024').max(65535, 'Maximum 65535').optional(),
+    port: zod.number().min(1024).max(65535).optional(),
   })
   .strict();
 

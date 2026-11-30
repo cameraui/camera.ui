@@ -28,6 +28,7 @@ import { registerEcosystemPlugins } from '@/plugins/cameraui.js';
 import { registerCapacitor } from '@/plugins/capacitor/index.js';
 import { installHoverGate } from '@/plugins/hover.js';
 import { registerUiPlugins } from '@/plugins/index.js';
+import { installValidationMessages } from '@/plugins/validation.js';
 import Router from '@/router/index.js';
 
 logLastReload();
@@ -54,6 +55,7 @@ app.config.errorHandler = (err, _instance, info) => vueLog.error(`[${info}]`, er
 
 registerUiPlugins(app);
 installHoverGate();
+installValidationMessages();
 bridgeConnectionToQueryOnline(connection);
 registerEcosystemPlugins(app, connection);
 

@@ -32,7 +32,7 @@ export const workersSchema = zod
   .object({
     enabled: zod.boolean().optional(),
     address: zod.string().trim().optional(),
-    port: zod.number().min(1024, 'Minimum 1024').max(65535, 'Maximum 65535').optional(),
+    port: zod.number().min(1024).max(65535).optional(),
   })
   .strict()
   .optional();
@@ -40,7 +40,7 @@ export const workersSchema = zod
 export const workerSchema = zod
   .object({
     master: zod.string().trim().optional(),
-    apiPort: zod.number().min(1, 'Minimum 1').max(65535, 'Maximum 65535').optional(),
+    apiPort: zod.number().min(1).max(65535).optional(),
     pairingCode: zod.string().trim().optional(),
     name: zod.string().trim().optional(),
     capabilities: zod.enum(validCapabilities).array().optional(),
@@ -50,8 +50,8 @@ export const workerSchema = zod
 
 export const patchConfigSchema = zod
   .object({
-    port: zod.number().min(1024, 'Min port range').max(49151, 'Max port range').default(DEFAULT_CONFIG_PORT),
-    insecurePort: zod.number().min(1024, 'Min port range').max(49151, 'Max port range').optional(),
+    port: zod.number().min(1024).max(49151).default(DEFAULT_CONFIG_PORT),
+    insecurePort: zod.number().min(1024).max(49151).optional(),
     host: zod.string().trim().optional().default(DEFAULT_CONFIG_HOST),
     ffmpegPath: zod.string().trim().optional(),
     logger: loggerSchema,

@@ -2,8 +2,8 @@ import * as zod from 'zod';
 
 export const verify2FASchema = zod
   .object({
-    tempToken: zod.string().trim().min(1, 'Temporary token is required'),
-    code: zod.string().trim().min(1, 'Code is required'),
+    tempToken: zod.string().trim().min(1),
+    code: zod.string().trim().min(1),
   })
   .strict();
 
@@ -15,33 +15,33 @@ export const setup2FASchema = zod
 
 export const enable2FASchema = zod
   .object({
-    code: zod.string().trim().length(6, 'Code must be 6 digits'),
+    code: zod.string().trim().length(6),
   })
   .strict();
 
 export const disable2FASchema = zod
   .object({
-    code: zod.string().trim().min(1, 'Code is required'),
+    code: zod.string().trim().min(1),
   })
   .strict();
 
 export const regenerateBackupCodesSchema = zod
   .object({
-    code: zod.string().trim().min(1, 'Code is required'),
+    code: zod.string().trim().min(1),
   })
   .strict();
 
 export const oauthTokenSchema = zod.object({
   grant_type: zod.string().optional(),
-  username: zod.string().trim().min(1, 'Username is required'),
-  password: zod.string().min(1, 'Password is required'),
+  username: zod.string().trim().min(1),
+  password: zod.string().min(1),
   scope: zod.string().optional(),
   client_id: zod.string().optional(),
   client_secret: zod.string().optional(),
 });
 
 export const refreshTokenSchema = zod.object({
-  refresh_token: zod.string().min(1, 'Refresh token is required'),
+  refresh_token: zod.string().min(1),
 });
 
 export const sessionParamsSchema = zod.object({
@@ -50,7 +50,7 @@ export const sessionParamsSchema = zod.object({
 
 export const createApiTokenSchema = zod
   .object({
-    name: zod.string().trim().min(1, 'Name is required').max(64, 'Name is too long'),
+    name: zod.string().trim().min(1).max(64),
   })
   .strict();
 

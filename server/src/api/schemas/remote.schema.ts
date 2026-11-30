@@ -1,5 +1,7 @@
 import * as zod from 'zod';
 
+import { validationError } from './validation.js';
+
 export const patchRemoteSchema = zod
   .object({
     enabled: zod.boolean().optional(),
@@ -7,15 +9,15 @@ export const patchRemoteSchema = zod
     directMode: zod.enum(['cloudflare', 'customDomain']).optional(),
     customDomain: zod
       .object({
-        url: zod.url('Must be a valid URL').trim().nullable(),
+        url: zod.url().trim().nullable(),
       })
       .strict()
       .optional(),
     cloudflare: zod
       .object({
         mode: zod.enum(['quick', 'token', 'managed']).optional(),
-        hostname: zod.string().trim().min(1, 'Hostname is required').max(253, 'Hostname cannot be more than 253 characters').nullable().optional(),
-        token: zod.string().trim().min(1, 'Token is required').nullable().optional(),
+        hostname: zod.string().trim().min(1).max(253).nullable().optional(),
+        token: zod.string().trim().min(1).nullable().optional(),
       })
       .strict()
       .optional(),
@@ -29,7 +31,7 @@ export const patchRemoteSchema = zod
       return true;
     },
     {
-      message: 'Custom domain URL is required when directMode is "customDomain"',
+      ...validationError('required'),
       path: ['customDomain', 'url'],
     },
   )
@@ -41,7 +43,7 @@ export const patchRemoteSchema = zod
       return true;
     },
     {
-      message: 'Hostname is required when cloudflare.mode is "token" or "managed"',
+      ...validationError('required'),
       path: ['cloudflare', 'hostname'],
     },
   );
@@ -57,27 +59,27 @@ export const cloudflareManagedConnectSchema = zod
     hostname: zod
       .string()
       .trim()
-      .min(1, 'Hostname is required')
-      .max(253, 'Hostname cannot be more than 253 characters')
-      .regex(/^[a-z0-9.-]+\.[a-z]{2,}$/i, 'Invalid hostname'),
+      .min(1)
+      .max(253)
+      .regex(/^[a-z0-9.-]+\.[a-z]{2,}$/i, validationError('hostname')),
   })
   .strict();
 
 export const pairInitSchema = zod
   .object({
-    name: zod.string().trim().min(1, 'Name is required').max(100, 'Name cannot be more than 100 characters').optional(),
+    name: zod.string().trim().min(1).max(100).optional(),
   })
   .strict();
 
 export const pairPollSchema = zod
   .object({
-    name: zod.string().trim().min(1, 'Name is required').max(100, 'Name cannot be more than 100 characters').optional(),
+    name: zod.string().trim().min(1).max(100).optional(),
   })
   .strict();
 
 export const updateServerNameSchema = zod
   .object({
-    name: zod.string().trim().min(1, 'Server name is required').max(100, 'Server name cannot be more than 100 characters'),
+    name: zod.string().trim().min(1).max(100),
   })
   .strict();
 
@@ -86,12 +88,12 @@ export const TURN_URL_PATTERN = /^turns?:[^\s#]+$/i;
 
 export const putWebrtcSchema = zod
   .object({
-    stun: zod.string().trim().regex(STUN_URL_PATTERN, 'Must start with stun: or stuns:').array(),
+    stun: zod.string().trim().regex(STUN_URL_PATTERN, validationError('stun_url')).array(),
     turn: zod
       .object({
-        urls: zod.string().trim().regex(TURN_URL_PATTERN, 'Must start with turn: or turns:').array().min(1, 'TURN URL is required'),
-        username: zod.string().trim().min(1, 'Username is required'),
-        credential: zod.string().min(1, 'Password is required').optional(),
+        urls: zod.string().trim().regex(TURN_URL_PATTERN, validationError('turn_url')).array().min(1),
+        username: zod.string().trim().min(1),
+        credential: zod.string().min(1).optional(),
         storedIndex: zod.number().int().nonnegative().optional(),
       })
       .strict()

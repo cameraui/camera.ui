@@ -2,7 +2,7 @@ import * as zod from 'zod';
 
 export const createRoomSchema = zod
   .object({
-    name: zod.string().trim().min(1, 'Room name is required').max(64),
+    name: zod.string().trim().min(1).max(64),
     levelId: zod.string().trim().min(1).nullable().default(null),
     outdoor: zod.boolean().default(false),
     publicSpace: zod.boolean().default(false),
