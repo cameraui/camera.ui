@@ -1,3 +1,5 @@
+import { setAudioSessionUse } from '@camera.ui/browser';
+
 import { startIntercomService, stopIntercomService } from '@/common/intercomService.js';
 
 import type { Ref } from 'vue';
@@ -17,6 +19,7 @@ export interface CameraMicrophone {
 
 export function useCameraMicrophone({ ready, held, setTrack, onError }: CameraMicrophoneOptions): CameraMicrophone {
   const active = ref(false);
+  const sessionOwner = {};
 
   let stream: MediaStream | undefined;
   let request = 0;
@@ -26,6 +29,7 @@ export function useCameraMicrophone({ ready, held, setTrack, onError }: CameraMi
     if (!(await ready()) || current !== request) return;
 
     active.value = true;
+    setAudioSessionUse(sessionOwner, 'capture');
     try {
       const captured = await navigator.mediaDevices.getUserMedia({ audio: true });
       // switched off or unmounted while the browser asked for the microphone
@@ -51,6 +55,7 @@ export function useCameraMicrophone({ ready, held, setTrack, onError }: CameraMi
     active.value = false;
     if (stream) stopTracks(stream);
     stream = undefined;
+    setAudioSessionUse(sessionOwner, undefined);
     await setTrack(null);
     stopIntercomService();
   }
