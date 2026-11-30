@@ -1969,6 +1969,7 @@
 
 <script setup lang="ts">
 import { useSensors } from '@camera.ui/browser';
+import { useRecordingsDelete } from '@camera.ui/nvr';
 import { BASE_AUDIO_LABELS, OBJECT_DETECTION_LABELS, PluginInterface, SensorType } from '@camera.ui/sdk';
 import { ErrorMessage, Field } from 'vee-validate';
 
@@ -1977,6 +1978,7 @@ import { ConfigQuery } from '@/api/routes/config.js';
 import { audioLabelKey, NOTIFY_SENSOR_TYPES, sensorLabelKey } from '@/common/eventLabels.js';
 import { formatDayTime } from '@/common/utils.js';
 import AspectRatioDialog from '@/components/CuiDialog/templates/AspectRatio/AspectRatio.vue';
+import DeleteCameraDialog from '@/components/CuiDialog/templates/DeleteCamera/DeleteCamera.vue';
 import ZoneEditorDialog from '@/components/CuiDialog/templates/ZoneEditor/ZoneEditor.vue';
 import { actionDurations } from '@/components/CuiHomeDashboard/actions.js';
 
@@ -2022,7 +2024,9 @@ function resetDetectionSection<K extends keyof typeof defaultDetectionSettings>(
 const route = useRoute();
 const router = useRouter();
 const dialog = useCuiDialog();
+const toast = useCuiToast();
 const { t, locale } = useI18n();
+const { deleteCameraRecordings } = useRecordingsDelete();
 const { camera, cameraDevice, loading: parentLoading } = toRefs(props);
 const { sensors: allSensors } = useSensors(cameraDevice);
 const placementSocket = usePlacementSocket();
@@ -2298,24 +2302,34 @@ function updateSensorTriggers(selectedIds: string[]) {
 }
 
 function deleteCamera() {
-  dialog.openTextDialog({
+  dialog.openComponentDialog(DeleteCameraDialog, {
     data: {
       title: t('components.dialog.title.confirm'),
       confirmText: t('components.form.button.remove'),
-      contentText: t('components.dialog.message.confirm_remove'),
       confirmButtonProps: {
         severity: 'danger',
       },
+      contentProps: {},
     },
-    onConfirm: async () => {
+    onConfirm: async (withRecordings: boolean) => {
+      const { _id: cameraId, name } = camera.value;
       try {
-        await removeCamera({ cameraname: camera.value.name });
-        if (route.path.includes(camera.value.name)) {
-          router.push({ path: '/home' });
-        }
+        await removeCamera({ cameraname: name });
+      } catch {
+        return;
+      }
 
-        emit('close');
-      } catch {}
+      if (withRecordings) {
+        deleteCameraRecordings(cameraId, true).catch(() => {
+          toast.add({ severity: 'error', detail: t('components.toast.camera_recordings_not_deleted'), life: 5000 });
+        });
+      }
+
+      if (route.path.includes(name)) {
+        router.push({ path: '/home' });
+      }
+
+      emit('close');
     },
   });
 }

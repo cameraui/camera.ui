@@ -1233,6 +1233,8 @@ export default {
       message: {
         confirm_clear_log: 'Möchtest du das Protokoll wirklich löschen?',
         confirm_remove: 'Möchtest du diese Kamera wirklich entfernen?',
+        remove_camera_recordings: 'Aufnahmen und Ereignisse ebenfalls löschen',
+        remove_camera_recordings_hint: 'Favoriten eingeschlossen. Sonst bleiben sie, bis die Aufbewahrung sie entfernt.',
         confirm_remove_layout: 'Möchtest du dieses Layout wirklich entfernen?',
         confirm_delete_room:
           'Den Raum "{name}" löschen? Seine Kameras und ihre Sensoren wechseln nach Default, andere Sensoren verlieren ihren Raum, und er verschwindet aus dem Grundriss.',
@@ -2177,6 +2179,7 @@ export default {
       backup_deleted: 'Backup gelöscht',
       camera_added: 'Kamera erfolgreich hinzugefügt',
       camera_add_failed: 'Kamera konnte nicht hinzugefügt werden',
+      camera_recordings_not_deleted: 'Kamera entfernt, ihre Aufnahmen ließen sich nicht löschen',
       camera_removed: 'Kamera erfolgreich entfernt',
       camera_updated: 'Kamera erfolgreich aktualisiert',
       cameras_removed: 'Kameras erfolgreich entfernt',
@@ -2827,6 +2830,7 @@ export default {
       days_count: '{count} Tage',
       delete_recordings: 'Aufnahmen löschen',
       delete_recordings_confirm: 'Alle Aufnahmen von {name} löschen? Das lässt sich nicht rückgängig machen.',
+      delete_recordings_confirm_removed: 'Alle Aufnahmen dieser gelöschten Kamera löschen? Das lässt sich nicht rückgängig machen.',
       delete_recordings_events: 'Ereignisse auch löschen',
       delete_recordings_events_hint: 'Alle Ereignisse dieser Kamera bis jetzt, Favoriten eingeschlossen. Sonst bleiben sie ohne Aufnahme.',
       delete_recordings_recording: 'Schalte zuerst die Aufnahme dieser Kamera aus',
@@ -2868,6 +2872,7 @@ export default {
       performance: 'Performance',
       plugins: 'Plugins',
       quota: 'Kontingent',
+      removed_camera: 'Gelöschte Kamera',
       reset: 'Zurücksetzen',
       reset_confirm: 'Setzt alle gemessenen Werte zurück und beginnt von vorn. Sinnvoll nach einem Modellwechsel.',
       retention: 'Aufbewahrung',

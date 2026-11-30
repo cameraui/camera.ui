@@ -1,3 +1,3 @@
 export interface DeleteCameraRecordingsProps {
-  cameraName: string;
+  cameraName?: string;
 }

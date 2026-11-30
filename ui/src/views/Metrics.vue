@@ -227,7 +227,7 @@
                     </Column>
                     <Column field="name" :header="$t('views.metrics.col_camera')" header-class="w-56 min-w-56 max-w-56" class="w-56 min-w-56 max-w-56">
                       <template #body="{ data }">
-                        <span class="font-bold text-color block whitespace-normal break-all hyphens-auto">{{ data.name }}</span>
+                        <span class="font-bold block whitespace-normal break-all hyphens-auto" :class="data.removed ? 'text-muted' : 'text-color'">{{ data.name }}</span>
                       </template>
                     </Column>
                     <Column field="size" :header="$t('views.metrics.col_size')">
@@ -324,6 +324,7 @@ interface CameraStorageRow {
   ownLimits: boolean;
   limits: string;
   deleting: boolean;
+  removed: boolean;
 }
 
 interface OverviewRow {
@@ -866,7 +867,7 @@ const cameraRows = computed<CameraStorageRow[]>(() => {
   return Object.entries(stats.value.cameras)
     .map(([id, cam]) => ({
       id,
-      name: cameraNameMap.value.get(id) || id,
+      name: cameraNameMap.value.get(id) || (cam.released ? t('views.metrics.removed_camera') : id),
       usedBytes: cam.usedBytes,
       daysCount: cam.daysCount,
       bandwidthMBh: cam.bandwidthMBh,
@@ -876,6 +877,7 @@ const cameraRows = computed<CameraStorageRow[]>(() => {
       ownLimits: cam.ownLimits === true,
       limits: cam.ownLimits ? cameraLimits(cam.retentionDays ?? 0, cam.maxStorageGB ?? 0) : t('views.metrics.limits_global'),
       deleting: cam.deleting === true,
+      removed: cam.released === true && !cameraNameMap.value.has(id),
     }))
     .sort((a, b) => b.usedBytes - a.usedBytes);
 });
@@ -1110,7 +1112,7 @@ function confirmDeleteRecordings(row: CameraStorageRow) {
       confirmText: t('components.form.button.remove'),
       confirmButtonProps: { severity: 'danger' },
       awaitConfirm: true,
-      contentProps: { cameraName: row.name },
+      contentProps: { cameraName: row.removed ? undefined : row.name },
     },
     onConfirm: (withEvents: boolean) => deleteCameraRecordings(row.id, withEvents),
   });
