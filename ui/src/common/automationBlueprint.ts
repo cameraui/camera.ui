@@ -57,9 +57,10 @@ export function autoScanInputs(nodes: AutomationNode[]): WizardInput[] {
   for (const node of nodes) {
     const data = nodeData(node);
 
-    const cameraId = typeof data.cameraId === 'string' ? data.cameraId : '';
-    if (cameraId && !cameraIds.includes(cameraId)) {
-      cameraIds.push(cameraId);
+    const listed = Array.isArray(data.cameraIds) ? data.cameraIds : [data.cameraId];
+    for (const cameraId of listed) {
+      // {{event.cameraId}} follows the trigger, it is no camera to pick
+      if (typeof cameraId === 'string' && cameraId && !cameraId.startsWith('{{') && !cameraIds.includes(cameraId)) cameraIds.push(cameraId);
     }
 
     const sensorId = typeof data.sensorId === 'string' ? data.sensorId : '';
@@ -210,6 +211,7 @@ function substituteAutoScan(nodes: AutomationNode[], inputs: WizardInput[], bind
       switch (input.type) {
         case 'camera':
           if (data.cameraId === input.scan?.cameraId) data.cameraId = binding as string;
+          if (Array.isArray(data.cameraIds)) data.cameraIds = data.cameraIds.map((id) => (id === input.scan?.cameraId ? binding : id));
           break;
         case 'plugin':
           if (node.type === 'action-plugin' && data.pluginInterface === input.scan?.pluginInterface) data.pluginName = binding as string;

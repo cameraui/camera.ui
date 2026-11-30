@@ -148,6 +148,7 @@ function producersFor(node: RawNode, specsOf?: SensorSpecsLookup): FlowVariable[
         { value: 'ended', labelKey: 'variable_value_ended' },
       ]);
       add('{{event.cameraId}}', 'string', 'variable_event_camera');
+      add('{{event.cameraName}}', 'string', 'variable_event_camera_name');
       add(
         '{{event.faces}}',
         'string',

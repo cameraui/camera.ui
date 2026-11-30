@@ -20,16 +20,16 @@
 </template>
 
 <script setup lang="ts">
-import { useCameraOptions } from './useCameraOptions.js';
+import { useActionCameraOptions } from './useCameraOptions.js';
 
 import type { ConfigActionSnapshotProps, ConfigNodeUpdateEmits } from '../types.js';
 
-defineProps<ConfigActionSnapshotProps>();
+const props = defineProps<ConfigActionSnapshotProps>();
 
 const emit = defineEmits<ConfigNodeUpdateEmits>();
 
 const { t } = useI18n();
-const { cameraOptions } = useCameraOptions();
+const cameraOptions = useActionCameraOptions(() => props.nodeId);
 
 function update(key: string, value: unknown) {
   emit('update:data', { [key]: value });

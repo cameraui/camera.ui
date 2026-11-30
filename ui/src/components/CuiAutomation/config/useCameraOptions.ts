@@ -5,6 +5,9 @@ import { CamerasQuery } from '@/api/routes/cameras.js';
 import { sensorPropertyLabelKey } from '@/common/sensorDisplay.js';
 import { getObservableSensorProperties, getWritableSensorProperties } from '@shared/types';
 
+import { EVENT_CAMERA } from '../utils.js';
+import { useFlowVariables } from './flowSchema.js';
+
 import type { ReactiveSensor } from '@camera.ui/browser';
 import type { DBCamera } from '@shared/types';
 
@@ -16,13 +19,27 @@ export interface SensorOption {
 
 export function useCameraNames() {
   const camerasQuery = new CamerasQuery();
+  const { t } = useI18n();
   const { data } = camerasQuery.getCamerasQuery({ page: 1, pageSize: -1 });
 
   function cameraName(id: string): string | undefined {
+    if (id === EVENT_CAMERA) return t('components.automation_nodes.camera_of_event');
     return data.value?.result?.find((c) => c._id === id)?.name;
   }
 
   return { cameraName };
+}
+
+export function useActionCameraOptions(nodeId: MaybeRefOrGetter<string>) {
+  const { t } = useI18n();
+  const { cameraOptions } = useCameraOptions();
+  const { variables } = useFlowVariables(nodeId);
+
+  return computed(() =>
+    variables.value.some((variable) => variable.template === EVENT_CAMERA)
+      ? [{ label: t('components.automation_nodes.camera_of_event'), value: EVENT_CAMERA }, ...cameraOptions.value]
+      : cameraOptions.value,
+  );
 }
 
 export function useCameraOptions() {

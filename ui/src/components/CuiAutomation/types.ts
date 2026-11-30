@@ -31,13 +31,14 @@ export type AutomationNodeType = TriggerNodeType | ConditionNodeType | ActionNod
 
 export interface TriggerDetectionData {
   type: 'trigger-detection';
-  cameraId: string;
-  eventPhase: ('start' | 'end' | 'segment-start' | 'segment-update' | 'segment-end')[];
+  cameraIds: string[];
+  eventPhase: ('start' | 'update' | 'end' | 'segment-start' | 'segment-update' | 'segment-end')[];
   detectionLabels: string[];
   confidenceThreshold: number;
   audioLabels: string[];
   faceFilter: string[];
   licensePlateFilter: string[];
+  classifierFilter?: string[];
 }
 
 export interface TriggerSensorData {
@@ -426,10 +427,12 @@ export interface ConfigActionVariableProps {
 
 export interface ConfigActionSnapshotProps {
   data: ActionSnapshotData;
+  nodeId: string;
 }
 
 export interface ConfigActionCameraControlProps {
   data: ActionCameraControlData;
+  nodeId: string;
 }
 
 export interface CameraControlPropertyDefinition {

@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 
+import { dropFromCameraList, referencesCamera, withCameraList } from '../../automations/detectionCameras.js';
 import { normalizeSwitchCaseHandles } from '../../automations/switchHandles.js';
 import { inject } from '../../container.js';
 
@@ -35,7 +36,7 @@ export class AutomationsService {
       _id: randomBytes(12).toString('hex'),
       name: input.name,
       enabled: input.enabled,
-      nodes: this.ensureWebhookSecrets(input.nodes),
+      nodes: this.prepareNodes(input.nodes),
       edges: input.edges,
       suppressDuplicates: input.suppressDuplicates,
       singleExecution: input.singleExecution,
@@ -57,7 +58,7 @@ export class AutomationsService {
 
       if (input.name !== undefined) current.name = input.name;
       if (input.enabled !== undefined) current.enabled = input.enabled;
-      if (input.nodes !== undefined) current.nodes = this.ensureWebhookSecrets(input.nodes);
+      if (input.nodes !== undefined) current.nodes = this.prepareNodes(input.nodes);
       if (input.edges !== undefined) current.edges = input.edges;
       if (input.suppressDuplicates !== undefined) current.suppressDuplicates = input.suppressDuplicates;
       if (input.singleExecution !== undefined) current.singleExecution = input.singleExecution;
@@ -122,7 +123,7 @@ export class AutomationsService {
 
   public async disableFlowsReferencingCamera(cameraId: string): Promise<DBAutomation[]> {
     const candidates = [...this.dbs.automationsDB.getRange()]
-      .filter(({ value }) => !value.requiresUpdate && value.nodes.some((n) => n.data.cameraId === cameraId || n.data.targetId === cameraId))
+      .filter(({ value }) => !value.requiresUpdate && value.nodes.some((n) => referencesCamera(n, cameraId)))
       .map(({ value }) => value._id);
 
     const affected = await Promise.all(
@@ -130,15 +131,18 @@ export class AutomationsService {
         this.dbs.commit(this.dbs.automationsDB, id, (current) => {
           if (!current || current.requiresUpdate) return undefined;
 
-          current.requiresUpdate = true;
-          current.enabled = false;
+          for (const node of current.nodes) dropFromCameraList(node, cameraId);
+          if (current.nodes.some((n) => referencesCamera(n, cameraId))) {
+            current.requiresUpdate = true;
+            current.enabled = false;
+          }
 
           return current;
         }),
       ),
     );
 
-    return affected.filter((flow) => flow !== undefined);
+    return affected.filter((flow): flow is DBAutomation => flow?.requiresUpdate === true);
   }
 
   public async importBlueprint(input: ImportBlueprintInput): Promise<DBAutomation> {
@@ -183,8 +187,11 @@ export class AutomationsService {
     };
   }
 
-  private ensureWebhookSecrets(nodes: DBAutomation['nodes']): DBAutomation['nodes'] {
+  private prepareNodes(nodes: DBAutomation['nodes']): DBAutomation['nodes'] {
     return nodes.map((node) => {
+      if (node.type === 'trigger-detection') {
+        return { ...node, data: withCameraList(node.data) };
+      }
       if (node.type === 'trigger-webhook' && !node.data.webhookSecret) {
         return { ...node, data: { ...node.data, webhookSecret: randomBytes(32).toString('hex') } };
       }

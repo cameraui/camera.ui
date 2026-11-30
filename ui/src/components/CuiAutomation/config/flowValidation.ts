@@ -15,7 +15,6 @@ interface RawNode {
 }
 
 const REQUIRED_FIELDS: Record<string, string[]> = {
-  'trigger-detection': ['cameraId'],
   'trigger-sensor': ['sensorId'],
   'trigger-schedule': ['cron'],
   'trigger-mqtt': ['topic'],

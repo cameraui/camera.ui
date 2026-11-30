@@ -7,7 +7,7 @@ import { RoomsService } from '../../api/services/rooms.service.js';
 import { SensorsService } from '../../api/services/sensors.service.js';
 import { inject } from '../../container.js';
 import { sensorPropertySpec } from '../../sensors/types.js';
-import { AUTOMATION_CATALOG, AUTOMATION_VARIABLES, buildFlow, completeSensorNodes, sensorValues } from '../automation-catalog.js';
+import { AUTOMATION_CATALOG, AUTOMATION_VARIABLES, buildFlow, completeDetectionNodes, completeSensorNodes, sensorValues } from '../automation-catalog.js';
 import { approvalSchema, toolError } from './shared.js';
 
 import type { CreateAutomationInput } from '../../api/schemas/automations.schema.js';
@@ -28,7 +28,10 @@ const edgeSchema = zod.object({
 
 function checkedFlow(nodes: FlowNodeInput[], edges: FlowEdgeInput[]): ReturnType<typeof buildFlow> {
   const sensors = new SensorsService();
-  const completed = completeSensorNodes(nodes, (id) => sensors.getById(id));
+  const api = inject('api');
+  const detection = completeDetectionNodes(nodes, (idOrName) => api.getCamera(idOrName));
+  if ('errors' in detection) return detection;
+  const completed = completeSensorNodes(detection.nodes, (id) => sensors.getById(id));
   return 'errors' in completed ? completed : buildFlow(completed.nodes, edges);
 }
 
@@ -62,6 +65,7 @@ const automationCatalog = toolDefinition({
       'Edges leaving a condition need sourceHandle "true" or "false".',
       'Templates like {{event.label}} are resolved at run time; wrap values in double curly braces.',
       'For a notification with a picture put action-snapshot before action-notification and set image to {{snapshot.base64}}.',
+      'A trigger-detection without cameraIds watches every camera: name the camera with {{event.cameraName}} and take the picture with cameraId {{event.cameraId}}.',
     ],
     nodes: AUTOMATION_CATALOG,
     variables: AUTOMATION_VARIABLES,

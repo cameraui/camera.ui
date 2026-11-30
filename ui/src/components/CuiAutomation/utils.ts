@@ -4,6 +4,10 @@ import type { AutomationNodeData } from './types.js';
 
 const INHERITABLE_FIELDS = ['cameraId', 'sensorId', 'sensorType'] as const;
 
+export const EVENT_CAMERA = '{{event.cameraId}}';
+
+const EVENT_CAMERA_TARGETS = new Set(['action-snapshot', 'action-camera-control']);
+
 export function inheritFieldsFromSource(sourceData: AutomationNodeData | undefined, targetData: AutomationNodeData | undefined): Record<string, unknown> | null {
   if (!sourceData || !targetData) return null;
 
@@ -15,6 +19,11 @@ export function inheritFieldsFromSource(sourceData: AutomationNodeData | undefin
     if (src[field] && field in tgt && !tgt[field]) {
       updates[field] = src[field];
     }
+  }
+
+  if (sourceData.type === 'trigger-detection' && 'cameraId' in tgt && !tgt.cameraId) {
+    if (sourceData.cameraIds.length === 1) updates.cameraId = sourceData.cameraIds[0];
+    else if (EVENT_CAMERA_TARGETS.has(targetData.type)) updates.cameraId = EVENT_CAMERA;
   }
 
   return Object.keys(updates).length > 0 ? updates : null;
@@ -34,6 +43,7 @@ export function getNodeSummary(
   data: AutomationNodeData | undefined,
   cameraName?: (id: string) => string | undefined,
   sensorLabel?: (id: string) => string | undefined,
+  everyCamera?: string,
 ): string | undefined {
   if (!data) return undefined;
 
@@ -42,7 +52,7 @@ export function getNodeSummary(
 
   switch (data.type) {
     case 'trigger-detection':
-      return cam(data.cameraId);
+      return data.cameraIds.length > 0 ? data.cameraIds.map(cam).join(', ') : everyCamera;
     case 'trigger-sensor':
       return sensor(data.sensorId, data.sensorType);
     case 'trigger-schedule':

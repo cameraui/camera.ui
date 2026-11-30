@@ -8,6 +8,7 @@ export interface FlowContext {
     confidence: number;
     label: string;
     cameraId: string;
+    cameraName: string;
     state: string;
     faces: string[];
     plates: string[];
@@ -68,6 +69,7 @@ export function seedVariables(context: FlowContext): void {
     context.variables.set('event.confidence', String(context.event.confidence));
     context.variables.set('event.label', context.event.label);
     context.variables.set('event.cameraId', context.event.cameraId);
+    context.variables.set('event.cameraName', context.event.cameraName);
     context.variables.set('event.state', context.event.state);
     context.variables.set('event.faces', context.event.faces.join(', '));
     context.variables.set('event.plates', context.event.plates.join(', '));

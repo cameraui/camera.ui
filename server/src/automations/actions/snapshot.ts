@@ -1,7 +1,7 @@
 import type { ActionContext } from './types.js';
 
 export async function actionSnapshot(ctx: ActionContext, data: Record<string, unknown>): Promise<void> {
-  const camera = ctx.getCamera(data.cameraId as string);
+  const camera = ctx.getCamera(ctx.resolve(data.cameraId as string));
   if (!camera.snapshotSource) throw new Error(`Camera "${camera.name}" has no sources`);
 
   const snapshot = await camera.getSnapshot(data.forceNew !== false);

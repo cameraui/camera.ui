@@ -34,13 +34,14 @@ export const NODE_DEFINITIONS: NodeDefinition[] = [
     color: '#22c55e',
     defaults: {
       type: 'trigger-detection',
-      cameraId: '',
+      cameraIds: [],
       eventPhase: ['start'],
       detectionLabels: [],
       confidenceThreshold: 0,
       audioLabels: [],
       faceFilter: [],
       licensePlateFilter: [],
+      classifierFilter: [],
     },
   },
   {

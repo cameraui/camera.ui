@@ -16,7 +16,7 @@ const SKILLS: InlineSkillConfig[] = [
       'For "tell me when <something visible> happens" save a text alert when a text alert tool is available: it watches new events by description.',
       'Write the description in English as a concrete scene ("a delivery worker carrying a parcel at the front door"), the title in the user language.',
       'Threshold 0 means the calibrated gate; give an explicit value between 0.1 and 0.9 only when the user asks for stricter or looser matching.',
-      'Build an automation instead only when the wish is about labels, sensors or times (see the automations skill).',
+      'Build an automation instead only when the wish is about labels, a known face, a license plate, sensors or times (see the automations skill).',
       '',
       'To watch a camera for a while ("keep an eye on the driveway for two hours and tell me when a courier comes") save a text alert with',
       'expiresAt set to the end of that time and replyInChat true. Every hit and a summary at the end then appear in this conversation by',
@@ -28,12 +28,18 @@ const SKILLS: InlineSkillConfig[] = [
   },
   {
     name: 'automations',
-    description: 'Build or change automations from a wish about labels, sensors or times, or a flow that reacts to an existing alert.',
+    description:
+      'Build or change automations from a wish about objects, faces, plates, sounds, classifier results, sensors or times, or a flow reacting to an existing alert.',
     instructions: [
       '# Automations',
       '',
       'From a wish like "when someone is at the gate at night, send me a picture" call automation_catalog first, then create_automation with',
       'nodes and edges from the catalog. update_automation changes an existing flow, run_automation starts one by hand.',
+      '',
+      'For something seen or heard ("when Anna is recognized", "when my car comes home", "when a bird shows up") build trigger-detection',
+      'with eventPhase ["start"] and detectionLabels face, license_plate, audio or classifier plus its filter: it fires once per event as soon',
+      'as one of them matches. Take names from list_known_faces, never guess their spelling. Leave cameraIds empty to watch every camera',
+      'unless the user names cameras.',
       '',
       'To act on an existing text alert ("when the parcel alert fires, switch the light") build trigger-system with category plugin,',
       'eventType plugin:notification and the plugin id, then condition-ifelse on {{system.alertTitle}} or {{system.type}}.',

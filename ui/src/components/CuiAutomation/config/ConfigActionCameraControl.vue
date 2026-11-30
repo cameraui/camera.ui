@@ -67,7 +67,7 @@
 </template>
 
 <script setup lang="ts">
-import { useCameraOptions } from './useCameraOptions.js';
+import { useActionCameraOptions } from './useCameraOptions.js';
 
 import { CAMERA_CONTROL_PROPERTY_DEFINITIONS } from '../types.js';
 
@@ -82,7 +82,7 @@ const { t } = useI18n();
 function translatedOptions(def: CameraControlPropertyDefinition): { label: string; value: string }[] {
   return (def.options ?? []).map((option) => ({ label: t(option.labelKey), value: option.value }));
 }
-const { cameraOptions } = useCameraOptions();
+const cameraOptions = useActionCameraOptions(() => props.nodeId);
 
 function isEnabled(key: string): boolean {
   return props.data.properties.some((p) => p.property === key);

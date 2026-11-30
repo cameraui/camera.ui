@@ -32,7 +32,7 @@ const nodeWarning = useNodeIssues(() => props.id);
 
 const definition = computed(() => getNodeDefinition(props.type));
 const label = computed(() => (definition.value ? t(definition.value.labelKey) : props.type));
-const subtitle = computed(() => getNodeSummary(props.data, cameraName, sensorLabel));
+const subtitle = computed(() => getNodeSummary(props.data, cameraName, sensorLabel, t('components.automation_nodes.cameras_all')));
 
 function sensorLabel(id: string): string | undefined {
   const sensor = allSensors.value.find((s) => s.id === id);

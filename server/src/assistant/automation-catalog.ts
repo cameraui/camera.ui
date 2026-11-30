@@ -1,5 +1,9 @@
 import { randomBytes } from 'node:crypto';
 
+import { BASE_AUDIO_LABELS } from '@camera.ui/sdk';
+
+import { withCameraList } from '../automations/detectionCameras.js';
+import { DETECTION_KINDS, DETECTION_PHASES } from '../automations/triggers/detectionMatcher.js';
 import { getObservableSensorProperties, getWritableSensorProperties, sensorPropertySpec } from '../sensors/types.js';
 
 import type { SensorPropertySpec } from '@camera.ui/sdk';
@@ -46,19 +50,30 @@ const LAYOUT_COLUMN = 280;
 export const AUTOMATION_CATALOG: CatalogNode[] = [
   {
     type: 'trigger-detection',
-    description: 'Fires when a camera detects something. Exactly one trigger per automation.',
+    description: 'Fires when a camera detects something: an object, a known face, a license plate, a sound or a classifier result. Exactly one trigger per automation.',
     fields: [
-      { name: 'cameraId', type: 'string', required: true, description: 'Camera id from the cameras list' },
+      { name: 'cameraIds', type: 'string[]', description: 'Camera ids from the cameras list; empty = every camera, also cameras added later' },
       {
         name: 'eventPhase',
         type: 'string[]',
-        description: 'start | update | end | segment-start | segment-update | segment-end; empty = any. Use ["start"] for one notification per event',
+        description:
+          '["start"] fires once per event as soon as it matches, the usual choice. ["end"] fires once when a matching event is over, ' +
+          `["update"] repeats while it lasts. Also ${DETECTION_PHASES.filter((phase) => phase.startsWith('segment')).join(', ')} for single segments`,
       },
-      { name: 'detectionLabels', type: 'string[]', description: 'motion | person | vehicle | animal | audio; empty = any' },
-      { name: 'confidenceThreshold', type: 'number', description: '0 to 1, minimum detection confidence' },
-      { name: 'faceFilter', type: 'string[]', description: 'Known face names that must appear' },
-      { name: 'licensePlateFilter', type: 'string[]', description: 'License plates that must appear' },
-      { name: 'audioLabels', type: 'string[]', description: 'Audio labels such as doorbell, glass_break, dog_bark' },
+      {
+        name: 'detectionLabels',
+        type: 'string[]',
+        description: `What to detect: ${DETECTION_KINDS.join(' | ')}; any one of them fires, empty = any detection`,
+      },
+      { name: 'confidenceThreshold', type: 'number', description: '0 to 1, minimum score of person, vehicle or animal' },
+      { name: 'faceFilter', type: 'string[]', description: 'With face: names as the known faces list spells them; empty = any known face' },
+      { name: 'licensePlateFilter', type: 'string[]', description: 'With license_plate: plates, case, spaces and dashes do not matter; empty = any plate' },
+      { name: 'audioLabels', type: 'string[]', description: `With audio: ${BASE_AUDIO_LABELS.join(', ')}; empty = any sound` },
+      {
+        name: 'classifierFilter',
+        type: 'string[]',
+        description: 'With classifier: a category or result a classifier plugin reports, e.g. bird or woodpecker; empty = any result',
+      },
     ],
   },
   {
@@ -165,7 +180,7 @@ export const AUTOMATION_CATALOG: CatalogNode[] = [
     type: 'action-snapshot',
     description: 'Takes a picture of a camera and stores it in {{snapshot.base64}} for the following nodes.',
     fields: [
-      { name: 'cameraId', type: 'string', required: true, description: 'Camera id' },
+      { name: 'cameraId', type: 'string', required: true, description: 'Camera id, or {{event.cameraId}} for the camera that fired trigger-detection' },
       { name: 'forceNew', type: 'boolean', description: 'true = fresh frame instead of the cached one' },
     ],
   },
@@ -238,6 +253,7 @@ export const AUTOMATION_VARIABLES: Record<string, string[]> = {
     '{{event.faces}}',
     '{{event.plates}}',
     '{{event.cameraId}}',
+    '{{event.cameraName}}',
   ],
   'trigger-sensor': ['{{sensor.value}}', '{{sensor.previousValue}}', '{{sensor.property}}', '{{sensor.sensorType}}'],
   'trigger-system': [
@@ -404,8 +420,44 @@ export function completeSensorNodes(nodes: FlowNodeInput[], findSensor: (id: str
   return errors.length ? { errors } : { nodes: completed };
 }
 
+export function completeDetectionNodes(
+  nodes: FlowNodeInput[],
+  findCamera: (idOrName: string) => { id: string } | undefined,
+): { nodes: FlowNodeInput[] } | { errors: string[] } {
+  const errors: string[] = [];
+  const completed = nodes.map((node) => {
+    if (node.type !== 'trigger-detection') return node;
+
+    const data = withCameraList(node.data ?? {});
+    const fail = (message: string) => errors.push(`Node "${node.id}" (${node.type}): ${message}`);
+
+    data.cameraIds = (data.cameraIds as string[]).map((idOrName) => {
+      const camera = findCamera(idOrName);
+      if (!camera) fail(`no camera "${idOrName}", use an id from automation_catalog or leave cameraIds empty for every camera.`);
+      return camera?.id ?? idOrName;
+    });
+    rejectUnknown(data.eventPhase, DETECTION_PHASES, 'eventPhase', fail);
+    rejectUnknown(data.detectionLabels, DETECTION_KINDS, 'detectionLabels', fail);
+    rejectUnknown(data.audioLabels, BASE_AUDIO_LABELS, 'audioLabels', fail);
+
+    const confidence = data.confidenceThreshold;
+    if (confidence !== undefined && (typeof confidence !== 'number' || confidence < 0 || confidence > 1)) {
+      fail(`confidenceThreshold ${JSON.stringify(confidence)} must be a number from 0 to 1, 0.7 means 70 %.`);
+    }
+    return { ...node, data };
+  });
+  return errors.length ? { errors } : { nodes: completed };
+}
+
 export function newNodeId(): string {
   return randomBytes(6).toString('hex');
+}
+
+function rejectUnknown(value: unknown, allowed: readonly string[], field: string, fail: (message: string) => void): void {
+  if (value === undefined) return;
+  const entries = Array.isArray(value) ? value : [value];
+  const unknown = entries.filter((entry) => typeof entry !== 'string' || !allowed.includes(entry));
+  if (!Array.isArray(value) || unknown.length) fail(`${field} takes a list of ${allowed.join(', ')}, not ${JSON.stringify(value)}.`);
 }
 
 function text(value: unknown): string {
