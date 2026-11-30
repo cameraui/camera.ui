@@ -123,6 +123,8 @@ import type { PluginClipInterfaceProps } from '../CuiDialog/templates/PluginClip
 import type { PluginFaceRecognitionProps } from '../CuiDialog/templates/PluginFaceRecognition/types.js';
 import type { CuiDetectionInterfaceEmits, CuiDetectionInterfaceProps } from './types.js';
 
+const DETECTION_TEST_TIMEOUT_MS = 120_000;
+
 const DROP_LABEL_KEYS: Record<CuiDetectionInterfaceProps['type'], string> = {
   motionDetection: 'drop_or_select_video_to_detect_motion',
   audioDetection: 'drop_or_select_audio_to_detect',
@@ -147,7 +149,7 @@ const dialog = useCuiDialog();
 
 const { type, pluginName } = toRefs(props);
 
-const { plugin: pluginProxy, contract: pluginContract, isLoading: pluginLoading } = usePlugin(pluginName);
+const { plugin: pluginProxy, contract: pluginContract, isLoading: pluginLoading, withTimeout } = usePlugin(pluginName);
 const { isAvailable: nvrAvailable, matchFace } = useFaceActions();
 const { openSimilarSearch } = useSimilarSearchRoute();
 
@@ -440,7 +442,8 @@ async function onFormSubmit(configData: Record<string, any>): Promise<void> {
     return;
   }
 
-  if (!pluginProxy.value) {
+  const plugin = withTimeout(DETECTION_TEST_TIMEOUT_MS);
+  if (!plugin) {
     log.error('Plugin not connected');
     return;
   }
@@ -451,7 +454,7 @@ async function onFormSubmit(configData: Record<string, any>): Promise<void> {
     const fileBuffer = await uploadedFiles.value[0].arrayBuffer();
 
     if (type.value === 'audioDetection') {
-      const response = await pluginProxy.value.testAudioDetection?.(new Uint8Array(fileBuffer), metadata.value as AudioMetadata, configData);
+      const response = await plugin.testAudioDetection?.(new Uint8Array(fileBuffer), metadata.value as AudioMetadata, configData);
 
       if (!response) {
         log.warn('No audio detection interface available');
@@ -466,7 +469,7 @@ async function onFormSubmit(configData: Record<string, any>): Promise<void> {
         toast.add({ severity: 'info', detail: t('components.detection_interface.audio_not_detected'), life: 3000 });
       }
     } else if (type.value === 'motionDetection') {
-      const response = await pluginProxy.value.testMotionDetection?.(new Uint8Array(fileBuffer), configData);
+      const response = await plugin.testMotionDetection?.(new Uint8Array(fileBuffer), configData);
 
       if (!response) {
         log.warn('No motion detection interface available');
@@ -483,7 +486,7 @@ async function onFormSubmit(configData: Record<string, any>): Promise<void> {
         },
       });
     } else if (type.value === 'faceDetection') {
-      const response = await pluginProxy.value.testFaceDetection?.(new Uint8Array(fileBuffer), metadata.value as ImageMetadata, configData);
+      const response = await plugin.testFaceDetection?.(new Uint8Array(fileBuffer), metadata.value as ImageMetadata, configData);
 
       if (!response) {
         log.warn('No face detection interface available');
@@ -501,7 +504,7 @@ async function onFormSubmit(configData: Record<string, any>): Promise<void> {
         },
       });
     } else if (type.value === 'faceRecognition') {
-      const responses = await pluginProxy.value.embedFaceImages?.([new Uint8Array(fileBuffer)], configData);
+      const responses = await plugin.embedFaceImages?.([new Uint8Array(fileBuffer)], configData);
       const embedding = responses?.[0]?.embedding;
 
       if (!embedding?.length) {
@@ -529,7 +532,7 @@ async function onFormSubmit(configData: Record<string, any>): Promise<void> {
         },
       });
     } else if (type.value === 'personEmbedding') {
-      const responses = await pluginProxy.value.embedPersonImages?.([new Uint8Array(fileBuffer)], configData);
+      const responses = await plugin.embedPersonImages?.([new Uint8Array(fileBuffer)], configData);
       const result = responses?.[0];
 
       if (!result?.embedding?.length) {
@@ -552,12 +555,12 @@ async function onFormSubmit(configData: Record<string, any>): Promise<void> {
         },
       });
     } else if (type.value === 'segmentation') {
-      if (!pluginProxy.value.segmentImages) {
+      if (!plugin.segmentImages) {
         log.warn('No segmentation interface available');
         return;
       }
 
-      const objects = await segmentPicture(uploadedFiles.value[0], pluginProxy.value, pluginContract.value, configData);
+      const objects = await segmentPicture(uploadedFiles.value[0], plugin, pluginContract.value, configData);
 
       if (!objects.some((object) => object.mask)) {
         toast.add({ severity: 'info', detail: t('components.segmentation_interface.no_mask'), life: 3000 });
@@ -575,7 +578,7 @@ async function onFormSubmit(configData: Record<string, any>): Promise<void> {
         },
       });
     } else if (type.value === 'licensePlateDetection') {
-      const response = await pluginProxy.value.testLicensePlateDetection?.(new Uint8Array(fileBuffer), metadata.value as ImageMetadata, configData);
+      const response = await plugin.testLicensePlateDetection?.(new Uint8Array(fileBuffer), metadata.value as ImageMetadata, configData);
 
       if (!response) {
         log.warn('No license plate detection interface available');
@@ -593,7 +596,7 @@ async function onFormSubmit(configData: Record<string, any>): Promise<void> {
         },
       });
     } else if (type.value === 'classifierDetection') {
-      const response = await pluginProxy.value.testClassifierDetection?.(new Uint8Array(fileBuffer), metadata.value as ImageMetadata, configData);
+      const response = await plugin.testClassifierDetection?.(new Uint8Array(fileBuffer), metadata.value as ImageMetadata, configData);
 
       if (!response) {
         log.warn('No classifier detection interface available');
@@ -611,7 +614,7 @@ async function onFormSubmit(configData: Record<string, any>): Promise<void> {
         },
       });
     } else if (type.value === 'clipDetection') {
-      const response = await pluginProxy.value.testClipEmbedding?.(new Uint8Array(fileBuffer), metadata.value as ImageMetadata, configData);
+      const response = await plugin.testClipEmbedding?.(new Uint8Array(fileBuffer), metadata.value as ImageMetadata, configData);
 
       if (!response) {
         log.warn('No CLIP detection interface available');
@@ -634,10 +637,8 @@ async function onFormSubmit(configData: Record<string, any>): Promise<void> {
             response,
             onTextSearch: async (text: string) => {
               const wanted = response.embeddingModel;
-              let textResult = pluginProxy.value!.getTextEmbeddings
-                ? (await pluginProxy.value!.getTextEmbeddings(text))?.find((r) => r.embeddingModel === wanted)
-                : undefined;
-              textResult ??= await pluginProxy.value!.getTextEmbedding!(text);
+              let textResult = plugin.getTextEmbeddings ? (await plugin.getTextEmbeddings(text))?.find((r) => r.embeddingModel === wanted) : undefined;
+              textResult ??= await plugin.getTextEmbedding!(text);
               if (!textResult?.embedding?.length) return { score: 0 };
               if (wanted && textResult.embeddingModel && textResult.embeddingModel !== wanted) {
                 return { score: 0 };
@@ -648,7 +649,7 @@ async function onFormSubmit(configData: Record<string, any>): Promise<void> {
         },
       });
     } else {
-      const response = await pluginProxy.value.testObjectDetection?.(new Uint8Array(fileBuffer), metadata.value as ImageMetadata, configData);
+      const response = await plugin.testObjectDetection?.(new Uint8Array(fileBuffer), metadata.value as ImageMetadata, configData);
 
       if (!response) {
         log.warn('No object detection interface available');
