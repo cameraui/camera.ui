@@ -1,18 +1,12 @@
 <template>
-  <Button
+  <CuiFloatingButton
     v-if="floating"
-    severity="secondary"
-    rounded
-    class="shadow-lg m-1"
-    :label="named ? name : undefined"
-    aria-haspopup="menu"
-    :aria-label="label"
+    :tooltip-props="{ value: label }"
+    :button-props="{ severity: 'secondary', 'aria-haspopup': 'menu', 'aria-label': label }"
+    :icon="DashboardIcon"
+    :icon-props="{ width: '100%', height: '100%' }"
     @click="menuRef?.toggleMenu($event)"
-  >
-    <template #icon>
-      <i-mdi:view-dashboard-outline />
-    </template>
-  </Button>
+  />
   <button
     v-else
     v-tooltip.bottom="label"
@@ -33,6 +27,8 @@
 </template>
 
 <script setup lang="ts">
+import DashboardIcon from '~icons/mdi/view-dashboard-outline';
+
 import type { CuiHomeProfileMenuProps } from './types.js';
 
 const props = defineProps<CuiHomeProfileMenuProps>();

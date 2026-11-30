@@ -22,7 +22,7 @@
           @click="toggleHostMenu()"
         >
           <template #icon>
-            <i-mdi:menu class="w-6 h-6" />
+            <i-mdi:menu class="w-7 h-7 -m-0.5" />
             <Badge v-if="hostMenuBadge" class="absolute min-w-[8px] w-[8px] h-[8px] right-[8px] top-[10px]"></Badge>
           </template>
         </Button>

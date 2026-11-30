@@ -1,6 +1,6 @@
 <template>
-  <CuiFloatingButtonGroup v-if="!editing && !kiosk" side="left">
-    <CuiHomeProfileMenu v-bind="profile" floating />
+  <CuiFloatingButtonGroup v-if="!kiosk && $slots.default" side="left" :force-visible="editing">
+    <slot />
   </CuiFloatingButtonGroup>
   <CuiFloatingButtonGroup :force-visible="editing">
     <template v-if="editing">
@@ -35,6 +35,7 @@
       />
     </template>
     <template v-else>
+      <CuiHomeProfileMenu v-if="!kiosk" v-bind="profile" floating />
       <CuiFloatingButton
         :tooltip-props="{ value: t(kiosk ? 'views.home_dashboard.kiosk_exit' : 'views.home_dashboard.kiosk') }"
         :button-props="{ severity: 'secondary' }"

@@ -433,6 +433,7 @@ declare module 'vue' {
     DataTable: typeof import('openvue/datatable')['default']
     DatePicker: typeof import('openvue/datepicker')['default']
     DeletableEdge: typeof import('./../components/CuiAutomation/edges/DeletableEdge.vue')['default']
+    DeleteCamera: typeof import('./../components/CuiDialog/templates/DeleteCamera/DeleteCamera.vue')['default']
     DeleteCameraRecordings: typeof import('./../components/CuiDialog/templates/DeleteCameraRecordings/DeleteCameraRecordings.vue')['default']
     DetectionBenchmark: typeof import('./../components/CuiDialog/templates/DetectionBenchmark/DetectionBenchmark.vue')['default']
     Divider: typeof import('openvue/divider')['default']

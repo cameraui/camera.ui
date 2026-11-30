@@ -182,12 +182,6 @@
     </CuiHomeEditPanel>
 
     <template v-if="compact">
-      <CuiTopbarSlot position="left">
-        <div class="flex items-center min-w-0">
-          <CuiInstanceSwitcher v-if="hasPermission(undefined, 'admin') && isMultiInstance" />
-          <CuiHomeRoomMenu v-model:page="pageId" :pages="tabs" :editing @reorder="roomsDraft = $event" @hide="hideRoom" />
-        </div>
-      </CuiTopbarSlot>
       <CuiHomeActions
         :profile="switcher"
         :editing
@@ -199,7 +193,9 @@
         @done="finishEdit"
         @panel="panelOpen = !panelOpen"
         @arrange="arrange"
-      />
+      >
+        <CuiHomeRoomMenu v-if="tabs.length > 1" v-model:page="pageId" :pages="tabs" :editing @reorder="roomsDraft = $event" @hide="hideRoom" />
+      </CuiHomeActions>
     </template>
   </div>
 </template>
@@ -296,8 +292,6 @@ const { smBreakpoint: compact } = useSharedCuiBreakpoint();
 const { isAvailable: hasNvr } = useRecordingExport();
 const startChoice = useHomeStartPage();
 const { query: eventTypes, ready: eventTypesReady } = useRecentEventTypes(() => cameras.value);
-
-const { isMultiInstance } = storeToRefs(useInstanceStore());
 
 const admin = hasPermission(undefined, 'admin');
 const NO_CONTENT: HomePageContent = { cameras: [], tiles: [], batteries: [] };

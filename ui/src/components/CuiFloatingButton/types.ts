@@ -10,5 +10,5 @@ export interface CuiFloatingButtonProps {
 }
 
 export interface CuiFloatingButtonEmits {
-  (e: 'click'): void;
+  (e: 'click', event: MouseEvent): void;
 }

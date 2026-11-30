@@ -1,14 +1,15 @@
 <template>
-  <button
-    type="button"
-    class="home-room-menu"
+  <Button
+    severity="secondary"
+    rounded
+    class="home-room-menu shadow-lg m-1"
     aria-haspopup="menu"
     :aria-label="t('views.home_dashboard.room_switch', { name: current })"
     @click="menuRef?.toggleMenu($event)"
   >
     <span class="truncate">{{ current }}</span>
-    <i-mdi:chevron-down class="home-room-menu__chevron" />
-  </button>
+    <i-mdi:chevron-up class="home-room-menu__chevron" />
+  </Button>
   <CuiMenu ref="menuRef" :items max-height="60vh" />
 
   <CuiBottomSheet v-if="editing" v-model="arranging" :title="t('views.home_dashboard.tab_rooms')">
@@ -55,22 +56,9 @@ const items = computed<MenuItem[]>(() => [
 
 <style scoped>
 .home-room-menu {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  min-width: 0;
-  max-width: 100%;
-  padding: 0.5rem 0.625rem;
-  border-radius: 999px;
-  font-size: 1rem;
+  /* clear of the button column on the right */
+  max-width: calc(100vw - 7rem);
   font-weight: 600;
-  color: var(--text-color);
-  cursor: pointer;
-}
-
-.home-room-menu:hover,
-.home-room-menu:active {
-  background: var(--p-content-hover-background);
 }
 
 .home-room-menu__chevron {
