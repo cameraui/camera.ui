@@ -85,7 +85,7 @@
     "@xterm/xterm": "^6.0.0",
     "ace-builds": "^1.45.2",
     "axios": "^1.21.1",
-    "chart.js": "^4.6.1",
+    "chart.js": "^4.6.2",
     "compare-versions": "^6.1.1",
     "draggabilly": "^3.0.0",
     "gridstack": "^14.1.1",
