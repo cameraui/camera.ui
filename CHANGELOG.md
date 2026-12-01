@@ -2,6 +2,152 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.6.0]
+
+**New plugin: UniFi Protect.** Adds the cameras, doorbells and accessories of a UniFi Protect console, with live streams, two-way audio, PTZ and smart detections.
+
+**New plugin: Google Nest.** Adds Nest cameras and doorbells through Google Device Access, with live streams and motion, person and doorbell events.
+
+### Depending on your setup
+
+- **Home Assistant: update the [integration](https://docs.cameraui.com/home-assistant/integration#install) to 0.6.0.** Until then Home Assistant gets no rooms, no grouped devices, none of the new sensor types and no privacy mode switch, and the camera.ui panel stays with administrators.
+
+### After the update
+
+- **Update the NVR plugin to 1.8.0.** Until then **Pause recording** and privacy mode do not stop recording, a disabled camera keeps recording, the new sensor triggers send no push, users without admin rights still see what a camera records in privacy mode, and removing a camera cannot delete its recordings.
+
+- **HomeKit: check rooms and automations of merged accessories once.** Sensors that a plugin groups into one device now share one accessory. The main sensor keeps its room and automations, the other sensors need theirs set again.
+
+### Added
+
+- **A new Home.** Home has a page for your cameras, one you build yourself and one per room that fills itself with the room's cameras and sensors. Sensors, groups, actions such as pausing detection, the floor plan, events and a clock go where you drag them, profiles pick their own layout by screen size, and kiosk mode hides the app around it for a tablet on the wall. The card order and hidden cameras of the old Home are not carried over. See [Home](https://docs.cameraui.com/cameras/home) and [Customizing Home](https://docs.cameraui.com/cameras/home-customize).
+
+- **A camera can get an ONVIF device of its own.** Switch on **ONVIF export** under Streaming in the camera's settings and give it a port. Apps that expect one camera per ONVIF device add it with this address, and apps that search the network for ONVIF devices now find camera.ui. See [ONVIF export](https://docs.cameraui.com/cameras/onvif-export#a-device-per-camera).
+
+- **Sensor cards.** Every sensor shows as a card in the camera's Overview, on the floor plan and when you point at a shortcut. A tap does the main thing, such as switching a light, a swipe sets a level such as the brightness, and the card's icon opens a large view with every setting and the recent history. Unlocking, disarming and the like take a press and hold. See [Controls & states](https://docs.cameraui.com/sensors/controls#cards).
+
+- **Many new sensor types.** Thermostats, covers, fans, valves, scenes, media players, robot vacuums, lawn mowers, buttons, presence, air quality, chimes, displays and many more, and lights get their colors. You operate them from the camera's Overview, use them in automations and find them in HomeKit and Home Assistant, most of them in MQTT too. Plugins can bring them in, and in HomeKit a TV or projector is an accessory of its own that you pair separately. See [Controls & states](https://docs.cameraui.com/sensors/controls#controllable-accessories).
+
+- **Sensors of one device are grouped.** Plugins can bundle the sensors of a device, the contact and temperature of a door sensor say. The Sensors page shows the device as one row with its sensors below, and HomeKit, Home Assistant and MQTT show it as one device. See [Devices](https://docs.cameraui.com/sensors/#devices).
+
+- **Sensors have a room.** Set it in the sensor's edit dialog. Plugins can bring a sensor's room along, a sensor on the floor plan gets the room it sits in, and Home Assistant puts the cameras and sensors it adds from now on into the area of their room. See [The Sensors page](https://docs.cameraui.com/sensors/setup#the-sensors-page).
+
+- **Virtual sensors with the capabilities you pick.** When you create a virtual sensor you pick what it offers, a light with color or a cover with a position say, and what kind it is, a blind or a curtain. Virtual sensors that belong together form one device. See [Virtual sensors](https://docs.cameraui.com/sensors/virtual#group-into-a-device).
+
+- **Imperial units.** **Units** under Settings, System, **Language & units** shows readings in °F, mph and the like, and the floor plan measures in feet and inches. See [Units](https://docs.cameraui.com/admin/system#units).
+
+- **Install a plugin from a file.** **Install from file** on the Plugins page takes a plugin packed as `.tgz`, without publishing it. For plugin authors, `cui deploy --watch` from the camera.ui CLI installs the plugin on every saved change. See [Plugins](https://docs.cameraui.com/plugins/#installing-from-a-file).
+
+- **Mute notifications in the app.** The crossed-out bell in the notification list mutes push and desktop alerts on all your devices for a while, and an alert's details mute just its camera. See [Notifications](https://docs.cameraui.com/notifications/#muting).
+
+- **Pause recording.** A switch in the camera's recording settings stops recording for now without turning it off, so the camera keeps its slot. See [Camera slots](https://docs.cameraui.com/recording/#camera-slots).
+
+- **Remove a camera together with its recordings.** Turn on **Delete recordings and events too** when you remove a camera, and they go with it. Recordings of cameras removed earlier show up under Metrics → Storage as **Removed camera** and can be deleted there. See [Storage](https://docs.cameraui.com/recording/storage#footage-from-removed-cameras).
+
+- **Privacy mode for a camera.** Under General in the camera's settings it hides the camera's live picture and snapshots from everyone, admins included. Recording and detection go on, or pause too with **Privacy mode pauses recording**. Notifications come without a picture, and what is recorded meanwhile is for admins only. Automations, MQTT, Home Assistant and the Apple TV app switch it too. See [Privacy mode](https://docs.cameraui.com/cameras/privacy-mode).
+
+- **Home Assistant: the camera.ui panel for users without admin rights.** With **Cards and panel** set to all users and a viewer token in the integration's options, everyone in Home Assistant sees the panel, signed in as the camera.ui user of that token. See [Sidebar panel](https://docs.cameraui.com/home-assistant/integration#sidebar-panel).
+
+- **Home Assistant: assistant cost and tokens as sensors.** With an admin token the camera.ui device in Home Assistant shows the assistant's tokens of the month and their estimated cost. See [Assistant usage](https://docs.cameraui.com/home-assistant/integration#assistant-usage).
+
+- **Disable an assistant model.** The menu of a model in the assistant settings turns it off without deleting it. Until it is enabled again, the default model answers wherever it was picked, plugins included. See [Assistant setup](https://docs.cameraui.com/admin/assistant-setup#choosing-a-model).
+
+- **MCP clients sign in with your account.** Claude Code, Claude Desktop, Cursor and others open the browser on first use, you sign in to camera.ui and allow the connection, without copying an API token. Settings, Account lists the connected apps under **Connected apps**, where you can disconnect them. See [MCP](https://docs.cameraui.com/admin/assistant-setup#mcp-use-the-instance-from-other-ai-tools).
+
+### Changed
+
+- **Adding a discovered sensor sets it up in one step.** The dialog asks for its name, room, cameras and whether it is exposed. See [The Sensors page](https://docs.cameraui.com/sensors/setup#the-sensors-page).
+
+- **Every sensor can start a camera event.** Under **Sensor Triggers** in the camera's detection settings you can pick nearly any of its sensors, a cover that opens or someone coming home say, not only alarms, contacts and switches. **Notify for sensors** sets which of them push. See [The cascade](https://docs.cameraui.com/detection/motion#the-cascade).
+
+- **A camera's own detection keeps its state when a plugin detects for it.** When you pick another plugin for motion, objects or sound, the camera's own sensor still shows what the camera reports and can start automations. Events come from the plugin you picked. See [Set up sensors](https://docs.cameraui.com/sensors/setup#assign-and-enable-sensors).
+
+- **A click on a sensor shortcut opens its large view.** It no longer switches the sensor right away. To remove a sensor shortcut, long-press it and pick **Remove from image**. See [Shortcuts](https://docs.cameraui.com/cameras/shortcuts#sensor-shortcuts).
+
+- **Alarm systems offer only the modes they have.** camera.ui, the Apple TV app, HomeKit, Home Assistant, MQTT and automations leave out the arm modes an alarm system lacks, such as night mode. See [Controls & states](https://docs.cameraui.com/sensors/controls).
+
+- **ONVIF and RTMP are set per camera.** The switches moved from the sources to Streaming in the camera's settings, which also shows the addresses to copy. The ONVIF export under Settings, Streaming is called **ONVIF server** now. See [Camera settings](https://docs.cameraui.com/cameras/settings#settings).
+
+- **Locks show more of their state.** A lock that reports it shows as jammed in camera.ui, HomeKit, Home Assistant and MQTT. Home Assistant and MQTT also show locking and unlocking, and unknown instead of unlocked for a lock that can't tell its state. See [Controls & states](https://docs.cameraui.com/sensors/controls#controllable-accessories).
+
+- **Sensor history as a chart.** A sensor's history on the Sensors page shows readings as a line and states as a colored band. Point at it to read the values at that moment. See [Sensors page](https://docs.cameraui.com/sensors/setup).
+
+- **Apple TV: every sensor type with its controls.** The Sensors page shows every sensor type. A click switches a sensor or runs a scene, and holding select opens all its controls and its last 24 hours. See [Apple TV](https://docs.cameraui.com/install/tv#sensors).
+
+- **Home Assistant: the integration is in the Marketplace.** Search for camera.ui under **Settings → Marketplace**, or in HACS before Home Assistant 2026.11, and install it without adding a repository first. See [Install](https://docs.cameraui.com/home-assistant/integration#install).
+
+- **Adding a camera goes step by step.** The dialog for a new or discovered camera asks for the camera, how it runs and its sources, and the camera's settings open after adding. Power and connection set activity mode, snapshots, recording and hot mode, so battery and cloud cameras start without a lasting connection. See [Operation](https://docs.cameraui.com/cameras/add-camera#operation).
+
+- **A simpler detection trigger.** Pick what to detect under **Detect**, one of them is enough, and when the automation runs: as soon as it is detected, when the event is over or repeatedly. Faces, plates, sounds and the results of classifier plugins are kinds of their own and show up when a camera has that detection. The trigger watches several cameras or, with **Cameras** left empty, all of them, `{{event.cameraName}}` names the camera and **Camera of the event** takes the snapshot there. An automation whose trigger had no camera yet is switched off once. See [Building automations](https://docs.cameraui.com/automations/#triggers).
+
+- **Smaller changes in different areas.**
+  - on phones, menus, pickers and the timeline's calendar and filter open as a sheet at the bottom of the screen
+  - the same sensor on several cameras is one row on the Sensors page, a click lists the cameras
+  - a filter in the search field of the Sensors page picks the sensor types it lists, analysis stages such as CLIP and Face Recognition are hidden at first
+  - the Sensors page marks a camera's sensors while the camera is disabled
+  - **Use for snapshot** sits under **Source** in a source's settings, the **Use** group at the bottom of the camera settings is called **Interface** now
+  - **Pair New Worker** shows the address a desktop app enters to join as a worker
+  - on a server running as the Home Assistant app, the sign-in page says to sign in with a camera.ui user and where to add one
+  - fields, buttons, menus, notices and the calendar have the same rounder corners everywhere
+  - the notification list takes the full width on phones
+  - sheets on phones leave more of the page in view
+  - the timeline filter has switches instead of checkboxes, and **Reset filters** at the top puts it back to the defaults
+  - a page opens at the top, only the way back to the page you opened it from keeps your place
+  - on phones the details of a room or camera on the floor plan open over a darkened page
+  - the pencil for editing shortcuts on the camera picture is smaller
+  - empty pages show the same notice with a hint what to do next
+  - on phones, pieces from the floor plan palette can be dragged onto the plan
+  - a camera's settings show readable names for the type, the source roles and the activity and recording modes, the modes with a hint for the picked one
+  - withdrawn versions of camera.ui and plugins no longer show in the version list and are not offered as an update
+
+### Fixed
+
+- **Virtual sensors follow automations and Home Assistant.** A virtual lock, garage door or alarm system switched by an automation or Home Assistant over MQTT kept showing it as still on its way, and a virtual doorbell rung by an automation did not reset.
+
+- **Switching off hot mode takes effect right away.** camera.ui kept the camera's stream open until it restarted.
+
+- **Camview plays recordings in the resolution you picked.** They always played in low resolution before. See [Camview](https://docs.cameraui.com/cameras/camview#performance).
+
+- **The desktop app stays quiet during quiet hours.** It still showed alerts and the live view window during quiet hours or while an automation had muted notifications.
+
+- **A control the device turns down no longer counts as done.** When a light, lock or other control refuses a value or doesn't answer, camera.ui and the Apple TV app show the old value again, an automation stops at that step and HomeKit shows No Response. Values set quickly one after another reach the device in order.
+
+- **A sensor goes offline with its device.** While the device, or for a camera's own sensor the camera, is offline, its card shows Offline and can't be switched. Home Assistant shows it as unavailable and HomeKit as No Response, instead of keeping the last state. See [Controls & states](https://docs.cameraui.com/sensors/controls#cards).
+
+- **An update no longer reloads camera.ui while you use it.** It reloaded at the next page change as soon as an update was ready. Now the update notice applies it, the iOS and Android app also when it goes to the background.
+
+- **A disabled camera is no longer recorded.** It kept recording before.
+
+- **Home Assistant no longer tries to stream a disabled camera.** Its camera entity kept trying to open the stream.
+
+- **Live view is more stable with some cameras.** The streaming engine got fixes for RTSP and for H.264 and H.265 streams that arrive damaged.
+
+- **Detection triggers with an object, face or plate filter fire when it matches.** On **Event Start** they checked the filter before the person, face or plate was known and rarely fired, the front door blueprint included. They now fire once per event, as soon as the filter matches, and at the end of an event they know every face and plate of it.
+
+- **A muted camera or recording no longer stops your music on iPhone.** Opening a camera or an event stopped music, for example over CarPlay, in the iOS app and in the Home Assistant app, even with the sound off. Turning the sound on still pauses the music.
+
+- **An instance that keeps the browser out says so.** In the browser it showed **Offline** when its **Allowed websites** did not list this page. It now shows **Blocked**, and switching to it names the address to add there. Instances on plain HTTP no longer show as offline when camera.ui runs over HTTPS. See [Instances](https://docs.cameraui.com/admin/instances).
+
+- **Instances with camera.ui's own certificate show their status.** Such a server stayed offline in the instance list. camera.ui now remembers its certificate when you add it. For one you added before, enter the login again under **Edit**, the card says so. See [Instances](https://docs.cameraui.com/admin/instances).
+
+- **Smaller fixes in the interface.**
+  - sensors you assign to a camera on the Sensors page show up under Accessories in the camera's Plugins tab
+  - the floor plan and the shortcut menu show sensor states and types in your language
+  - a sensor has the same icon on every page
+  - the shortcut menu offers gas, carbon monoxide, vibration and the other sensors that were missing there
+  - the select all button on the Sensors, Plugins, Faces and Recordings pages no longer speaks of cameras
+  - a sensor shortcut no longer ignores clicks after you come back to the camera from another page
+  - in Camview, cameras without a recording at that moment no longer flash the live picture while you scrub
+  - a plugin without a README or changelog says so instead of showing a spinner that never stops, and its version dialog no longer hangs
+  - the app's log no longer lists a harmless browser message about resizing as an error
+  - on phones, tapping a button like Shortcuts in the camera view no longer leaves its tooltip on screen
+  - downloads, deleting a stretch of recordings and the detection test of a plugin wait for slow disks and for a model that loads, instead of failing with a timeout
+  - form messages come in your language and say what is missing, instead of a message like "expected string, received undefined"
+  - switching to an instance that can't be reached says why, instead of returning to the list without a word
+  - an instance that points back to the server you are on shows as **Active** and no longer starts a switch to Home
+  - texts in dialogs use the full width instead of breaking early
+  - long values in a camera's overview wrap instead of widening the table, and the support URL opens as a link
+
 ## [2.5.1]
 
 ### Added
