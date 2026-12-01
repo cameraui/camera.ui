@@ -21,7 +21,7 @@ import type { AxiosResponse } from 'axios';
 import type { MaybeRefOrGetter } from 'vue';
 import type { AckResponse } from '..';
 
-export async function createCameraFn({ cameraData }: { cameraData: CreateCameraInput }): Promise<DBCamera> {
+export async function createCameraFn({ cameraData }: { cameraData: Omit<CreateCameraInput, '_id'> }): Promise<DBCamera> {
   const response: AxiosResponse<DBCamera> = await api.post('/cameras', cameraData);
   return response.data;
 }

@@ -1,34 +1,18 @@
 <template>
-  <div>
-    <Form ref="formRef" class="flex flex-col w-full gap-6" :validation-schema="confirmCameraSchema">
-      <div>
-        <span class="card-title">{{ $t('components.dialog.components.new_camera.camera') }}</span>
-        <Card class="cui-card">
-          <template #content>
-            <CuiCameraDetailsFields :form="cameraForm" :is-loading="isLoading">
-              <div v-if="readOnlyInfo.length" class="flex flex-col gap-6">
-                <div v-for="entry in readOnlyInfo" :key="entry.label" class="flex flex-col field-gap">
-                  <label class="cui-label">{{ entry.label }}</label>
-                  <InputGroup>
-                    <InputText :model-value="entry.value" readonly type="text" />
-                  </InputGroup>
-                </div>
-              </div>
-            </CuiCameraDetailsFields>
-          </template>
-        </Card>
-      </div>
-
-      <div>
-        <span class="card-title">{{ $t('components.form.label.sources') }}</span>
-        <Card class="cui-card border-color-inner" :pt="{ body: { class: 'pb-0' } }">
-          <template #content>
-            <CuiCameraSources :sources="cameraForm.sources" :is-loading="isLoading" :allow-add-remove-sources="true" />
-          </template>
-        </Card>
-      </div>
-    </Form>
-  </div>
+  <Form class="w-full" :validation-schema="confirmCameraSchema">
+    <CuiCameraSetup ref="setupRef" :form="cameraForm" :is-loading="isLoading" adopted>
+      <template #details>
+        <div v-if="readOnlyInfo.length" class="flex flex-col gap-6">
+          <div v-for="entry in readOnlyInfo" :key="entry.label" class="flex flex-col field-gap">
+            <label class="cui-label">{{ entry.label }}</label>
+            <InputGroup>
+              <InputText :model-value="entry.value" readonly type="text" />
+            </InputGroup>
+          </div>
+        </div>
+      </template>
+    </CuiCameraSetup>
+  </Form>
 </template>
 
 <script setup lang="ts">
@@ -37,9 +21,11 @@ import * as zod from 'zod';
 
 import { normalizeSource } from '@/common/cameraSources.js';
 import { deepToRaw } from '@/common/utils.js';
+import { cameraSetupControls } from '@/components/CuiCameraSetup/cameraSetupControls.js';
 
+import type { CameraSetupForm, CuiCameraSetupExposed } from '@/components/CuiCameraSetup/types.js';
 import type { DBCamera } from '@shared/types';
-import type { ConfirmCameraForm, ConfirmCameraProps } from './types.js';
+import type { ConfirmCameraProps } from './types.js';
 
 const confirmCameraSchema = zod
   .object({
@@ -52,18 +38,22 @@ const props = defineProps<ConfirmCameraProps>();
 const toast = useCuiToast();
 const { t } = useI18n();
 
-const formRef = useTemplateRef<InstanceType<typeof Form>>('formRef');
+const setupRef = useTemplateRef<CuiCameraSetupExposed>('setupRef');
 const originalDraft = ref<DBCamera>(deepToRaw(props.draft));
-const cameraForm = ref<ConfirmCameraForm>({
+const cameraForm = ref<CameraSetupForm>({
   name: originalDraft.value.name,
   type: originalDraft.value.type,
   room: originalDraft.value.room,
   roomId: originalDraft.value.roomId,
-  info: originalDraft.value.info,
+  info: { ...originalDraft.value.info },
+  isCloud: originalDraft.value.isCloud,
   sources: originalDraft.value.sources.map((source) => ({
     ...source,
     urls: [...source.urls],
   })),
+  activityMode: originalDraft.value.interfaceSettings.activityMode,
+  snapshotMode: originalDraft.value.snapshotSettings.mode,
+  recordingMode: originalDraft.value.recordingSettings.mode,
 });
 const confirming = ref(false);
 
@@ -77,24 +67,19 @@ const readOnlyInfo = computed(() => {
 const isLoading = computed(() => confirming.value);
 
 async function onSave(): Promise<void | null> {
-  const result = await formRef.value?.validate();
-
-  if (!result?.valid) {
-    toast.add({ severity: 'error', detail: t('components.toast.validation_failed'), life: 3000 });
-    return null;
-  }
+  if (!(await setupRef.value?.next())) return null;
 
   confirming.value = true;
 
   try {
+    const { activityMode, snapshotMode, recordingMode, sources, ...camera } = cameraForm.value;
     const draft: DBCamera = {
       ...originalDraft.value,
-      name: cameraForm.value.name,
-      type: cameraForm.value.type,
-      room: cameraForm.value.room,
-      roomId: cameraForm.value.roomId,
-      info: cameraForm.value.info,
-      sources: cameraForm.value.sources.map((source) => ({
+      ...camera,
+      interfaceSettings: { ...originalDraft.value.interfaceSettings, activityMode },
+      snapshotSettings: { ...originalDraft.value.snapshotSettings, mode: snapshotMode },
+      recordingSettings: { ...originalDraft.value.recordingSettings, mode: recordingMode },
+      sources: sources.map((source) => ({
         ...source,
         urls: source.urls.map(normalizeSource).filter(Boolean),
       })),
@@ -111,6 +96,7 @@ async function onSave(): Promise<void | null> {
 defineExpose({
   isLoading,
   onConfirm: onSave,
+  ...cameraSetupControls(setupRef),
 });
 </script>
 

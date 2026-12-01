@@ -66,7 +66,7 @@
 
     <div
       :class="[
-        'p-dialog-body flex justify-center w-full overflow-y-auto px-5 py-1 text-balance',
+        'p-dialog-body flex justify-center w-full overflow-y-auto px-5 py-1',
         {
           'h-full': fullscreen,
           'cursor-pointer': contentClickConfirms,
@@ -203,21 +203,8 @@ const isLoading = computed(() => Boolean(componentIsLoading.value || loading?.va
 
 const isStepper = computed(() => tabs.value !== undefined && tabs.value.length > 0);
 
-const cancelLabel = computed(() => {
-  if (cancelText?.value) {
-    return cancelText.value;
-  } else {
-    return t('components.form.button.close');
-  }
-});
-
-const confirmLabel = computed(() => {
-  if (confirmText?.value) {
-    return confirmText.value;
-  } else {
-    return t('components.form.button.save');
-  }
-});
+const cancelLabel = computed(() => toValue(componentRef.value?.cancelText) || cancelText?.value || t('components.form.button.close'));
+const confirmLabel = computed(() => toValue(componentRef.value?.confirmText) || confirmText?.value || t('components.form.button.save'));
 
 const cancelProps = computed<CuiButtonAttrs>(() => {
   return {

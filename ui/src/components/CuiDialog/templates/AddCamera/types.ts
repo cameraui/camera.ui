@@ -1,33 +1,9 @@
+import { SOURCE_ROLE_KEYS } from '@/common/cameraOptions.js';
 import { randomLetter } from '@/common/utils.js';
 
-import type { Go2RtcModel } from '@/common/cameraSources.js';
-import type { AssignedPlugin, CameraInformation, CameraType, CameraUiSettings, PluginAssignments } from '@camera.ui/sdk';
+import type { CameraSetupForm } from '@/components/CuiCameraSetup/types.js';
 
-export type { Go2RtcModel } from '@/common/cameraSources.js';
-
-export interface CameraFormModel {
-  disabled: boolean;
-  name: string;
-  type: CameraType;
-  room: string;
-  roomId: string | null;
-  info: CameraInformation;
-  sources: Go2RtcModel[];
-  interfaceSettings: CameraUiSettings;
-  plugins: AssignedPlugin[];
-  assignments: PluginAssignments;
-}
-
-export interface CameraFormModelInput extends CameraFormModel {
-  _id: string;
-}
-
-export interface AddCameraProps {
-  camera?: CameraFormModel;
-}
-
-export const DEFAULT_CAMERA: CameraFormModel = {
-  disabled: false,
+export const DEFAULT_CAMERA: CameraSetupForm = {
   name: '',
   type: 'camera',
   room: 'Default',
@@ -39,11 +15,13 @@ export const DEFAULT_CAMERA: CameraFormModel = {
     serialNumber: '',
     firmwareVersion: '',
     supportUrl: '',
+    power: 'mains',
   },
+  isCloud: false,
   sources: [
     {
       _id: randomLetter(8),
-      name: '',
+      name: SOURCE_ROLE_KEYS['high-resolution'].sourceName,
       role: 'high-resolution',
       urls: [''],
       useForSnapshot: false,
@@ -53,13 +31,7 @@ export const DEFAULT_CAMERA: CameraFormModel = {
       backchannelDisabled: false,
     },
   ],
-  interfaceSettings: {
-    streamingMode: 'auto',
-    streamingSource: 'high-resolution',
-    playbackSource: 'auto',
-    activityMode: 'always-on',
-    aspectRatio: '16:9',
-  },
-  plugins: [],
-  assignments: {},
+  activityMode: 'always-on',
+  snapshotMode: 'interval',
+  recordingMode: 'continuous',
 };

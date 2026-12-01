@@ -103,6 +103,8 @@ export type DialogRefProps = DeepShallowRef<ContentProps>;
 
 export interface CustomDialogComponent {
   isLoading?: ComputedRef<boolean> | Ref<boolean, boolean>;
+  confirmText?: MaybeRef<string | undefined>;
+  cancelText?: MaybeRef<string | undefined>;
   onConfirm?: () => Promise<any>;
   onCancel?: () => Promise<any>;
   resolveGoTo?: () => string | undefined;

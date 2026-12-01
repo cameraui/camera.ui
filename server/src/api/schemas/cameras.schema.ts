@@ -5,7 +5,7 @@ import * as zod from 'zod';
 import { normalizeZones } from '../../camera/zones.js';
 import { validationError, validationText } from './validation.js';
 
-import type { CameraAspectRatio, DetectionLabel, VideoStreamingMode, ZoneLabel } from '@camera.ui/sdk';
+import type { CameraActivityMode, CameraAspectRatio, CameraPower, DetectionLabel, RecordingMode, VideoStreamingMode, ZoneLabel } from '@camera.ui/sdk';
 
 export function hasCloudProtocol(urls: string[]): boolean {
   const cloudProtocols = ['kasa://', 'nest:', 'ring:', 'tapo://'];
@@ -666,6 +666,23 @@ export function defaultCameraSettings(): Omit<zod.output<typeof createCameraBase
   });
   const { _id, name, sources, nativeId, pluginInfo, ...defaults } = parsed;
   return defaults;
+}
+
+export interface CameraPresets {
+  activityMode: CameraActivityMode;
+  snapshotMode: zod.output<typeof snapshotSettingsSchema>['mode'];
+  recordingMode: RecordingMode;
+  keepConnected: boolean;
+}
+
+export function cameraPresets(power: CameraPower | undefined, isCloud: boolean): CameraPresets {
+  if (power === 'battery') {
+    return { activityMode: 'standby', snapshotMode: 'onDemand', recordingMode: 'adhoc', keepConnected: false };
+  }
+  if (isCloud) {
+    return { activityMode: 'standby', snapshotMode: 'onView', recordingMode: 'adhoc', keepConnected: false };
+  }
+  return { activityMode: 'always-on', snapshotMode: 'interval', recordingMode: 'continuous', keepConnected: true };
 }
 
 export const createCameraSchema = createCameraBaseSchema.transform((data) => {

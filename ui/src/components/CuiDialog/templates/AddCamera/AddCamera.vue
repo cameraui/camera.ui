@@ -1,33 +1,7 @@
 <template>
-  <div>
-    <Form ref="formRef" class="flex flex-col w-full gap-6" :validation-schema="cameraCreateSchema">
-      <div>
-        <span class="card-title">{{ $t('components.dialog.components.new_camera.camera') }}</span>
-        <Card class="cui-card">
-          <template #content>
-            <CuiCameraDetailsFields :form="cameraForm" :is-loading="isLoading" />
-          </template>
-        </Card>
-      </div>
-
-      <div>
-        <span class="card-title">{{ $t('components.form.label.sources') }}</span>
-        <Card class="cui-card border-color-inner" :pt="{ body: { class: 'pb-0' } }">
-          <template #content>
-            <CuiCameraSources ref="sourcesRef" :sources="cameraForm.sources" :is-loading="isLoading" :allow-add-remove-sources="true" />
-          </template>
-        </Card>
-
-        <div class="w-full flex items-center justify-center mt-4">
-          <Button text rounded :loading="isLoading" class="cui-icon-2xl" @click="sourcesRef?.newSource()">
-            <template #icon>
-              <i-mdi:plus-circle width="100%" height="100%" />
-            </template>
-          </Button>
-        </div>
-      </div>
-    </Form>
-  </div>
+  <Form class="w-full" :validation-schema="cameraCreateSchema">
+    <CuiCameraSetup ref="setupRef" :form="cameraForm" :is-loading="isLoading" />
+  </Form>
 </template>
 
 <script setup lang="ts">
@@ -37,44 +11,37 @@ import { Form } from 'vee-validate';
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { normalizeSource } from '@/common/cameraSources.js';
 import { deepToRaw } from '@/common/utils.js';
+import { cameraSetupControls } from '@/components/CuiCameraSetup/cameraSetupControls.js';
 import { cameraCreateSchema } from '@/schemas/cameras.schema.js';
 import { DEFAULT_CAMERA } from './types.js';
 
+import type { CameraSetupForm, CuiCameraSetupExposed } from '@/components/CuiCameraSetup/types.js';
 import type { CreateCameraInput } from '@shared/types';
-import type { AddCameraProps, CameraFormModel, CameraFormModelInput } from './types.js';
 
 const camerasQuery = new CamerasQuery();
 
-const props = withDefaults(defineProps<AddCameraProps>(), {
-  camera: () => DEFAULT_CAMERA,
-});
-
-const toast = useCuiToast();
-const { t } = useI18n();
+const drawer = useCuiCameraDrawer();
 
 const { mutateAsync: addCamera, isPending: addLoading } = camerasQuery.createCameraQuery();
 
-const { camera } = toRefs(props);
-const formRef = useTemplateRef<InstanceType<typeof Form>>('formRef');
-const sourcesRef = useTemplateRef<{ newSource: () => void }>('sourcesRef');
-const cameraForm = ref<CameraFormModel>(deepToRaw(camera.value));
+const setupRef = useTemplateRef<CuiCameraSetupExposed>('setupRef');
+const cameraForm = ref<CameraSetupForm>(deepToRaw(DEFAULT_CAMERA));
 
 const isLoading = computed(() => addLoading.value);
 
 async function onSave() {
-  const result = await formRef.value?.validate();
+  if (!(await setupRef.value?.next())) return null;
 
-  if (!result?.valid) {
-    toast.add({ severity: 'error', detail: t('components.toast.validation_failed'), life: 3000 });
-    return null;
-  }
+  const { activityMode, snapshotMode, recordingMode, sources, ...camera } = deepToRaw(cameraForm.value);
+  const defaults = defaultCameraSettings();
 
-  const cameraData = deepToRaw(cameraForm.value) as CameraFormModelInput;
-
-  const newCameraData: CreateCameraInput = {
-    ...defaultCameraSettings(),
-    ...cameraData,
-    sources: cameraData.sources.map((input) => ({
+  const newCameraData: Omit<CreateCameraInput, '_id'> = {
+    ...defaults,
+    ...camera,
+    interfaceSettings: { ...defaults.interfaceSettings, activityMode },
+    snapshotSettings: { ...defaults.snapshotSettings, mode: snapshotMode },
+    recordingSettings: { ...defaults.recordingSettings, mode: recordingMode },
+    sources: sources.map((input) => ({
       ...input,
       muted: input.muted ?? false,
       backchannelDisabled: input.backchannelDisabled ?? false,
@@ -82,13 +49,14 @@ async function onSave() {
     })),
   };
 
-  await addCamera({ cameraData: newCameraData });
+  const created = await addCamera({ cameraData: newCameraData });
+  drawer.open({ cameraName: created.name });
 }
 
 defineExpose({
   isLoading,
-  onSave,
   onConfirm: onSave,
+  ...cameraSetupControls(setupRef),
 });
 </script>
 

@@ -31,7 +31,9 @@
             <InputGroup>
               <Select
                 :model-value="cameraForm.type"
-                :options="cameraTypes"
+                :options="cameraTypeOptions"
+                option-label="label"
+                option-value="value"
                 :invalid="errors.length > 0"
                 :loading="isLoading"
                 type="text"
@@ -305,7 +307,9 @@
             <InputGroup>
               <Select
                 :model-value="cameraForm.interfaceSettings.activityMode ?? 'always-on'"
-                :options="activityModes"
+                :options="activityModeOptions"
+                option-label="label"
+                option-value="value"
                 :invalid="errors.length > 0"
                 :loading="isLoading"
                 type="text"
@@ -318,7 +322,7 @@
             </Transition>
 
             <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-              $t('components.form.hint.activity_mode')
+              $t(ACTIVITY_MODE_KEYS[cameraForm.interfaceSettings.activityMode ?? 'always-on'].hint)
             }}</Message>
           </Field>
 
@@ -1148,7 +1152,9 @@
               <InputGroup>
                 <Select
                   :model-value="cameraForm.recordingSettings?.mode ?? 'continuous'"
-                  :options="recordingModes"
+                  :options="recordingModeOptions"
+                  option-label="label"
+                  option-value="value"
                   :invalid="errors.length > 0"
                   :loading="isLoading"
                   type="text"
@@ -1161,7 +1167,7 @@
               </Transition>
 
               <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                $t('components.form.hint.recording_mode')
+                $t(RECORDING_MODE_KEYS[cameraForm.recordingSettings?.mode ?? 'continuous'].hint)
               }}</Message>
             </Field>
 
@@ -1975,6 +1981,7 @@ import { ErrorMessage, Field } from 'vee-validate';
 
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { ConfigQuery } from '@/api/routes/config.js';
+import { ACTIVITY_MODE_KEYS, CAMERA_TYPE_KEYS, labeledOptions, RECORDING_MODE_KEYS, SNAPSHOT_MODE_KEYS } from '@/common/cameraOptions.js';
 import { audioLabelKey, NOTIFY_SENSOR_TYPES, sensorLabelKey } from '@/common/eventLabels.js';
 import { formatDayTime } from '@/common/utils.js';
 import AspectRatioDialog from '@/components/CuiDialog/templates/AspectRatio/AspectRatio.vue';
@@ -1986,16 +1993,13 @@ import type { AspectRatioProps } from '@/components/CuiDialog/templates/AspectRa
 import type { ZoneEditorProps } from '@/components/CuiDialog/templates/ZoneEditor/types.js';
 import type { VideoStreamingMode } from '@camera.ui/browser';
 import type {
-  CameraActivityMode,
   CameraAspectRatio,
   CameraNotificationSettings,
   CameraRecordingSettings,
-  CameraType,
   FrameWorkerDecoderHardware,
   MotionResolution,
   NotificationSpeed,
   PlaybackSource,
-  RecordingMode,
   RecordingSource,
   StreamingRole,
 } from '@camera.ui/sdk';
@@ -2044,20 +2048,11 @@ const TRIGGERABLE_TYPES = new Set(
     .map(([type]) => type as SensorType),
 );
 
-const SNAPSHOT_MODE_KEYS = {
-  interval: { label: 'components.form.label.snapshot_mode_interval', hint: 'components.form.hint.snapshot_mode_interval' },
-  onView: { label: 'components.form.label.snapshot_mode_on_view', hint: 'components.form.hint.snapshot_mode_on_view' },
-  onDemand: { label: 'components.form.label.snapshot_mode_on_demand', hint: 'components.form.hint.snapshot_mode_on_demand' },
-} as const;
-
-const cameraTypes = ref<CameraType[]>(['camera', 'doorbell']);
 const streamingModes = ref<VideoStreamingMode[]>(['auto', 'mse', 'webrtc', 'webrtc/tcp']);
 const streamingSources = ref<StreamingRole[]>(['high-resolution', 'mid-resolution', 'low-resolution']);
 const playbackSources = ref<PlaybackSource[]>(['auto', 'high', 'mid', 'low']);
-const activityModes = ref<CameraActivityMode[]>(['always-on', 'activity', 'standby']);
 const aspectRatios = ref<CameraAspectRatio[]>(['16:9', '9:16', '8:3', '4:3', '1:1']);
 const motionResolutions = ref<MotionResolution[]>(['low', 'medium', 'high']);
-const recordingModes = ref<RecordingMode[]>(['continuous', 'event', 'adhoc']);
 const recordingSources = ref<RecordingSource[]>(['high', 'mid', 'low']);
 const notifySpeeds = ref<NotificationSpeed[]>(['immediate', 'balanced', 'best']);
 const privacyMinutes = ref<number>();
@@ -2090,7 +2085,10 @@ const audioSoundOptions = computed(() => [
 const notifyAudioOptions = computed(() => audioSoundOptions.value.filter((option) => option.value !== 'doorbell'));
 
 const notifySensorOptions = computed(() => NOTIFY_SENSOR_TYPES.map((type) => ({ label: t(sensorLabelKey(type)), value: type })));
-const snapshotModeOptions = computed(() => Object.entries(SNAPSHOT_MODE_KEYS).map(([value, keys]) => ({ label: t(keys.label), value })));
+const cameraTypeOptions = computed(() => labeledOptions(CAMERA_TYPE_KEYS, t));
+const activityModeOptions = computed(() => labeledOptions(ACTIVITY_MODE_KEYS, t));
+const recordingModeOptions = computed(() => labeledOptions(RECORDING_MODE_KEYS, t));
+const snapshotModeOptions = computed(() => labeledOptions(SNAPSHOT_MODE_KEYS, t));
 const snapshotModeHint = computed(() => t(SNAPSHOT_MODE_KEYS[cameraForm.value.snapshotSettings.mode].hint));
 
 const decoderPlacement = computed(() => {

@@ -184,6 +184,7 @@ import EyeOffIcon from '~icons/mdi/eye-off';
 import PlusIcon from '~icons/typcn/plus';
 
 import { keepUnchangedItems } from '@/common/utils.js';
+import { CAMERA_SETUP_DIALOG_SIZE } from '@/components/CuiCameraSetup/types.js';
 import AddCameraDialog from '@/components/CuiDialog/templates/AddCamera/AddCamera.vue';
 import ConfirmCameraDialog from '@/components/CuiDialog/templates/ConfirmCamera/ConfirmCamera.vue';
 import ConnectionSchemaDialog from '@/components/CuiDialog/templates/ConnectionSchema/ConnectionSchema.vue';
@@ -336,20 +337,21 @@ function openConfirmCameraDialog(draft: DBCamera, discoveredId: string) {
     data: {
       title: t('views.devices.confirm_title'),
       confirmText: t('views.devices.confirm'),
-      fullscreen: true,
       contentProps: {
         draft,
         onConfirm: async (editedDraft: DBCamera) => {
-          await camerasSocket.confirmDevice(editedDraft, discoveredId);
+          const { cameraName } = await camerasSocket.confirmDevice(editedDraft, discoveredId);
           toast.add({
             severity: 'success',
             summary: t('views.devices.connect'),
             detail: t('components.toast.camera_added'),
             life: 3000,
           });
+          drawer.open({ cameraName });
         },
       },
     },
+    dialogSize: CAMERA_SETUP_DIALOG_SIZE,
   });
 }
 
@@ -385,9 +387,10 @@ function openAddCameraDialog() {
   dialog.openComponentDialog(AddCameraDialog, {
     data: {
       title: t('components.dialog.components.new_camera.add_camera'),
-      fullscreen: true,
+      confirmText: t('views.devices.confirm'),
       contentProps: {},
     },
+    dialogSize: CAMERA_SETUP_DIALOG_SIZE,
   });
 }
 

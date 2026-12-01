@@ -40,7 +40,9 @@
               <InputGroup>
                 <Select
                   :model-value="source.role"
-                  :options="sourceRoles.filter((role) => !cameraForm.sources.some((s) => s.role === role && s._id !== source._id))"
+                  :options="roleOptions.filter((option) => !cameraForm.sources.some((s) => s.role === option.value && s._id !== source._id))"
+                  option-label="label"
+                  option-value="value"
                   :invalid="errors.length > 0"
                   :loading
                   @value-change="(e) => setRole(source, e)"
@@ -116,7 +118,7 @@
                 </Field>
               </div>
 
-              <Button :loading :label="$t('components.form.button.add_source')" class="ml-auto cui-button-medium" @click="addSource(i)" />
+              <Button severity="secondary" outlined :loading :label="$t('components.form.button.add_url')" class="ml-auto cui-button-medium" @click="addSource(i)" />
             </div>
           </div>
 
@@ -297,6 +299,7 @@
 import { ErrorMessage, Field } from 'vee-validate';
 
 import { CamerasQuery } from '@/api/routes/cameras.js';
+import { labeledOptions, SOURCE_ROLE_KEYS } from '@/common/cameraOptions.js';
 import { isGeneratedUrl } from '@/common/cameraSources';
 
 import type { CameraRole, StreamingRole } from '@camera.ui/sdk';
@@ -323,7 +326,7 @@ const { data: cameras } = camerasQuery.getCamerasQuery({ page: 1, pageSize: -1 }
 const OWN_SOURCE_PREFIX = 'source:';
 const CAMERA_SOURCE_PREFIX = 'camera:';
 
-const sourceRoles = ref<CameraRole[]>(['high-resolution', 'mid-resolution', 'low-resolution', 'snapshot']);
+const roleOptions = computed(() => labeledOptions(SOURCE_ROLE_KEYS, t));
 
 function isSavedSource(source: CameraInputSettings): boolean {
   return Boolean(source._id) && camera.value.sources.some((s) => s._id === source._id);
