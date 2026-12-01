@@ -69,7 +69,7 @@
 
               <div class="flex flex-col field-gap">
                 <label class="cui-label">{{ $t('components.form.label.home_start_page') }}</label>
-                <Select v-model="homeStartPage" :options="homePageOptions" option-label="label" option-value="value" />
+                <Select v-model="startPageChoice" :options="homePageOptions" option-label="label" option-value="value" />
 
                 <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('components.form.hint.home_start_page') }}</Message>
               </div>
@@ -157,6 +157,11 @@ const homePageOptions = computed(() => [
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((room) => ({ label: room.name, value: room.id })),
 ]);
+
+const startPageChoice = computed({
+  get: () => (!roomCatalog.value || homePageOptions.value.some((option) => option.value === homeStartPage.value) ? homeStartPage.value : CAMERAS_PAGE),
+  set: (id: string) => (homeStartPage.value = id),
+});
 
 const settingsViewOptions = computed(() =>
   settingsViews.map((view) => ({

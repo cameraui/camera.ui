@@ -345,15 +345,7 @@ export class CamerasQuery {
     return useQueryEnhanced({
       queryKey: ['cameras', cameraname],
       queryFn: ({ signal }) => getCameraFn({ cameraname: unref(cameraname), signal }),
-      initialData: () => {
-        const name = unref(cameraname);
-        const lists = this._queryClient.getQueriesData<CamerasResponse>({ queryKey: ['camerasList'] });
-        for (const [, data] of lists) {
-          const cam = data?.result?.find((c) => c.name === name);
-          if (cam) return cam;
-        }
-        return undefined;
-      },
+      initialData: () => this.listedCamera(unref(cameraname)),
       initialDataUpdatedAt: 0,
       enabled: () => this.queryActivator.value.some((query) => query.name === 'getCameraQuery' && query.enabled),
     });
@@ -436,7 +428,7 @@ export class CamerasQuery {
       mutationFn: patchCameraFn,
       onSuccess: async (data, variables) => {
         const cameraNameChanged = variables.cameraData.name && variables.cameraData.name !== variables.cameraname;
-        const roomChanged = variables.cameraData.room !== undefined;
+        const roomChanged = data.roomId !== this.listedCamera(variables.cameraname)?.roomId;
 
         if (cameraNameChanged) {
           const oldCameraName = variables.cameraname;
@@ -694,5 +686,13 @@ export class CamerasQuery {
     }
 
     return this;
+  }
+
+  private listedCamera(name: string): DBCamera | undefined {
+    for (const [, data] of this._queryClient.getQueriesData<CamerasResponse>({ queryKey: ['camerasList'] })) {
+      const camera = data?.result?.find((entry) => entry.name === name);
+      if (camera) return camera;
+    }
+    return undefined;
   }
 }

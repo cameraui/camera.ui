@@ -41,7 +41,11 @@ export class RoomsQuery {
     return useMutation({
       mutationFn: deleteRoom,
       onSuccess: async () => {
-        await Promise.all([this.queryClient.refetchQueries({ queryKey: ['rooms'], exact: true }), this.queryClient.refetchQueries({ queryKey: ['cameras'] })]);
+        await Promise.all([
+          this.queryClient.refetchQueries({ queryKey: ['rooms'], exact: true }),
+          this.queryClient.refetchQueries({ queryKey: ['cameras'] }),
+          this.queryClient.refetchQueries({ queryKey: ['camerasList'] }),
+        ]);
       },
     });
   }

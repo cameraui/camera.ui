@@ -433,7 +433,6 @@ const sections = computed<HomeLibrarySection[]>(() => {
   const roomOf = (roomId: string | null | undefined) => (roomId ? roomNames.value.get(roomId) : undefined);
   // a room offers only its own things, so naming the room adds nothing there
   const where = (roomId: string | null | undefined) => (room.value ? undefined : roomOf(roomId));
-  const own = (roomId: string | null | undefined) => !room.value || roomId === room.value.id;
   const roomRank = (sensor: ReactiveSensor) => (roomOf(sensor.roomId.value) ? 0 : 1);
 
   const cameraSection: HomeLibrarySection = {
@@ -463,7 +462,7 @@ const sections = computed<HomeLibrarySection[]>(() => {
         ]
       : [];
   const offeredActions = allowedActions(HOME_ACTIONS, admin).filter((action) => action !== 'recording' || hasNvr.value);
-  const ownTiles = tiles.value.filter((sensor) => own(sensor.roomId.value));
+  const ownTiles = tiles.value.filter((sensor) => belongsHere(sensor.roomId.value));
   const sceneSensors = ownTiles.filter((sensor) => sensor.type === SensorType.Scene);
   const deviceTiles = ownTiles
     .filter((sensor) => sensor.type !== SensorType.Scene)
@@ -520,7 +519,7 @@ const sections = computed<HomeLibrarySection[]>(() => {
       label: t('views.home_dashboard.section_groups'),
       items: [
         ...devices.value
-          .filter((device) => device.sensors.some((sensor) => own(sensor.roomId.value)))
+          .filter((device) => device.sensors.some((sensor) => belongsHere(sensor.roomId.value)))
           .map((device) =>
             item(
               homeWidget('group', `device:${device.id}`),
@@ -568,11 +567,13 @@ function entryOf(widget: DBHomeWidget): HomeEntry | undefined {
   switch (widget.kind) {
     case 'camera': {
       const camera = camerasById.value.get(widget.ref ?? '');
-      return camera && { widget, spec: HOME_SPECS.camera, kind: 'camera', camera, group: groupOf(camera, widget.cameras) };
+      if (!camera || !belongsHere(camera.roomId)) return undefined;
+      return { widget, spec: HOME_SPECS.camera, kind: 'camera', camera, group: groupOf(camera, widget.cameras) };
     }
     case 'sensor': {
       const sensor = tilesById.value.get(widget.ref ?? '');
-      return sensor && { widget, spec: tileSpec(sensor.type), kind: 'sensor', sensor };
+      if (!sensor || !belongsHere(sensor.roomId.value)) return undefined;
+      return { widget, spec: tileSpec(sensor.type), kind: 'sensor', sensor };
     }
     case 'notes':
     case 'events': {
@@ -620,16 +621,22 @@ function entryOf(widget: DBHomeWidget): HomeEntry | undefined {
     }
     case 'group': {
       if (widget.sensors) {
-        const members = widget.sensors.flatMap((id) => tilesById.value.get(id) ?? []);
+        const members = widget.sensors.flatMap((id) => tilesById.value.get(id) ?? []).filter((sensor) => belongsHere(sensor.roomId.value));
         const design = designOf(members);
         return members.length
           ? { widget, spec: HOME_SPECS.group, kind: 'group', name: widget.name ?? designName(design, members), sensors: members, own: true, design }
           : undefined;
       }
       const device = devices.value.find((entry) => `device:${entry.id}` === widget.ref);
-      return device && { widget, spec: HOME_SPECS.group, kind: 'group', name: device.name, sensors: device.sensors, own: false, design: designOf(device.sensors) };
+      if (!device?.sensors.some((sensor) => belongsHere(sensor.roomId.value))) return undefined;
+      return { widget, spec: HOME_SPECS.group, kind: 'group', name: device.name, sensors: device.sensors, own: false, design: designOf(device.sensors) };
     }
   }
+}
+
+function belongsHere(roomId: string | null | undefined): boolean {
+  // a widget whose camera or sensor moved away keeps its stored spot for when it comes back
+  return !room.value || roomId === room.value.id;
 }
 
 function scopeOf(widget: DBHomeWidget): string {
@@ -643,8 +650,9 @@ function opens(id: string): boolean {
 function waitsFor(kind: DBHomeWidgetKind): boolean {
   const { cameras, sensors, rooms, automations } = waiting.value;
   if (kind === 'clock') return false;
-  if (kind === 'camera') return cameras;
-  if (kind === 'sensor' || kind === 'lights' || kind === 'group') return sensors;
+  const roomPending = isRoomPage(pageId.value) && rooms;
+  if (kind === 'camera') return cameras || roomPending;
+  if (kind === 'sensor' || kind === 'lights' || kind === 'group') return sensors || roomPending;
   if (kind === 'automation') return automations;
   if (kind === 'floorplan') return rooms;
   return cameras || sensors || rooms;

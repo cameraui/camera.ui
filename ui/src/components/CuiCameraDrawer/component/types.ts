@@ -55,6 +55,7 @@ export interface CameraOptionsSegment {
 export interface OverviewRow {
   label: string;
   value: string;
+  href?: string;
   tag?: boolean;
   tagSeverity?: 'success' | 'warn' | 'danger' | 'secondary' | 'contrast';
 }

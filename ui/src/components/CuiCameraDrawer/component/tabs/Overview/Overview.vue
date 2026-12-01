@@ -26,11 +26,21 @@
     <div class="overview-section">
       <h3 class="overview-section-title">{{ $t('components.camera_options.overview') }}</h3>
 
-      <CuiDataTable :value="overviewRows" striped-rows :show-headers="false" class="card-border rounded-lg overflow-hidden">
-        <Column field="label" class="p-2 font-medium text-sm" />
-        <Column field="value" class="p-2 text-muted text-sm text-right">
+      <CuiDataTable :value="overviewRows" striped-rows :show-headers="false" table-style="table-layout: fixed" class="card-border rounded-lg overflow-hidden">
+        <Column field="label" class="p-2 font-medium text-sm w-2/5" />
+        <Column field="value" class="p-2 text-muted text-sm text-right wrap-anywhere">
           <template #body="{ data: row }">
             <Tag v-if="row.tag" :severity="row.tagSeverity" :value="row.value" />
+            <a
+              v-else-if="row.href"
+              :href="row.href"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex max-w-full items-center gap-1 text-color hover:underline underline-offset-2"
+            >
+              <span class="truncate">{{ row.value }}</span>
+              <i-fluent:open-16-filled class="w-3.5 h-3.5 shrink-0" />
+            </a>
             <span v-else>{{ row.value }}</span>
           </template>
         </Column>
@@ -166,7 +176,7 @@ const overviewRows = computed<OverviewRow[]>(() => {
   if (info?.hardware) rows.push({ label: t('components.form.label.hardware_version'), value: info.hardware });
   if (info?.serialNumber) rows.push({ label: t('components.form.label.serial_number'), value: info.serialNumber });
   if (info?.firmwareVersion) rows.push({ label: t('components.form.label.firmware_version'), value: info.firmwareVersion });
-  if (info?.supportUrl) rows.push({ label: t('components.form.label.support_url'), value: info.supportUrl });
+  if (info?.supportUrl) rows.push({ label: t('components.form.label.support_url'), ...linkValue(info.supportUrl) });
 
   if (motionSensors.value.length > 0) {
     if (isMotionActive.value) {
@@ -185,6 +195,14 @@ const overviewRows = computed<OverviewRow[]>(() => {
 
   return rows;
 });
+
+function linkValue(url: string): Pick<OverviewRow, 'value' | 'href'> {
+  try {
+    const { protocol, hostname } = new URL(url);
+    if (protocol === 'http:' || protocol === 'https:') return { value: hostname.replace(/^www\./, ''), href: url };
+  } catch {}
+  return { value: url };
+}
 </script>
 
 <style scoped>
