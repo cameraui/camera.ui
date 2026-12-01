@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { lte, prerelease, rcompare } from 'semver';
 import { extract, list } from 'tar';
 import { EnvHttpProxyAgent, ProxyAgent, fetch } from 'undici';
 
@@ -92,7 +93,7 @@ export async function fetchVersionManifest(name: string, version: string): Promi
 }
 
 export function resolveManifest(packument: Packument, spec: string, wanted: string): PackageManifest {
-  const tagged = packument['dist-tags']?.[wanted];
+  const tagged = liveDistTags(packument)[wanted];
   const version = tagged ?? wanted;
   const manifest = packument.versions?.[version];
 
@@ -101,6 +102,28 @@ export function resolveManifest(packument: Packument, spec: string, wanted: stri
   }
 
   return { ...manifest, _resolved: manifest.dist?.tarball, _integrity: manifest.dist?.integrity };
+}
+
+export function liveDistTags(packument: Packument): Record<string, string> {
+  const versions = packument.versions ?? {};
+  const tags = packument['dist-tags'] ?? {};
+  if (!Object.values(tags).some((version) => versions[version]?.deprecated)) return tags;
+
+  const live = Object.keys(versions)
+    .filter((version) => !versions[version].deprecated)
+    .sort(rcompare);
+  const result: Record<string, string> = {};
+  for (const [tag, version] of Object.entries(tags)) {
+    if (!versions[version]?.deprecated) {
+      result[tag] = version;
+      continue;
+    }
+    // a deprecated version hands its tag to the newest live version before it on the same track
+    const track = prerelease(version)?.[0];
+    const fallback = live.find((entry) => lte(entry, version) && prerelease(entry)?.[0] === track);
+    if (fallback) result[tag] = fallback;
+  }
+  return result;
 }
 
 export async function searchRegistry(query: string, size: number): Promise<SearchObject[]> {

@@ -9,7 +9,17 @@ import { gt, parse } from 'semver';
 
 import { TtlCache } from '../ttl-cache.js';
 import { nerfDart } from './auth.js';
-import { extractTarball, fetchPackument, markBins, readTarballPackageJson, registryFor, resolveManifest, searchRegistry, unpackTarball } from './registry.js';
+import {
+  extractTarball,
+  fetchPackument,
+  liveDistTags,
+  markBins,
+  readTarballPackageJson,
+  registryFor,
+  resolveManifest,
+  searchRegistry,
+  unpackTarball,
+} from './registry.js';
 
 import type { PackageManifest, Packument } from './registry.js';
 
@@ -79,8 +89,7 @@ export function invalidatePackage(name?: string): void {
 }
 
 export async function getDistTags(name: string): Promise<Record<string, string>> {
-  const packument = await getPackument(name);
-  return packument['dist-tags'] ?? {};
+  return liveDistTags(await getPackument(name));
 }
 
 export async function getFullManifest(spec: string): Promise<PackageManifest> {
@@ -90,11 +99,26 @@ export async function getFullManifest(spec: string): Promise<PackageManifest> {
   return resolveManifest(packument, spec, wanted);
 }
 
+export function assertNotDeprecated(manifest: PackageManifest): void {
+  if (manifest.deprecated) {
+    throw Object.assign(new Error(`Version ${manifest.version} was withdrawn by its author`), { statusCode: 409 });
+  }
+}
+
+export async function liveVersion(name: string, wanted: string): Promise<string> {
+  const manifest = resolveManifest(await getPackument(name, { refresh: true }), `${name}@${wanted}`, wanted);
+  assertNotDeprecated(manifest);
+  return manifest.version;
+}
+
 export async function getVersionsAndDistTags(name: string): Promise<{ versions: string[]; 'dist-tags': Record<string, string> }> {
   const packument = await getPackument(name);
+  const versions = packument.versions ?? {};
   return {
-    versions: Object.keys(packument.versions ?? {}).reverse(),
-    'dist-tags': packument['dist-tags'] ?? {},
+    versions: Object.keys(versions)
+      .filter((version) => !versions[version].deprecated)
+      .reverse(),
+    'dist-tags': liveDistTags(packument),
   };
 }
 

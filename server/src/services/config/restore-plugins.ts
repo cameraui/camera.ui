@@ -55,7 +55,9 @@ export async function resolveRestoredPluginVersion(plugin: Pick<PluginBackupInfo
   }
 
   const blocklist = await getBlocklist();
-  const issue = ({ version, cameraui, engines }: PackageManifest): RestorePluginIssue | undefined => {
+  const issue = ({ version, deprecated, cameraui, engines }: PackageManifest): RestorePluginIssue | undefined => {
+    if (deprecated) return { code: 'withdrawn', version };
+
     const block = getBlock(name, version, blocklist);
     if (block) return { code: 'blocked', version, detail: block.reason };
 
@@ -90,6 +92,8 @@ export function describeRestorePluginIssue(issue: RestorePluginIssue): string {
       return `Version ${issue.version} is gone from the registry.`;
     case 'blocked':
       return `Version ${issue.version} is blocked: ${issue.detail}`;
+    case 'withdrawn':
+      return `Version ${issue.version} was withdrawn by its author.`;
     case 'needs-newer-server':
       return `Version ${issue.version} needs a newer camera.ui.`;
     case 'built-for-older-server':

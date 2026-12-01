@@ -12,8 +12,17 @@ import { createLogDownload } from '../../services/logger/logReader.js';
 import { attachmentHeader } from '../../utils/attachment.js';
 import { checkEngineCompatibility, checkProtocolCompat } from '../../utils/engines.js';
 import { squarePng } from '../../utils/image.js';
-import { checkForUpdate, extractPackage, getFullManifest, getPackument, getVersionsAndDistTags, invalidatePackage, searchPackages } from '../../utils/npm/index.js';
-import { readTarballPackageJson } from '../../utils/npm/registry.js';
+import {
+  assertNotDeprecated,
+  checkForUpdate,
+  extractPackage,
+  getFullManifest,
+  getPackument,
+  getVersionsAndDistTags,
+  invalidatePackage,
+  searchPackages,
+} from '../../utils/npm/index.js';
+import { liveDistTags, readTarballPackageJson } from '../../utils/npm/registry.js';
 import { hostPlatform, isPlatformCompatible, platformRequirement } from '../../utils/platform.js';
 import { computeTrust, getBlock, getBlocklist, getCatalog, getVerified, getWeeklyDownloads, invalidateRegistry } from '../../utils/plugin-registry/index.js';
 import { TtlCache } from '../../utils/ttl-cache.js';
@@ -1015,6 +1024,7 @@ export class PluginsController {
     }
 
     const manifest = await getFullManifest(`${pluginname}@${pluginversion}`).catch(() => undefined);
+    if (manifest) assertNotDeprecated(manifest);
     assertProtocolCompat(manifest?.cameraui?.protocolLevel);
     await this.service.assertWorkerCanRun(pluginname, pluginversion);
 
@@ -1212,7 +1222,7 @@ export class PluginsController {
       const installedPlugins = this.service.listPlugins();
       const isInstalled = installedPlugins.find((installedPlugin) => installedPlugin.pluginName === pkg.name);
 
-      const latestVersion = pkg['dist-tags'] ? pkg['dist-tags'].latest : undefined;
+      const latestVersion = liveDistTags(pkg).latest;
       const searchPkg: NpmSearchObject = { name: pkg.name, version: latestVersion ?? '', keywords: pkg.keywords };
 
       if (isInstalled) {

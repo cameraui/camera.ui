@@ -2524,6 +2524,7 @@ export default {
       not_in_registry: 'Es steht nicht in der Plugin-Registry.',
       gone: 'Version {version} ist nicht mehr in der Registry.',
       blocked: 'Version {version} ist gesperrt: {detail}',
+      withdrawn: 'Version {version} wurde vom Autor zurückgezogen.',
       needs_newer_server: 'Version {version} braucht eine neuere camera.ui.',
       built_for_older_server: 'Version {version} wurde für eine ältere camera.ui gebaut.',
       engine: 'Version {version} braucht {engine} {required}.',

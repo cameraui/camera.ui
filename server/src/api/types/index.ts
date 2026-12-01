@@ -905,6 +905,7 @@ export type RestorePluginIssue =
   | { code: 'not-in-registry' }
   | { code: 'gone'; version: string }
   | { code: 'blocked'; version: string; detail: string }
+  | { code: 'withdrawn'; version: string }
   | { code: 'needs-newer-server'; version: string }
   | { code: 'built-for-older-server'; version: string }
   | { code: 'engine'; version: string; engine: string; required: string }

@@ -8,6 +8,7 @@ import { inject } from '../../container.js';
 import { instanceLanguage, instanceUnitSystem } from '../../i18n/index.js';
 import { ConfigService } from '../../services/config/index.js';
 import { assertServerUpdateSpace } from '../../utils/disk-space.js';
+import { liveVersion } from '../../utils/npm/index.js';
 import { getTerminalCols, InstallLogger } from '../utils/install-logger.js';
 import { updatesService } from './updates.service.js';
 
@@ -111,6 +112,8 @@ export class ServerService {
     if (!IS_ELECTRON) {
       try {
         assertServerUpdateSpace(inject('configService').HOME_PATH);
+        // npm installs a tag as it is, even on a deprecated version
+        version = await liveVersion(APP_SERVER_NAME, version);
       } catch (error: any) {
         log.error(error.message);
         throw error;
