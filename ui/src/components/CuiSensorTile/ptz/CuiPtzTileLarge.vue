@@ -19,7 +19,7 @@
           class="w-full"
         />
         <div v-if="steerable && camera" class="ptz-view__pad">
-          <CuiPTZControl :camera-device="camera" size="small" />
+          <CuiPTZControl :camera-device="camera" :sensor size="small" />
         </div>
       </div>
 
@@ -46,7 +46,7 @@ import { useCameraById } from '@camera.ui/browser';
 import HomeIcon from '~icons/mdi/home-outline';
 
 import { sensorIcon } from '@/common/sensorDisplay.js';
-import { useCameraPtz } from '@/components/CuiPTZControl/useCameraPtz.js';
+import { usePtzSensor } from '@/components/CuiPTZControl/useCameraPtz.js';
 
 import CuiTileButton from '../frame/CuiTileButton.vue';
 import CuiTileChips from '../frame/CuiTileChips.vue';
@@ -67,7 +67,7 @@ const { name, online, interactive } = useTileSensor(props);
 const { moving, color, stateText } = usePtzState(() => props.sensor);
 const cameraRecord = useCameraRecord(props.sensor.boundCameraId);
 const { camera } = useCameraById(() => props.sensor.boundCameraId ?? '');
-const { hasHome, hasPresets, presets, goToHome, goToPreset } = useCameraPtz(camera);
+const { hasHome, hasPresets, presets, goToHome, goToPreset } = usePtzSensor(() => props.sensor);
 
 const icon = computed(() => sensorIcon(props.sensor.type, props.sensor));
 const steerable = computed(() => interactive.value && hasPermission(undefined, 'admin'));

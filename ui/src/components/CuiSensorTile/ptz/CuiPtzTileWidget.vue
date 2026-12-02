@@ -29,12 +29,11 @@
 </template>
 
 <script setup lang="ts">
-import { useCameraById } from '@camera.ui/browser';
 import SteerIcon from '~icons/mdi/gamepad-variant-outline';
 import HomeIcon from '~icons/mdi/home-outline';
 
 import { sensorIcon } from '@/common/sensorDisplay.js';
-import { useCameraPtz } from '@/components/CuiPTZControl/useCameraPtz.js';
+import { usePtzSensor } from '@/components/CuiPTZControl/useCameraPtz.js';
 
 import CuiTileAction from '../frame/CuiTileAction.vue';
 import CuiTileChoiceRow from '../frame/CuiTileChoiceRow.vue';
@@ -53,8 +52,7 @@ const { t } = useI18n();
 const { name, online, interactive } = useTileSensor(props);
 const { moving, color, stateText } = usePtzState(() => props.sensor);
 const cameraName = useCameraName(props.sensor.boundCameraId);
-const { camera } = useCameraById(() => props.sensor.boundCameraId ?? '');
-const { hasHome, hasPresets, presets, goToHome, goToPreset } = useCameraPtz(camera);
+const { hasHome, hasPresets, presets, goToHome, goToPreset } = usePtzSensor(() => props.sensor);
 
 const icon = computed(() => sensorIcon(props.sensor.type, props.sensor));
 const typeLabel = computed(() => t(`components.camera_options.sensor_type_${props.sensor.type}`));

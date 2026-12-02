@@ -3,12 +3,17 @@ import { PTZCapability, PTZProperty } from '@camera.ui/sdk';
 
 import { extractErrorMessage } from '@/common/utils.js';
 
-import type { ReactiveCameraDevice } from '@camera.ui/browser';
+import type { ReactiveCameraDevice, ReactiveSensor } from '@camera.ui/browser';
 import type { MaybeRefOrGetter } from 'vue';
 
 export function useCameraPtz(camera: MaybeRefOrGetter<ReactiveCameraDevice | undefined>) {
-  const toast = useCuiToast();
   const { sensor } = usePTZControl(camera);
+  return usePtzSensor(sensor);
+}
+
+export function usePtzSensor(ptz: MaybeRefOrGetter<ReactiveSensor<object> | undefined>) {
+  const toast = useCuiToast();
+  const sensor = computed(() => toValue(ptz));
 
   const hasPan = computed(() => sensor.value?.hasCapability(PTZCapability.Pan) ?? false);
   const hasTilt = computed(() => sensor.value?.hasCapability(PTZCapability.Tilt) ?? false);
@@ -16,7 +21,7 @@ export function useCameraPtz(camera: MaybeRefOrGetter<ReactiveCameraDevice | und
   const hasHome = computed(() => sensor.value?.hasCapability(PTZCapability.Home) ?? false);
   const hasPanTilt = computed(() => hasPan.value || hasTilt.value);
 
-  const presets = computed(() => sensor.value?.getProperty(PTZProperty.Presets) ?? []);
+  const presets = computed(() => sensor.value?.getProperty<string[]>(PTZProperty.Presets) ?? []);
   const hasPresets = computed(() => (sensor.value?.hasCapability(PTZCapability.Presets) ?? false) && presets.value.length > 0);
 
   async function goToHome(): Promise<void> {

@@ -64,10 +64,11 @@
 </template>
 
 <script setup lang="ts">
+import { usePTZControl } from '@camera.ui/browser';
 import { PTZProperty } from '@camera.ui/sdk';
 
 import { CUI_PTZ_CONTROL_DEFAULTS } from './types.js';
-import { useCameraPtz } from './useCameraPtz.js';
+import { usePtzSensor } from './useCameraPtz.js';
 
 import type { PTZDirection } from '@camera.ui/sdk';
 import type { CuiPTZControlProps } from './types.js';
@@ -76,10 +77,11 @@ type PanTiltAxis = 'pan' | 'tilt';
 
 const props = withDefaults(defineProps<CuiPTZControlProps>(), CUI_PTZ_CONTROL_DEFAULTS);
 
-const { cameraDevice, size } = toRefs(props);
+const { cameraDevice, sensor, size } = toRefs(props);
 
 const log = useLogger();
-const { sensor: ptzSensor, hasZoom, hasPanTilt } = useCameraPtz(cameraDevice);
+const { sensor: cameraSensor } = usePTZControl(cameraDevice);
+const { sensor: ptzSensor, hasZoom, hasPanTilt } = usePtzSensor(() => sensor.value ?? cameraSensor.value);
 
 const STOP: PTZDirection = { panSpeed: 0, tiltSpeed: 0, zoomSpeed: 0 };
 const speedSteps = [0.1, 0.25, 0.45, 0.7, 1];
