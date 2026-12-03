@@ -515,6 +515,11 @@ export interface CamerasExtensionsRequest {
   Querystring: { type: SensorType };
 }
 
+export interface CamerasSensorUseRequest {
+  Params: { cameraname: string; sensorId: string };
+  Body: { inUse: boolean };
+}
+
 export interface CameraZoneConfigPatchRequest {
   Body: CameraZones;
 }

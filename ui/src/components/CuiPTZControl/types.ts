@@ -1,8 +1,7 @@
-import type { ReactiveCameraDevice, ReactiveSensor } from '@camera.ui/browser';
+import type { ReactiveSensor } from '@camera.ui/browser';
 
 export interface CuiPTZControlProps {
-  cameraDevice: ReactiveCameraDevice;
-  sensor?: ReactiveSensor<object>;
+  sensor: ReactiveSensor<object>;
   size?: 'small' | 'medium';
 }
 

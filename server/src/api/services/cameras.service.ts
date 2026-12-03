@@ -4,7 +4,16 @@ import { canCreateCameras, isHub, PluginRole, SensorType } from '@camera.ui/sdk'
 import { clearSourceCodecInfos, deleteSourceCodecInfo, getSourceCodecInfo } from '../../camera/codecCache.js';
 import { settlePauses } from '../../camera/pauses.js';
 import { inject, tryInject } from '../../container.js';
-import { getMultiProviderTypes, getSingleProviderTypes, getValidSensorTypes, SENSOR_TYPE_CONFIG, VIRTUAL_SENSOR_OWNER_ID } from '../../sensors/types.js';
+import { applySensorUse, sensorSlot } from '../../sensors/slots.js';
+import {
+  DETECTION_SENSOR_TYPES,
+  getMultiProviderTypes,
+  getSingleProviderTypes,
+  getValidSensorTypes,
+  MULTI_PROVIDER_TYPES,
+  SENSOR_TYPE_CONFIG,
+  VIRTUAL_SENSOR_OWNER_ID,
+} from '../../sensors/types.js';
 import { createSourceName, generatedSourceUrls, go2rtcStreamUrls, normalizeCameraName, onvifExportPort } from '../../utils/camera.js';
 import { FloorPlanService } from './floorplan.service.js';
 import { PluginsService } from './plugins.service.js';
@@ -28,10 +37,11 @@ import type { CameraUiAPI } from '../../api.js';
 import type { Go2RtcApi } from '../../go2rtc/api/index.js';
 import type { Go2RtcState } from '../../go2rtc/state.js';
 import type { CreateStreamData, Go2RTCProbe } from '../../go2rtc/types.js';
+import type { SlotEntry } from '../../sensors/slots.js';
 import type { ConfigService } from '../../services/config/index.js';
 import type { DeepPartial } from '../../types.js';
 import type { Database } from '../database/index.js';
-import type { DBCamera } from '../database/types.js';
+import type { DBCamera, DBSensor } from '../database/types.js';
 
 const VALID_SENSOR_TYPES: (SensorType | 'cameraController' | 'hub')[] = [...getValidSensorTypes(), 'cameraController', 'hub'];
 const MULTI_PROVIDER_ASSIGNMENT_TYPES = new Set<string>([...getMultiProviderTypes(), 'hub']);
@@ -98,24 +108,17 @@ export class CamerasService {
         throw new Error(`Plugin ${plugin.pluginName} is not allowed to create cameras.`);
       }
 
-      const assignmentTypes = this.getAssignmentTypesFromContract(plugin.contract);
       const pluginExtension = { id: plugin.id, name: plugin.pluginName };
 
       if (!cameraData.plugins.some((p) => p.id === plugin.id)) {
         cameraData.plugins.push(pluginExtension);
       }
 
-      for (const assignmentType of assignmentTypes) {
-        if (this.isMultiProviderType(assignmentType)) {
-          const key = assignmentType as keyof typeof cameraData.assignments;
-          if (!Array.isArray(cameraData.assignments[key])) {
-            (cameraData.assignments as Record<string, unknown>)[assignmentType] = [];
-          }
-          const arr = cameraData.assignments[key] as AssignedPlugin[];
-          if (!arr.some((p) => p.id === plugin.id)) {
-            arr.push(pluginExtension);
-          }
-        } else {
+      // the camera's own detectors stay the source when other plugins join right away, the other slots fill as sensors register
+      for (const assignmentType of this.getAssignmentTypesFromContract(plugin.contract)) {
+        if (assignmentType === 'hub') {
+          cameraData.assignments.hub = [...(cameraData.assignments.hub ?? []).filter((p) => p.id !== plugin.id), pluginExtension];
+        } else if (assignmentType === 'cameraController' || (DETECTION_SENSOR_TYPES.has(assignmentType) && !MULTI_PROVIDER_TYPES.has(assignmentType))) {
           (cameraData.assignments as Record<string, unknown>)[assignmentType] = pluginExtension;
         }
       }
@@ -416,21 +419,21 @@ export class CamerasService {
 
       let mutated = false;
 
-      if (this.isMultiProviderType(assignmentType)) {
-        const key = assignmentType as keyof typeof current.assignments;
-        if (!Array.isArray(current.assignments[key])) {
-          (current.assignments as Record<string, unknown>)[assignmentType] = [];
-        }
-        const arr = current.assignments[key] as AssignedPlugin[];
-        if (!arr.some((p) => p.name === plugin.pluginName)) {
-          arr.push(pluginInfo);
+      if (assignmentType === 'cameraController' || assignmentType === SensorType.ObjectAssist) {
+        if (current.assignments[assignmentType]?.name !== plugin.pluginName) {
+          current.assignments[assignmentType] = pluginInfo;
           mutated = true;
         }
       } else {
-        const currentAssignment = current.assignments[assignmentType as keyof typeof current.assignments];
-        const currentName = currentAssignment && !Array.isArray(currentAssignment) ? currentAssignment.name : undefined;
+        const sensors = this.sensorsOnCamera(current._id, (record) => record.type === assignmentType && record.pluginInfo.id === plugin.id);
+        const picked = this.isMultiProviderType(assignmentType) ? sensors : sensors.slice(0, 1);
+        for (const sensor of picked) {
+          mutated = applySensorUse(current.assignments, assignmentType, this.slotEntry(sensor), true) || mutated;
+        }
 
-        if (currentName !== plugin.pluginName) {
+        const slot = sensorSlot(current.assignments, assignmentType);
+        // no sensor yet: the slot names the plugin until its sensor registers
+        if (picked.length === 0 && !this.isMultiProviderType(assignmentType) && !Array.isArray(slot) && slot?.name !== plugin.pluginName) {
           (current.assignments as Record<string, unknown>)[assignmentType] = pluginInfo;
           mutated = true;
         }
@@ -503,9 +506,7 @@ export class CamerasService {
     const isNewPlugin = !existing.plugins.some((p) => p.name === plugin.pluginName);
     const pluginInfo = { id: plugin.id, name: plugin.pluginName };
 
-    const contract = plugin.contract;
-    const assignmentTypes: (SensorType | 'hub')[] = contract.role === PluginRole.Hub ? ['hub'] : contract.provides;
-
+    // the sensor slots fill as the plugin's sensors register on the camera
     const camera = await this.dbs.commit(this.dbs.camerasDB, existing._id, (current) => {
       if (!current) return undefined;
 
@@ -513,32 +514,9 @@ export class CamerasService {
         current.plugins.push(pluginInfo);
       }
 
-      for (const assignmentType of assignmentTypes) {
-        if (assignmentType === 'hub') {
-          if (!Array.isArray(current.assignments.hub)) {
-            current.assignments.hub = [];
-          }
-          if (!current.assignments.hub.some((p) => p.name === plugin.pluginName)) {
-            current.assignments.hub.push(pluginInfo);
-          }
-        } else if (this.isMultiProviderType(assignmentType)) {
-          const key = assignmentType as keyof typeof current.assignments;
-          if (!Array.isArray(current.assignments[key])) {
-            (current.assignments as Record<string, unknown>)[assignmentType] = [];
-          }
-          const arr = current.assignments[key] as AssignedPlugin[];
-          if (!arr.some((p) => p.name === plugin.pluginName)) {
-            arr.push(pluginInfo);
-          }
-        } else if (VALID_SENSOR_TYPES.includes(assignmentType)) {
-          const assigned = (current.assignments as Record<string, unknown>)[assignmentType] as AssignedPlugin | undefined;
-          if (!assigned?.name) {
-            (current.assignments as Record<string, unknown>)[assignmentType] = pluginInfo;
-          }
-        }
+      if (plugin.contract.role === PluginRole.Hub && !current.assignments.hub?.some((p) => p.name === plugin.pluginName)) {
+        current.assignments.hub = [...(current.assignments.hub ?? []), pluginInfo];
       }
-
-      this.clearInvalidObjectAssist(current);
 
       return current;
     });
@@ -595,6 +573,13 @@ export class CamerasService {
 
       current.plugins = current.plugins.filter((p) => p.name !== plugin.pluginName);
 
+      // the plugin's sensors leave first, so a slot they held goes to the one sensor left
+      this.settleSlots(
+        current,
+        [],
+        this.sensorsOnCamera(current._id, (record) => record.pluginInfo.id === plugin.id),
+      );
+
       const singleProviderKeys = [...getSingleProviderTypes().map((type) => SENSOR_TYPE_CONFIG[type].assignmentKey), 'cameraController'];
       for (const key of singleProviderKeys) {
         const assignment = current.assignments[key as keyof typeof current.assignments];
@@ -624,6 +609,46 @@ export class CamerasService {
     this.api.updateCamera(transformedCamera);
 
     return camera;
+  }
+
+  public async setSensorInUse(cameraname: string, sensorId: string, inUse: boolean): Promise<DBCamera | undefined> {
+    const existing = this.findByName(cameraname);
+    const record = inject('sensorRegistry').getRecord(sensorId);
+    if (!existing || !record) return undefined;
+
+    if (!record.assignedCameraIds.includes(existing._id)) {
+      throw new Error(`Sensor "${record.displayName ?? record.name}" is not assigned to camera "${existing.name}"`);
+    }
+
+    const camera = await this.dbs.commit(this.dbs.camerasDB, existing._id, (current) => {
+      if (!current) return undefined;
+
+      const changed = applySensorUse(current.assignments, record.type, this.slotEntry(record), inUse);
+      const cleared = this.clearInvalidObjectAssist(current);
+
+      return changed || cleared ? current : undefined;
+    });
+
+    if (camera) {
+      this.api.updateCamera(this.transformCamera(camera));
+    }
+
+    return camera ?? existing;
+  }
+
+  public async settleSensorSlots(cameraId: string, arrived: DBSensor[], removed: DBSensor[]): Promise<void> {
+    const camera = await this.dbs.commit(this.dbs.camerasDB, cameraId, (current) => {
+      if (!current) return undefined;
+
+      const changed = this.settleSlots(current, arrived, removed);
+      const cleared = this.clearInvalidObjectAssist(current);
+
+      return changed || cleared ? current : undefined;
+    });
+
+    if (camera) {
+      this.api.updateCamera(this.transformCamera(camera));
+    }
   }
 
   public async removePluginAssignments(pluginNameOrId: string, assignmentType: SensorType | 'cameraController' | 'hub'): Promise<void> {
@@ -981,6 +1006,52 @@ export class CamerasService {
     return MULTI_PROVIDER_ASSIGNMENT_TYPES.has(type);
   }
 
+  private slotEntry(record: DBSensor): SlotEntry {
+    // a sensor carries its plugin's display name, slots name the package like camera.plugins
+    const name = this.pluginsService.getPluginDbById(record.pluginInfo.id)?.pluginName ?? record.pluginInfo.name;
+    return { id: record.pluginInfo.id, name, sensorId: record._id };
+  }
+
+  private sensorsOnCamera(cameraId: string, matches: (record: DBSensor) => boolean): DBSensor[] {
+    return inject('sensorRegistry')
+      .getRecords()
+      .filter((record) => record.assignedCameraIds.includes(cameraId) && matches(record))
+      .sort((a, b) => a.createdAt - b.createdAt);
+  }
+
+  private settleSlots(camera: DBCamera, arrived: DBSensor[], removed: DBSensor[]): boolean {
+    const removedIds = new Set(removed.map((record) => record._id));
+    const open = new Set<SensorType>();
+    let changed = false;
+
+    for (const record of removed) {
+      if (!applySensorUse(camera.assignments, record.type, this.slotEntry(record), false)) continue;
+      changed = true;
+      if (!this.isMultiProviderType(record.type)) open.add(record.type);
+    }
+
+    for (const record of arrived) {
+      const slot = sensorSlot(camera.assignments, record.type);
+      if (this.isMultiProviderType(record.type)) {
+        changed = applySensorUse(camera.assignments, record.type, this.slotEntry(record), true) || changed;
+      } else if (!slot) {
+        open.add(record.type);
+      } else if (!Array.isArray(slot) && !slot.sensorId && slot.id === record.pluginInfo.id) {
+        changed = applySensorUse(camera.assignments, record.type, this.slotEntry(record), true) || changed;
+      }
+    }
+
+    // a free slot takes its only candidate, with several the user picks
+    for (const type of open) {
+      if (sensorSlot(camera.assignments, type)) continue;
+      const candidates = this.sensorsOnCamera(camera._id, (record) => record.type === type && !removedIds.has(record._id));
+      if (candidates.length !== 1) continue;
+      changed = applySensorUse(camera.assignments, type, this.slotEntry(candidates[0]), true) || changed;
+    }
+
+    return changed;
+  }
+
   private clearInvalidObjectAssist(camera: DBCamera): boolean {
     const assist = camera.assignments.objectAssist;
     const object = camera.assignments.object;
@@ -989,7 +1060,9 @@ export class CamerasService {
 
     if (object && !Array.isArray(object) && object.name !== assist.name) {
       const registry = inject('sensorRegistry');
-      const sensor = registry.getAllSensors({ connectedOnly: true, cameraId: camera._id, pluginId: object.id }).find((s) => s.type === SensorType.Object);
+      const sensor = object.sensorId
+        ? registry.getSensor(object.sensorId, { connectedOnly: true })
+        : registry.getAllSensors({ connectedOnly: true, cameraId: camera._id, pluginId: object.id }).find((s) => s.type === SensorType.Object);
       // provider not running, its frame need is unknown
       if (!sensor?.data.requiresFrames) return false;
     }
@@ -1025,15 +1098,16 @@ export class CamerasService {
       for (const key of Object.keys(camera.assignments)) {
         const assignment = camera.assignments[key as keyof typeof camera.assignments];
 
+        // a chosen sensor stays while it is assigned to the camera, whichever plugins are on it
         if (Array.isArray(assignment)) {
           const originalLength = assignment.length;
-          const filtered = assignment.filter((p) => selectedPluginNames.has(p.name) || p.id === VIRTUAL_SENSOR_OWNER_ID);
+          const filtered = assignment.filter((p) => p.sensorId !== undefined || selectedPluginNames.has(p.name) || p.id === VIRTUAL_SENSOR_OWNER_ID);
           if (filtered.length !== originalLength) {
             (camera.assignments as Record<string, unknown>)[key] = filtered;
             modified = true;
           }
         } else if (assignment && typeof assignment === 'object' && 'name' in assignment) {
-          if (!selectedPluginNames.has(assignment.name)) {
+          if (!assignment.sensorId && !selectedPluginNames.has(assignment.name)) {
             (camera.assignments as Record<string, unknown>)[key] = undefined;
             modified = true;
           }

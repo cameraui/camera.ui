@@ -14,7 +14,11 @@
     tabindex="0"
     @click="emit('expand', $event)"
     @keydown="onExpandKey($event, (event) => emit('expand', event))"
-  />
+  >
+    <template v-if="$slots.corner" #corner>
+      <slot name="corner" />
+    </template>
+  </CuiTileCard>
 </template>
 
 <script setup lang="ts">

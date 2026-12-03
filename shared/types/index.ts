@@ -69,6 +69,7 @@ export type {
 export type { DeviceListItem, DeviceStatus, DiscoveryManagerProxyEvents } from '../../server/src/rpc/interfaces/discovery.js';
 export type { DiscoveredSensorListItem, SensorDiscoveryEvents, SensorsNamespaceEvents } from '../../server/src/rpc/interfaces/sensor.js';
 export * from '../../server/src/rpc/namespaces.js';
+export * from '../../server/src/sensors/slots.js';
 export * from '../../server/src/sensors/types.js';
 export * from '../../server/src/services/config/types.js';
 export type * from '../../server/src/types.js';

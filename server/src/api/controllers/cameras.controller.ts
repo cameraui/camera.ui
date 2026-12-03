@@ -35,6 +35,7 @@ import type {
   CamerasPatchRequest,
   CamerasPreviewRequest,
   CamerasSensorStorageParamsRequest,
+  CamerasSensorUseRequest,
   CamerasStreamRequest,
   PaginationRequest,
   PluginExtension,
@@ -632,6 +633,35 @@ export class CamerasController {
     } catch (error: any) {
       return reply.code(500).send({
         statusCode: 500,
+        message: error.message,
+      });
+    }
+  }
+
+  public async setSensorInUse(req: FastifyRequest<AuthLoginRequest & CamerasSensorUseRequest>, reply: FastifyReply): Promise<FastifyReply | void> {
+    try {
+      const camera = this.service.findByName(req.params.cameraname) ?? this.service.findById(req.params.cameraname);
+
+      if (!camera) {
+        return reply.code(404).send({
+          statusCode: 404,
+          message: 'Camera not exists',
+        });
+      }
+
+      const newCamera = await this.service.setSensorInUse(camera.name, req.params.sensorId, req.body.inUse);
+
+      if (!newCamera) {
+        return reply.code(404).send({
+          statusCode: 404,
+          message: 'Sensor not exists',
+        });
+      }
+
+      return reply.code(200).send(newCamera);
+    } catch (error: any) {
+      return reply.code(400).send({
+        statusCode: 400,
         message: error.message,
       });
     }

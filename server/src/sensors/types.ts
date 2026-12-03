@@ -7,7 +7,6 @@ export interface SensorTypeMetadata {
   assignmentKey: string;
   multiProvider: boolean;
   isDetectionType: boolean;
-  cameraBound: boolean;
   cascadeTrigger?: { property: string; values: readonly unknown[]; sustained: boolean; triggerType: EventTriggerType };
 }
 
@@ -28,7 +27,6 @@ function buildSensorTypeConfig(): Record<SensorType, SensorTypeMetadata> {
       assignmentKey: meta.assignmentKey,
       multiProvider: meta.multiProvider,
       isDetectionType: meta.isDetectionType,
-      cameraBound: meta.cameraBound ?? false,
       ...(meta.cascadeTrigger ? { cascadeTrigger: { ...meta.cascadeTrigger, triggerType: eventTriggerType(meta.assignmentKey) } } : {}),
     };
   }

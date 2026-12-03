@@ -23,6 +23,7 @@ import {
 } from '../sensors/types.js';
 import { composeDeviceState, pickPrimary, sanitizeDeviceInfo } from './devices.js';
 import { sensorRoomId } from './room.js';
+import { isSensorInUse, isSourceFor } from './slots.js';
 import { resolvePropertySpecs, sanitizePropertySpecs } from './specs.js';
 import { disposeVirtualSensorHost, registerVirtualSensorHost } from './virtual.js';
 
@@ -197,11 +198,14 @@ export class SensorRegistry {
     if (sensor.sourceState !== undefined) record.sourceState = sensor.sourceState;
 
     // a camera.addSensor re-registration re-binds, also for migrated records
+    let arrived = created && options?.assignCameraId !== undefined;
+    let others: string[] = [];
     if (options?.assignCameraId) {
       const cameraId = options.assignCameraId;
       const sensorId = record._id;
-      const others = record.assignedCameraIds.filter((id) => id !== cameraId);
+      others = record.assignedCameraIds.filter((id) => id !== cameraId);
       const restored = !record.assignedCameraIds.includes(cameraId);
+      arrived ||= restored;
       record.boundCameraId = cameraId;
       // camera-bound means assigned to its camera alone: restore an assignment a plugin toggle removed, drop the ones a same-named sensor of another camera picked up
       record.assignedCameraIds = [cameraId];
@@ -242,6 +246,8 @@ export class SensorRegistry {
     for (const cameraId of record.assignedCameraIds) {
       this.enqueue(cameraId, () => this.pushSensorToCoordinator(record, cameraId));
     }
+    if (arrived && options?.assignCameraId) this.settleSlots(options.assignCameraId, [record], []);
+    for (const other of others) this.settleSlots(other, [], [record]);
     this.settleDevices([record._id], deviceIds);
     if (specsChanged && !created) this.announcePropertySpecs(record);
 
@@ -285,6 +291,7 @@ export class SensorRegistry {
         this.autoEnableDoorbellTrigger(record, options.assignCameraId).catch((error: unknown) =>
           this.logger.warn('Failed to enable doorbell sensor as detection trigger:', error),
         );
+        this.settleSlots(options.assignCameraId, [record], []);
       }
     }
 
@@ -394,6 +401,7 @@ export class SensorRegistry {
     this.pruneHistory(sensorId, 0);
     await new FloorPlanService().dropSensors([sensorId]);
     this.announceDeleted(record);
+    for (const cameraId of record.assignedCameraIds) this.settleSlots(cameraId, [], [record]);
     if (record.deviceId) this.settleDevices([], [record.deviceId]);
 
     this.logger.debug(`Sensor deleted: "${record.displayName ?? record.name}" (${record.type})`);
@@ -454,6 +462,7 @@ export class SensorRegistry {
       this.autoEnableDoorbellTrigger(record, input.assignCameraId).catch((error: unknown) =>
         this.logger.warn('Failed to enable doorbell sensor as detection trigger:', error),
       );
+      this.settleSlots(input.assignCameraId, [record], []);
     }
     for (const cameraId of record.assignedCameraIds) {
       this.enqueue(cameraId, () => this.pushSensorToCoordinator(record, cameraId));
@@ -473,6 +482,7 @@ export class SensorRegistry {
     this.autoEnableDoorbellTrigger(record, cameraId).catch((error: unknown) => this.logger.warn('Failed to enable doorbell sensor as detection trigger:', error));
     if (this.runtime.has(sensorId)) this.enqueue(cameraId, () => this.pushSensorToCoordinator(record, cameraId));
     this.resyncOtherCameras(record, cameraId);
+    this.settleSlots(cameraId, [record], []);
   }
 
   public async unassignCamera(sensorId: string, cameraId: string): Promise<void> {
@@ -484,6 +494,7 @@ export class SensorRegistry {
     this.announceAssignment(record, cameraId, false);
     this.enqueue(cameraId, () => this.removeSensorFromCoordinator(sensorId, cameraId));
     this.resyncOtherCameras(record, cameraId);
+    this.settleSlots(cameraId, [], [record]);
   }
 
   public async setAssignedCameras(sensorId: string, cameraIds: string[]): Promise<void> {
@@ -839,11 +850,6 @@ export class SensorRegistry {
     } else if (!canProvideSensorsToAnyCameras(contract) && !hasInterface(contract, PluginInterface.SensorDiscovery)) {
       throw new Error(`Plugin "${pluginId}" cannot register standalone sensors. Role "${contract.role}" only allows sensors on own cameras.`);
     }
-
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-enum-comparison
-    if (!options?.assignCameraId && sensor.type === SensorType.PTZ) {
-      throw new Error(`Sensor type "${sensor.type}" requires a camera, register it via camera.addSensor()`);
-    }
   }
 
   private findByNativeId(pluginId: string, nativeId: string): DBSensor | undefined {
@@ -1142,7 +1148,7 @@ export class SensorRegistry {
 
   private coordinatorRole(record: DBSensor, cameraId: string): CoordinatorSensorRole | undefined {
     if (this.feedsCamera(record, cameraId)) return 'feeding';
-    if (this.runtime.get(record._id)?.requiresFrames !== false) return undefined;
+    if (!DETECTION_SENSOR_TYPES.has(record.type) || this.runtime.get(record._id)?.requiresFrames !== false) return undefined;
     // a detector no camera takes as source keeps its own state, otherwise that camera writes it
     if (!record.assignedCameraIds.some((id) => this.feedsCamera(record, id))) return 'bystander';
     return record.type === SensorType.Object ? 'witness' : undefined;
@@ -1157,24 +1163,14 @@ export class SensorRegistry {
   }
 
   private coordinatorSensorType(record: DBSensor, cameraId: string): SensorType {
-    if (record.type !== SensorType.Object) return record.type;
-    if (this.isAssignedFor(record, cameraId, 'object')) return SensorType.Object;
-    return this.isAssignedFor(record, cameraId, 'objectAssist') ? SensorType.ObjectAssist : record.type;
+    const assignments = this.dbs.camerasDB.get(cameraId)?.assignments;
+    if (record.type !== SensorType.Object || isSensorInUse(assignments, record.type, record._id)) return record.type;
+    return assignments?.objectAssist?.id === record.pluginInfo.id ? SensorType.ObjectAssist : record.type;
   }
 
   private feedsCamera(record: DBSensor, cameraId: string): boolean {
-    if (!DETECTION_SENSOR_TYPES.has(record.type)) return true;
-    if (record.type === SensorType.Object) {
-      return this.isAssignedFor(record, cameraId, 'object') || this.isAssignedFor(record, cameraId, 'objectAssist');
-    }
-    return this.isAssignedFor(record, cameraId, SENSOR_TYPE_CONFIG[record.type].assignmentKey);
-  }
-
-  private isAssignedFor(record: DBSensor, cameraId: string, assignmentKey: string): boolean {
     const assignments = this.dbs.camerasDB.get(cameraId)?.assignments;
-    const assignment = assignments?.[assignmentKey as keyof typeof assignments];
-    if (Array.isArray(assignment)) return assignment.some((p) => p.id === record.pluginInfo.id);
-    return assignment?.id === record.pluginInfo.id;
+    return isSourceFor(assignments, { id: record._id, type: record.type, pluginId: record.pluginInfo.id });
   }
 
   private boundCameraOnline(record: DBSensor): boolean {
@@ -1303,6 +1299,12 @@ export class SensorRegistry {
       detectionSettings: { sensor: { triggers: [...camera.detectionSettings.sensor.triggers, record._id] } },
     });
     this.logger.debug(`Doorbell sensor "${record.displayName ?? record.name}" enabled as detection trigger for camera "${camera.name}"`);
+  }
+
+  private settleSlots(cameraId: string, arrived: DBSensor[], removed: DBSensor[]): void {
+    new CamerasService()
+      .settleSensorSlots(cameraId, arrived, removed)
+      .catch((error: unknown) => this.logger.warn('Failed to settle the sensor slots of a camera:', error));
   }
 
   private pushCapabilitiesToCoordinators(sensorId: string, capabilities: string[]): void {

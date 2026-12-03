@@ -6,8 +6,8 @@ import { extractErrorMessage } from '@/common/utils.js';
 import type { ReactiveCameraDevice, ReactiveSensor } from '@camera.ui/browser';
 import type { MaybeRefOrGetter } from 'vue';
 
-export function useCameraPtz(camera: MaybeRefOrGetter<ReactiveCameraDevice | undefined>) {
-  const { sensor } = usePTZControl(camera);
+export function useCameraPtz(camera: MaybeRefOrGetter<ReactiveCameraDevice | undefined>, sensorId: MaybeRefOrGetter<string | undefined>) {
+  const { sensor } = usePTZControl(camera, sensorId);
   return usePtzSensor(sensor);
 }
 

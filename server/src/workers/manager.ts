@@ -1,6 +1,5 @@
 import { isEqual, sleep } from '@camera.ui/common/utils';
 import { ERROR_CODES, isNoRespondersError, isRPCError } from '@camera.ui/rpc';
-import { SensorType } from '@camera.ui/sdk';
 import { randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 
@@ -11,7 +10,8 @@ import { WorkersService } from '../api/services/workers.service.js';
 import { detectionPaused } from '../camera/pauses.js';
 import { inject, provide, tryInject } from '../container.js';
 import { NamespaceManager, SUBJECT_TOKEN } from '../rpc/namespaces.js';
-import { DETECTION_SENSOR_TYPES, getAssignmentKey } from '../sensors/types.js';
+import { isSourceFor } from '../sensors/slots.js';
+import { DETECTION_SENSOR_TYPES } from '../sensors/types.js';
 import { ConfigService } from '../services/config/index.js';
 import { setInstancePrefix } from '../utils/instance-id.js';
 import { describeHost, describePlatformRequirement, isPlatformCompatible } from '../utils/platform.js';
@@ -44,7 +44,7 @@ import { WorkerUpdates } from './updates.js';
 import type { LogEntry, Logger } from '@camera.ui/common/logger';
 import type { ShutdownReason } from '@camera.ui/common/node';
 import type { Promisify } from '@camera.ui/rpc';
-import type { DBCamera, DBWorkerLastShutdown } from '../api/database/types.js';
+import type { DBWorkerLastShutdown } from '../api/database/types.js';
 import type { ServerNamespace } from '../api/websocket/nsp/server.js';
 import type { WorkersNamespace } from '../api/websocket/nsp/workers.js';
 import type { ProxyServer } from '../rpc/index.js';
@@ -140,15 +140,6 @@ export class WorkerRequestError extends Error {
 
 function mono(): number {
   return performance.now();
-}
-
-function feedsFrames(camera: DBCamera, type: SensorType, pluginId: string): boolean {
-  if (!DETECTION_SENSOR_TYPES.has(type)) return false;
-  const keys = type === SensorType.Object ? ['object', 'objectAssist'] : [getAssignmentKey(type)];
-  return keys.some((key) => {
-    const assignment = camera.assignments?.[key as keyof typeof camera.assignments];
-    return Array.isArray(assignment) ? assignment.some((plugin) => plugin.id === pluginId) : assignment?.id === pluginId;
-  });
 }
 
 function isLive(report: WorkloadReport): boolean {
@@ -464,7 +455,8 @@ export class WorkerManager {
     for (const camera of this.camerasService.list()) {
       const cameraWorker = camerasLeave ? camera.workerAgentId : undefined;
       for (const sensor of registry.getAllSensors({ connectedOnly: true, cameraId: camera._id })) {
-        if (!sensor.data.requiresFrames || !feedsFrames(camera, sensor.type, sensor.data.pluginId)) continue;
+        if (!sensor.data.requiresFrames || !DETECTION_SENSOR_TYPES.has(sensor.type)) continue;
+        if (!isSourceFor(camera.assignments, { id: sensor.id, type: sensor.type, pluginId: sensor.data.pluginId })) continue;
         const plugin = pluginsService.getPluginDbById(sensor.data.pluginId);
         if (!plugin || plugin.workerAgentId === cameraWorker) continue;
 

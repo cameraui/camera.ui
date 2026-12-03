@@ -50,7 +50,16 @@
     <div v-if="detectionSensors.length" class="overview-section">
       <h3 class="overview-section-title">{{ $t('components.camera_options.detection') }}</h3>
       <div class="flex flex-col gap-2">
-        <CuiSensorTile v-for="sensor in detectionSensors" :key="sensor.id" :sensor size="small" :disabled="!canControl" />
+        <CuiSensorTile v-for="sensor in detectionSensors" :key="sensor.id" :sensor size="small" :disabled="!canControl">
+          <template v-if="isSource(sensor)" #corner>
+            <Tag
+              v-tooltip.top="$t('components.camera_options.sensor_source_hint')"
+              severity="secondary"
+              :value="$t('components.camera_options.sensor_source')"
+              class="text-[10px]"
+            />
+          </template>
+        </CuiSensorTile>
       </div>
     </div>
 
@@ -72,6 +81,7 @@
 <script setup lang="ts">
 import { isReactiveMotionSensor, useSensors } from '@camera.ui/browser';
 import { MotionProperty } from '@camera.ui/sdk';
+import { chosenSensorId, isSingleProviderType } from '@shared/types';
 
 import CuiSensorTile from '@/components/CuiSensorTile/CuiSensorTile.vue';
 import { DETECTION_TYPES, HELPER_TYPES } from '@/components/CuiSensorTile/detection/groups.js';
@@ -149,6 +159,10 @@ const sensorSections = computed(() => {
   }
   return [...sections].map(([type, sensors]) => ({ type, sensors })).sort((a, b) => compareSensorTypes(a.type, b.type));
 });
+
+function isSource(sensor: ReactiveSensor): boolean {
+  return isSingleProviderType(sensor.type) && chosenSensorId(cameraObject.value?.assignments, sensor.type) === sensor.id;
+}
 
 const isMotionActive = computed(() => motionSensors.value.some((s) => s.getProperty(MotionProperty.Detected)));
 

@@ -242,6 +242,11 @@ export async function disableCameraExtensionFn({ cameraname, pluginname, type }:
   return response.data;
 }
 
+export async function setCameraSensorUseFn({ cameraname, sensorId, inUse }: { cameraname: string; sensorId: string; inUse: boolean }): Promise<DBCamera> {
+  const response: AxiosResponse<DBCamera> = await api.put(`/cameras/${encodeURIComponent(cameraname)}/sensors/${encodeURIComponent(sensorId)}/use`, { inUse });
+  return response.data;
+}
+
 export async function addCameraExtensionFn({ cameraname, pluginname, type }: { cameraname: string; pluginname: string; type: AssignmentType }): Promise<DBCamera> {
   const response: AxiosResponse<DBCamera> = await api.post(`/cameras/${encodeURIComponent(cameraname)}/${pluginname}`, null, { params: { type } });
   return response.data;
@@ -586,6 +591,15 @@ export class CamerasQuery {
       onSuccess: async (_data, variables) => {
         await this._queryClient.refetchQueries({ queryKey: ['cameras', variables.cameraname], exact: true });
         await this._queryClient.refetchQueries({ queryKey: ['camerasExtensions', variables.cameraname] });
+      },
+    });
+  }
+
+  public setCameraSensorUseQuery() {
+    return useMutation({
+      mutationFn: setCameraSensorUseFn,
+      onSuccess: async (_data, variables) => {
+        await this._queryClient.refetchQueries({ queryKey: ['cameras', variables.cameraname], exact: true });
       },
     });
   }

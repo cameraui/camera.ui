@@ -132,7 +132,7 @@ export function runsByHand(automation: DBAutomation): boolean {
 }
 
 export function hasHomeTile(sensor: TransformedSensor): boolean {
-  return hasSensorTile(sensor.type) && !OFF_HOME.includes(sensor.type) && !sensor.cameraBound && sensor.sourceState !== 'removed';
+  return hasSensorTile(sensor.type) && !OFF_HOME.includes(sensor.type) && sensor.sourceState !== 'removed';
 }
 
 function controls(type: string): boolean {

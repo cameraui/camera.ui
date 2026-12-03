@@ -19,7 +19,7 @@
           class="w-full"
         />
         <div v-if="steerable && camera" class="ptz-view__pad">
-          <CuiPTZControl :camera-device="camera" :sensor size="small" />
+          <CuiPTZControl :sensor size="small" />
         </div>
       </div>
 

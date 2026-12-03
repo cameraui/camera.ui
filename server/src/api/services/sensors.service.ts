@@ -2,7 +2,7 @@ import { inject } from '../../container.js';
 import { getSensorDiscovery } from '../../sensors/discovery.js';
 import { resolveSensorRoom } from '../../sensors/room.js';
 import { resolveSensorSemantics } from '../../sensors/semantics.js';
-import { isWritableSensor, SENSOR_TYPE_CONFIG, VIRTUAL_SENSOR_OWNER_ID } from '../../sensors/types.js';
+import { isWritableSensor, VIRTUAL_SENSOR_OWNER_ID } from '../../sensors/types.js';
 import { FloorPlanService } from './floorplan.service.js';
 import { RoomsService } from './rooms.service.js';
 
@@ -32,7 +32,6 @@ export interface TransformedSensor {
   pluginId: string;
   pluginName: string;
   virtual: boolean;
-  cameraBound: boolean;
   assignmentLocked: boolean;
   boundCameraId?: string;
   connected: boolean;
@@ -215,7 +214,6 @@ export class SensorsService {
       pluginId: record.pluginInfo.id,
       pluginName: record.pluginInfo.name,
       virtual: record.pluginInfo.id === VIRTUAL_SENSOR_OWNER_ID,
-      cameraBound: SENSOR_TYPE_CONFIG[record.type]?.cameraBound ?? false,
       assignmentLocked: record.boundCameraId !== undefined,
       boundCameraId: record.boundCameraId,
       connected: this.registry.isConnected(record._id),

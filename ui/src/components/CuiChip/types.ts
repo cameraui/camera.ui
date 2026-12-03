@@ -4,4 +4,5 @@ export interface CuiChipProps {
   disabled?: boolean;
   size?: 'small' | 'medium' | 'large';
   filter?: boolean;
+  checked?: boolean;
 }

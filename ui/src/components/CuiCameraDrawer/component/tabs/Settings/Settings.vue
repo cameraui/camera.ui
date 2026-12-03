@@ -2115,7 +2115,7 @@ const decoderHardwareOptions: { label: string; value: FrameWorkerDecoderHardware
 
 const ZONE_EDITOR_DIALOG_SIZE = { desktop: { maxWidth: '1280px', width: '85vw' } };
 
-const hasPtzCapability = computed(() => allSensors.value.some((s) => s.type === SensorType.PTZ));
+const hasPtzCapability = computed(() => Boolean(camera.value.assignments.ptz?.sensorId));
 
 const decoderDeviceVisible = computed(() => {
   const hardware = cameraForm.value.frameWorkerSettings.decoder?.hardware;

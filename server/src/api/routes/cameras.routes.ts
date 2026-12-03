@@ -8,6 +8,8 @@ import {
   cameraParamsSchema,
   cameraPluginParamsSchema,
   cameraSensorConfigParamsSchema,
+  cameraSensorUseParamsSchema,
+  cameraSensorUseSchema,
   cameraSourceParamsSchema,
   createCameraSchema,
   extensionTypeQuerySchema,
@@ -501,6 +503,19 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
       tags: ['Cameras'],
       summary: 'Deactivate a scoped plugin extension for a camera',
       params: scopedPluginParamsSchema,
+    },
+  });
+
+  app.withTypeProvider<ZodTypeProvider>().route({
+    url: '/:cameraname/sensors/:sensorId/use',
+    method: 'PUT',
+    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    handler: camerasController.setSensorInUse.bind(camerasController),
+    schema: {
+      tags: ['Cameras'],
+      summary: 'Use a sensor on a camera or stop using it. A single sensor type such as PTZ or battery holds one sensor, accessories are used one by one.',
+      params: cameraSensorUseParamsSchema,
+      body: cameraSensorUseSchema,
     },
   });
 

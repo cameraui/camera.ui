@@ -94,68 +94,67 @@
       </template>
     </div>
 
-    <div v-else-if="selectedExtension === 'detection'" class="flex flex-col gap-2">
-      <template v-if="!availableDetectionTypes.length">
-        <SectionLabel :label="$t('components.camera_options.sensor_types')" :loading="contentLoading" />
-        <span v-if="!contentLoading" class="text-sm text-muted text-center min-h-[30px]">{{ $t('components.camera_options.no_plugins_enabled') }}</span>
-      </template>
+    <div v-else-if="sensorCategory" class="flex flex-col gap-2">
+      <SectionLabel :label="$t('components.camera_options.sensor_types')" :loading="contentLoading" />
 
-      <template v-else>
-        <SectionLabel :label="$t('components.camera_options.sensor_types')" :loading="contentLoading" />
+      <span v-if="!availableTypes.length && !contentLoading" class="text-sm text-muted text-center min-h-[30px]">{{
+        $t('components.camera_options.no_plugins_enabled')
+      }}</span>
 
-        <CuiChipGroup v-model="selectedDetectionType" mandatory class="min-h-[30px]">
-          <CuiChip v-for="type in availableDetectionTypes" :key="type" size="small" :value="type">
+      <template v-else-if="availableTypes.length">
+        <CuiChipGroup v-model="selectedType" mandatory class="min-h-[30px]">
+          <CuiChip v-for="type in availableTypes" :key="type" size="small" :value="type">
             {{ $t(`components.camera_options.sensor_type_${type}`) }}
           </CuiChip>
         </CuiChipGroup>
 
-        <template v-if="detectionPluginsForType.length">
+        <template v-if="originsForType.length">
           <Divider class="m-0 py-3" />
 
-          <SectionLabel :label="$t('components.camera_options.chip_plugins')" :loading="detectionExtensionConfigLoading" />
+          <SectionLabel :label="$t('components.camera_options.chip_plugins')" :loading="originConfigLoading" />
 
-          <CuiChipGroup v-model="selectedDetectionPlugin" :disabled="isExtensionsLoading" class="min-h-[30px]">
+          <CuiChipGroup v-model="selectedOrigin" :disabled="isExtensionsLoading" mandatory class="min-h-[30px]">
             <CuiChip
-              v-for="extension in detectionPluginsForType"
-              :key="extension.pluginName"
-              v-tooltip.top="pluginChipTooltip(extension.pluginName)"
+              v-for="origin in originsForType"
+              :key="origin.id"
+              v-tooltip.top="origin.pluginName ? pluginChipTooltip(origin.pluginName) : ''"
               size="small"
-              filter
-              :disabled="isPluginChipDisabled(extension.pluginName, selectedDetectionPlugin)"
-              :value="extension.pluginName"
+              :disabled="!!origin.pluginName && isPluginChipDisabled(origin.pluginName, selectedOriginPluginName)"
+              :value="origin.id"
             >
-              {{ extension.displayName }}
+              {{ origin.label }}
             </CuiChip>
           </CuiChipGroup>
 
-          <template v-if="detectionPluginSettings">
+          <template v-if="originSettings">
             <Divider class="m-0 py-3" />
 
             <SectionLabel :label="$t('components.camera_options.plugin_settings')" />
 
             <CuiSchema
-              v-if="detectionPluginSettings.schema?.length"
-              :key="`detection-plugin-${selectedDetectionPlugin}`"
-              :schema-form="{ schema: detectionPluginSettings.schema, config: detectionPluginSettings.config }"
+              v-if="originSettings.schema?.length"
+              :key="`origin-${selectedOrigin}`"
+              :schema-form="{ schema: originSettings.schema, config: originSettings.config }"
               :loading="configPatchLoading"
-              @on-form-submit="(configData: PluginConfig) => onDetectionPluginFormSubmit(configData)"
-              @on-submit="(state) => onDetectionPluginSubmit(state)"
-              @on-action="(state) => onDetectionPluginAction(state)"
+              @on-form-submit="(configData: PluginConfig) => onOriginFormSubmit(configData)"
+              @on-submit="(state) => onOriginSubmit(state)"
+              @on-action="(state) => onOriginAction(state)"
             />
             <span v-else class="text-sm text-muted text-center min-h-[30px]">{{ $t('components.camera_options.no_plugin_settings') }}</span>
           </template>
 
           <Divider class="m-0 py-3" />
 
-          <SectionLabel :label="$t('components.camera_options.sensors')" :loading="detectionSensorConfigLoading" />
+          <SectionLabel :label="$t('components.camera_options.sensors')" :loading="sensorConfigLoading" />
 
-          <CuiChipGroup v-if="detectionSensorsForType.length" v-model="selectedDetectionSensorId" mandatory class="min-h-[30px]">
+          <CuiChipGroup v-if="sensorsForOrigin.length" :model-value="selectedSensorId" class="min-h-[30px]" @update:model-value="onSensorChip">
             <CuiChip
-              v-for="sensor in detectionSensorsForType"
+              v-for="sensor in sensorsForOrigin"
               :key="sensor.id"
               v-tooltip.top="sensorChipTooltip(sensor)"
               size="small"
-              :disabled="!sensor.connected.value && sensor.id !== selectedDetectionSensorId"
+              :checked="isInUse(sensor)"
+              :disabled="!sensor.connected.value && !isInUse(sensor) && sensor.id !== selectedSensorId"
               :value="sensor.id"
             >
               {{ sensor.displayName.value }}
@@ -164,21 +163,24 @@
 
           <span v-else-if="!contentLoading" class="text-sm text-muted text-center min-h-[30px]">{{ $t('components.camera_options.no_sensors') }}</span>
 
-          <template v-if="detectionSensorSettings">
+          <template v-if="selectedSensor">
             <Divider class="m-0 py-3" />
 
             <SectionLabel :label="$t('components.camera_options.sensor_settings')" />
 
-            <CuiSchema
-              v-if="detectionSensorSettings.schema?.length"
-              :key="`sensor-${selectedDetectionSensorId}`"
-              :schema-form="{ schema: detectionSensorSettings.schema, config: detectionSensorSettings.config }"
-              :loading="configPatchLoading"
-              @on-form-submit="(configData: PluginConfig) => onDetectionFormSubmit(configData)"
-              @on-submit="(state) => onDetectionSubmit(state)"
-              @on-action="(state) => onDetectionAction(state)"
-            />
-            <span v-else class="text-sm text-muted text-center min-h-[30px]">{{ $t('components.camera_options.no_sensor_settings') }}</span>
+            <template v-if="sensorSettings">
+              <CuiSchema
+                v-if="sensorSettings.schema?.length"
+                :key="`sensor-${selectedSensorId}`"
+                :schema-form="{ schema: sensorSettings.schema, config: sensorSettings.config }"
+                :loading="configPatchLoading"
+                @on-form-submit="(configData: PluginConfig) => onSensorFormSubmit(configData)"
+                @on-submit="(state) => onSensorSubmit(state)"
+                @on-action="(state) => onSensorAction(state)"
+              />
+              <span v-else class="text-sm text-muted text-center min-h-[30px]">{{ $t('components.camera_options.no_sensor_settings') }}</span>
+            </template>
+            <span v-else-if="!selectedSensorPluginId" class="text-sm text-muted text-center min-h-[30px]">{{ $t('components.camera_options.no_sensor_settings') }}</span>
           </template>
         </template>
 
@@ -217,192 +219,6 @@
             />
             <span v-else class="text-sm text-muted text-center min-h-[30px]">{{ $t('components.camera_options.no_sensor_settings') }}</span>
           </template>
-        </template>
-      </template>
-    </div>
-
-    <div v-else-if="selectedExtension === 'core'" class="flex flex-col gap-2">
-      <template v-if="!availableCoreTypes.length">
-        <SectionLabel :label="$t('components.camera_options.sensor_types')" :loading="contentLoading" />
-        <span v-if="!contentLoading" class="text-sm text-muted text-center min-h-[30px]">{{ $t('components.camera_options.no_plugins_enabled') }}</span>
-      </template>
-
-      <template v-else>
-        <SectionLabel :label="$t('components.camera_options.sensor_types')" :loading="contentLoading" />
-
-        <CuiChipGroup v-model="selectedCoreType" mandatory class="min-h-[30px]">
-          <CuiChip v-for="type in availableCoreTypes" :key="type" size="small" :value="type">
-            {{ $t(`components.camera_options.sensor_type_${type}`) }}
-          </CuiChip>
-        </CuiChipGroup>
-
-        <template v-if="corePluginsForType.length">
-          <Divider class="m-0 py-3" />
-
-          <SectionLabel :label="$t('components.camera_options.chip_plugins')" :loading="coreExtensionConfigLoading" />
-
-          <CuiChipGroup v-model="selectedCorePlugin" :disabled="isExtensionsLoading" class="min-h-[30px]">
-            <CuiChip
-              v-for="extension in corePluginsForType"
-              :key="extension.pluginName"
-              v-tooltip.top="pluginChipTooltip(extension.pluginName)"
-              size="small"
-              filter
-              :disabled="isPluginChipDisabled(extension.pluginName, selectedCorePlugin)"
-              :value="extension.pluginName"
-            >
-              {{ extension.displayName }}
-            </CuiChip>
-          </CuiChipGroup>
-
-          <template v-if="corePluginSettings">
-            <Divider class="m-0 py-3" />
-
-            <SectionLabel :label="$t('components.camera_options.plugin_settings')" />
-
-            <CuiSchema
-              v-if="corePluginSettings.schema?.length"
-              :key="`core-plugin-${selectedCorePlugin}`"
-              :schema-form="{ schema: corePluginSettings.schema, config: corePluginSettings.config }"
-              :loading="configPatchLoading"
-              @on-form-submit="(configData: PluginConfig) => onCorePluginFormSubmit(configData)"
-              @on-submit="(state) => onCorePluginSubmit(state)"
-              @on-action="(state) => onCorePluginAction(state)"
-            />
-            <span v-else class="text-sm text-muted text-center min-h-[30px]">{{ $t('components.camera_options.no_plugin_settings') }}</span>
-          </template>
-
-          <Divider class="m-0 py-3" />
-
-          <SectionLabel :label="$t('components.camera_options.sensors')" :loading="coreSensorConfigLoading" />
-
-          <CuiChipGroup v-if="coreSensorsForType.length" v-model="selectedCoreSensorId" mandatory class="min-h-[30px]">
-            <CuiChip
-              v-for="sensor in coreSensorsForType"
-              :key="sensor.id"
-              v-tooltip.top="sensorChipTooltip(sensor)"
-              size="small"
-              :disabled="!sensor.connected.value && sensor.id !== selectedCoreSensorId"
-              :value="sensor.id"
-            >
-              {{ sensor.displayName.value }}
-            </CuiChip>
-          </CuiChipGroup>
-
-          <span v-else-if="!contentLoading" class="text-sm text-muted text-center min-h-[30px]">{{ $t('components.camera_options.no_sensors') }}</span>
-
-          <template v-if="coreSensorSettings">
-            <Divider class="m-0 py-3" />
-
-            <SectionLabel :label="$t('components.camera_options.sensor_settings')" />
-
-            <CuiSchema
-              v-if="coreSensorSettings.schema?.length"
-              :key="`sensor-${selectedCoreSensorId}`"
-              :schema-form="{ schema: coreSensorSettings.schema, config: coreSensorSettings.config }"
-              :loading="configPatchLoading"
-              @on-form-submit="(configData: PluginConfig) => onControlFormSubmit(configData)"
-              @on-submit="(state) => onControlSubmit(state)"
-              @on-action="(state) => onControlAction(state)"
-            />
-            <span v-else class="text-sm text-muted text-center min-h-[30px]">{{ $t('components.camera_options.no_sensor_settings') }}</span>
-          </template>
-        </template>
-      </template>
-    </div>
-
-    <div v-else-if="selectedExtension === 'accessories'" class="flex flex-col gap-2">
-      <template v-if="!availableAccessoryTypes.length">
-        <SectionLabel :label="$t('components.camera_options.sensor_types')" :loading="contentLoading" />
-        <span v-if="!contentLoading" class="text-sm text-muted text-center min-h-[30px]">{{ $t('components.camera_options.no_plugins_enabled') }}</span>
-      </template>
-
-      <template v-else>
-        <SectionLabel :label="$t('components.camera_options.sensor_types')" :loading="contentLoading" />
-
-        <CuiChipGroup v-model="selectedAccessoryType" mandatory class="min-h-[30px]">
-          <CuiChip v-for="type in availableAccessoryTypes" :key="type" size="small" :value="type">
-            {{ $t(`components.camera_options.sensor_type_${type}`) }}
-          </CuiChip>
-        </CuiChipGroup>
-
-        <template v-if="accessoryPluginsForType.length">
-          <Divider class="m-0 py-3" />
-
-          <SectionLabel :label="$t('components.camera_options.chip_plugins')" :loading="accessoryExtensionConfigLoading" />
-
-          <CuiChipGroup
-            :model-value="isAccessorySingleProvider ? assignedAccessoryPlugins[0] : assignedAccessoryPlugins"
-            :disabled="isExtensionsLoading"
-            :multiple="!isAccessorySingleProvider"
-            class="min-h-[30px]"
-            @update:model-value="onAccessoryPluginsChange"
-          >
-            <CuiChip
-              v-for="extension in accessoryPluginsForType"
-              :key="extension.pluginName"
-              v-tooltip.top="pluginChipTooltip(extension.pluginName)"
-              size="small"
-              filter
-              :disabled="isPluginChipDisabled(extension.pluginName, assignedAccessoryPlugins)"
-              :value="extension.pluginName"
-            >
-              {{ extension.displayName }}
-            </CuiChip>
-          </CuiChipGroup>
-
-          <template v-if="accessoryPluginSettings">
-            <Divider class="m-0 py-3" />
-
-            <SectionLabel :label="$t('components.camera_options.plugin_settings')" />
-
-            <CuiSchema
-              v-if="accessoryPluginSettings.schema?.length"
-              :key="`accessory-plugin-${selectedAccessoryPluginForConfig}`"
-              :schema-form="{ schema: accessoryPluginSettings.schema, config: accessoryPluginSettings.config }"
-              :loading="configPatchLoading"
-              @on-form-submit="(configData: PluginConfig) => onAccessoryPluginFormSubmit(configData)"
-              @on-submit="(state) => onAccessoryPluginSubmit(state)"
-              @on-action="(state) => onAccessoryPluginAction(state)"
-            />
-            <span v-else class="text-sm text-muted text-center min-h-[30px]">{{ $t('components.camera_options.no_plugin_settings') }}</span>
-          </template>
-        </template>
-
-        <Divider class="m-0 py-3" />
-
-        <SectionLabel :label="$t('components.camera_options.sensors')" :loading="sensorConfigLoading" />
-
-        <CuiChipGroup v-if="accessorySensorsForType.length" v-model="selectedAccessorySensorId" mandatory class="min-h-[30px]">
-          <CuiChip
-            v-for="sensor in accessorySensorsForType"
-            :key="sensor.id"
-            v-tooltip.top="sensorChipTooltip(sensor)"
-            size="small"
-            :disabled="!sensor.connected.value && sensor.id !== selectedAccessorySensorId"
-            :value="sensor.id"
-          >
-            {{ sensor.displayName.value }}
-          </CuiChip>
-        </CuiChipGroup>
-
-        <span v-else-if="!contentLoading" class="text-sm text-muted text-center min-h-[30px]">{{ $t('components.camera_options.no_sensors') }}</span>
-
-        <template v-if="accessorySensorSettings">
-          <Divider class="m-0 py-3" />
-
-          <SectionLabel :label="$t('components.camera_options.sensor_settings')" />
-
-          <CuiSchema
-            v-if="accessorySensorSettings.schema?.length"
-            :key="`sensor-${selectedAccessorySensorId}`"
-            :schema-form="{ schema: accessorySensorSettings.schema, config: accessorySensorSettings.config }"
-            :loading="configPatchLoading"
-            @on-form-submit="(configData: PluginConfig) => onAccessoryFormSubmit(configData)"
-            @on-submit="(state) => onAccessorySubmit(state)"
-            @on-action="(state) => onAccessoryAction(state)"
-          />
-          <span v-else class="text-sm text-muted text-center min-h-[30px]">{{ $t('components.camera_options.no_sensor_settings') }}</span>
         </template>
       </template>
     </div>
@@ -459,12 +275,14 @@
 import { useCameraStorage, useSensors, useSensorStorage } from '@camera.ui/browser';
 import { canCreateCameras, canProvideSensorsToAnyCameras, isHub, SensorType } from '@camera.ui/sdk';
 import {
+  chosenSensorId,
   getAccessorySensorTypes,
-  getAssignmentKey,
   getCoreSensorTypes,
   getDetectionSensorTypes,
+  isSensorInUse,
   isSingleProviderType,
   PLUGIN_STATUS,
+  sensorSlot,
   VIRTUAL_SENSOR_OWNER_ID,
 } from '@shared/types';
 
@@ -473,15 +291,21 @@ import { PluginsQuery } from '@/api/routes/plugins.js';
 import { SensorsQuery } from '@/api/routes/sensors.js';
 import PluginSchemaDialog from '@/components/CuiDialog/templates/PluginSchema/PluginSchema.vue';
 import CuiSchema from '@/components/CuiSchema/CuiSchema.vue';
-import { sensorProvidedForCamera } from '@/utils/sensorSlots.js';
 
 import type { PluginSchemaProps } from '@/components/CuiDialog/templates/PluginSchema/types.js';
 import type { ReactiveSensor } from '@camera.ui/browser';
-import type { AssignedPlugin, PluginConfig, SchemaConfig } from '@camera.ui/sdk';
+import type { AssignedPlugin, PluginConfig } from '@camera.ui/sdk';
 import type { PluginExtension } from '@shared/types';
 import type { CameraOptionsTabEmits, CameraOptionsTabProps } from '../../types.js';
 
 type ExtensionTypes = 'hub' | 'detection' | 'core' | 'accessories' | 'cameraController' | 'more';
+type SensorCategory = 'detection' | 'core' | 'accessories';
+
+interface SensorOrigin {
+  id: string;
+  label: string;
+  pluginName?: string;
+}
 
 const camerasQuery = new CamerasQuery();
 const pluginsQuery = new PluginsQuery();
@@ -506,6 +330,7 @@ const { mutateAsync: enableExtension, isPending: enableExtensionPending } = came
 const { mutateAsync: disableExtension, isPending: disableExtensionPending } = camerasQuery.disableCameraExtensionQuery();
 const { mutateAsync: activateExtension, isPending: activateExtensionPending } = camerasQuery.activateCameraExtensionQuery();
 const { mutateAsync: deactivateExtension, isPending: deactivateExtensionPending } = camerasQuery.deactivateCameraExtensionQuery();
+const { mutateAsync: setSensorUse, isPending: sensorUsePending } = camerasQuery.setCameraSensorUseQuery();
 
 const { sensors: allSensors, isLoading: sensorsLoading } = useSensors(cameraDevice);
 const pluginStatuses = usePluginStatuses(() => [
@@ -515,110 +340,80 @@ const pluginStatuses = usePluginStatuses(() => [
 
 const EXTENSION_TYPES: ExtensionTypes[] = ['cameraController', 'hub', 'detection', 'core', 'accessories', 'more'];
 
-const DETECTION_SENSOR_TYPES = getDetectionSensorTypes().filter((type: SensorType) => type !== SensorType.ObjectAssist);
-const CORE_SENSOR_TYPES = getCoreSensorTypes();
-const ACCESSORIES_SENSOR_TYPES = getAccessorySensorTypes();
+const SENSOR_TYPES: Record<SensorCategory, SensorType[]> = {
+  detection: getDetectionSensorTypes().filter((type: SensorType) => type !== SensorType.ObjectAssist),
+  core: getCoreSensorTypes(),
+  accessories: getAccessorySensorTypes(),
+};
 
 const schemaRef = useTemplateRef<InstanceType<typeof CuiSchema>>('schemaRef');
 const selectedExtension = ref<ExtensionTypes>();
 const selectedPlugin = ref('');
 const selectedHubPlugin = ref<string>();
-const selectedDetectionType = ref<SensorType>();
-const selectedDetectionPlugin = ref<string>();
+const selectedType = ref<SensorType>();
+const selectedOrigin = ref<string>();
+const selectedSensorId = ref<string>();
 const selectedObjectAssistPlugin = ref<string>();
-const selectedCoreType = ref<SensorType>();
-const selectedCorePlugin = ref<string>();
-const selectedAccessoryType = ref<SensorType>();
-const selectedAccessorySensorId = ref<string>();
-const selectedDetectionSensorId = ref<string>();
-const selectedCoreSensorId = ref<string>();
-const selectedAccessoryPluginForConfig = ref<string>();
-const detectionPluginConfigSnapshot = shallowRef<{ plugin: string; config: SchemaConfig } | undefined>();
-const detectionSensorConfigFor = ref<string>();
+const originConfigFor = ref<string>();
+const sensorConfigFor = ref<string>();
 
-const selectedAccessoryPluginName = computed(() => {
-  if (!selectedAccessorySensorId.value) return '';
-  const sensor = accessorySensorsForType.value.find((s) => s.id === selectedAccessorySensorId.value);
-  if (!sensor?.pluginId) return '';
-  return getPluginNameFromId(sensor.pluginId) || '';
+const sensorCategory = computed<SensorCategory | undefined>(() => {
+  const extension = selectedExtension.value;
+  return extension === 'detection' || extension === 'core' || extension === 'accessories' ? extension : undefined;
 });
 
-const selectedAccessoryPluginId = computed(() => {
-  if (!selectedAccessorySensorId.value) return '';
-  const sensor = accessorySensorsForType.value.find((s) => s.id === selectedAccessorySensorId.value);
-  if (!sensor || sensor.pluginId === VIRTUAL_SENSOR_OWNER_ID) return '';
-  return sensor.pluginId;
+const availableTypes = computed<SensorType[]>(() => {
+  const category = sensorCategory.value;
+  if (!category) return [];
+  return SENSOR_TYPES[category]
+    .filter(typeOffered)
+    .sort((a, b) => t(`components.camera_options.sensor_type_${a}`).localeCompare(t(`components.camera_options.sensor_type_${b}`)));
 });
 
-const accessoriesExtensions = computed<PluginExtension[]>(() => {
-  return cameraExtensions.value?.filter((p) => ACCESSORIES_SENSOR_TYPES.some((type: SensorType) => p.contract.provides.includes(type))) || [];
-});
+const sensorsForType = computed<ReactiveSensor[]>(() => allSensors.value.filter((sensor) => sensor.type === selectedType.value));
 
-const availableAccessoryTypes = computed<SensorType[]>(() => {
-  const types = new Set<SensorType>();
-  for (const ext of accessoriesExtensions.value) {
-    for (const type of ACCESSORIES_SENSOR_TYPES) {
-      if (ext.contract.provides.includes(type)) {
-        types.add(type);
-      }
-    }
-  }
-  for (const sensor of allSensors.value) {
-    if (ACCESSORIES_SENSOR_TYPES.includes(sensor.type)) {
-      types.add(sensor.type);
-    }
-  }
-  return Array.from(types)
-    .filter(typeHasContent)
-    .sort((a, b) => {
-      const labelA = t(`components.camera_options.sensor_type_${a}`);
-      const labelB = t(`components.camera_options.sensor_type_${b}`);
-      return labelA.localeCompare(labelB);
-    });
-});
-
-const accessoryPluginsForType = computed<PluginExtension[]>(() => {
-  const type = selectedAccessoryType.value;
+const originsForType = computed<SensorOrigin[]>(() => {
+  const type = selectedType.value;
   if (!type) return [];
-  const ex = cameraExtensions.value?.filter((p) => p.contract.provides.includes(type) && pluginProvidesTypeHere(p, type)) || [];
-  return sortExtensions(ex);
-});
-
-const isAccessorySingleProvider = computed(() => (selectedAccessoryType.value ? isSingleProviderType(selectedAccessoryType.value) : false));
-
-const assignedAccessoryPlugins = computed<string[]>(() => {
-  if (!selectedAccessoryType.value) return [];
-  const key = getAssignmentKey(selectedAccessoryType.value) as keyof typeof camera.value.assignments;
-  const assignments = camera.value.assignments[key];
-  let pluginNames: string[] = [];
-
-  if (Array.isArray(assignments)) {
-    pluginNames = assignments.map((a) => a.name);
-  } else if (assignments && typeof assignments === 'object' && 'name' in assignments) {
-    pluginNames = [assignments.name];
+  const ids = new Set(sensorsForType.value.map((sensor) => sensor.pluginId));
+  for (const extension of cameraExtensions.value ?? []) {
+    const id = pluginIdOf(extension.pluginName);
+    if (id && extension.contract.provides.includes(type) && pluginProvidesTypeHere(extension, type)) ids.add(id);
   }
-
-  const pluginOrder = accessoryPluginsForType.value.map((p) => p.pluginName);
-  return pluginNames.sort((a, b) => pluginOrder.indexOf(a) - pluginOrder.indexOf(b));
+  return [...ids].map(originOf).sort(compareOrigins);
 });
 
-const accessorySensorsForType = computed<ReactiveSensor[]>(() => {
-  return allSensors.value
-    .filter((s) => s.type === selectedAccessoryType.value && sensorProvidedForCamera(s, camera.value))
-    .sort((a, b) => a.displayName.value.localeCompare(b.displayName.value));
+const selectedOriginPluginName = computed(() => originsForType.value.find((origin) => origin.id === selectedOrigin.value)?.pluginName);
+
+const sensorsForOrigin = computed<ReactiveSensor[]>(() =>
+  sensorsForType.value.filter((sensor) => sensor.pluginId === selectedOrigin.value).sort((a, b) => a.displayName.value.localeCompare(b.displayName.value)),
+);
+
+const selectedSensor = computed(() => sensorsForOrigin.value.find((sensor) => sensor.id === selectedSensorId.value));
+
+const originSettingsPlugin = computed(() => {
+  const name = selectedOriginPluginName.value;
+  if (!name || name === camera.value.pluginInfo?.name) return '';
+  return (cameraExtensions.value ?? []).some((p) => p.pluginName === name) ? name : '';
 });
+
+const originStorage = useCameraStorage(cameraDevice, originSettingsPlugin);
+const originConfigLoading = originStorage.isLoading;
+
+const originSettings = computed(() => (originSettingsPlugin.value && originConfigFor.value === originSettingsPlugin.value ? originStorage.config.value : undefined));
+
+const selectedSensorPluginId = computed(() => (selectedSensor.value && selectedSensor.value.pluginId !== VIRTUAL_SENSOR_OWNER_ID ? selectedSensor.value.pluginId : ''));
+
+const sensorStorage = useSensorStorage(selectedSensorId, selectedSensorPluginId);
+const sensorConfigLoading = sensorStorage.isLoading;
+
+const sensorSettings = computed(() => (selectedSensorPluginId.value && sensorConfigFor.value === selectedSensorId.value ? sensorStorage.config.value : undefined));
 
 const extensionStorage = useCameraStorage(cameraDevice, selectedPlugin);
 const extensionConfig = extensionStorage.config;
 const extensionConfigLoading = extensionStorage.isLoading;
 
-const sensorStorage = useSensorStorage(selectedAccessorySensorId, selectedAccessoryPluginId);
-const sensorConfig = sensorStorage.config;
-const sensorConfigLoading = sensorStorage.isLoading;
-
 const pluginSettings = computed(() => (selectedPlugin.value ? extensionConfig.value : undefined));
-
-const accessorySensorSettings = computed(() => (selectedAccessorySensorId.value && selectedAccessoryPluginName.value ? sensorConfig.value : undefined));
 
 const categoriesLoading = computed(() => pluginsLoading.value || extensionsListLoading.value || cameraExtensionsLoading.value || cameraSensorsLoading.value);
 
@@ -635,16 +430,7 @@ const isExtensionsLoading = computed(
 );
 
 const configPatchLoading = computed(
-  () =>
-    isExtensionsLoading.value ||
-    loading.value ||
-    extensionStorage.isLoading.value ||
-    sensorStorage.isLoading.value ||
-    detectionExtensionStorage.isLoading.value ||
-    detectionSensorStorage.isLoading.value ||
-    coreExtensionStorage.isLoading.value ||
-    coreSensorStorage.isLoading.value ||
-    accessoryExtensionStorage.isLoading.value,
+  () => isExtensionsLoading.value || loading.value || extensionStorage.isLoading.value || originStorage.isLoading.value || sensorStorage.isLoading.value,
 );
 
 const cameraControllerExtension = computed<PluginExtension | undefined>(() => {
@@ -666,159 +452,48 @@ const cameraTabPlugins = computed<PluginExtension[]>(() => {
 
 const hasCameraTab = computed(() => cameraTabPlugins.value.length > 0);
 
-const detectionExtensions = computed<PluginExtension[]>(() => {
-  return cameraExtensions.value?.filter((p) => DETECTION_SENSOR_TYPES.some((type: SensorType) => p.contract.provides.includes(type))) || [];
-});
-
-const availableDetectionTypes = computed<SensorType[]>(() => {
-  const types = new Set<SensorType>();
-  for (const ext of detectionExtensions.value) {
-    for (const type of DETECTION_SENSOR_TYPES) {
-      if (ext.contract.provides.includes(type)) {
-        types.add(type);
-      }
-    }
-  }
-  return Array.from(types)
-    .filter(typeHasContent)
-    .sort((a, b) => {
-      const labelA = t(`components.camera_options.sensor_type_${a}`);
-      const labelB = t(`components.camera_options.sensor_type_${b}`);
-      return labelA.localeCompare(labelB);
-    });
-});
-
-const detectionPluginsForType = computed<PluginExtension[]>(() => {
-  const type = selectedDetectionType.value;
-  if (!type) return [];
-  const ex = cameraExtensions.value?.filter((p) => p.contract.provides.includes(type) && pluginProvidesTypeHere(p, type)) || [];
-  return sortExtensions(ex);
-});
-
-const detectionSensorsForType = computed<ReactiveSensor[]>(() => {
-  const pluginName = selectedDetectionPlugin.value;
-  if (!pluginName) return [];
-  return allSensors.value
-    .filter((s) => s.type === selectedDetectionType.value && getPluginNameFromId(s.pluginId) === pluginName)
-    .sort((a, b) => a.displayName.value.localeCompare(b.displayName.value));
-});
-
-const selectedDetectionSensorPluginName = computed(() => {
-  if (!selectedDetectionSensorId.value) return '';
-  const sensor = detectionSensorsForType.value.find((s) => s.id === selectedDetectionSensorId.value);
-  if (!sensor?.pluginId) return '';
-  return getPluginNameFromId(sensor.pluginId) || '';
+const objectSlot = computed<AssignedPlugin | undefined>(() => {
+  const slot = sensorSlot(camera.value.assignments, SensorType.Object);
+  return Array.isArray(slot) ? undefined : slot;
 });
 
 const objectAssistAssignmentName = computed(() => {
-  const assignment = getDetectionAssignment(SensorType.ObjectAssist);
-  return assignment && isPluginEnabled(assignment.name) ? assignment.name : undefined;
+  const assist = camera.value.assignments.objectAssist;
+  return assist && isPluginEnabled(assist.name) ? assist.name : undefined;
 });
 
 const objectSensorIsExternal = computed(() => {
-  const assignment = getDetectionAssignment(SensorType.Object);
-  if (!assignment) return false;
-  const sensor = (cameraSensors.value ?? []).find((s) => s.connected && s.type === SensorType.Object && getPluginNameFromId(s.pluginId) === assignment.name);
+  const sensorId = objectSlot.value?.sensorId;
+  if (!sensorId) return false;
+  const sensor = (cameraSensors.value ?? []).find((s) => s.connected && s.id === sensorId);
   return sensor?.requiresFrames === false;
 });
 
 const objectAssistPlugins = computed<PluginExtension[]>(() => {
-  const objectPluginName = getDetectionAssignment(SensorType.Object)?.name;
+  const objectPluginName = objectSlot.value?.name;
   const frameBased = new Set(
     (cameraSensors.value ?? [])
       .filter((s) => s.type === SensorType.Object && s.requiresFrames)
-      .map((s) => getPluginNameFromId(s.pluginId))
+      .map((s) => pluginNameOf(s.pluginId))
       .filter((name) => name !== undefined),
   );
   const ex = cameraExtensions.value?.filter((p) => p.pluginName !== objectPluginName && frameBased.has(p.pluginName)) || [];
   return sortExtensions(ex);
 });
 
-const showObjectAssist = computed(() => {
-  return selectedDetectionType.value === SensorType.Object && objectSensorIsExternal.value && objectAssistPlugins.value.length > 0;
-});
-
-const selectedDetectionSensorPluginId = computed(() => {
-  if (!selectedDetectionSensorId.value) return '';
-  const sensor = detectionSensorsForType.value.find((s) => s.id === selectedDetectionSensorId.value);
-  return sensor?.pluginId || '';
-});
-
-const coreExtensions = computed<PluginExtension[]>(() => {
-  return cameraExtensions.value?.filter((p) => CORE_SENSOR_TYPES.some((type: SensorType) => p.contract.provides.includes(type))) || [];
-});
-
-const availableCoreTypes = computed<SensorType[]>(() => {
-  const types = new Set<SensorType>();
-  for (const ext of coreExtensions.value) {
-    for (const type of CORE_SENSOR_TYPES) {
-      if (ext.contract.provides.includes(type)) {
-        types.add(type);
-      }
-    }
-  }
-  return Array.from(types)
-    .filter(typeHasContent)
-    .sort((a, b) => {
-      const labelA = t(`components.camera_options.sensor_type_${a}`);
-      const labelB = t(`components.camera_options.sensor_type_${b}`);
-      return labelA.localeCompare(labelB);
-    });
-});
-
-const corePluginsForType = computed<PluginExtension[]>(() => {
-  const type = selectedCoreType.value;
-  if (!type) return [];
-  const ex = cameraExtensions.value?.filter((p) => p.contract.provides.includes(type) && pluginProvidesTypeHere(p, type)) || [];
-  return sortExtensions(ex);
-});
-
-const coreSensorsForType = computed<ReactiveSensor[]>(() => {
-  const pluginName = selectedCorePlugin.value;
-  if (!pluginName) return [];
-  return allSensors.value
-    .filter((s) => s.type === selectedCoreType.value && getPluginNameFromId(s.pluginId) === pluginName)
-    .sort((a, b) => a.displayName.value.localeCompare(b.displayName.value));
-});
-
-const selectedCoreSensorPluginName = computed(() => {
-  if (!selectedCoreSensorId.value) return '';
-  const sensor = coreSensorsForType.value.find((s) => s.id === selectedCoreSensorId.value);
-  if (!sensor?.pluginId) return '';
-  return getPluginNameFromId(sensor.pluginId) || '';
-});
-
-const selectedCoreSensorPluginId = computed(() => {
-  if (!selectedCoreSensorId.value) return '';
-  const sensor = coreSensorsForType.value.find((s) => s.id === selectedCoreSensorId.value);
-  return sensor?.pluginId || '';
-});
-
-const selectedDetectionPluginName = computed(() => selectedDetectionPlugin.value ?? '');
-const detectionExtensionStorage = useCameraStorage(cameraDevice, selectedDetectionPluginName);
-const detectionExtensionConfigLoading = detectionExtensionStorage.isLoading;
-
-const detectionSensorStorage = useSensorStorage(selectedDetectionSensorId, selectedDetectionSensorPluginId);
-const detectionSensorConfig = detectionSensorStorage.config;
-const detectionSensorConfigLoading = detectionSensorStorage.isLoading;
-
-const detectionPluginSettings = computed(() => {
-  if (!selectedDetectionPlugin.value || selectedDetectionPlugin.value === camera.value.pluginInfo?.name) return undefined;
-  const snapshot = detectionPluginConfigSnapshot.value;
-  if (snapshot?.plugin !== selectedDetectionPlugin.value) return undefined;
-  return snapshot.config;
-});
-
-const detectionSensorSettings = computed(() =>
-  selectedDetectionSensorId.value && selectedDetectionSensorPluginName.value && detectionSensorConfigFor.value === selectedDetectionSensorId.value
-    ? detectionSensorConfig.value
-    : undefined,
+const showObjectAssist = computed(
+  () =>
+    sensorCategory.value === 'detection' &&
+    selectedType.value === SensorType.Object &&
+    selectedSensorId.value === objectSlot.value?.sensorId &&
+    objectSensorIsExternal.value &&
+    objectAssistPlugins.value.length > 0,
 );
 
 const objectAssistSensor = computed<ReactiveSensor | undefined>(() => {
   const pluginName = selectedObjectAssistPlugin.value;
-  if (!pluginName || pluginName === getDetectionAssignment(SensorType.Object)?.name) return undefined;
-  return allSensors.value.find((s) => s.type === SensorType.Object && getPluginNameFromId(s.pluginId || '') === pluginName);
+  if (!pluginName || pluginName === objectSlot.value?.name) return undefined;
+  return allSensors.value.find((s) => s.type === SensorType.Object && pluginNameOf(s.pluginId) === pluginName);
 });
 
 const objectAssistSensorId = computed(() => objectAssistSensor.value?.id ?? '');
@@ -829,32 +504,6 @@ const objectAssistSensorConfig = objectAssistSensorStorage.config;
 const objectAssistSensorConfigLoading = objectAssistSensorStorage.isLoading;
 
 const objectAssistSettings = computed(() => (objectAssistSensorId.value ? objectAssistSensorConfig.value : undefined));
-
-const selectedCorePluginName = computed(() => selectedCorePlugin.value ?? '');
-const coreExtensionStorage = useCameraStorage(cameraDevice, selectedCorePluginName);
-const coreExtensionConfig = coreExtensionStorage.config;
-const coreExtensionConfigLoading = coreExtensionStorage.isLoading;
-
-const coreSensorStorage = useSensorStorage(selectedCoreSensorId, selectedCoreSensorPluginId);
-const coreSensorConfig = coreSensorStorage.config;
-const coreSensorConfigLoading = coreSensorStorage.isLoading;
-
-const corePluginSettings = computed(() => {
-  if (!selectedCorePlugin.value || selectedCorePlugin.value === camera.value.pluginInfo?.name) return undefined;
-  return coreExtensionConfig.value;
-});
-
-const coreSensorSettings = computed(() => (selectedCoreSensorId.value && selectedCoreSensorPluginName.value ? coreSensorConfig.value : undefined));
-
-const selectedAccessoryPluginForConfigName = computed(() => selectedAccessoryPluginForConfig.value ?? '');
-const accessoryExtensionStorage = useCameraStorage(cameraDevice, selectedAccessoryPluginForConfigName);
-const accessoryExtensionConfig = accessoryExtensionStorage.config;
-const accessoryExtensionConfigLoading = accessoryExtensionStorage.isLoading;
-
-const accessoryPluginSettings = computed(() => {
-  if (!selectedAccessoryPluginForConfig.value || selectedAccessoryPluginForConfig.value === camera.value.pluginInfo?.name) return undefined;
-  return accessoryExtensionConfig.value;
-});
 
 const filteredExtensions = computed<PluginExtension[]>(() => {
   const _plugins = plugins.value?.result || [];
@@ -874,19 +523,46 @@ const filteredExtensions = computed<PluginExtension[]>(() => {
   });
 });
 
+function typeOffered(type: SensorType): boolean {
+  if (allSensors.value.some((sensor) => sensor.type === type)) return true;
+  return (cameraExtensions.value ?? []).some((p) => p.contract.provides.includes(type) && pluginProvidesTypeHere(p, type));
+}
+
 function pluginProvidesTypeHere(p: PluginExtension, type: SensorType): boolean {
   if (p.pluginName !== camera.value.pluginInfo?.name) return true;
-  return (cameraSensors.value ?? []).some((s) => s.type === type && getPluginNameFromId(s.pluginId) === p.pluginName);
+  return (cameraSensors.value ?? []).some((s) => s.type === type && pluginNameOf(s.pluginId) === p.pluginName);
 }
 
-function typeHasContent(type: SensorType): boolean {
-  if (allSensors.value.some((s) => s.type === type)) return true;
-  if ((cameraSensors.value ?? []).some((s) => s.type === type)) return true;
-  return (cameraExtensions.value ?? []).some((p) => p.contract.provides.includes(type) && p.pluginName !== camera.value.pluginInfo?.name);
+function pluginNameOf(pluginId: string): string | undefined {
+  return camera.value.plugins.find((p) => p.id === pluginId)?.name ?? plugins.value?.result.find((p) => p.id === pluginId)?.pluginName;
 }
 
-function getPluginNameFromId(pluginId: string): string | undefined {
-  return camera.value.plugins.find((p) => p.id === pluginId)?.name;
+function pluginIdOf(pluginName: string): string | undefined {
+  return camera.value.plugins.find((p) => p.name === pluginName)?.id ?? plugins.value?.result.find((p) => p.pluginName === pluginName)?.id;
+}
+
+function originOf(id: string): SensorOrigin {
+  if (id === VIRTUAL_SENSOR_OWNER_ID) return { id, label: t('views.sensors.owner_virtual') };
+  const pluginName = pluginNameOf(id);
+  const displayName = plugins.value?.result.find((p) => p.id === id)?.displayName;
+  return { id, pluginName, label: displayName ?? pluginName ?? id };
+}
+
+function compareOrigins(a: SensorOrigin, b: SensorOrigin): number {
+  const rank = (origin: SensorOrigin) => (!origin.pluginName ? 2 : isPluginEnabled(origin.pluginName) ? 0 : 1);
+  return rank(a) - rank(b) || a.label.localeCompare(b.label);
+}
+
+function defaultOrigin(): string | undefined {
+  const type = selectedType.value;
+  if (!type) return undefined;
+  const origins = originsForType.value;
+  const inUse = sensorsForType.value.filter(isInUse).map((sensor) => sensor.pluginId);
+  return (origins.find((origin) => inUse.includes(origin.id)) ?? origins[0])?.id;
+}
+
+function isInUse(sensor: ReactiveSensor): boolean {
+  return isSensorInUse(camera.value.assignments, sensor.type, sensor.id);
 }
 
 function isPluginEnabled(extension?: AssignedPlugin | string): string | undefined {
@@ -915,13 +591,19 @@ function pluginChipTooltip(pluginName: string): string {
 }
 
 function sensorChipTooltip(sensor: ReactiveSensor): string {
+  if (sensor.id === selectedSensorId.value) {
+    if (isInUse(sensor)) return t('components.camera_options.sensor_select_to_release');
+    const current = isSingleProviderType(sensor.type) ? chosenSensorId(camera.value.assignments, sensor.type) : undefined;
+    const currentName = current ? allSensors.value.find((s) => s.id === current)?.displayName.value : undefined;
+    return currentName ? t('components.camera_options.sensor_select_to_replace', { name: currentName }) : t('components.camera_options.sensor_select_to_use');
+  }
   if (sensor.connected.value) return '';
-  const pluginName = getPluginNameFromId(sensor.pluginId);
+  const pluginName = pluginNameOf(sensor.pluginId);
   return (pluginName && isPluginOffline(pluginName) ? pluginChipTooltip(pluginName) : '') || t('components.camera_options.sensor_offline');
 }
 
-function firstConnectedSensorId(sensors: ReactiveSensor[]): string | undefined {
-  return (sensors.find((s) => s.connected.value) ?? sensors[0])?.id;
+function defaultSensorId(sensors: ReactiveSensor[]): string | undefined {
+  return (sensors.find(isInUse) ?? sensors.find((s) => s.connected.value) ?? sensors[0])?.id;
 }
 
 function sortExtensions(extensions: PluginExtension[]): PluginExtension[] {
@@ -936,106 +618,30 @@ function sortExtensions(extensions: PluginExtension[]): PluginExtension[] {
   });
 }
 
-function getDetectionAssignment(type: SensorType): AssignedPlugin | undefined {
-  const key = getAssignmentKey(type) as keyof typeof camera.value.assignments;
-  const assignment = camera.value.assignments[key];
-  return Array.isArray(assignment) ? undefined : assignment;
-}
-
-function getCoreAssignment(type: SensorType): AssignedPlugin | undefined {
-  const key = getAssignmentKey(type) as keyof typeof camera.value.assignments;
-  const assignment = camera.value.assignments[key];
-  return Array.isArray(assignment) ? undefined : assignment;
-}
-
-async function updateSelectedPlugin(pluginName?: string): Promise<void> {
-  if (pluginName !== undefined) {
-    selectedPlugin.value = pluginName;
-  } else {
-    switch (selectedExtension.value) {
-      case 'cameraController':
-        selectedPlugin.value = isPluginEnabled(cameraControllerExtension.value?.pluginName) || '';
-        break;
-      case 'hub':
-        selectedPlugin.value = isPluginEnabled(selectedHubPlugin.value) || isPluginEnabled(hubExtensions.value[0]?.pluginName) || '';
-        selectedHubPlugin.value = selectedPlugin.value || undefined;
-        break;
-      case 'detection': {
-        const assignment = selectedDetectionType.value ? getDetectionAssignment(selectedDetectionType.value) : undefined;
-        const assignedPluginName = isPluginEnabled(assignment);
-        selectedPlugin.value = assignedPluginName || '';
-        selectedDetectionPlugin.value = assignedPluginName || undefined;
-        break;
-      }
-      case 'core': {
-        const assignment = selectedCoreType.value ? getCoreAssignment(selectedCoreType.value) : undefined;
-        const assignedPluginName = isPluginEnabled(assignment);
-        selectedPlugin.value = assignedPluginName || '';
-        selectedCorePlugin.value = assignedPluginName || undefined;
-        break;
-      }
-      case 'accessories':
-        selectedPlugin.value = '';
-        break;
-      default:
-        selectedPlugin.value = '';
-        break;
-    }
+async function updateSelectedPlugin(): Promise<void> {
+  switch (selectedExtension.value) {
+    case 'cameraController':
+      selectedPlugin.value = isPluginEnabled(cameraControllerExtension.value?.pluginName) || '';
+      break;
+    case 'hub':
+      selectedPlugin.value = isPluginEnabled(selectedHubPlugin.value) || isPluginEnabled(hubExtensions.value[0]?.pluginName) || '';
+      selectedHubPlugin.value = selectedPlugin.value || undefined;
+      break;
+    default:
+      selectedPlugin.value = '';
+      break;
   }
 
-  const ownStorage = selectedExtension.value === 'accessories' || selectedExtension.value === 'detection' || selectedExtension.value === 'core';
-  if (selectedPlugin.value && !ownStorage && isPluginEnabled(selectedPlugin.value)) {
+  if (selectedPlugin.value) {
     await extensionStorage.getConfig();
   }
 }
 
 function initCategorySelection(): void {
-  switch (selectedExtension.value) {
-    case 'cameraController':
-      if (cameraTabPlugins.value.length && !selectedPlugin.value) {
-        selectedPlugin.value = cameraTabPlugins.value[0].pluginName;
-      }
-      break;
-    case 'hub':
-      if (hubExtensions.value.length) {
-        const firstEnabled = hubExtensions.value.find((e) => isPluginEnabled(e.pluginName));
-        selectedHubPlugin.value = firstEnabled?.pluginName;
-      }
-      break;
-    case 'detection': {
-      if (availableDetectionTypes.value.length && (!selectedDetectionType.value || !availableDetectionTypes.value.includes(selectedDetectionType.value))) {
-        selectedDetectionType.value = availableDetectionTypes.value[0];
-      }
-      const assignment = selectedDetectionType.value ? getDetectionAssignment(selectedDetectionType.value) : undefined;
-      if (assignment && isPluginEnabled(assignment.name)) {
-        selectedDetectionPlugin.value = assignment.name;
-      } else {
-        selectedDetectionPlugin.value = undefined;
-      }
-      break;
-    }
-    case 'core': {
-      if (availableCoreTypes.value.length && (!selectedCoreType.value || !availableCoreTypes.value.includes(selectedCoreType.value))) {
-        selectedCoreType.value = availableCoreTypes.value[0];
-      }
-      const controlAssignment = selectedCoreType.value ? getCoreAssignment(selectedCoreType.value) : undefined;
-      if (controlAssignment && isPluginEnabled(controlAssignment.name)) {
-        selectedCorePlugin.value = controlAssignment.name;
-      } else {
-        selectedCorePlugin.value = undefined;
-      }
-      break;
-    }
-    case 'accessories':
-      if (availableAccessoryTypes.value.length && (!selectedAccessoryType.value || !availableAccessoryTypes.value.includes(selectedAccessoryType.value))) {
-        selectedAccessoryType.value = availableAccessoryTypes.value[0];
-      }
-      nextTick(() => {
-        if (assignedAccessoryPlugins.value.length && !selectedAccessoryPluginForConfig.value) {
-          selectedAccessoryPluginForConfig.value = assignedAccessoryPlugins.value[0];
-        }
-      });
-      break;
+  if (selectedExtension.value === 'cameraController' && cameraTabPlugins.value.length && !selectedPlugin.value) {
+    selectedPlugin.value = cameraTabPlugins.value[0].pluginName;
+  } else if (selectedExtension.value === 'hub' && hubExtensions.value.length) {
+    selectedHubPlugin.value = hubExtensions.value.find((e) => isPluginEnabled(e.pluginName))?.pluginName;
   }
 }
 
@@ -1052,67 +658,18 @@ async function toggleExtension(extension: PluginExtension): Promise<void> {
   }
 }
 
-async function onAccessoryPluginsChange(value: string | number | object | undefined): Promise<void> {
-  if (!selectedAccessoryType.value) return;
-
-  const oldSelection = assignedAccessoryPlugins.value;
-
-  if (isAccessorySingleProvider.value) {
-    const newPlugin = value as string | undefined;
-    const oldPlugin = oldSelection[0];
-
-    if (newPlugin === oldPlugin) return;
-
-    if (oldPlugin) {
-      await disableExtension({
-        cameraname: camera.value.name,
-        pluginname: oldPlugin,
-        type: selectedAccessoryType.value,
-      });
-    }
-
-    if (newPlugin) {
-      await enableExtension({
-        cameraname: camera.value.name,
-        pluginname: newPlugin,
-        type: selectedAccessoryType.value,
-      });
-      selectedAccessoryPluginForConfig.value = newPlugin;
-    } else {
-      selectedAccessoryPluginForConfig.value = undefined;
-    }
+async function onSensorChip(value: string | number | object | undefined): Promise<void> {
+  if (typeof value === 'string') {
+    selectedSensorId.value = value;
     return;
   }
-
-  const newSelection = (value as string[]) || [];
-
-  const added = newSelection.filter((p) => !oldSelection.includes(p));
-  const removed = oldSelection.filter((p) => !newSelection.includes(p));
-
-  for (const pluginName of added) {
-    await enableExtension({
-      cameraname: camera.value.name,
-      pluginname: pluginName,
-      type: selectedAccessoryType.value,
-    });
-  }
-
-  for (const pluginName of removed) {
-    await disableExtension({
-      cameraname: camera.value.name,
-      pluginname: pluginName,
-      type: selectedAccessoryType.value,
-    });
-
-    if (selectedAccessoryPluginForConfig.value === pluginName) {
-      selectedAccessoryPluginForConfig.value = undefined;
-    }
-  }
-
-  if (added.length && !selectedAccessoryPluginForConfig.value) {
-    selectedAccessoryPluginForConfig.value = added[0];
-  } else if (newSelection.length && !selectedAccessoryPluginForConfig.value) {
-    selectedAccessoryPluginForConfig.value = newSelection[0];
+  // the group reports a click on the selected chip as undefined, that click checks or unchecks it
+  const sensor = selectedSensor.value;
+  if (!sensor || loading.value || sensorUsePending.value) return;
+  try {
+    await setSensorUse({ cameraname: camera.value.name, sensorId: sensor.id, inUse: !isInUse(sensor) });
+  } catch (error) {
+    toast.add({ severity: 'error', detail: error, life: 3000 });
   }
 }
 
@@ -1157,34 +714,84 @@ async function onFormSubmit(_pluginname: string, configData: Record<string, any>
   }
 }
 
-async function onDetectionAction(state: { key: string }): Promise<void> {
-  if (!selectedDetectionSensorPluginId.value || !selectedDetectionSensorId.value) return;
+async function onSensorAction(state: { key: string }): Promise<void> {
+  if (!selectedSensorPluginId.value || !selectedSensorId.value) return;
   try {
-    await detectionSensorStorage.setValue(state.key, undefined);
+    await sensorStorage.setValue(state.key, undefined);
     toast.add({ severity: 'success', detail: t('components.toast.config_updated'), life: 3000 });
   } catch (error) {
     toast.add({ severity: 'error', detail: error, life: 3000 });
   }
 }
 
-async function onDetectionSubmit(state: { key: string; payload: any }): Promise<void> {
-  if (!selectedDetectionSensorPluginId.value || !selectedDetectionSensorId.value) return;
+async function onSensorSubmit(state: { key: string; payload: any }): Promise<void> {
+  if (!selectedSensorPluginId.value || !selectedSensorId.value) return;
   try {
-    const response = await detectionSensorStorage.submitValue(state.key, state.payload);
+    const response = await sensorStorage.submitValue(state.key, state.payload);
     showSubmitResponse(response);
+    if (response?.schema && response.schema.length) {
+      dialog.openComponentDialog<PluginSchemaProps>(PluginSchemaDialog, {
+        data: {
+          title: t('components.dialog.title.config'),
+          hideConfirmButton: true,
+          contentProps: {
+            schemaConfig: { schema: response.schema, config: state.payload },
+            pluginName: pluginNameOf(selectedSensorPluginId.value) ?? '',
+            cameraId: camera.value._id,
+            buttonKey: state.key,
+            sensorId: selectedSensorId.value,
+            pluginId: selectedSensorPluginId.value,
+          },
+        },
+      });
+    }
   } catch (error) {
     toast.add({ severity: 'error', detail: error, life: 3000 });
   }
 }
 
-async function onDetectionFormSubmit(configData: Record<string, any>): Promise<void> {
-  if (!selectedDetectionSensorPluginId.value || !selectedDetectionSensorId.value) return;
+async function onSensorFormSubmit(configData: Record<string, any>): Promise<void> {
+  if (!selectedSensorPluginId.value || !selectedSensorId.value) return;
   try {
-    await detectionSensorStorage.setConfig(configData);
+    await sensorStorage.setConfig(configData);
     toast.add({ severity: 'success', detail: t('components.toast.config_updated'), life: 3000 });
   } catch (error) {
     toast.add({ severity: 'error', detail: error, life: 3000 });
   }
+}
+
+async function onOriginAction(state: { key: string }): Promise<void> {
+  if (!originSettingsPlugin.value) return;
+  await originStorage.setValue(state.key, undefined);
+}
+
+async function onOriginSubmit(state: { key: string; payload: any }): Promise<void> {
+  if (!originSettingsPlugin.value) return;
+  try {
+    const response = await originStorage.submitValue(state.key, state.payload);
+    showSubmitResponse(response);
+    if (response?.schema && response.schema.length) {
+      dialog.openComponentDialog<PluginSchemaProps>(PluginSchemaDialog, {
+        data: {
+          title: t('components.dialog.title.config'),
+          hideConfirmButton: true,
+          contentProps: {
+            schemaConfig: { schema: response.schema, config: state.payload },
+            pluginName: originSettingsPlugin.value,
+            cameraId: camera.value._id,
+            buttonKey: state.key,
+          },
+        },
+      });
+    }
+  } catch (error) {
+    toast.add({ severity: 'error', detail: error, life: 3000 });
+  }
+}
+
+async function onOriginFormSubmit(configData: Record<string, any>): Promise<void> {
+  if (!originSettingsPlugin.value) return;
+  await originStorage.setConfig(configData);
 }
 
 async function onObjectAssistAction(state: { key: string }): Promise<void> {
@@ -1215,187 +822,6 @@ async function onObjectAssistFormSubmit(configData: Record<string, any>): Promis
   } catch (error) {
     toast.add({ severity: 'error', detail: error, life: 3000 });
   }
-}
-
-async function onControlAction(state: { key: string }): Promise<void> {
-  if (!selectedCoreSensorPluginId.value || !selectedCoreSensorId.value) return;
-  try {
-    await coreSensorStorage.setValue(state.key, undefined);
-    toast.add({ severity: 'success', detail: t('components.toast.config_updated'), life: 3000 });
-  } catch (error) {
-    toast.add({ severity: 'error', detail: error, life: 3000 });
-  }
-}
-
-async function onControlSubmit(state: { key: string; payload: any }): Promise<void> {
-  if (!selectedCoreSensorPluginId.value || !selectedCoreSensorId.value) return;
-  try {
-    const response = await coreSensorStorage.submitValue(state.key, state.payload);
-    showSubmitResponse(response);
-  } catch (error) {
-    toast.add({ severity: 'error', detail: error, life: 3000 });
-  }
-}
-
-async function onControlFormSubmit(configData: Record<string, any>): Promise<void> {
-  if (!selectedCoreSensorPluginId.value || !selectedCoreSensorId.value) return;
-  try {
-    await coreSensorStorage.setConfig(configData);
-    toast.add({ severity: 'success', detail: t('components.toast.config_updated'), life: 3000 });
-  } catch (error) {
-    toast.add({ severity: 'error', detail: error, life: 3000 });
-  }
-}
-
-async function onAccessoryAction(state: { key: string }): Promise<void> {
-  if (!selectedAccessoryPluginId.value || !selectedAccessorySensorId.value) return;
-  try {
-    await sensorStorage.setValue(state.key, undefined);
-    toast.add({ severity: 'success', detail: t('components.toast.config_updated'), life: 3000 });
-  } catch (error) {
-    toast.add({ severity: 'error', detail: error, life: 3000 });
-  }
-}
-
-async function onAccessorySubmit(state: { key: string; payload: any }): Promise<void> {
-  if (!selectedAccessoryPluginId.value || !selectedAccessorySensorId.value) return;
-  try {
-    const response = await sensorStorage.submitValue(state.key, state.payload);
-    showSubmitResponse(response);
-    if (response?.schema && response.schema.length) {
-      dialog.openComponentDialog<PluginSchemaProps>(PluginSchemaDialog, {
-        data: {
-          title: t('components.dialog.title.config'),
-          hideConfirmButton: true,
-          contentProps: {
-            schemaConfig: { schema: response.schema, config: state.payload },
-            pluginName: selectedAccessoryPluginName.value,
-            cameraId: camera.value._id,
-            buttonKey: state.key,
-            sensorId: selectedAccessorySensorId.value,
-            pluginId: selectedAccessoryPluginId.value,
-          },
-        },
-      });
-    }
-  } catch (error) {
-    toast.add({ severity: 'error', detail: error, life: 3000 });
-  }
-}
-
-async function onAccessoryFormSubmit(configData: Record<string, any>): Promise<void> {
-  if (!selectedAccessoryPluginId.value || !selectedAccessorySensorId.value) return;
-  try {
-    await sensorStorage.setConfig(configData);
-    toast.add({ severity: 'success', detail: t('components.toast.config_updated'), life: 3000 });
-  } catch (error) {
-    toast.add({ severity: 'error', detail: error, life: 3000 });
-  }
-}
-
-async function onDetectionPluginAction(state: { key: string }): Promise<void> {
-  if (!selectedDetectionPlugin.value) return;
-  await detectionExtensionStorage.setValue(state.key, undefined);
-}
-
-async function onDetectionPluginSubmit(state: { key: string; payload: any }): Promise<void> {
-  if (!selectedDetectionPlugin.value) return;
-  try {
-    const response = await detectionExtensionStorage.submitValue(state.key, state.payload);
-    showSubmitResponse(response);
-    if (response?.schema && response.schema.length) {
-      dialog.openComponentDialog<PluginSchemaProps>(PluginSchemaDialog, {
-        data: {
-          title: t('components.dialog.title.config'),
-          hideConfirmButton: true,
-          contentProps: {
-            schemaConfig: { schema: response.schema, config: state.payload },
-            pluginName: selectedDetectionPlugin.value,
-            cameraId: camera.value._id,
-            buttonKey: state.key,
-          },
-        },
-      });
-    }
-  } catch (error) {
-    toast.add({ severity: 'error', detail: error, life: 3000 });
-  }
-}
-
-async function onDetectionPluginFormSubmit(configData: Record<string, any>): Promise<void> {
-  const plugin = selectedDetectionPlugin.value;
-  if (!plugin) return;
-  await detectionExtensionStorage.setConfig(configData);
-  const config = await detectionExtensionStorage.getConfig();
-  if (config && selectedDetectionPlugin.value === plugin) detectionPluginConfigSnapshot.value = { plugin, config };
-}
-
-async function onCorePluginAction(state: { key: string }): Promise<void> {
-  if (!selectedCorePlugin.value) return;
-  await coreExtensionStorage.setValue(state.key, undefined);
-}
-
-async function onCorePluginSubmit(state: { key: string; payload: any }): Promise<void> {
-  if (!selectedCorePlugin.value) return;
-  try {
-    const response = await coreExtensionStorage.submitValue(state.key, state.payload);
-    showSubmitResponse(response);
-    if (response?.schema && response.schema.length) {
-      dialog.openComponentDialog<PluginSchemaProps>(PluginSchemaDialog, {
-        data: {
-          title: t('components.dialog.title.config'),
-          hideConfirmButton: true,
-          contentProps: {
-            schemaConfig: { schema: response.schema, config: state.payload },
-            pluginName: selectedCorePlugin.value,
-            cameraId: camera.value._id,
-            buttonKey: state.key,
-          },
-        },
-      });
-    }
-  } catch (error) {
-    toast.add({ severity: 'error', detail: error, life: 3000 });
-  }
-}
-
-async function onCorePluginFormSubmit(configData: Record<string, any>): Promise<void> {
-  if (!selectedCorePlugin.value) return;
-  await coreExtensionStorage.setConfig(configData);
-}
-
-async function onAccessoryPluginAction(state: { key: string }): Promise<void> {
-  if (!selectedAccessoryPluginForConfig.value) return;
-  await accessoryExtensionStorage.setValue(state.key, undefined);
-}
-
-async function onAccessoryPluginSubmit(state: { key: string; payload: any }): Promise<void> {
-  if (!selectedAccessoryPluginForConfig.value) return;
-  try {
-    const response = await accessoryExtensionStorage.submitValue(state.key, state.payload);
-    showSubmitResponse(response);
-    if (response?.schema && response.schema.length) {
-      dialog.openComponentDialog<PluginSchemaProps>(PluginSchemaDialog, {
-        data: {
-          title: t('components.dialog.title.config'),
-          hideConfirmButton: true,
-          contentProps: {
-            schemaConfig: { schema: response.schema, config: state.payload },
-            pluginName: selectedAccessoryPluginForConfig.value,
-            cameraId: camera.value._id,
-            buttonKey: state.key,
-          },
-        },
-      });
-    }
-  } catch (error) {
-    toast.add({ severity: 'error', detail: error, life: 3000 });
-  }
-}
-
-async function onAccessoryPluginFormSubmit(configData: Record<string, any>): Promise<void> {
-  if (!selectedAccessoryPluginForConfig.value) return;
-  await accessoryExtensionStorage.setConfig(configData);
 }
 
 watch(
@@ -1452,51 +878,68 @@ watch(selectedHubPlugin, async (newValue, oldValue) => {
 });
 
 watch(
-  selectedDetectionType,
+  availableTypes,
+  (types) => {
+    if (selectedType.value && types.includes(selectedType.value)) return;
+    selectedType.value = types[0];
+  },
+  { immediate: true, flush: 'sync' },
+);
+
+watch(
+  selectedType,
   () => {
-    if (selectedDetectionType.value) {
-      const assignment = getDetectionAssignment(selectedDetectionType.value);
-      if (assignment && isPluginEnabled(assignment.name)) {
-        selectedDetectionPlugin.value = assignment.name;
-      } else {
-        selectedDetectionPlugin.value = undefined;
-      }
-    } else {
-      selectedDetectionPlugin.value = undefined;
-    }
-    updateSelectedPlugin();
+    selectedOrigin.value = defaultOrigin();
   },
   { flush: 'sync' },
 );
 
-watch(selectedDetectionPlugin, async (newValue, oldValue) => {
-  if (newValue !== oldValue && selectedDetectionType.value) {
-    const currentAssignment = getDetectionAssignment(selectedDetectionType.value);
-
-    detectionPluginConfigSnapshot.value = undefined;
-
-    if (!newValue && oldValue) {
-      await disableExtension({ cameraname: camera.value.name, pluginname: oldValue, type: selectedDetectionType.value });
-      schemaRef.value?.reset();
-    } else if (newValue) {
-      if (currentAssignment?.name !== newValue) {
-        await enableExtension({ cameraname: camera.value.name, pluginname: newValue, type: selectedDetectionType.value });
-      }
-      const config = await detectionExtensionStorage.getConfig();
-      if (config && selectedDetectionPlugin.value === newValue) detectionPluginConfigSnapshot.value = { plugin: newValue, config };
-    }
-
-    nextTick(() => updateSelectedPlugin(newValue));
-  }
-});
-
 watch(
-  detectionSensorsForType,
-  (sensors) => {
-    if (selectedDetectionSensorId.value && sensors.some((s) => s.id === selectedDetectionSensorId.value)) return;
-    selectedDetectionSensorId.value = firstConnectedSensorId(sensors);
+  originsForType,
+  (origins) => {
+    if (selectedOrigin.value && origins.some((origin) => origin.id === selectedOrigin.value)) return;
+    selectedOrigin.value = defaultOrigin();
   },
   { immediate: true, flush: 'sync' },
+);
+
+watch(
+  selectedOrigin,
+  () => {
+    selectedSensorId.value = defaultSensorId(sensorsForOrigin.value);
+  },
+  { flush: 'sync' },
+);
+
+watch(
+  sensorsForOrigin,
+  (sensors) => {
+    if (selectedSensorId.value && sensors.some((s) => s.id === selectedSensorId.value)) return;
+    selectedSensorId.value = defaultSensorId(sensors);
+  },
+  { immediate: true, flush: 'sync' },
+);
+
+watch(
+  originSettingsPlugin,
+  async (pluginName) => {
+    originConfigFor.value = undefined;
+    if (!pluginName) return;
+    await originStorage.getConfig();
+    if (originSettingsPlugin.value === pluginName) originConfigFor.value = pluginName;
+  },
+  { immediate: true },
+);
+
+watch(
+  [selectedSensorId, selectedSensorPluginId],
+  async ([sensorId, pluginId]) => {
+    sensorConfigFor.value = undefined;
+    if (!sensorId || !pluginId) return;
+    await sensorStorage.getConfig();
+    if (selectedSensorId.value === sensorId) sensorConfigFor.value = sensorId;
+  },
+  { immediate: true },
 );
 
 watch(objectAssistAssignmentName, (name) => (selectedObjectAssistPlugin.value = name), { immediate: true });
@@ -1508,98 +951,6 @@ watch(selectedObjectAssistPlugin, async (newValue, oldValue) => {
     await disableExtension({ cameraname: camera.value.name, pluginname: oldValue, type: SensorType.ObjectAssist });
   } else if (newValue) {
     await enableExtension({ cameraname: camera.value.name, pluginname: newValue, type: SensorType.ObjectAssist });
-  }
-});
-
-watch(
-  selectedCoreType,
-  () => {
-    if (selectedCoreType.value) {
-      const assignment = getCoreAssignment(selectedCoreType.value);
-      if (assignment && isPluginEnabled(assignment.name)) {
-        selectedCorePlugin.value = assignment.name;
-      } else {
-        selectedCorePlugin.value = undefined;
-      }
-    } else {
-      selectedCorePlugin.value = undefined;
-    }
-    updateSelectedPlugin();
-  },
-  { flush: 'sync' },
-);
-
-watch(selectedCorePlugin, async (newValue, oldValue) => {
-  if (newValue !== oldValue && selectedCoreType.value) {
-    const currentAssignment = getCoreAssignment(selectedCoreType.value);
-
-    if (!newValue && oldValue) {
-      await disableExtension({ cameraname: camera.value.name, pluginname: oldValue, type: selectedCoreType.value });
-      schemaRef.value?.reset();
-    } else if (newValue) {
-      if (currentAssignment?.name !== newValue) {
-        await enableExtension({ cameraname: camera.value.name, pluginname: newValue, type: selectedCoreType.value });
-      }
-      await coreExtensionStorage.getConfig();
-    }
-
-    nextTick(() => updateSelectedPlugin(newValue));
-  }
-});
-
-watch(
-  coreSensorsForType,
-  (sensors) => {
-    if (selectedCoreSensorId.value && sensors.some((s) => s.id === selectedCoreSensorId.value)) return;
-    selectedCoreSensorId.value = firstConnectedSensorId(sensors);
-  },
-  { immediate: true, flush: 'sync' },
-);
-
-watch([selectedDetectionSensorId, selectedDetectionSensorPluginId], async ([sensorId, pluginId]) => {
-  detectionSensorConfigFor.value = undefined;
-  if (sensorId && pluginId) {
-    await detectionSensorStorage.getConfig();
-    if (selectedDetectionSensorId.value === sensorId) detectionSensorConfigFor.value = sensorId;
-  }
-});
-
-watch([selectedCoreSensorId, selectedCoreSensorPluginId], async ([sensorId, pluginId]) => {
-  if (sensorId && pluginId) {
-    await coreSensorStorage.getConfig();
-  }
-});
-
-watch(
-  selectedAccessoryType,
-  () => {
-    if (assignedAccessoryPlugins.value.length) {
-      selectedAccessoryPluginForConfig.value = assignedAccessoryPlugins.value[0];
-    } else {
-      selectedAccessoryPluginForConfig.value = undefined;
-    }
-  },
-  { flush: 'sync' },
-);
-
-watch(
-  accessorySensorsForType,
-  (sensors) => {
-    if (selectedAccessorySensorId.value && sensors.some((s) => s.id === selectedAccessorySensorId.value)) return;
-    selectedAccessorySensorId.value = firstConnectedSensorId(sensors);
-  },
-  { immediate: true, flush: 'sync' },
-);
-
-watch(selectedAccessoryPluginForConfig, async (newValue) => {
-  if (newValue) {
-    await accessoryExtensionStorage.getConfig();
-  }
-});
-
-watch(selectedAccessorySensorId, async (newValue) => {
-  if (newValue && selectedAccessoryPluginId.value) {
-    await sensorStorage.getConfig();
   }
 });
 

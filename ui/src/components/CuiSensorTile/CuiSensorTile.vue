@@ -9,7 +9,11 @@
       <component :is="tiles.large" :sensor size="large" :disabled class="sensor-tile__in-place" />
       <slot />
     </div>
-    <component :is="tiles[size]" v-else :sensor :size :disabled @expand="expand" />
+    <component :is="tiles[size]" v-else :sensor :size :disabled @expand="expand">
+      <template v-if="$slots.corner" #corner>
+        <slot name="corner" />
+      </template>
+    </component>
 
     <CuiSensorTileSheet v-if="size !== 'large' && !expandInPlace" ref="sheetRef" :sensor :disabled>
       <slot />

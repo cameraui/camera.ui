@@ -6,18 +6,19 @@
     :class="[
       {
         'cui-chip-selected': isSelected,
+        'cui-chip-unchecked': isSelected && checked === false,
         'cui-chip-disabled': isDisabled,
         'cui-chip-small': size === 'small',
         'cui-chip-medium': size === 'medium',
         'cui-chip-large': size === 'large',
-        'pl-7': filter && isSelected,
+        'pl-7': showCheck,
       },
       selectedClass,
     ]"
     @click="handleClick"
   >
     <Transition name="fade">
-      <div v-if="filter && isSelected" class="absolute left-1 top-1/2 transform -translate-y-1/2 flex items-center justify-center cui-icon-sm">
+      <div v-if="showCheck" class="absolute left-1 top-1/2 transform -translate-y-1/2 flex items-center justify-center cui-icon-sm">
         <i-mdi:check width="100%" height="100%" />
       </div>
     </Transition>
@@ -30,9 +31,9 @@
 import type { CuiChipGroupProps } from '@/components/CuiChipGroup/types.js';
 import type { CuiChipProps } from './types.js';
 
-const props = defineProps<CuiChipProps>();
+const props = withDefaults(defineProps<CuiChipProps>(), { checked: undefined });
 
-const { value, removable, disabled, size, filter } = toRefs(props);
+const { value, removable, disabled, size, filter, checked } = toRefs(props);
 
 const chipGroup = inject<{
   modelValue: Ref<string | number | object | undefined>;
@@ -61,6 +62,7 @@ const isSelected = computed(() => {
 const selectedClass = computed(() => {
   return isSelected.value ? chipGroup?.selectedClass.value : undefined;
 });
+const showCheck = computed(() => checked.value === true || (filter.value && isSelected.value));
 
 function handleClick() {
   if (isDisabled.value) {
@@ -87,6 +89,10 @@ function handleClick() {
 .cui-chip-selected {
   background-color: var(--primary-500);
   color: #fff;
+}
+
+.cui-chip-selected.cui-chip-unchecked {
+  background-color: var(--primary-700);
 }
 
 .cui-chip-disabled {

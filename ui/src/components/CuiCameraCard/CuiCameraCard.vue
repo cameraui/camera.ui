@@ -85,12 +85,12 @@
             </div>
 
             <div
-              v-if="showPtz && !timelineState && !inStandby && !gridSearchActive && cameraDevice"
+              v-if="showPtz && !timelineState && !inStandby && !gridSearchActive && ptzSensor"
               key="ptz"
               class="absolute top-0 left-0 right-0 z-7 pointer-events-none transition-[bottom] duration-200"
               :style="{ bottom: showControl ? '48px' : '0px' }"
             >
-              <CuiPTZControl :camera-device />
+              <CuiPTZControl :sensor="ptzSensor" />
             </div>
           </TransitionGroup>
 
@@ -1329,10 +1329,10 @@ const gatedCameraDevice = computed(() => (needsDetections.value ? cameraDevice.v
 const wakesOnActivity = computed(() => !nvrPlaybackVisible.value && cameraStream.activityMode.value === 'activity');
 const activityCameraDevice = computed(() => (needsDetections.value || wakesOnActivity.value ? cameraDevice.value : undefined));
 
-const { sensor: motionSensor } = useMotionSensor(activityCameraDevice, () => camera.value?.assignments?.motion?.id);
-const { sensor: objectSensor } = useObjectSensor(activityCameraDevice, () => camera.value?.assignments?.object?.id);
-const { sensor: faceSensor } = useFaceSensor(gatedCameraDevice, () => camera.value?.assignments?.face?.id);
-const { sensor: licensePlateSensor } = useLicensePlateSensor(gatedCameraDevice, () => camera.value?.assignments?.licensePlate?.id);
+const { sensor: motionSensor } = useMotionSensor(activityCameraDevice, () => camera.value?.assignments?.motion?.sensorId);
+const { sensor: objectSensor } = useObjectSensor(activityCameraDevice, () => camera.value?.assignments?.object?.sensorId);
+const { sensor: faceSensor } = useFaceSensor(gatedCameraDevice, () => camera.value?.assignments?.face?.sensorId);
+const { sensor: licensePlateSensor } = useLicensePlateSensor(gatedCameraDevice, () => camera.value?.assignments?.licensePlate?.sensorId);
 const { sensors: classifierSensors } = useClassifierSensors(gatedCameraDevice);
 
 const isExpanded = computed(() => props.expanded ?? internalExpanded.value);
@@ -1382,8 +1382,15 @@ const arStyle = computed(() => {
 const playing = computed(() => !cameraStream.paused.value);
 const isPip = computed(() => cameraStream.isPip.value);
 
-const hasPtz = computed(() => (cameraDevice.value?.hasPtz.value ?? false) && hasPermission(undefined, 'admin'));
-const { hasHome: hasPtzHome, hasPresets: hasPtzPresets, presets: ptzPresets, goToHome: goToPtzHome, goToPreset: goToPtzPreset } = useCameraPtz(cameraDevice);
+const {
+  sensor: ptzSensor,
+  hasHome: hasPtzHome,
+  hasPresets: hasPtzPresets,
+  presets: ptzPresets,
+  goToHome: goToPtzHome,
+  goToPreset: goToPtzPreset,
+} = useCameraPtz(cameraDevice, () => camera.value?.assignments?.ptz?.sensorId);
+const hasPtz = computed(() => Boolean(ptzSensor.value) && hasPermission(undefined, 'admin'));
 const ptzPresetMenuItems = computed<MenuItem[]>(() => ptzPresets.value.map((preset) => ({ key: preset, label: preset, onClick: () => goToPtzPreset(preset) })));
 const hasMotionDetector = computed(() => cameraDevice.value?.hasMotionSensor.value ?? false);
 const hasObjectDetector = computed(() => cameraDevice.value?.hasObjectSensor.value ?? false);
