@@ -4,7 +4,7 @@
       <div
         ref="viewRef"
         class="view-container w-full flex flex-col min-w-0 overflow-y-auto items-center"
-        :class="{ 'px-2': editMode && lgBreakpoint }"
+        :class="{ 'px-2': editMode && lgBreakpoint, 'fixed-grid-editor': editMode && fixedGrid }"
         :style="isFullscreen ? { paddingBottom: fullscreenInsetBottom } : undefined"
       >
         <template v-if="isFullscreen">
@@ -570,6 +570,11 @@ defineExpose({
   background: #111;
 }
 
+.fixed-grid-editor {
+  background: var(--ground-background);
+  color: var(--text-color);
+}
+
 .slot-editor {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
@@ -579,7 +584,9 @@ defineExpose({
 .slot-select {
   width: 100%;
   min-height: 2.75rem;
-  background: var(--border-color);
+  background: var(--p-select-background);
+  color: var(--p-select-color);
+  border: 1px solid var(--p-select-border-color);
   border-radius: 8px;
   padding-inline: 0.75rem;
 }

@@ -1,5 +1,5 @@
 <template>
-  <div class="h-full w-full dark-mode relative">
+  <div class="h-full w-full relative" :class="{ 'dark-mode': !(editMode && fixedLayout) }">
     <CuiTopNavbar :left-offset="navbarOffset" animate>
       <template #left>
         <CuiTopNavbarItem
