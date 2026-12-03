@@ -81,5 +81,13 @@ const menuItems = computed(() => [
     toggleState: props.flow.singleExecution,
     onClick: () => emit('toggle-single-execution'),
   },
+  {
+    key: 'restartOnTrigger',
+    label: t('views.automation.restart_on_trigger'),
+    description: t('views.automation.restart_on_trigger_hint'),
+    toggle: true,
+    toggleState: props.flow.restartOnTrigger ?? false,
+    onClick: () => emit('toggle-restart-on-trigger'),
+  },
 ]);
 </script>

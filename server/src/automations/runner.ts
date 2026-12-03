@@ -1,3 +1,5 @@
+import { setTimeout } from 'node:timers/promises';
+
 import { ACTION_HANDLERS, clearCachedPluginCall } from './actions/index.js';
 import { CONDITION_HANDLERS, TRIGGER_TYPES } from './conditions/index.js';
 import { resolveTemplate, seedVariables } from './context.js';
@@ -49,6 +51,7 @@ export class FlowRunner {
     private api: CameraUiAPI,
     private logger: LoggerService,
     private trace?: RunTrace,
+    private signal?: AbortSignal,
   ) {
     this.context = { variables: new Map() };
   }
@@ -87,6 +90,7 @@ export class FlowRunner {
 
     if (liveEdges.some((e) => !this.completed.has(e.source))) return;
 
+    this.signal?.throwIfAborted();
     this.pending.add(nodeId);
 
     const node = flow.nodes.find((n) => n.id === nodeId);
@@ -129,11 +133,12 @@ export class FlowRunner {
     try {
       await this.executeAction(node.type, node.data);
     } catch (error) {
+      const stopped = this.signal?.aborted === true;
       this.trace?.addEntry({
         nodeId,
         nodeType: node.type,
-        status: 'error',
-        error: error instanceof Error ? error.message : String(error),
+        status: stopped ? 'stopped' : 'error',
+        ...(stopped ? {} : { error: error instanceof Error ? error.message : String(error) }),
         startedAt,
         durationMs: Date.now() - startedAt,
       });
@@ -177,9 +182,10 @@ export class FlowRunner {
         // parallel streams race their writes anyway, the last finisher wins
         const streams = Array.from({ length: concurrency }, async () => {
           for (let i = 0; i < repeat; i++) {
+            this.signal?.throwIfAborted();
             await this.runAction(type, data, alias);
             if (repeatDelayMs > 0 && i < repeat - 1) {
-              await new Promise((r) => setTimeout(r, repeatDelayMs));
+              await setTimeout(repeatDelayMs, undefined, { signal: this.signal });
             }
           }
         });
@@ -187,12 +193,13 @@ export class FlowRunner {
       } else {
         this.suppressVariableWrites = true;
         for (let i = 0; i < repeat; i++) {
+          this.signal?.throwIfAborted();
           if (i === repeat - 1) this.suppressVariableWrites = false;
           this.context.variables.set('repeat.index', String(i));
           this.context.variables.set('repeat.iteration', String(i + 1));
           await this.runAction(type, data, alias);
           if (repeatDelayMs > 0 && i < repeat - 1) {
-            await new Promise((r) => setTimeout(r, repeatDelayMs));
+            await setTimeout(repeatDelayMs, undefined, { signal: this.signal });
           }
         }
         this.suppressVariableWrites = false;
@@ -230,6 +237,7 @@ export class FlowRunner {
       getCamera: (cameraId: string) => this.getCamera(cameraId),
       flowId: this.flow?._id ?? '',
       flowName: this.flow?.name ?? '',
+      signal: this.signal,
     };
   }
 

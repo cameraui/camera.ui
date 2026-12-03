@@ -24,6 +24,12 @@
         "
         @toggle-single-execution="
           draft.singleExecution = !draft.singleExecution;
+          if (draft.singleExecution) draft.restartOnTrigger = false;
+          markDirty();
+        "
+        @toggle-restart-on-trigger="
+          draft.restartOnTrigger = !draft.restartOnTrigger;
+          if (draft.restartOnTrigger) draft.singleExecution = false;
           markDirty();
         "
       />
@@ -241,6 +247,7 @@ function loadNewDraft() {
     edges: [],
     suppressDuplicates: false,
     singleExecution: false,
+    restartOnTrigger: false,
     createdAt: Date.now(),
     updatedAt: Date.now(),
   };
@@ -306,6 +313,7 @@ function toDbPayload() {
     enabled: draft.value.enabled,
     suppressDuplicates: draft.value.suppressDuplicates,
     singleExecution: draft.value.singleExecution,
+    restartOnTrigger: draft.value.restartOnTrigger ?? false,
     nodes: canvasNodes.map((n) => ({
       id: n.id,
       type: n.type ?? '',

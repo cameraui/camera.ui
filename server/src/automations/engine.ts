@@ -15,7 +15,13 @@ import type { Database } from '../api/database/index.js';
 import type { DBAutomation, DBAutomationNode } from '../api/database/types.js';
 import type { LoggerService } from '../services/logger/index.js';
 import type { FlowContext } from './context.js';
+import type { AutomationRun } from './trace.js';
 import type { GeofenceMapping, GeofenceState, TriggerContext, WebhookMapping } from './triggers/index.js';
+
+interface ActiveRun {
+  controller: AbortController;
+  finished: Promise<void>;
+}
 
 const DUPLICATE_WINDOW_MS = 5000;
 const GEOFENCE_STATE_PREFIX = 'geofence:';
@@ -32,7 +38,7 @@ export class AutomationEngine {
   private webhookMap = new Map<string, WebhookMapping>();
   private geofenceMap = new Map<string, GeofenceMapping>();
   private geofenceStates = new Map<string, GeofenceState>();
-  private runningFlows = new Set<string>();
+  private activeRuns = new Map<string, ActiveRun>();
   private lastEventData = new Map<string, { key: string; at: number }>();
 
   constructor() {
@@ -343,12 +349,13 @@ export class AutomationEngine {
       }
     }
 
-    this.runningFlows.delete(flowId);
+    this.activeRuns.delete(flowId);
     this.lastEventData.delete(flowId);
   }
 
   private async executeFlow(flow: DBAutomation, triggerNode: DBAutomationNode, context: FlowContext): Promise<void> {
-    if (flow.singleExecution && this.runningFlows.has(flow._id)) {
+    const previous = this.activeRuns.get(flow._id);
+    if (flow.singleExecution && previous) {
       this.logger.debug(`Automation "${flow.name}": trigger dropped, single execution active and a run is still in progress`);
       return;
     }
@@ -369,27 +376,49 @@ export class AutomationEngine {
 
     this.logger.trace(`Automation "${flow.name}" triggered (${triggerNode.type})`);
 
-    this.runningFlows.add(flow._id);
+    const { promise: finished, resolve: finish } = Promise.withResolvers<void>();
+    const run: ActiveRun = { controller: new AbortController(), finished };
+    this.activeRuns.set(flow._id, run);
+
+    try {
+      if (flow.restartOnTrigger && previous) {
+        previous.controller.abort();
+        await previous.finished;
+        // a newer trigger took over while this one waited
+        if (run.controller.signal.aborted) return;
+      }
+      await this.runFlow(flow, triggerNode, context, run.controller.signal);
+    } finally {
+      if (this.activeRuns.get(flow._id) === run) this.activeRuns.delete(flow._id);
+      finish();
+    }
+  }
+
+  private async runFlow(flow: DBAutomation, triggerNode: DBAutomationNode, context: FlowContext, signal: AbortSignal): Promise<void> {
     await this.updateLastRun(flow._id, 'running');
     this.saveTriggerContext(flow._id, triggerNode.type, context);
 
     const trace = new RunTrace();
     const startedAt = Date.now();
-    let status: 'success' | 'error' = 'success';
+    let status: AutomationRun['status'] = 'success';
     let errorMessage: string | undefined;
 
     try {
-      const runner = new FlowRunner(this.api, this.logger, trace);
+      const runner = new FlowRunner(this.api, this.logger, trace, signal);
       await runner.run(flow, triggerNode, context);
       await this.updateLastRun(flow._id, 'success');
       this.logger.trace(`Automation "${flow.name}" completed successfully`);
     } catch (error: any) {
-      status = 'error';
-      errorMessage = error.message;
-      await this.updateLastRun(flow._id, 'error', error.message);
-      this.logger.debug(`Automation "${flow.name}" failed: ${error.message}`);
+      if (signal.aborted) {
+        status = 'restarted';
+        this.logger.trace(`Automation "${flow.name}" restarted by a new trigger`);
+      } else {
+        status = 'error';
+        errorMessage = error.message;
+        await this.updateLastRun(flow._id, 'error', error.message);
+        this.logger.debug(`Automation "${flow.name}" failed: ${error.message}`);
+      }
     } finally {
-      this.runningFlows.delete(flow._id);
       await this.automationsService.addRun({
         flowId: flow._id,
         startedAt,

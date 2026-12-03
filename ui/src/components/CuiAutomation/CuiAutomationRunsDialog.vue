@@ -12,11 +12,7 @@
     <template v-else>
       <div v-for="(run, index) in runs" :key="`${run.startedAt}-${index}`" class="shrink-0 border border-surface rounded-lg overflow-hidden">
         <div class="flex items-center gap-2 p-3 cursor-pointer select-none" @click="toggle(index)">
-          <Tag
-            :severity="run.status === 'success' ? 'success' : 'danger'"
-            :value="run.status === 'success' ? t('views.automations.run_success') : t('views.automations.run_error')"
-            class="shrink-0"
-          />
+          <Tag :severity="runSeverity(run.status)" :value="runStatusLabel(run.status)" class="shrink-0" />
 
           <div class="flex flex-col flex-1 min-w-0">
             <span v-tooltip="{ value: new Date(run.startedAt).toLocaleString() }" class="text-sm text-color truncate">
@@ -64,7 +60,7 @@ import { formatTimeAgo } from '@vueuse/core';
 import { AutomationsQuery } from '@/api/routes/automations.js';
 import { getNodeDefinition } from './nodeDefinitions.js';
 
-import type { RunTraceEntry } from '@shared/types';
+import type { AutomationRun, RunTraceEntry } from '@shared/types';
 import type { CuiAutomationRunsDialogProps } from './types.js';
 
 const automationsQuery = new AutomationsQuery();
@@ -94,12 +90,36 @@ function nodeLabel(nodeType: string): string {
   return def ? t(def.labelKey) : nodeType;
 }
 
+function runSeverity(status: AutomationRun['status']): string {
+  switch (status) {
+    case 'success':
+      return 'success';
+    case 'restarted':
+      return 'secondary';
+    default:
+      return 'danger';
+  }
+}
+
+function runStatusLabel(status: AutomationRun['status']): string {
+  switch (status) {
+    case 'success':
+      return t('views.automations.run_success');
+    case 'restarted':
+      return t('views.automations.run_restarted');
+    default:
+      return t('views.automations.run_error');
+  }
+}
+
 function entryStatusLabel(status: RunTraceEntry['status']): string {
   switch (status) {
     case 'completed':
       return t('views.automations.run_completed');
     case 'skipped':
       return t('views.automations.run_skipped');
+    case 'stopped':
+      return t('views.automations.run_stopped');
     default:
       return t('views.automations.run_error');
   }

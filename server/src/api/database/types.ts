@@ -810,6 +810,7 @@ export interface DBAutomation {
   edges: DBAutomationEdge[];
   suppressDuplicates: boolean;
   singleExecution: boolean;
+  restartOnTrigger?: boolean;
   requiresUpdate?: boolean;
   lastRun?: {
     status: 'success' | 'error' | 'running' | 'idle';

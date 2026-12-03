@@ -40,6 +40,7 @@ export class AutomationsService {
       edges: input.edges,
       suppressDuplicates: input.suppressDuplicates,
       singleExecution: input.singleExecution,
+      restartOnTrigger: input.restartOnTrigger,
       createdAt: Date.now(),
       updatedAt: Date.now(),
     };
@@ -62,6 +63,7 @@ export class AutomationsService {
       if (input.edges !== undefined) current.edges = input.edges;
       if (input.suppressDuplicates !== undefined) current.suppressDuplicates = input.suppressDuplicates;
       if (input.singleExecution !== undefined) current.singleExecution = input.singleExecution;
+      if (input.restartOnTrigger !== undefined) current.restartOnTrigger = input.restartOnTrigger;
 
       current.requiresUpdate = false;
       current.updatedAt = Date.now();
@@ -172,6 +174,7 @@ export class AutomationsService {
       edges: flow.edges,
       suppressDuplicates: false,
       singleExecution: false,
+      restartOnTrigger: false,
     });
   }
 

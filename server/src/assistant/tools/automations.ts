@@ -102,6 +102,7 @@ const createAutomation = toolDefinition({
     edges: built.flow.edges,
     suppressDuplicates: false,
     singleExecution: false,
+    restartOnTrigger: false,
   });
 
   return { ok: true, id: automation._id, name: automation.name, enabled: automation.enabled, link: `/automations/${automation._id}` };

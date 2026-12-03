@@ -1,7 +1,7 @@
 export interface RunTraceEntry {
   nodeId: string;
   nodeType: string;
-  status: 'completed' | 'skipped' | 'error';
+  status: 'completed' | 'skipped' | 'stopped' | 'error';
   handle?: string;
   error?: string;
   startedAt: number;
@@ -12,7 +12,7 @@ export interface AutomationRun {
   flowId: string;
   startedAt: number;
   finishedAt: number;
-  status: 'success' | 'error';
+  status: 'success' | 'restarted' | 'error';
   error?: string;
   triggerType: string;
   entries: RunTraceEntry[];

@@ -266,6 +266,7 @@ export interface AutomationFlow {
   edges: AutomationEdge[];
   suppressDuplicates: boolean;
   singleExecution: boolean;
+  restartOnTrigger?: boolean;
   requiresUpdate?: boolean;
   lastRun?: {
     status: FlowRunStatus;
@@ -335,6 +336,7 @@ export interface CuiAutomationToolbarEmits {
   (e: 'toggle-enabled'): void;
   (e: 'toggle-suppress-duplicates'): void;
   (e: 'toggle-single-execution'): void;
+  (e: 'toggle-restart-on-trigger'): void;
   (e: 'show-history'): void;
 }
 

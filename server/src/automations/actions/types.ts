@@ -7,10 +7,11 @@ export interface ActionContext {
   api: CameraUiAPI;
   logger: LoggerService;
   suppressVariableWrites: boolean;
-  resolve: (template: string) => string;
-  getCamera: (cameraId: string) => CameraController;
   flowId: string;
   flowName: string;
+  signal?: AbortSignal;
+  resolve: (template: string) => string;
+  getCamera: (cameraId: string) => CameraController;
 }
 
 export type ActionHandler = (ctx: ActionContext, data: Record<string, unknown>) => Promise<void> | void;
