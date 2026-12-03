@@ -3727,6 +3727,7 @@ export default {
       clear: 'Clear',
       clear_confirm: 'Are you sure you want to remove all nodes and connections?',
       delete_node: 'Delete',
+      duplicate_node: 'Duplicate',
       node_palette: 'Nodes',
       node_config: 'Configuration',
       no_nodes: 'Drag a node from the sidebar to get started',

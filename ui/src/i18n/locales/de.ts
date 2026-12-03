@@ -3745,6 +3745,7 @@ export default {
       clear: 'Leeren',
       clear_confirm: 'Möchtest du wirklich alle Knoten und Verbindungen entfernen?',
       delete_node: 'Löschen',
+      duplicate_node: 'Duplizieren',
       node_palette: 'Knoten',
       node_config: 'Konfiguration',
       no_nodes: 'Ziehe einen Knoten aus der Seitenleiste um zu beginnen',

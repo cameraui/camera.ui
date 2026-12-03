@@ -54,6 +54,7 @@
             class="w-[300px]"
             @close="store.selectedNodeId = null"
             @update:data="(data) => onUpdateNodeData(store.selectedNodeId!, data)"
+            @duplicate="onDuplicateNode"
             @delete="onDeleteNode"
           />
         </div>
@@ -401,6 +402,12 @@ function onMobileAddNode(nodeType: AutomationNodeType) {
   showMobilePalette.value = false;
   canvasRef.value?.addNodeAtCenter(nodeType);
   markDirty();
+}
+
+function onDuplicateNode() {
+  if (!store.selectedNodeId) return;
+  const copyId = canvasRef.value?.duplicateNode(store.selectedNodeId);
+  if (copyId) store.selectedNodeId = copyId;
 }
 
 function onDeleteNode() {

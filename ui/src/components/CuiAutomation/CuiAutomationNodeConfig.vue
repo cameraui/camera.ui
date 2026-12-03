@@ -90,8 +90,9 @@
       </Accordion>
     </div>
 
-    <div class="px-4 pt-4 pb-[max(1rem,var(--cui-bottom-gap))] border-top-color">
-      <Button severity="danger" outlined fluid class="w-full cui-button-medium" :label="t('views.automation.delete_node')" @click="$emit('delete')" />
+    <div class="flex gap-2 px-4 pt-4 pb-[max(1rem,var(--cui-bottom-gap))] border-top-color">
+      <Button severity="secondary" outlined fluid class="flex-1 cui-button-medium" :label="t('views.automation.duplicate_node')" @click="$emit('duplicate')" />
+      <Button severity="danger" outlined fluid class="flex-1 cui-button-medium" :label="t('views.automation.delete_node')" @click="$emit('delete')" />
     </div>
   </div>
 </template>

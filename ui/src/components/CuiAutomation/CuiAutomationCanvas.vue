@@ -8,6 +8,8 @@
     @drop="onDrop"
     @dragover.prevent
     @dragenter.prevent
+    @pointermove="onPointerMove"
+    @pointerleave="onPointerLeave"
   >
     <VueFlow
       v-model:nodes="nodes"
@@ -44,6 +46,7 @@ import { useVueFlow, VueFlow } from '@vue-flow/core';
 import { randomLetter } from '@/common/utils.js';
 import { caseHandleId } from './caseHandle.js';
 import DeletableEdge from './edges/DeletableEdge.vue';
+import { copyToFlowClipboard, readFlowClipboard } from './flowClipboard.js';
 import { getNodeDefinition } from './nodeDefinitions.js';
 import ActionNode from './nodes/ActionNode.vue';
 import ConditionNode from './nodes/ConditionNode.vue';
@@ -52,8 +55,11 @@ import TriggerNode from './nodes/TriggerNode.vue';
 import { useFlowHistory } from './useFlowHistory.js';
 import { inheritFieldsFromSource, initNodeData } from './utils.js';
 
-import type { Connection, NodeChange, NodeMouseEvent } from '@vue-flow/core';
-import type { AutomationEdge, AutomationNode, AutomationNodeType, CuiAutomationCanvasEmits, CuiAutomationCanvasProps } from './types.js';
+import type { Connection, NodeChange, NodeMouseEvent, XYPosition } from '@vue-flow/core';
+import type { AutomationEdge, AutomationNode, AutomationNodeData, AutomationNodeType, CuiAutomationCanvasEmits, CuiAutomationCanvasProps } from './types.js';
+import type { FlowSnapshot } from './useFlowHistory.js';
+
+const PASTE_OFFSET = 32;
 
 const props = defineProps<CuiAutomationCanvasProps>();
 
@@ -61,7 +67,7 @@ const emit = defineEmits<CuiAutomationCanvasEmits>();
 
 const { t } = useI18n();
 const { smBreakpoint } = useSharedCuiBreakpoint();
-const { screenToFlowCoordinate, getViewport, dimensions } = useVueFlow();
+const { screenToFlowCoordinate, getViewport, dimensions, getSelectedNodes, removeSelectedElements } = useVueFlow();
 const history = useFlowHistory();
 
 const nodeTypes: Record<string, any> = {
@@ -98,6 +104,8 @@ const edgeTypes: Record<string, any> = {
 
 const nodes = ref([...props.flow.nodes]) as Ref<AutomationNode[]>;
 const edges = ref([...props.flow.edges]) as Ref<AutomationEdge[]>;
+
+let pointer: XYPosition | null = null;
 
 function pushHistory() {
   history.push(nodes.value, edges.value);
@@ -238,10 +246,94 @@ function addNodeAtCenter(nodeType: AutomationNodeType): AutomationNode | undefin
 }
 
 function removeNode(nodeId: string) {
+  removeNodes(new Set([nodeId]));
+}
+
+function removeNodes(ids: Set<string>) {
   pushHistory();
-  nodes.value = nodes.value.filter((n) => n.id !== nodeId);
-  edges.value = edges.value.filter((e) => e.source !== nodeId && e.target !== nodeId);
+  nodes.value = nodes.value.filter((n) => !ids.has(n.id));
+  edges.value = edges.value.filter((e) => !ids.has(e.source) && !ids.has(e.target));
   emit('change');
+}
+
+function snapshotOf(ids: Set<string>): FlowSnapshot {
+  const snapshot = {
+    nodes: nodes.value.filter((n) => ids.has(n.id)).map(({ id, type, position, data }) => ({ id, type, position, data })),
+    edges: edges.value
+      .filter((e) => ids.has(e.source) && ids.has(e.target))
+      .map(({ id, source, target, sourceHandle, targetHandle }) => ({ id, source, target, sourceHandle, targetHandle })),
+  };
+  return JSON.parse(JSON.stringify(snapshot));
+}
+
+function pastedData(data: AutomationNodeData): AutomationNodeData {
+  if (data.type === 'trigger-webhook') return initNodeData({ ...data, webhookId: '' });
+  if (data.type === 'trigger-geofence') return initNodeData({ ...data, geofenceId: '' });
+  return data;
+}
+
+function pasteNodes(snapshot: FlowSnapshot, shift: XYPosition): string[] {
+  pushHistory();
+
+  const ids = new Map(snapshot.nodes.map((n) => [n.id, randomLetter(12)]));
+  const pasted: AutomationNode[] = snapshot.nodes.map((node) => ({
+    id: ids.get(node.id)!,
+    type: node.type,
+    position: { x: node.position.x + shift.x, y: node.position.y + shift.y },
+    data: pastedData(node.data!),
+    selected: true,
+  }));
+  const pastedEdges: AutomationEdge[] = snapshot.edges.map((edge) => {
+    const source = ids.get(edge.source)!;
+    const target = ids.get(edge.target)!;
+    return { ...edge, id: `e-${source}-${edge.sourceHandle ?? 'out'}-${target}`, source, target };
+  });
+
+  removeSelectedElements();
+  nodes.value = [...nodes.value, ...pasted];
+  edges.value = [...edges.value, ...pastedEdges];
+  emit('change');
+  return pasted.map((node) => node.id);
+}
+
+function copySelection(): Set<string> | undefined {
+  const ids = new Set(getSelectedNodes.value.map((n) => n.id));
+  if (ids.size === 0) return undefined;
+  copyToFlowClipboard(snapshotOf(ids));
+  return ids;
+}
+
+function pasteClipboard() {
+  const copy = readFlowClipboard();
+  if (!copy || copy.snapshot.nodes.length === 0) return;
+
+  const left = Math.min(...copy.snapshot.nodes.map((n) => n.position.x));
+  const top = Math.min(...copy.snapshot.nodes.map((n) => n.position.y));
+  const at = pointer ? screenToFlowCoordinate(pointer) : undefined;
+  const shift = at ? { x: at.x - left, y: at.y - top } : { x: PASTE_OFFSET * copy.pastes, y: PASTE_OFFSET * copy.pastes };
+
+  const pasted = pasteNodes(copy.snapshot, shift);
+  emit('node-select', pasted.length === 1 ? pasted[0] : null);
+}
+
+function duplicateNode(nodeId: string): string | undefined {
+  const snapshot = snapshotOf(new Set([nodeId]));
+  if (snapshot.nodes.length === 0) return undefined;
+  return pasteNodes(snapshot, { x: PASTE_OFFSET, y: PASTE_OFFSET })[0];
+}
+
+function onPointerMove(event: PointerEvent) {
+  pointer = { x: event.clientX, y: event.clientY };
+}
+
+function onPointerLeave() {
+  pointer = null;
+}
+
+function editsText(event: KeyboardEvent): boolean {
+  const target = event.target;
+  if (!(target instanceof HTMLElement)) return false;
+  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.closest('[role="dialog"]') !== null;
 }
 
 function clearAll() {
@@ -283,6 +375,24 @@ function onKeyDown(e: KeyboardEvent) {
   } else if (mod && e.key === 'y') {
     e.preventDefault();
     redoFlow();
+  } else if (mod && ['c', 'x', 'v'].includes(e.key) && !editsText(e)) {
+    onClipboardKey(e);
+  }
+}
+
+function onClipboardKey(e: KeyboardEvent) {
+  if (e.key === 'v') {
+    e.preventDefault();
+    pasteClipboard();
+    return;
+  }
+
+  const ids = copySelection();
+  if (!ids) return;
+  e.preventDefault();
+  if (e.key === 'x') {
+    removeNodes(ids);
+    emit('node-select', null);
   }
 }
 
@@ -300,6 +410,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown));
 
 defineExpose({
   removeNode,
+  duplicateNode,
   addNodeAtCenter,
   clearAll,
   getNodes,

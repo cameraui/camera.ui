@@ -362,6 +362,7 @@ export interface CuiAutomationNodeConfigProps {
 export interface CuiAutomationNodeConfigEmits {
   (e: 'close'): void;
   (e: 'update:data', data: Partial<AutomationNodeData>): void;
+  (e: 'duplicate'): void;
   (e: 'delete'): void;
 }
 
