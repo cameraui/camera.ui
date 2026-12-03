@@ -16,7 +16,7 @@
 
       <template #right>
         <CuiTopNavbarItem
-          v-if="!editMode && currentView"
+          v-if="!editMode && currentView && !fixedLayout"
           v-tooltip.bottom="{ value: rearrangeMode ? $t('views.camview.rearrange_done') : $t('views.camview.rearrange') }"
           :active="rearrangeMode"
           @click="rearrangeMode = !rearrangeMode"
@@ -88,7 +88,8 @@
           v-if="!editView && !newView && currentView"
           :disabled="rearrangeMode"
           v-tooltip.bottom="{ value: $t('components.form.tooltip.edit') }"
-          @click="editView = true"
+          :aria-label="$t('components.form.tooltip.edit')"
+          @click="startEdit"
         >
           <template #icon>
             <i-mdi:pencil width="100%" height="100%" />
@@ -99,6 +100,7 @@
           v-if="!editView && !newView"
           :disabled="rearrangeMode"
           v-tooltip.bottom="{ value: $t('components.form.tooltip.new') }"
+          :aria-label="$t('components.form.tooltip.new')"
           @click="newViewMenuRef?.toggleMenu"
         >
           <template #icon>
@@ -118,7 +120,7 @@
         <CuiTopNavbarItem
           v-if="editView || newView"
           :label="$t('components.form.button.save')"
-          :disabled="cards.every((c) => c.lastDroppedCamera === undefined)"
+          :disabled="isLoading"
           primary
           @click="changeOrAddView"
         />
@@ -159,12 +161,14 @@
             :cameras="cameras?.result || []"
             :edit-mode="newView || editView"
             :rearrange-mode="rearrangeMode"
-            :view-size="newView ? viewForm.viewSize : viewSize"
-            :title="viewForm.name"
+            :view-size
+            :grid="layout?.grid"
+            :title="layout?.name"
             :cards
             :camera-card-props
             :camera-card-models
             :fullscreen-inset-bottom="fullscreenTimelineShown ? timelineHeight : undefined"
+            @assign="assignCamera"
             @drop="dropCamera"
             @remove="removeCamera"
             @change-view-size="openDialog('editView')"
@@ -313,9 +317,12 @@ import SourceRoleLowIcon from '~icons/mynaui/letter-l-square-solid';
 import SourceRoleMidIcon from '~icons/mynaui/letter-m-square-solid';
 import StreamingModeWebrtcIcon from '~icons/simple-icons/webrtc';
 
+import { CAMVIEW_MAX_SLOTS, camviewSlotCount } from '@shared/types';
+
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { UsersQuery } from '@/api/routes/users.js';
 import { deepToRaw } from '@/common/utils.js';
+import { assignCameraToSlot } from '@/components/CuiCameraViewDnD/assignments.js';
 import CuiCameraViewDnD from '@/components/CuiCameraViewDnD/CuiCameraViewDnD.vue';
 import CamviewFormDialog from '@/components/CuiDialog/templates/CamviewForm/CamviewForm.vue';
 import { FindObjectKey } from '@/components/CuiFindObjectView/types.js';
@@ -331,7 +338,7 @@ import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { SimilarResultOpen } from '@/components/CuiSimilarResults/types.js';
 import type { VideoStreamingMode } from '@camera.ui/browser';
 import type { StreamingRole } from '@camera.ui/sdk';
-import type { DBCamera, DBCamviewCardFit, DBCamviewLayout, DBCamviewLayoutCamera, DBCamviewViewSize } from '@shared/types';
+import type { DBCamera, DBCamviewCardFit, DBCamviewLayout, DBCamviewLayoutCamera } from '@shared/types';
 import type { HTMLAttributes } from 'vue';
 
 interface PlayerControls {
@@ -394,7 +401,7 @@ const fullscreenControlsCollapsed = ref(true);
 const exportMode = ref(false);
 const gridPlayers = reactive<PlayerControls>({ muted: true, sourceRole: 'low-resolution', streamingMode: 'auto' });
 const expandedPlayer = ref<PlayerControls>();
-const cards = ref<CardState[]>([]);
+const draftCards = ref<CardState[]>([]);
 const cardFitOverride = ref<DBCamviewCardFit>();
 const expandedCameraId = ref<string | null>(null);
 const fullscreenCameraId = ref<string | null>(null);
@@ -433,7 +440,7 @@ const cameraCardProps = computed<Partial<CuiCameraCardProps>>(() => ({
   control: true,
   controlFsButton: !isFullscreen.value,
   toolbar: false,
-  expandableCard: viewSize.value > 1,
+  expandableCard: slotCount.value > 1,
   detectionIndicatorOverlay: !rearrangeMode.value && detectionsEnabled.value,
   detectionIconsOverlay: !rearrangeMode.value && detectionsEnabled.value,
   boundingBoxOverlay: false,
@@ -510,6 +517,9 @@ const timelineStyle = computed<HTMLAttributes['style']>(() => {
 const detectionsEnabled = computed(() => uiSettings.value.camview.detections !== false);
 
 const activityMode = computed(() => uiSettings.value.camview.activityMode);
+const effectiveGridActivityMode = computed(() => activityMode.value ?? (fixedLayout.value ? 'activity' : undefined));
+
+const controlActivityMode = computed(() => (expandedPlayer.value ? activityMode.value : effectiveGridActivityMode.value));
 
 const playerControls = computed(() => expandedPlayer.value ?? gridPlayers);
 
@@ -557,19 +567,19 @@ const controlsEnd = computed<CuiCamviewControlItem[]>(() => [
   {
     id: 'activity',
     label: `${t('components.form.label.activity_mode')}: ${
-      !activityMode.value
+      !controlActivityMode.value
         ? t('components.form.tooltip.activity_mode_per_camera')
-        : activityMode.value === 'always-on'
+        : controlActivityMode.value === 'always-on'
           ? t('components.form.tooltip.activity_mode_always_on')
-          : activityMode.value === 'standby'
+          : controlActivityMode.value === 'standby'
             ? t('components.form.tooltip.activity_mode_standby')
             : t('components.form.tooltip.activity_mode_activity')
     }`,
-    icon: !activityMode.value
+    icon: !controlActivityMode.value
       ? ActivityModePerCameraIcon
-      : activityMode.value === 'always-on'
+      : controlActivityMode.value === 'always-on'
         ? ActivityModeWebcamIcom
-        : activityMode.value === 'standby'
+        : controlActivityMode.value === 'standby'
           ? ActivityModeSleepIcon
           : ActivityModeActivityIcon,
     onClick: togglePlayerActivityMode,
@@ -591,18 +601,36 @@ const controlsProps = computed<CuiCamviewControlsProps>(() => ({
   disabled: isLoading.value,
 }));
 
-const currentView = computed(() => {
-  const view = views.value?.result.find((v) => v._id === uiSettings.value.camview.viewid) || views.value?.result[0];
+const currentView = computed(() => views.value?.result.find((v) => v._id === uiSettings.value.camview.viewid) ?? views.value?.result[0]);
 
-  if (view) {
-    viewForm.value = view;
-    uiSettings.value.camview.viewid = view._id;
-  } else {
-    viewForm.value = {} as DBCamviewLayout;
+const layout = computed(() => (editMode.value ? viewForm.value : currentView.value));
+const viewSize = computed(() => layout.value?.viewSize ?? 1);
+const slotCount = computed(() => camviewSlotCount(viewSize.value, layout.value?.grid));
+const fixedLayout = computed(() => viewSize.value === CAMVIEW_MAX_SLOTS);
+
+const savedCards = computed(() => {
+  const current = currentView.value;
+  const slots = emptyCards(current ? camviewSlotCount(current.viewSize, current.grid) : 1);
+  if (!current) return slots;
+
+  const overrides = current.viewSize === CAMVIEW_MAX_SLOTS ? undefined : uiSettings.value.camview.layouts?.[layoutKey(current._id)];
+  const available = new Map(cameras.value?.result.map((camera) => [camera._id, camera]));
+  for (const assignment of current.cameras) {
+    const slot = slots[assignment.index];
+    if (!slot) continue;
+
+    slot.lastDroppedCamera = available.get(assignment.cameraId);
+    const position = overrides?.find((override) => override.index === assignment.index && (!override.cameraId || override.cameraId === assignment.cameraId));
+    if (position) {
+      slot.x = position.x;
+      slot.y = position.y;
+      slot.colSpan = position.w;
+      slot.rowSpan = position.h;
+    }
   }
-
-  return view;
+  return slots;
 });
+const cards = computed(() => (editMode.value ? draftCards.value : savedCards.value));
 
 const viewCameraIds = computed(() => {
   return currentView.value?.cameras?.map((c) => c.cameraId) ?? [];
@@ -632,16 +660,6 @@ const { master } = useMultiNvrPlayback(viewCameraIds, { sourceRole: playbackRole
 const timelineInitialTimestamp = computed(() =>
   master.mode.value !== 'idle' && master.currentTimestamp.value > 0 ? Math.floor(master.currentTimestamp.value / 1000) : undefined,
 );
-
-const viewSize = computed<DBCamviewViewSize>(() => {
-  if (editMode.value && viewForm.value.viewSize > 0) {
-    return viewForm.value.viewSize;
-  } else if (currentView.value) {
-    return currentView.value.viewSize;
-  } else {
-    return 1;
-  }
-});
 
 const items = computed(() => {
   const menuItems: MenuItem[] = [];
@@ -676,12 +694,6 @@ function openDialog(type: 'newView' | 'editView' | 'removeView') {
       const isEdit = type === 'editView';
       const title = isEdit ? t('components.dialog.title.edit_view') : t('components.dialog.title.new_view');
 
-      if (isEdit) {
-        editView.value = true;
-      } else {
-        newView.value = true;
-      }
-
       dialog.openComponentDialog<CamviewFormProps>(CamviewFormDialog, {
         data: {
           title,
@@ -695,12 +707,22 @@ function openDialog(type: 'newView' | 'editView' | 'removeView') {
           },
         },
         onConfirm: (data: DBCamviewLayout | undefined) => {
-          if (data) {
-            viewForm.value = data;
+          if (!data) return;
+
+          if (isEdit) {
+            const previous = viewForm.value;
+            const geometryChanged = previous.viewSize !== data.viewSize || previous.grid?.rows !== data.grid?.rows || previous.grid?.columns !== data.grid?.columns;
+            if (geometryChanged) {
+              draftCards.value = emptyCards(camviewSlotCount(data.viewSize, data.grid)).map((slot) => ({
+                ...slot,
+                lastDroppedCamera: draftCards.value[slot.index]?.lastDroppedCamera,
+              }));
+            }
+          } else {
+            draftCards.value = emptyCards(camviewSlotCount(data.viewSize, data.grid));
+            newView.value = true;
           }
-        },
-        onCancel: () => {
-          newView.value = false;
+          viewForm.value = data;
         },
       });
       break;
@@ -759,15 +781,16 @@ async function changeOrAddView(): Promise<void> {
     }))
     .sort((a, b) => a.index - b.index);
 
-  if (!addedCameras.length) {
-    return;
-  }
-
   const viewData = deepToRaw(viewForm.value);
   viewData.cameras = addedCameras;
 
   if (viewData._id) {
+    const previous = currentView.value;
     const view = await patchView({ username: user.value.username, viewid: viewData._id, viewData });
+    if (previous && (previous.viewSize !== view.viewSize || previous.grid?.rows !== view.grid?.rows || previous.grid?.columns !== view.grid?.columns)) {
+      delete uiSettings.value.camview.layouts?.[`desktop:${view._id}`];
+      delete uiSettings.value.camview.layouts?.[`mobile:${view._id}`];
+    }
     saveView(view);
   } else {
     const view = await addView({ username: user.value.username, viewData });
@@ -775,18 +798,30 @@ async function changeOrAddView(): Promise<void> {
   }
 }
 
+function emptyCards(count: number): CardState[] {
+  return Array.from({ length: count }, (_, index) => ({ accept: 'camera', index }));
+}
+
+function startEdit(): void {
+  if (!currentView.value) return;
+  viewForm.value = deepToRaw(currentView.value);
+  draftCards.value = savedCards.value.map((card) => ({ ...card }));
+  editView.value = true;
+}
+
+function assignCamera(index: number, cameraId: string): void {
+  const camera = cameras.value?.result.find((item) => item._id === cameraId);
+  if (cameraId && !camera) return;
+  assignCameraToSlot(draftCards.value, index, camera);
+}
+
 function dropCamera(index: number, camera: DBCamera): void {
-  cards.value[index].lastDroppedCamera = camera;
+  assignCamera(index, camera._id);
 }
 
 function removeCamera(camera: DBCamera): void {
-  cards.value = cards.value.map((card) => {
-    if (card.lastDroppedCamera?.name === camera.name) {
-      card.lastDroppedCamera = undefined;
-    }
-
-    return card;
-  });
+  const index = draftCards.value.findIndex((card) => card.lastDroppedCamera?._id === camera._id);
+  assignCameraToSlot(draftCards.value, index);
 }
 
 function layoutKey(viewId: string): string {
@@ -871,8 +906,14 @@ function togglePlayerMute() {
 }
 
 function togglePlayerActivityMode() {
-  const mode = activityMode.value;
-  uiSettings.value.camview.activityMode = !mode ? 'always-on' : mode === 'always-on' ? 'standby' : mode === 'standby' ? 'activity' : undefined;
+  const mode = controlActivityMode.value;
+  uiSettings.value.camview.activityMode = !mode || (fixedLayout.value && !expandedPlayer.value && mode === 'activity')
+    ? 'always-on'
+    : mode === 'always-on'
+      ? 'standby'
+      : mode === 'standby'
+        ? (fixedLayout.value && !expandedPlayer.value ? undefined : 'activity')
+        : undefined;
 }
 
 async function togglePlayerSourceRole(state?: StreamingRole) {
@@ -927,52 +968,16 @@ watch(
   () => currentView.value?._id,
   () => {
     cardFitOverride.value = undefined;
+    Object.assign(gridPlayers, { muted: true, sourceRole: 'low-resolution', streamingMode: 'auto' });
   },
 );
 
 watch(
-  [viewSize, currentView, cameras, editMode, uiSettings, smBreakpoint],
-  () => {
-    const cardsArray: CardState[] = Array.from({ length: viewSize.value }).map((_, index) => ({
-      accept: 'camera',
-      index,
-      lastDroppedCamera: undefined,
-    }));
-
-    if (!newView.value) {
-      const viewId = currentView.value?._id;
-      const key = viewId ? layoutKey(viewId) : undefined;
-      const layoutOverrides = key ? uiSettings.value.camview.layouts?.[key] : undefined;
-      const availableCameraIds = new Set(cameras.value?.result.map((c) => c._id) ?? []);
-      let layoutDirty = false;
-
-      for (const cameraView of currentView.value?.cameras || []) {
-        if (!cardsArray[cameraView.index]) continue;
-
-        const cam = cameras.value?.result.find((c) => c._id === cameraView.cameraId);
-        cardsArray[cameraView.index].lastDroppedCamera = cam;
-
-        const override = layoutOverrides?.find((o) => o.index === cameraView.index);
-        if (override) {
-          if (!override.cameraId || availableCameraIds.has(override.cameraId)) {
-            cardsArray[cameraView.index].x = override.x;
-            cardsArray[cameraView.index].y = override.y;
-            cardsArray[cameraView.index].colSpan = override.w;
-            cardsArray[cameraView.index].rowSpan = override.h;
-          } else {
-            layoutDirty = true;
-          }
-        }
-      }
-
-      if (layoutDirty && key && uiSettings.value.camview.layouts?.[key]) {
-        uiSettings.value.camview.layouts[key] = uiSettings.value.camview.layouts[key].filter((o) => !o.cameraId || availableCameraIds.has(o.cameraId));
-      }
-    }
-
-    cards.value = cardsArray;
+  currentView,
+  (view) => {
+    if (view && uiSettings.value.camview.viewid !== view._id) uiSettings.value.camview.viewid = view._id;
   },
-  { deep: true, immediate: true },
+  { immediate: true },
 );
 </script>
 

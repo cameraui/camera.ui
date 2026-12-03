@@ -46,26 +46,55 @@
           />
         </div>
 
+        <div v-if="editMode && (!lgBreakpoint || fixedGrid)" class="w-full p-2">
+          <Button :label="$t('views.camview.change_grid_size')" @click="emit('changeViewSize')" />
+        </div>
+
+        <div v-if="editMode && fixedGrid" class="w-full px-2 pb-4">
+          <p class="mb-3 text-sm">{{ $t('views.camview.grid_assignment_help') }}</p>
+          <div class="slot-editor">
+            <div v-for="card in cards" :key="card.index" class="flex min-w-0 flex-col gap-1">
+              <label :for="`${slotId}-${card.index}`">{{ $t('views.camview.grid_slot', { slot: card.index + 1 }) }}</label>
+              <select
+                :id="`${slotId}-${card.index}`"
+                class="slot-select"
+                :value="card.lastDroppedCamera?._id ?? ''"
+                @change="emit('assign', card.index, ($event.target as HTMLSelectElement).value)"
+              >
+                <option value="">{{ $t('views.camview.empty_slot') }}</option>
+                <option v-for="camera in cameras" :key="camera._id" :value="camera._id">{{ camera.name }}</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
         <div
+          v-else
           v-show="expandedIdx === undefined"
           ref="wrapperRef"
           class="w-full relative my-auto"
-          :class="smBreakpoint ? 'h-auto' : 'aspect-video'"
-          :style="smBreakpoint ? undefined : { maxWidth: `${maxWidth}px` }"
+          :class="{ 'aspect-video': !fixedGrid && !smBreakpoint }"
+          :style="wrapperStyle"
         >
-          <div ref="gridRef" class="grid-stack camview-grid w-full h-full">
+          <div
+            ref="gridRef"
+            class="w-full"
+            :class="fixedGrid ? 'fixed-camera-grid' : 'grid-stack camview-grid h-full'"
+            :style="fixedGrid ? { gridTemplateColumns: `repeat(${displayColumns}, minmax(0, 1fr))` } : undefined"
+          >
             <div
               v-for="{ card, index: idx } in visibleCards"
               :key="idx"
-              class="grid-stack-item"
-              :gs-id="String(idx)"
-              :gs-x="getWidgetPos(idx).x"
-              :gs-y="getWidgetPos(idx).y"
-              :gs-w="getWidgetPos(idx).w"
-              :gs-h="getWidgetPos(idx).h"
+              :class="fixedGrid ? 'fixed-camera-slot' : 'grid-stack-item'"
+              :gs-id="fixedGrid ? undefined : String(idx)"
+              :gs-x="fixedGrid ? undefined : getWidgetPos(idx).x"
+              :gs-y="fixedGrid ? undefined : getWidgetPos(idx).y"
+              :gs-w="fixedGrid ? undefined : getWidgetPos(idx).w"
+              :gs-h="fixedGrid ? undefined : getWidgetPos(idx).h"
             >
-              <div class="grid-stack-item-content">
+              <div :class="fixedGrid ? 'size-full' : 'grid-stack-item-content'">
                 <ViewDnDCard
+                  v-if="!fixedGrid || card.lastDroppedCamera"
                   ref="cardRefs"
                   :camera="card.lastDroppedCamera"
                   :cameras
@@ -73,7 +102,7 @@
                   :mode="currentMode"
                   :index="idx"
                   :camera-card-props="{ ...activeCameraCardProps(card.lastDroppedCamera), expanded: expandedIdx === idx }"
-                  :camera-card-models
+                  :camera-card-models="gridCameraCardModels"
                   :on-drop="(camera: DBCamera) => emit('drop', idx, camera)"
                   @expand="(camera: DBCamera, expanded: boolean) => toggleFullScreenCard(camera, idx, expanded)"
                   @fullscreen="(camera: DBCamera, active: boolean) => emit('fullscreen', camera, active)"
@@ -94,7 +123,7 @@
       </div>
 
       <ViewDnDSidebar
-        v-if="editMode && lgBreakpoint"
+        v-if="editMode && lgBreakpoint && !fixedGrid"
         :cameras
         :dropped-cameras
         :title
@@ -107,10 +136,12 @@
 </template>
 
 <script setup lang="ts">
+import { CAMVIEW_GRID_MAX_DIMENSION, CAMVIEW_MAX_SLOTS } from '@shared/types';
 import { GridStack } from 'gridstack';
 import 'gridstack/dist/gridstack.min.css';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { TouchBackend } from 'react-dnd-touch-backend';
+import { useId } from 'vue';
 import { DndProvider } from 'vue3-dnd';
 
 import { CUI_CAMERA_VIEW_DND_DEFAULTS, DEFAULT_LAYOUTS, SIDEBAR_WIDTH, VIEW_GRID_INFO } from './types.js';
@@ -124,6 +155,7 @@ import type ViewDnDCard from './ViewDnDCard.vue';
 const props = withDefaults(defineProps<CuiCameraViewDnDProps>(), CUI_CAMERA_VIEW_DND_DEFAULTS);
 
 const emit = defineEmits<CuiCameraViewDnDEmits>();
+const slotId = useId();
 
 const { isTouch } = useSharedCuiUserAgent();
 const { smBreakpoint, lgBreakpoint } = useSharedCuiBreakpoint();
@@ -153,8 +185,28 @@ const currentMode = computed<'normal' | 'edit' | 'rearrange'>(() => {
   return 'normal';
 });
 
+const fixedGrid = computed(() =>
+  viewSize.value === CAMVIEW_MAX_SLOTS
+    ? (props.grid ?? { rows: CAMVIEW_GRID_MAX_DIMENSION, columns: CAMVIEW_GRID_MAX_DIMENSION })
+    : undefined,
+);
+const displayColumns = computed(() => {
+  const columns = fixedGrid.value?.columns ?? 1;
+  return smBreakpoint.value || (viewBounds.width.value > 0 && viewBounds.width.value < 520) ? Math.min(columns, 2) : columns;
+});
+const wrapperStyle = computed(() => {
+  if (!fixedGrid.value) return smBreakpoint.value ? undefined : { maxWidth: `${maxWidth.value}px` };
+  if (displayColumns.value !== fixedGrid.value.columns || smBreakpoint.value) return;
+  const aspect = (displayColumns.value * 16) / (fixedGrid.value.rows * 9);
+  return { maxWidth: `${Math.max(0, viewBounds.height.value - 16) * aspect}px` };
+});
+const gridCameraCardModels = computed(() => ({
+  ...props.cameraCardModels,
+  activityMode: props.cameraCardModels?.activityMode ?? (fixedGrid.value ? 'activity' : undefined),
+}));
+
 const visibleCards = computed(() =>
-  cards.value.map((card, index) => ({ card, index })).filter(({ card }) => currentMode.value === 'edit' || card.lastDroppedCamera !== undefined),
+  cards.value.map((card, index) => ({ card, index })).filter(({ card }) => fixedGrid.value || currentMode.value === 'edit' || card.lastDroppedCamera !== undefined),
 );
 
 const expandedIdx = computed(() => fullScreenCard.value ?? collapsingCard.value);
@@ -233,7 +285,7 @@ function trackResize(el: Element): void {
 }
 
 function initGrid(): void {
-  if (!gridRef.value) return;
+  if (!gridRef.value || fixedGrid.value) return;
   const info = VIEW_GRID_INFO[viewSize.value];
   if (!info) return;
 
@@ -445,7 +497,7 @@ function fitAspectRatios(): void {
 }
 
 watch(
-  [viewSize, () => visibleCards.value.length, smBreakpoint],
+  [viewSize, () => visibleCards.value.map(({ index }) => index).join(','), smBreakpoint],
   () => {
     destroyGrid();
     nextTick(() => initGrid());
@@ -505,6 +557,31 @@ defineExpose({
   width: 100%;
   height: 100%;
   transition: padding 0.2s ease-in-out;
+}
+
+.fixed-camera-grid {
+  display: grid;
+  gap: 1px;
+}
+
+.fixed-camera-slot {
+  min-width: 0;
+  aspect-ratio: 16 / 9;
+  background: #111;
+}
+
+.slot-editor {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.75rem;
+}
+
+.slot-select {
+  width: 100%;
+  min-height: 2.75rem;
+  background: var(--border-color);
+  border-radius: 8px;
+  padding-inline: 0.75rem;
 }
 
 .cui-fs-actions {

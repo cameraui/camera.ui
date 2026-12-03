@@ -4,6 +4,7 @@
     "env.d.ts",
     "src/types/*.d.ts",
     "src/**/__tests__/*",
+    "specs/**/*.test.ts",
     "../server/types/**/*.d.ts"
   ],
   "exclude": [],

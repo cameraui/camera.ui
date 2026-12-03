@@ -21,11 +21,11 @@
       <div class="md:max-h-[350px] overflow-y-auto">
         <label class="block cui-label mb-3">{{ $t('components.form.label.cameras') }}</label>
         <div v-for="(camera, index) in cameras" :key="index" class="cui-list-item">
-          <CuiListItem class="h-14" :active="selectedDndCameras.some((c) => c.name === camera.name)" @click="toggleCamera(camera)">
+          <CuiListItem class="h-14" :active="selectedDndCameras.some((c) => c._id === camera._id)" @click="toggleCamera(camera)">
             <span>{{ camera.name }}</span>
 
             <template #append>
-              <ToggleSwitch :model-value="selectedDndCameras.some((c) => c.name === camera.name)" @update:model-value="toggleCamera(camera)" />
+              <ToggleSwitch :model-value="selectedDndCameras.some((c) => c._id === camera._id)" @update:model-value="toggleCamera(camera)" />
             </template>
           </CuiListItem>
         </div>
@@ -39,14 +39,39 @@
       <div class="md:max-h-[450px] overflow-y-auto">
         <label class="block cui-label mb-3">{{ $t('components.form.label.views') }}</label>
         <div class="view-select-container">
-          <div v-for="i in availableViews" :key="i" class="view-select-item w-full" @click="viewForm.viewSize = i">
-            <div class="view-select-item-icon w-full p-3" :class="{ 'selected-view': viewForm.viewSize === i }">
-              <component :is="resolveIcon(i)" style="width: 100%; height: 100%" />
-            </div>
+          <button
+            v-for="i in CAMVIEW_PRESETS"
+            :key="i"
+            type="button"
+            class="view-select-item w-full"
+            :aria-pressed="!viewForm.grid && viewForm.viewSize === i"
+            @click="selectPreset(i)"
+          >
+            <span class="view-select-item-icon block w-full p-3" :class="{ 'selected-view': !viewForm.grid && viewForm.viewSize === i }">
+              <component v-if="i !== CAMVIEW_MAX_SLOTS" :is="resolveIcon(i)" style="width: 100%; height: 100%" />
+              <span v-else aria-hidden="true">{{ CAMVIEW_GRID_MAX_DIMENSION }} × {{ CAMVIEW_GRID_MAX_DIMENSION }}</span>
+            </span>
 
-            <span class="view-select-item-label text-muted mt-3 px-2 py-1 cui-rounded-corners" :class="{ 'selected-view-label': viewForm.viewSize === i }"
+            <span class="view-select-item-label text-muted mt-3 px-2 py-1 cui-rounded-corners" :class="{ 'selected-view-label': !viewForm.grid && viewForm.viewSize === i }"
               >{{ i }} {{ $t('views.camview.cameras') }}</span
             >
+          </button>
+          <button type="button" class="view-select-item w-full" :aria-pressed="Boolean(viewForm.grid)" @click="selectCustom">
+            <span class="view-select-item-icon w-full p-3" :class="{ 'selected-view': viewForm.grid }">{{ $t('views.camview.custom_grid') }}</span>
+          </button>
+        </div>
+        <div v-if="viewForm.grid" class="mt-4 flex flex-wrap gap-4">
+          <div class="flex flex-col gap-2">
+            <label :for="`${gridId}-rows`" class="cui-label">{{ $t('views.camview.grid_rows') }}</label>
+            <select :id="`${gridId}-rows`" v-model.number="viewForm.grid.rows" class="cui-grid-select">
+              <option v-for="size in CAMVIEW_GRID_MAX_DIMENSION" :key="size" :value="size">{{ size }}</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-2">
+            <label :for="`${gridId}-columns`" class="cui-label">{{ $t('views.camview.grid_columns') }}</label>
+            <select :id="`${gridId}-columns`" v-model.number="viewForm.grid.columns" class="cui-grid-select">
+              <option v-for="size in CAMVIEW_GRID_MAX_DIMENSION" :key="size" :value="size">{{ size }}</option>
+            </select>
           </div>
         </div>
       </div>
@@ -55,7 +80,9 @@
 </template>
 
 <script setup lang="ts">
+import { CAMVIEW_GRID_MAX_DIMENSION, CAMVIEW_MAX_SLOTS, CAMVIEW_PRESETS } from '@shared/types';
 import { ErrorMessage, Field, Form } from 'vee-validate';
+import { useId } from 'vue';
 
 import { UsersQuery } from '@/api/routes/users.js';
 import { deepToRaw } from '@/common/utils.js';
@@ -80,6 +107,7 @@ import type { CamviewFormProps } from './types.js';
 const usersQuery = new UsersQuery();
 
 const props = defineProps<CamviewFormProps>();
+const gridId = useId();
 
 const log = useLogger();
 const toast = useCuiToast();
@@ -94,7 +122,6 @@ const { mutateAsync: patchView, isPending: patchViewPending } = usersQuery.patch
 
 const { form, type, cameras, views } = toRefs(props);
 const formRef = useTemplateRef<InstanceType<typeof Form>>('formRef');
-const availableViews = ref<DBCamviewViewSize[]>([1, 4, 6, 7, 9, 10, 12, 13, 15, 16, 20, 26]);
 const noViewSelected = ref(true);
 const noCamerasSelected = ref(true);
 const selectedDndCameras = ref<DBCamera[]>([]);
@@ -102,16 +129,26 @@ const isEditing = ref(Boolean(form.value));
 const viewForm = ref<DBCamviewLayout>(form.value ? deepToRaw(form.value) : ({} as DBCamviewLayout));
 
 if (!isEditing.value && type.value === 'view') {
-  viewForm.value.viewSize = availableViews.value[0];
+  viewForm.value.viewSize = CAMVIEW_PRESETS[0];
 }
 
 const isLoading = computed(() => Boolean(dialogRefProps.loading?.value || addViewPending.value || patchViewPending.value));
 
+function selectPreset(size: DBCamviewViewSize): void {
+  viewForm.value.viewSize = size;
+  viewForm.value.grid = null;
+}
+
+function selectCustom(): void {
+  viewForm.value.viewSize = CAMVIEW_MAX_SLOTS;
+  viewForm.value.grid ??= { rows: 2, columns: 2 };
+}
+
 function toggleCamera(camera: DBCamera): void {
-  const index = selectedDndCameras.value.findIndex((c) => c.name === camera.name);
+  const index = selectedDndCameras.value.findIndex((c) => c._id === camera._id);
 
   if (index === -1) {
-    selectedDndCameras.value.push(camera);
+    if (selectedDndCameras.value.length < CAMVIEW_MAX_SLOTS) selectedDndCameras.value.push(camera);
   } else {
     selectedDndCameras.value.splice(index, 1);
   }
@@ -203,6 +240,8 @@ async function onConfirm(): Promise<DBCamviewLayout | null | undefined> {
     viewForm.value.cameras = [];
     viewForm.value.type = 'view';
 
+    formRef.value.setFieldValue('viewSize', viewForm.value.viewSize);
+    formRef.value.setFieldValue('grid', viewForm.value.grid);
     formRef.value.setFieldValue('type', 'view');
     formRef.value.setFieldValue('cameras', []);
 
@@ -258,8 +297,15 @@ defineExpose({
 .view-select-container {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(4, 1fr);
-  gap: 30px;
+
+  gap: 1rem;
+}
+
+.cui-grid-select {
+  min-height: 2.75rem;
+  background: var(--border-color);
+  border-radius: 8px;
+  padding-inline: 0.75rem;
 }
 
 .view-select-item {

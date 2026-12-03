@@ -15,6 +15,7 @@ import type {
   UserLanguage,
 } from '../schemas/users.schema.js';
 import type { NavLayoutSettings } from '../types/index.js';
+import type { CAMVIEW_PRESETS } from '../schemas/users.schema.js';
 
 export interface DBCamera extends BaseCamera {
   sources: CameraInputSettings[];
@@ -739,7 +740,12 @@ export interface DBInstancesConfig {
   homeId: string;
 }
 
-export type DBCamviewViewSize = 1 | 4 | 6 | 7 | 9 | 10 | 12 | 13 | 15 | 16 | 20 | 26;
+export type DBCamviewViewSize = (typeof CAMVIEW_PRESETS)[number];
+
+export interface DBCamviewGrid {
+  rows: number;
+  columns: number;
+}
 
 export type DBCamviewCardFit = 'aspect' | 'contain' | 'fill' | 'cover';
 
@@ -749,6 +755,7 @@ export interface DBCamviewLayout {
   readonly _id: string;
   name: string;
   viewSize: DBCamviewViewSize;
+  grid?: DBCamviewGrid | null;
   cameras: DBCamviewLayoutCamera[];
   type: CamviewSettingsLayoutMode;
   cardFit?: DBCamviewCardFit;

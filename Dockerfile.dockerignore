@@ -1,0 +1,13 @@
+.git
+**/.git
+.github
+.camera.ui*
+.venv
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+.env*
+**/.env*
+externals
+ui/public/pwa/*.png
+ui/public/pwa/*.ico

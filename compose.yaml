@@ -1,0 +1,28 @@
+name: cameraui
+
+services:
+  cameraui:
+    image: docker.io/gedeadisurya/camera-ui:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cameraui
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      TZ: Asia/Makassar
+      CAMERAUI_DOCKER_AVAHI: "true"
+    ports:
+      - "3443:3443/tcp"
+      - "2000:2000/tcp"
+      - "2001:2001/tcp"
+      - "2002:2002/tcp"
+      - "2004:2004/tcp"
+      - "2004:2004/udp"
+      - "2005:2005/tcp"
+      - "1883:1883/tcp"
+    volumes:
+      - cameraui-data:/data
+
+volumes:
+  cameraui-data:

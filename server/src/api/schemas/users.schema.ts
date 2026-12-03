@@ -66,46 +66,60 @@ export const userPreferencesCamviewViewsLayoutCameras = zod.object({
   y: zod.number().optional(),
 });
 
-export const camviewViewSizeSchema = zod.union([
-  zod.literal(1),
-  zod.literal(4),
-  zod.literal(6),
-  zod.literal(7),
-  zod.literal(9),
-  zod.literal(10),
-  zod.literal(12),
-  zod.literal(13),
-  zod.literal(15),
-  zod.literal(16),
-  zod.literal(20),
-  zod.literal(26),
-]);
+export const CAMVIEW_GRID_MAX_DIMENSION = 8;
+export const CAMVIEW_MAX_SLOTS = 64;
+export const CAMVIEW_PRESETS = [1, 4, 6, 7, 9, 10, 12, 13, 15, 16, 20, 26, CAMVIEW_MAX_SLOTS] as const;
+
+const camviewGridDimension = zod.number().int().min(1).max(CAMVIEW_GRID_MAX_DIMENSION);
+export const camviewGridSchema = zod.object({
+  rows: camviewGridDimension,
+  columns: camviewGridDimension,
+});
+
+export const camviewViewSizeSchema = zod.literal(CAMVIEW_PRESETS);
 
 export const camviewViewTypeSchema = zod.union([zod.literal('dnd'), zod.literal('view')]);
 
 export const camviewCardFitSchema = zod.enum(['aspect', 'contain', 'fill', 'cover']);
 
-export const userPreferencesCamviewViewsLayout = zod.object({
+const camviewAssignmentsSchema = userPreferencesCamviewViewsLayoutCameras
+  .extend({ index: zod.number().int().min(0).max(CAMVIEW_MAX_SLOTS - 1), cameraId: zod.string().min(1) })
+  .array()
+  .max(CAMVIEW_MAX_SLOTS)
+  .refine((cameras) => new Set(cameras.map((camera) => camera.index)).size === cameras.length, 'Each Camview slot can contain only one camera')
+  .refine((cameras) => new Set(cameras.map((camera) => camera.cameraId)).size === cameras.length, 'Each Camview camera can be assigned only once');
+
+const camviewLayoutFields = zod.object({
+  name: zod.string().trim().min(1),
+  viewSize: camviewViewSizeSchema,
+  grid: camviewGridSchema.nullable().optional(),
+  cameras: camviewAssignmentsSchema,
+  cardFit: camviewCardFitSchema.optional(),
+});
+
+export function camviewSlotCount(viewSize: zod.infer<typeof camviewViewSizeSchema>, grid?: zod.infer<typeof camviewGridSchema> | null): number {
+  return grid ? grid.rows * grid.columns : viewSize;
+}
+
+export const camviewLayoutFieldsSchema = camviewLayoutFields
+  .extend({ type: camviewViewTypeSchema })
+  .refine(({ viewSize, grid, type }) => !grid || (viewSize === CAMVIEW_MAX_SLOTS && type === 'view'), {
+    path: ['grid'],
+    error: 'Custom dimensions require a custom Camview layout',
+  })
+  .refine(({ viewSize, grid, type, cameras }) => type === 'dnd' || cameras.every(({ index }) => index < camviewSlotCount(viewSize, grid)), {
+    path: ['cameras'],
+    error: 'Camera slot is outside the Camview layout',
+  });
+
+export const userPreferencesCamviewViewsLayout = camviewLayoutFieldsSchema.safeExtend({
   _id: zod
     .string()
     .default(uuidv4())
     .transform(() => uuidv4()),
-  name: zod.string().trim().min(1),
-  viewSize: camviewViewSizeSchema,
-  cameras: userPreferencesCamviewViewsLayoutCameras.array(),
-  type: camviewViewTypeSchema,
-  cardFit: camviewCardFitSchema.optional(),
 });
 
-export const patchPreferencesCamviewViewsLayout = zod
-  .object({
-    name: zod.string().trim().min(1),
-    viewSize: camviewViewSizeSchema,
-    cameras: userPreferencesCamviewViewsLayoutCameras.array(),
-    cardFit: camviewCardFitSchema,
-  })
-  .partial()
-  .optional();
+export const patchPreferencesCamviewViewsLayout = camviewLayoutFields.partial().optional();
 
 export const userPreferencesCamview = zod.object({
   views: userPreferencesCamviewViewsLayout.array(),

@@ -11,6 +11,7 @@
       :cameras="cameras?.result ?? []"
       :rearrange-mode="rearrangeMode"
       :view-size="view.viewSize"
+      :grid="view.grid"
       :title="view.name"
       :cards="cards"
       :camera-card-props="cameraCardProps"
@@ -19,7 +20,7 @@
       @rearrange="onRearrange"
     />
     <Button
-      v-if="view && props.config.rearrange !== false"
+      v-if="view && view.viewSize !== CAMVIEW_MAX_SLOTS && props.config.rearrange !== false"
       v-tooltip.left="{ value: rearrangeMode ? $t('views.camview.rearrange_done') : $t('views.camview.rearrange') }"
       severity="secondary"
       rounded
@@ -36,6 +37,8 @@
 </template>
 
 <script setup lang="ts">
+import { CAMVIEW_MAX_SLOTS, camviewSlotCount } from '@shared/types';
+
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { UsersQuery } from '@/api/routes/users.js';
 import CuiCameraViewDnD from '@/components/CuiCameraViewDnD/CuiCameraViewDnD.vue';
@@ -130,13 +133,13 @@ watch(
   [view, cameras, uiSettings, smBreakpoint],
   () => {
     const current = view.value;
-    const cardsArray: CardState[] = Array.from({ length: current?.viewSize ?? 1 }).map((_, index) => ({
+    const cardsArray: CardState[] = Array.from({ length: current ? camviewSlotCount(current.viewSize, current.grid) : 1 }).map((_, index) => ({
       accept: 'camera',
       index,
       lastDroppedCamera: undefined,
     }));
     if (current) {
-      const overrides = uiSettings.value.camview.layouts?.[layoutKey(current._id)];
+      const overrides = current.viewSize === CAMVIEW_MAX_SLOTS ? undefined : uiSettings.value.camview.layouts?.[layoutKey(current._id)];
       const available = new Set(cameras.value?.result.map((c) => c._id) ?? []);
       for (const item of current.cameras ?? []) {
         const card = cardsArray[item.index];

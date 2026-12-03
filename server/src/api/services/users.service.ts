@@ -1,6 +1,7 @@
 import { mergeWith } from '@camera.ui/common/utils';
 
 import { inject, tryInject } from '../../container.js';
+import { camviewLayoutFieldsSchema } from '../schemas/users.schema.js';
 import { AuthService } from './auth.service.js';
 
 import type { Database } from '../database/index.js';
@@ -215,12 +216,14 @@ export class UsersService {
     const user = await this.dbs.commit(this.dbs.usersDB, existing._id, (current) => {
       if (!current) return undefined;
 
-      const view = current.preferences.camview.views.find((v) => v._id === viewid);
-      if (!view) return undefined;
+      const index = current.preferences.camview.views.findIndex((v) => v._id === viewid);
+      if (index === -1) return undefined;
 
-      mergeWith(view, viewData, (source: any, target: any) => {
-        if (Array.isArray(source)) return target;
-      });
+      const view = { ...current.preferences.camview.views[index], ...viewData };
+      if (viewData.viewSize !== undefined || viewData.grid !== undefined || viewData.cameras !== undefined) {
+        camviewLayoutFieldsSchema.parse(view);
+      }
+      current.preferences.camview.views[index] = view;
 
       return current;
     });

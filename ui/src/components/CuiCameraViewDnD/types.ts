@@ -1,5 +1,5 @@
 import type { CuiCameraCardModels, CuiCameraCardProps } from '@/components/CuiCameraCard/types.js';
-import type { DBCamera, DBCamviewLayoutCamera, DBCamviewViewSize } from '@shared/types';
+import type { DBCamera, DBCamviewGrid, DBCamviewLayoutCamera, DBCamviewViewSize } from '@shared/types';
 
 export const SIDEBAR_WIDTH = 400;
 
@@ -63,6 +63,7 @@ export interface ViewDragProps {
 export interface CuiCameraViewDnDProps {
   cameras: DBCamera[];
   viewSize?: DBCamviewViewSize;
+  grid?: DBCamviewGrid | null;
   cards: CardState[];
   title?: string;
   editMode?: boolean;
@@ -74,6 +75,7 @@ export interface CuiCameraViewDnDProps {
 
 export interface CuiCameraViewDnDEmits {
   (e: 'drop', index: number, camera: DBCamera): void;
+  (e: 'assign', index: number, cameraId: string): void;
   (e: 'remove', camera: DBCamera): void;
   (e: 'changeViewSize'): void;
   (e: 'expand', camera: DBCamera, expanded: boolean): void;

@@ -3006,6 +3006,13 @@ export default {
       unknown: 'Unbekannt',
     },
     camview: {
+      custom_grid: 'Benutzerdefiniertes Raster',
+      grid_rows: 'Zeilen',
+      grid_columns: 'Spalten',
+      change_grid_size: 'Rastergröße ändern',
+      grid_slot: 'Platz {slot}',
+      empty_slot: 'Leerer Platz',
+      grid_assignment_help: 'Wähle eine Kamera für jeden Platz. Wenn du eine bereits zugewiesene Kamera auswählst, tauschen die Kameras ihre Plätze.',
       all_cameras: 'Alle Kameras',
       cameras: 'Kameras',
       new_dnd: 'Neue DND',

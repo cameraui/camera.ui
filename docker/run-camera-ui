@@ -1,0 +1,11 @@
+#!/command/with-contenv bash
+set -e
+
+camera_home="${CAMERA_UI_HOME_PATH:-/data}"
+mkdir -p "$camera_home/volume"
+
+if [[ "${CAMERA_UI_WORKER:-}" == "true" ]]; then
+  exec node /opt/camera-ui/server/bin/cameraui-server.js --worker "$camera_home"
+fi
+
+exec node /opt/camera-ui/server/bin/cameraui-server.js "$camera_home"

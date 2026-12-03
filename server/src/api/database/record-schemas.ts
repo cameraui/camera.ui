@@ -6,6 +6,7 @@ import { pointsSchema } from '../schemas/cameras.schema.js';
 import {
   LANGUAGES,
   camviewCardFitSchema,
+  camviewGridSchema,
   camviewViewSizeSchema,
   camviewViewTypeSchema,
   homeProfileSchema,
@@ -23,6 +24,7 @@ const dbCamviewLayoutSchema = zod.object({
   _id: zod.string(),
   name: zod.string(),
   viewSize: camviewViewSizeSchema,
+  grid: camviewGridSchema.nullable().optional(),
   cameras: userPreferencesCamviewViewsLayoutCameras.array().default([]),
   type: camviewViewTypeSchema,
   cardFit: camviewCardFitSchema.optional(),

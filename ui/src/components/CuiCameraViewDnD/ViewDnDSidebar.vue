@@ -3,7 +3,7 @@
     <span class="text-lg font-semibold text-white">{{ title }}</span>
 
     <div class="flex flex-col gap-3 w-full h-full overflow-y-auto">
-      <Button fluid label="Change grid size" class="cui-button-small dark-mode shrink-0 my-4" @click="emit('changeViewSize')" />
+      <Button fluid :label="$t('views.camview.change_grid_size')" class="cui-button-small dark-mode shrink-0 my-4" @click="emit('changeViewSize')" />
 
       <label class="cui-label">{{ $t('components.view_box.available_streams') }}</label>
       <div v-for="(camera, index) in cameras" :key="index">
@@ -27,6 +27,6 @@ const emit = defineEmits<ViewDnDSidebarEmits>();
 const { droppedCameras } = toRefs(props);
 
 function isDropped(camera: DBCamera): boolean {
-  return droppedCameras.value.some((c) => c.name === camera.name);
+  return droppedCameras.value.some((c) => c._id === camera._id);
 }
 </script>

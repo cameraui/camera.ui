@@ -29,6 +29,7 @@
               'cui-button-small max-w-[85%]': !showOnlyRemoveIcon,
             }"
             :label="!showOnlyRemoveIcon ? camera.name : undefined"
+            :aria-label="`${$t('components.form.button.remove')} ${camera.name}`"
             @click.prevent="emit('remove', camera!)"
           >
             <template #icon>
@@ -38,7 +39,7 @@
           <CuiCameraSnapshot :camera="camera" class="absolute w-full h-full top-0 left-0 bg-black/50 opacity-20" />
         </div>
 
-        <div v-else-if="!lgBreakpoint" class="w-full h-full flex items-center justify-center">
+        <div v-else class="w-full h-full flex items-center justify-center">
           <div v-if="!cameras.length" v-tooltip.top="{ value: $t('views.camview.no_cameras') }">
             <Button text rounded disabled class="cui-icon-md">
               <template #icon>
@@ -46,7 +47,7 @@
               </template>
             </Button>
           </div>
-          <Button v-else text rounded class="cui-icon-md" @click="menuRef?.toggleMenu">
+          <Button v-else text rounded class="cui-icon-md" :aria-label="$t('components.form.label.cameras')" @click="menuRef?.toggleMenu">
             <template #icon>
               <i-mdi:plus width="100%" height="100%" />
             </template>
@@ -75,8 +76,6 @@ const props = defineProps<ViewDnDCardProps>();
 
 const emit = defineEmits<ViewDnDCardEmits>();
 
-const { lgBreakpoint } = useSharedCuiBreakpoint();
-
 const { camera, mode, cameras, droppedCameras } = toRefs(props);
 
 const boxRef = useTemplateRef('boxRef');
@@ -103,7 +102,7 @@ const showOnlyRemoveIcon = computed(() => containerWidth.value <= 200);
 const micActive = computed(() => Boolean(playerRef.value?.micActive));
 const micAvailable = computed(() => playerRef.value?.micButtonDisabled === false);
 
-const availableCameras = computed<DBCamera[]>(() => cameras.value.filter((c) => !droppedCameras.value.some((d) => d.name === c.name)));
+const availableCameras = computed<DBCamera[]>(() => cameras.value.filter((c) => !droppedCameras.value.some((d) => d._id === c._id)));
 const menuItems = computed<MenuItem[]>(() => availableCameras.value.map((c) => ({ label: c.name, onClick: () => emit('drop', c) })));
 
 function togglePlayerMute(state?: boolean): void {

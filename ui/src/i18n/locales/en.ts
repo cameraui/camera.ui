@@ -2988,6 +2988,13 @@ export default {
       unknown: 'Unknown',
     },
     camview: {
+      custom_grid: 'Custom grid',
+      grid_rows: 'Rows',
+      grid_columns: 'Columns',
+      change_grid_size: 'Change grid size',
+      grid_slot: 'Slot {slot}',
+      empty_slot: 'Empty slot',
+      grid_assignment_help: 'Choose a camera for each slot. Selecting an assigned camera swaps it with the camera in this slot.',
       all_cameras: 'All cameras',
       cameras: 'Cameras',
       new_dnd: 'New DND',
