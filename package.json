@@ -24,7 +24,7 @@
     "update": "updates -M npm,pypi,go,cargo,docker -u && cupdate --cooldown 7 --cooldown-exclude 'camera-ui-*' && tsx ./scripts/update.ts"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "chalk": "^6.0.1",
     "concurrently": "^10.0.7",
     "cross-env": "^10.1.0",
