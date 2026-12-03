@@ -1566,6 +1566,7 @@ export default {
         playback_source: 'Aufnahmequalität für die Wiedergabe. Auto spielt die beste verfügbare Qualität und wechselt bei Bedarf',
         activity_mode_activity: 'Der Stream läuft, solange etwas passiert.',
         activity_mode_always_on: 'Der Stream läuft, solange der Player sichtbar ist.',
+        activity_mode_per_camera: 'Jede Kamera nutzt den Modus aus ihren Einstellungen.',
         activity_mode_standby: 'Der Stream startet, wenn du aufs Bild tippst.',
         system_preference: 'Systemeinstellung für die Benutzeroberfläche',
         type_and_enter: 'Text eingeben und mit Enter hinzufügen',

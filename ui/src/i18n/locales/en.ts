@@ -1553,6 +1553,7 @@ export default {
         playback_source: 'Recording quality for playback. Auto plays the best quality that has footage and switches when needed',
         activity_mode_activity: 'The stream runs while something happens.',
         activity_mode_always_on: 'The stream runs while the player is in view.',
+        activity_mode_per_camera: 'Each camera uses the mode from its settings.',
         activity_mode_standby: 'The stream starts when you tap the picture.',
         system_preference: 'System setting for the user interface',
         type_and_enter: 'Type and press Enter',

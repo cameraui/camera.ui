@@ -288,6 +288,16 @@ function syncThreadQuery(): void {
 
 watch([activeThreadId, threads], syncThreadQuery);
 
+watch(
+  () => route.query.prompt,
+  async (prompt) => {
+    if (typeof prompt !== 'string') return;
+    await router.replace({ query: { ...route.query, prompt: undefined } });
+    startNewThread();
+    initialPrompt.value = prompt;
+  },
+);
+
 onMounted(async () => {
   assistantDrawer.close();
   notificationsSocket.on<{ threadId: string }>('assistant-thread', (payload) => onThreadPosted(payload));

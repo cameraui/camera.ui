@@ -4,7 +4,7 @@ export interface CuiCamviewControlItem {
   id: string;
   label: string;
   icon: Component;
-  onClick: () => void;
+  onClick: (event: Event) => void;
 }
 
 export interface CuiCamviewControlsProps {

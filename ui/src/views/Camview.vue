@@ -289,6 +289,8 @@
     <CuiMenu ref="cardFitMenuRef" :items="cardFitItems" />
 
     <CuiMenu ref="newViewMenuRef" :items="addViewItems" />
+
+    <CuiMenu ref="controlMenuRef" :items="controlMenuItems" :sheet="!isFullscreen" :popover="{ appendTo: topmostFullscreen ?? 'body' }" />
   </div>
 </template>
 
@@ -330,9 +332,9 @@ import type CuiMenu from '@/components/CuiMenu/CuiMenu.vue';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { SimilarResultOpen } from '@/components/CuiSimilarResults/types.js';
 import type { VideoStreamingMode } from '@camera.ui/browser';
-import type { StreamingRole } from '@camera.ui/sdk';
+import type { CameraActivityMode, StreamingRole } from '@camera.ui/sdk';
 import type { DBCamera, DBCamviewCardFit, DBCamviewLayout, DBCamviewLayoutCamera, DBCamviewViewSize } from '@shared/types';
-import type { HTMLAttributes } from 'vue';
+import type { Component, HTMLAttributes } from 'vue';
 
 interface PlayerControls {
   muted: boolean;
@@ -342,6 +344,23 @@ interface PlayerControls {
 
 const usersQuery = new UsersQuery();
 const camerasQuery = new CamerasQuery();
+
+const SOURCE_ROLE_ITEMS = [
+  { role: 'high-resolution', key: 'high', icon: SourceRoleHighIcon },
+  { role: 'mid-resolution', key: 'mid', icon: SourceRoleMidIcon },
+  { role: 'low-resolution', key: 'low', icon: SourceRoleLowIcon },
+] as const;
+const STREAMING_MODE_ITEMS = [
+  { mode: 'auto', icon: StreamingModeAutoIcon },
+  { mode: 'webrtc', icon: StreamingModeWebrtcIcon },
+  { mode: 'mse', icon: StreamingModeMseIcon },
+] as const;
+const ACTIVITY_MODE_ITEMS: { mode: CameraActivityMode | undefined; key: string; icon: Component }[] = [
+  { mode: undefined, key: 'per_camera', icon: ActivityModePerCameraIcon },
+  { mode: 'always-on', key: 'always_on', icon: ActivityModeWebcamIcom },
+  { mode: 'standby', key: 'standby', icon: ActivityModeSleepIcon },
+  { mode: 'activity', key: 'activity', icon: ActivityModeActivityIcon },
+];
 
 const props = withDefaults(
   defineProps<{
@@ -379,6 +398,7 @@ const { navbarWidth, navbarLeft } = toRefs(props);
 const menuRef = useTemplateRef<InstanceType<typeof CuiMenu>>('menuRef');
 const newViewMenuRef = useTemplateRef<InstanceType<typeof CuiMenu>>('newViewMenuRef');
 const cardFitMenuRef = useTemplateRef<InstanceType<typeof CuiMenu>>('cardFitMenuRef');
+const controlMenuRef = useTemplateRef<InstanceType<typeof CuiMenu>>('controlMenuRef');
 const viewDndRef = useTemplateRef<InstanceType<typeof CuiCameraViewDnD>>('viewDndRef');
 const cuiTimelineRef = useTemplateRef<InstanceType<typeof CuiTimeline>>('cuiTimelineRef');
 const viewForm = ref<DBCamviewLayout>({} as DBCamviewLayout);
@@ -512,31 +532,26 @@ const detectionsEnabled = computed(() => uiSettings.value.camview.detections !==
 const activityMode = computed(() => uiSettings.value.camview.activityMode);
 
 const playerControls = computed(() => expandedPlayer.value ?? gridPlayers);
+const currentSourceRole = computed(() => SOURCE_ROLE_ITEMS.find((item) => item.role === playerControls.value.sourceRole) ?? SOURCE_ROLE_ITEMS[0]);
+const currentStreamingMode = computed(() => STREAMING_MODE_ITEMS.find((item) => item.mode === playerControls.value.streamingMode) ?? STREAMING_MODE_ITEMS[2]);
+const currentActivityMode = computed(() => ACTIVITY_MODE_ITEMS.find((item) => item.mode === activityMode.value) ?? ACTIVITY_MODE_ITEMS[0]);
 
 const controlsStart = computed<CuiCamviewControlItem[]>(() => {
-  const { muted, sourceRole, streamingMode } = playerControls.value;
+  const { muted } = playerControls.value;
+  const resolution = currentSourceRole.value;
+  const streaming = currentStreamingMode.value;
   return [
     {
       id: 'resolution',
-      label:
-        sourceRole === 'low-resolution'
-          ? `${t('components.form.tooltip.resolution')}: ${t('components.form.tooltip.source_role_low')}`
-          : sourceRole === 'mid-resolution'
-            ? `${t('components.form.tooltip.resolution')}: ${t('components.form.tooltip.source_role_mid')}`
-            : `${t('components.form.tooltip.resolution')}: ${t('components.form.tooltip.source_role_high')}`,
-      icon: sourceRole === 'low-resolution' ? SourceRoleLowIcon : sourceRole === 'mid-resolution' ? SourceRoleMidIcon : SourceRoleHighIcon,
-      onClick: () => togglePlayerSourceRole(),
+      label: `${t('components.form.tooltip.resolution')}: ${t(`components.form.tooltip.source_role_${resolution.key}`)}`,
+      icon: resolution.icon,
+      onClick: (event) => openControlMenu('resolution', event),
     },
     {
       id: 'streaming',
-      label:
-        streamingMode === 'auto'
-          ? `${t('components.form.tooltip.mode')}: ${t('components.form.tooltip.streaming_mode_auto')}`
-          : streamingMode === 'webrtc'
-            ? `${t('components.form.tooltip.mode')}: ${t('components.form.tooltip.streaming_mode_webrtc')}`
-            : `${t('components.form.tooltip.mode')}: ${t('components.form.tooltip.streaming_mode_mse')}`,
-      icon: streamingMode === 'auto' ? StreamingModeAutoIcon : streamingMode === 'webrtc' ? StreamingModeWebrtcIcon : StreamingModeMseIcon,
-      onClick: () => togglePlayerStreamingMode(),
+      label: `${t('components.form.tooltip.mode')}: ${t(`components.form.tooltip.streaming_mode_${streaming.mode}`)}`,
+      icon: streaming.icon,
+      onClick: (event) => openControlMenu('streaming', event),
     },
     {
       id: 'mute',
@@ -556,23 +571,9 @@ const controlsEnd = computed<CuiCamviewControlItem[]>(() => [
   },
   {
     id: 'activity',
-    label: `${t('components.form.label.activity_mode')}: ${
-      !activityMode.value
-        ? t('components.form.tooltip.activity_mode_per_camera')
-        : activityMode.value === 'always-on'
-          ? t('components.form.tooltip.activity_mode_always_on')
-          : activityMode.value === 'standby'
-            ? t('components.form.tooltip.activity_mode_standby')
-            : t('components.form.tooltip.activity_mode_activity')
-    }`,
-    icon: !activityMode.value
-      ? ActivityModePerCameraIcon
-      : activityMode.value === 'always-on'
-        ? ActivityModeWebcamIcom
-        : activityMode.value === 'standby'
-          ? ActivityModeSleepIcon
-          : ActivityModeActivityIcon,
-    onClick: togglePlayerActivityMode,
+    label: `${t('components.form.label.activity_mode')}: ${t(`components.form.tooltip.activity_mode_${currentActivityMode.value.key}`)}`,
+    icon: currentActivityMode.value.icon,
+    onClick: (event) => openControlMenu('activity', event),
   },
   {
     id: 'fullscreen',
@@ -581,6 +582,40 @@ const controlsEnd = computed<CuiCamviewControlItem[]>(() => [
     onClick: toggleFullscreen,
   },
 ]);
+
+const controlMenu = ref<'resolution' | 'streaming' | 'activity'>('resolution');
+
+const controlMenuItems = computed<MenuItem[]>(() => {
+  if (controlMenu.value === 'resolution') {
+    const group = t('components.form.tooltip.resolution');
+    return SOURCE_ROLE_ITEMS.map((item) => ({
+      group,
+      label: t(`components.form.tooltip.source_role_${item.key}`),
+      icon: item.icon,
+      active: item === currentSourceRole.value,
+      onClick: () => togglePlayerSourceRole(item.role),
+    }));
+  }
+  if (controlMenu.value === 'streaming') {
+    const group = t('components.form.tooltip.mode');
+    return STREAMING_MODE_ITEMS.map((item) => ({
+      group,
+      label: t(`components.form.tooltip.streaming_mode_${item.mode}`),
+      icon: item.icon,
+      active: item === currentStreamingMode.value,
+      onClick: () => togglePlayerStreamingMode(item.mode),
+    }));
+  }
+  const group = t('components.form.label.activity_mode');
+  return ACTIVITY_MODE_ITEMS.map((item) => ({
+    group,
+    label: t(`components.form.tooltip.activity_mode_${item.key}`),
+    description: t(`components.form.hint.activity_mode_${item.key}`),
+    icon: item.icon,
+    active: item === currentActivityMode.value,
+    onClick: () => (uiSettings.value.camview.activityMode = item.mode),
+  }));
+});
 
 const controlsProps = computed<CuiCamviewControlsProps>(() => ({
   start: controlsStart.value,
@@ -870,9 +905,9 @@ function togglePlayerMute() {
   viewDndRef.value?.toggleShownPlayerMute(controls.muted);
 }
 
-function togglePlayerActivityMode() {
-  const mode = activityMode.value;
-  uiSettings.value.camview.activityMode = !mode ? 'always-on' : mode === 'always-on' ? 'standby' : mode === 'standby' ? 'activity' : undefined;
+function openControlMenu(menu: typeof controlMenu.value, event: Event): void {
+  controlMenu.value = menu;
+  controlMenuRef.value?.toggleMenu(event);
 }
 
 async function togglePlayerSourceRole(state?: StreamingRole) {
