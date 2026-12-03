@@ -33,6 +33,10 @@ export interface CoordinatorSourceUrl {
   url: string;
 }
 
+export interface ObjectPresenceMessage {
+  labels: string[];
+}
+
 export const MOTION_WIDTH_MAP: Record<MotionResolution, number> = {
   low: 320,
   medium: 480,

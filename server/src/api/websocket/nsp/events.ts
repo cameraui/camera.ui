@@ -61,9 +61,15 @@ interface SensorMessage {
   sourceState?: SensorSourceState | null;
 }
 
+interface ObjectPresencePayload {
+  cameraId: string;
+  labels: string[];
+}
+
 interface SubscribeReply {
   subscribed: string[] | 'all';
   active: string[];
+  objects: Record<string, string[]>;
 }
 
 const FORWARDED_TYPES: ReadonlySet<DetectionEventType> = new Set(['start', 'update', 'end', 'segment-start', 'segment-end']);
@@ -89,6 +95,7 @@ export class EventsNamespace {
   private api: CameraUiAPI;
   private cameraSubscriptions = new Map<string, () => void>();
   private activeDetections = new Map<string, ActiveDetection>();
+  private presentObjects = new Map<string, string[]>();
 
   constructor(io: Server) {
     this.api = inject('api');
@@ -124,11 +131,14 @@ export class EventsNamespace {
       this.cameraSubscriptions.get(cameraId)?.();
       this.cameraSubscriptions.delete(cameraId);
       this.activeDetections.delete(cameraId);
+      this.presentObjects.delete(cameraId);
     });
 
     // a worker that goes away mid-event never sends the end
     this.onBus(bus, 'camera:frameworker:stopped', (payload) => {
-      this.activeDetections.delete((payload as CameraEventPayload).cameraId);
+      const { cameraId } = payload as CameraEventPayload;
+      this.activeDetections.delete(cameraId);
+      if (this.presentObjects.has(cameraId)) this.emitObjects(cameraId, []);
     });
 
     this.onBus(bus, 'sensor:property:changed', (payload) => {
@@ -279,8 +289,10 @@ export class EventsNamespace {
       }
     }
 
-    const active = [...this.activeDetections].filter(([id]) => subscribed === 'all' || subscribed.includes(id));
-    callback?.({ subscribed, active: active.map(([id]) => id) });
+    const covers = (cameraId: string) => subscribed === 'all' || subscribed.includes(cameraId);
+    const active = [...this.activeDetections].filter(([id]) => covers(id));
+    const objects = Object.fromEntries([...this.presentObjects].filter(([id]) => covers(id)));
+    callback?.({ subscribed, active: active.map(([id]) => id), objects });
     for (const [, held] of active) {
       socket.emit('detection', this.replayMessage(held));
     }
@@ -318,7 +330,21 @@ export class EventsNamespace {
       this.nsp.to('all').to(`camera:${controller.id}`).emit('detection', message);
     });
 
-    this.cameraSubscriptions.set(controller.id, () => subscription.dispose());
+    const presence = controller.onObjectPresence.subscribe((labels) => this.emitObjects(controller.id, labels));
+
+    this.cameraSubscriptions.set(controller.id, () => {
+      subscription.dispose();
+      presence.dispose();
+    });
+  }
+
+  private emitObjects(cameraId: string, labels: string[]): void {
+    if (labels.length) this.presentObjects.set(cameraId, labels);
+    else this.presentObjects.delete(cameraId);
+
+    if (this.nsp.sockets.size === 0) return;
+    const message: ObjectPresencePayload = { cameraId, labels };
+    this.nsp.to('all').to(`camera:${cameraId}`).emit('objects', message);
   }
 
   private holdDetection(cameraId: string, message: DetectionEventMessage): void {

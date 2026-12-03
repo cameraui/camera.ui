@@ -55,6 +55,7 @@ import type { StoredSensorData } from '../rpc/interfaces/sensor.js';
 import type { CameraNamespaces, FrameWorkerDetectionNamespaces } from '../rpc/namespaces.js';
 import type { LoggerService } from '../services/logger/index.js';
 import type { SourceCodecInfo } from './codecCache.js';
+import type { ObjectPresenceMessage } from './decoder/types.js';
 import type { StoredSnapshot } from './snapshot-store.js';
 
 const PRELOAD_KINDS: ProbeConfig = { video: true, audio: true, microphone: true };
@@ -71,10 +72,12 @@ export class CameraController extends CameraDevice implements CameraDeviceInterf
   readonly #sensorAddedSubject = new Subject<{ sensorId: string; sensorType: SensorType }>();
   readonly #sensorRemovedSubject = new Subject<{ sensorId: string; sensorType: SensorType }>();
   readonly #detectionEventSubject = new Subject<{ type: DetectionEventType; event: DetectionEvent }>();
+  readonly #objectPresenceSubject = new Subject<string[]>();
 
   public readonly onSensorAdded: Observable<{ sensorId: string; sensorType: SensorType }> = this.#sensorAddedSubject.asObservable();
   public readonly onSensorRemoved: Observable<{ sensorId: string; sensorType: SensorType }> = this.#sensorRemovedSubject.asObservable();
   public readonly onDetectionEvent: Observable<{ type: DetectionEventType; event: DetectionEvent }> = this.#detectionEventSubject.asObservable();
+  public readonly onObjectPresence: Observable<string[]> = this.#objectPresenceSubject.asObservable();
 
   private proxy: RPCClient;
   private namespaces: CameraNamespaces & FrameWorkerDetectionNamespaces;
@@ -86,6 +89,7 @@ export class CameraController extends CameraDevice implements CameraDeviceInterf
 
   private closeProxy?: () => Promise<void>;
   private detectionEventUnsub?: () => void;
+  private objectPresenceUnsub?: () => void;
   private autoRefreshInterval?: NodeJS.Timeout;
   private snapshotPrivacy: SnapshotPrivacy;
   private pauses: PauseTimers;
@@ -184,9 +188,12 @@ export class CameraController extends CameraDevice implements CameraDeviceInterf
 
     this.pauses.sync(this.camera);
 
-    const detectionEventSubject = NamespaceManager.detectionEventNamespaces(this.id).detectionEventSubject;
+    const { detectionEventSubject, objectPresenceSubject } = NamespaceManager.detectionEventNamespaces(this.id);
     this.detectionEventUnsub = await this.proxy.subscribe<DetectionEventMessage>(detectionEventSubject, (msg) => {
       this.#detectionEventSubject.next({ type: msg.type, event: msg.data });
+    });
+    this.objectPresenceUnsub = await this.proxy.subscribe<ObjectPresenceMessage>(objectPresenceSubject, (msg) => {
+      this.#objectPresenceSubject.next(msg.labels);
     });
 
     if (this.disabled) {
@@ -369,6 +376,7 @@ export class CameraController extends CameraDevice implements CameraDeviceInterf
     this.stopAutoRefresh();
     this.snapshots.dispose();
     this.detectionEventUnsub?.();
+    this.objectPresenceUnsub?.();
     this.snapshotPrivacy.dispose();
     await this.frameWorker.destroy();
     await this.sensorController.destroy();

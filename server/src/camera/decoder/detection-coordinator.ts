@@ -84,7 +84,7 @@ import type { AnyModelSpec, RegisteredPlugin } from './plugin-registry.js';
 import type { AnalysisSource, FrameSnap } from './sources/analysis-source.js';
 import type { SnapshotConfig } from './sources/snapshot-fetcher.js';
 import type { TrainingSubject } from './training-sink.js';
-import type { CoordinatorSourceUrl, DetectorInfo, FrameWorkerPerfSnapshot, ObjectBenchmarkResult } from './types.js';
+import type { CoordinatorSourceUrl, DetectorInfo, FrameWorkerPerfSnapshot, ObjectBenchmarkResult, ObjectPresenceMessage } from './types.js';
 
 export interface DetectionCoordinatorConfig {
   cameraId: string;
@@ -179,15 +179,14 @@ export class DetectionCoordinator {
   private readonly ptzAutotracker: PtzAutotracker;
   private readonly eventManager: DetectionEventManager;
   private readonly cascade = new CascadeManager();
-  private readonly worldSpans = new Set<number>();
-  private lastWorldTickAt = 0;
+  private readonly worldSpans = new Map<number, string>();
+  private readonly externalObjectLabels = new Set<string>();
 
   private readonly activeSensorTriggerTypes = new Map<string, string>();
   private readonly heldSensorTriggerTypes = new Map<string, string>();
   private readonly secondaryBboxSeen = new Map<string, number>();
   private readonly emptyWrittenAt = new Map<string, Map<string, number>>();
   private readonly faceIdentities = new Set<string>();
-  private faceIdentitiesClearedAt = 0;
   private readonly platesSeen = new Set<string>();
   private readonly classifierLabels = new Map<string, Set<string>>();
   private readonly feedingSensors = new Map<string, SensorType>();
@@ -199,6 +198,10 @@ export class DetectionCoordinator {
   private readonly privacy: PrivacyMask;
 
   private readonly perf = new PerfTracker();
+
+  private presentObjects = '';
+  private lastWorldTickAt = 0;
+  private faceIdentitiesClearedAt = 0;
   private benchmarkRunning = false;
 
   private hqUpgrade?: AnalysisFrame;
@@ -374,6 +377,7 @@ export class DetectionCoordinator {
         }
         this.activeSensorTriggerTypes.delete(event.sensorId);
         this.heldSensorTriggerTypes.delete(event.sensorId);
+        this.syncObjectPresence();
 
         this.eventManager.processResults(this.buildSnapshot());
         if (!this.dwell.hasActive() && this.worldSpans.size === 0 && !this.eventManager.hasActiveSegment()) {
@@ -587,6 +591,9 @@ export class DetectionCoordinator {
     this.heldMoments.clear();
     this.secondaries.dispose();
     await this.stopVideoLoop();
+    this.worldSpans.clear();
+    this.externalObjectLabels.clear();
+    this.syncObjectPresence();
     await this.frameSource.stop();
     await this.audioLoop.stop();
     await this.thumbnailer.stop();
@@ -705,6 +712,8 @@ export class DetectionCoordinator {
         externalObject: { detected: filtered.detected === true, count: externalDetections.length },
       });
       this.ingestDetectionResult(SensorType.Object, sensorId, filtered);
+      for (const detection of externalDetections) this.externalObjectLabels.add(detection.label);
+      this.syncObjectPresence();
 
       const hasAnchors = this.anchorBoxes.length > 0 || this.farewellBoxes.length > 0;
       const wantsFrame =
@@ -1437,6 +1446,7 @@ export class DetectionCoordinator {
     this.logger.debug('Stopping video detection loop');
     this.loopRunning = false;
     this.worldSpans.clear();
+    this.syncObjectPresence();
     this.mainStreamActive = false;
     this.idleSince = 0;
     this.thumbnailer.sync(this.mainStreamSourceWanted);
@@ -1762,6 +1772,7 @@ export class DetectionCoordinator {
           if (this.updateWorldSpans(pipelineResult) && !analysis.isMainStream) {
             this.hqUpgrade = await this.acquireOpeningHqFrame();
           }
+          this.syncObjectPresence();
           await this.holdSightingMoments(pipelineResult, this.hqUpgrade ?? analysis, t0);
           await this.captureMoments(pipelineResult, this.hqUpgrade ?? analysis, t0);
 
@@ -1884,6 +1895,7 @@ export class DetectionCoordinator {
     if (this.worldSpans.size > 0 && this.lastWorldTickAt > 0 && t0 - this.lastWorldTickAt > WORLD_TICK_STARVATION_MS) {
       this.logger.warn(`Dropping ${this.worldSpans.size} open object span(s): no tracker tick for ${Math.round((t0 - this.lastWorldTickAt) / 1000)}s`);
       this.worldSpans.clear();
+      this.syncObjectPresence();
     }
 
     // spans can outlive every trigger dwell, the event ends once spans, dwells and linger are quiet
@@ -2040,6 +2052,17 @@ export class DetectionCoordinator {
     }
   }
 
+  private syncObjectPresence(): void {
+    // a smart camera has no tracks, its labels hold until its report dwell runs out
+    if (!this.externalObjectSpanActive()) this.externalObjectLabels.clear();
+    const labels = [...new Set([...this.worldSpans.values(), ...this.externalObjectLabels])].sort();
+    const key = labels.join(',');
+    if (key === this.presentObjects) return;
+    this.presentObjects = key;
+    const message: ObjectPresenceMessage = { labels };
+    this.proxy.publish(NamespaceManager.detectionEventNamespaces(this.config.cameraId).objectPresenceSubject, message);
+  }
+
   private updateWorldSpans(result: PipelineResult): boolean {
     let opened = false;
     const suppressStatic = this.config.detectionSettings.object.suppressStatic ?? true;
@@ -2049,7 +2072,7 @@ export class DetectionCoordinator {
       const recoveredRelevant = event.eventType === 'objectRecovered' && (obj.state !== 'stationary' || !suppressStatic);
       if (event.eventType === 'objectEntered' || event.eventType === 'objectWoke' || recoveredRelevant) {
         if (!this.worldSpans.has(obj.trackId)) opened = true;
-        this.worldSpans.add(obj.trackId);
+        this.worldSpans.set(obj.trackId, obj.label);
       } else if (event.eventType === 'objectDeparted' || event.eventType === 'objectLost' || (event.eventType === 'objectSettled' && suppressStatic)) {
         this.worldSpans.delete(obj.trackId);
       }
