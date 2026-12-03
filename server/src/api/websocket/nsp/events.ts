@@ -1,3 +1,4 @@
+import { NO_ACTIVITY } from '../../../camera/decoder/types.js';
 import { inject } from '../../../container.js';
 import { resolveSensorSemantics } from '../../../sensors/semantics.js';
 import { onClientEvent } from '../client-events.js';
@@ -256,6 +257,16 @@ export class EventsNamespace {
     });
   }
 
+  public demote(userId: string): void {
+    for (const socket of this.nsp.sockets.values()) {
+      if (socket.data.userId !== userId || socket.rooms.has(VIEWER_ROOM)) continue;
+      socket.join(VIEWER_ROOM);
+      for (const controller of this.api.getCameras()) {
+        if (controller.privacy.enabled && this.watches(socket, controller.id)) this.sendPrivacy(socket, controller.id, true);
+      }
+    }
+  }
+
   private hasHaEntity(sensorId: string): boolean {
     const record = inject('sensorRegistry').getRecord(sensorId);
     if (!record?.exposed || record.origin === 'homeassistant') return false;
@@ -335,10 +346,31 @@ export class EventsNamespace {
 
     const stopActivity = controller.onActivity((activity) => this.emitActivity(controller, activity));
 
+    let wasPrivate = controller.privacy.enabled;
+    const privacy = controller.cameraSubject.subscribe((camera) => {
+      if (camera.privacy.enabled === wasPrivate) return;
+      wasPrivate = camera.privacy.enabled;
+      for (const socket of this.nsp.sockets.values()) {
+        if (socket.rooms.has(VIEWER_ROOM) && this.watches(socket, controller.id)) this.sendPrivacy(socket, controller.id, wasPrivate);
+      }
+    });
+
     this.cameraSubscriptions.set(controller.id, () => {
       subscription.dispose();
       stopActivity();
+      privacy.dispose();
     });
+  }
+
+  private sendPrivacy(socket: Socket, cameraId: string, enabled: boolean): void {
+    const held = this.activeDetections.get(cameraId);
+    if (held) socket.emit('detection', enabled ? { type: 'end', event: { ...held.message.event, state: 'ended' } } : this.replayMessage(held));
+    const activity = this.activities.get(cameraId);
+    if (activity) socket.emit('activity', { cameraId, ...(enabled ? NO_ACTIVITY : activity) });
+  }
+
+  private watches(socket: Socket, cameraId: string): boolean {
+    return socket.rooms.has('all') || socket.rooms.has(`camera:${cameraId}`);
   }
 
   private emitActivity(controller: CameraController, activity: CameraActivity): void {

@@ -38,6 +38,7 @@ export class SocketService {
   public adminNsp: SocketNsp[] = ['/logs', '/status', '/metrics', '/plugins', '/server', '/cameras', '/sensors', '/workers', '/training'];
 
   private logger: LoggerService;
+  private events?: EventsNamespace;
   private authService!: AuthService;
   private usersService!: UsersService;
   private configService: ConfigService;
@@ -77,14 +78,16 @@ export class SocketService {
         if (socket.data.userId === userId) socket.disconnect();
       }
     }
+    this.events?.demote(userId);
   }
 
   private async registerNamespaces(): Promise<void> {
     this.authService = new AuthService();
     this.usersService = new UsersService();
+    this.events = new EventsNamespace(this.io);
 
     this.namespaces.set('/camera.ui', new MainNamespace(this.io));
-    this.namespaces.set('/events', new EventsNamespace(this.io));
+    this.namespaces.set('/events', this.events);
     this.namespaces.set('/server', new ServerNamespace(this.io));
     this.namespaces.set('/notifications', new NotificationsNamespace(this.io));
     this.namespaces.set('/metrics', new MetricsNamespace(this.io));
