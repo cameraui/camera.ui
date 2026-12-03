@@ -18,7 +18,7 @@
       <span class="kelvin-strip__handle" :class="{ 'kelvin-strip__handle--dragging': dragging }" :style="{ left: `${ratio * 100}%`, background: kelvinColor(kelvin) }" />
     </div>
 
-    <div class="flex items-center gap-2 min-w-0">
+    <div class="kelvin-presets flex items-center gap-2 min-w-0">
       <button
         v-for="preset in presets"
         :key="preset.name"
@@ -29,7 +29,7 @@
         @click="emit('commit', preset.kelvin)"
       >
         <span class="kelvin-preset__dot" :style="{ background: kelvinColor(preset.kelvin) }" />
-        {{ t(`components.sensor_tile.${preset.name}`) }}
+        <span class="truncate">{{ t(`components.sensor_tile.${preset.name}`) }}</span>
       </button>
       <span class="ml-auto text-xs text-muted tabular-nums shrink-0">{{ kelvin }} K</span>
     </div>
@@ -107,9 +107,14 @@ const { dragging, onKey } = useTrackDrag(stripRef, {
   transition: transform 0.15s ease;
 }
 
+.kelvin-presets {
+  container-type: inline-size;
+}
+
 .kelvin-preset {
   display: inline-flex;
   align-items: center;
+  min-width: 0;
   gap: 0.375rem;
   padding: 0.5rem 0.875rem;
   border-radius: 999px;
@@ -135,9 +140,23 @@ const { dragging, onKey } = useTrackDrag(stripRef, {
 }
 
 .kelvin-preset__dot {
+  flex-shrink: 0;
   width: 0.75rem;
   height: 0.75rem;
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+@container (width < 21rem) {
+  .kelvin-preset {
+    gap: 0.25rem;
+    padding-inline: 0.625rem;
+  }
+}
+
+@container (width < 17.5rem) {
+  .kelvin-preset__dot {
+    display: none;
+  }
 }
 </style>
