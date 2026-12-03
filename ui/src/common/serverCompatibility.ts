@@ -1,7 +1,7 @@
 import { compareVersions, validate } from 'compare-versions';
 
-export const MIN_SERVER_VERSION = '2.5.0';
-export const MIN_NVR_PLUGIN_VERSION = '1.6.0';
+export const MIN_SERVER_VERSION = '2.6.1';
+export const MIN_NVR_PLUGIN_VERSION = '1.8.1';
 
 export interface OutdatedComponent {
   component: 'server' | 'nvr';

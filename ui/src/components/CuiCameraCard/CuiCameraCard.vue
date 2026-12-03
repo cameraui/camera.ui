@@ -953,6 +953,7 @@
 
 <script setup lang="ts">
 import {
+  useCameraActivity,
   useCameraStream,
   useClassifierSensors,
   useFaceSensor,
@@ -1081,7 +1082,6 @@ const {
 camerasQuery.toggleQueryActivator('getCameraQuery', false);
 const { data: cameraObj, isBusy: cameraLoading } = camerasQuery.getCameraQuery(typeof cameraInfo.value === 'string' ? cameraInfo.value : '');
 
-const DETECTION_INDICATOR_TIMEOUT = 2000;
 const UNIFIED_MAX_ZOOM = 5;
 const PLAYER_TINY_BREAKPOINT = 200;
 const PLAYER_FULL_BREAKPOINT = 350;
@@ -1137,9 +1137,6 @@ const ptzState = ref(false);
 const timelineState = ref(false);
 const heatmapEnabled = ref(false);
 const zoneState = ref(false);
-const hasActiveDetection = ref(false);
-const activeDetectionKinds = ref<string[]>([]);
-const detectionKindLastSeen = new Map<string, number>();
 const initialHover = ref(true);
 const muted = ref(true);
 const timelineScrolling = ref(false);
@@ -1312,25 +1309,15 @@ const microphone = useCameraMicrophone({
 });
 const micActive = microphone.active;
 
-const { start: startDetectionIndicatorTimeout } = useTimeoutFn(
-  () => {
-    hasActiveDetection.value = false;
-    detectionKindLastSeen.clear();
-    activeDetectionKinds.value = [];
-  },
-  DETECTION_INDICATOR_TIMEOUT,
-  { immediate: false },
+const needsBoxes = computed(() => !nvrPlaybackVisible.value && boundingBoxOverlay.value && bboxEnabled.value);
+const needsActivity = computed(
+  () => !nvrPlaybackVisible.value && (detectionIndicatorOverlay.value || detectionIconsOverlay.value || cameraStream.activityMode.value === 'activity'),
 );
+const gatedCameraDevice = computed(() => (needsBoxes.value ? cameraDevice.value : undefined));
+const activity = useCameraActivity(() => (needsActivity.value ? cameraDevice.value : undefined));
 
-const needsDetections = computed(
-  () => !nvrPlaybackVisible.value && ((boundingBoxOverlay.value && bboxEnabled.value) || detectionIndicatorOverlay.value || detectionIconsOverlay.value),
-);
-const gatedCameraDevice = computed(() => (needsDetections.value ? cameraDevice.value : undefined));
-const wakesOnActivity = computed(() => !nvrPlaybackVisible.value && cameraStream.activityMode.value === 'activity');
-const activityCameraDevice = computed(() => (needsDetections.value || wakesOnActivity.value ? cameraDevice.value : undefined));
-
-const { sensor: motionSensor } = useMotionSensor(activityCameraDevice, () => camera.value?.assignments?.motion?.sensorId);
-const { sensor: objectSensor } = useObjectSensor(activityCameraDevice, () => camera.value?.assignments?.object?.sensorId);
+const { sensor: motionSensor } = useMotionSensor(gatedCameraDevice, () => camera.value?.assignments?.motion?.sensorId);
+const { sensor: objectSensor } = useObjectSensor(gatedCameraDevice, () => camera.value?.assignments?.object?.sensorId);
 const { sensor: faceSensor } = useFaceSensor(gatedCameraDevice, () => camera.value?.assignments?.face?.sensorId);
 const { sensor: licensePlateSensor } = useLicensePlateSensor(gatedCameraDevice, () => camera.value?.assignments?.licensePlate?.sensorId);
 const { sensors: classifierSensors } = useClassifierSensors(gatedCameraDevice);
@@ -1465,6 +1452,8 @@ const streamPathIcon = computed(() => (showCornerInfo.value && !nvrPlaybackVisib
 const showPtzToolbar = computed(
   () => showControl.value && hasPtz.value && subcontrol.value && subcontrolPtzButton.value && isFullPlayer.value && !timelineState.value && !nvrPlaybackVisible.value,
 );
+const activeDetectionKinds = computed(() => [...activity.value.objects, ...activity.value.attributes, ...(activity.value.motion ? ['motion'] : [])]);
+const hasActiveDetection = computed(() => activeDetectionKinds.value.length > 0);
 const showDetectionIndicator = computed(() => detectionIndicatorOverlay.value && hasActiveDetection.value);
 const shortcutsAvailable = computed(() => showShortcuts.value || (fullscreenShortcuts.value && cameraStream.isFullscreen.value));
 const timelineVisible = computed(
@@ -1958,29 +1947,6 @@ function toggleZoomAt(clientX: number, clientY: number) {
   setTimeout(() => (isConstraining.value = false), 200);
 }
 
-function handleActivity(detections: Detection[]) {
-  cameraStream.reportActivity(Boolean(detections?.length));
-}
-
-function handleDetectionIndicator(detections: Detection[]) {
-  if (detections?.length) {
-    hasActiveDetection.value = true;
-    startDetectionIndicatorTimeout();
-  }
-}
-
-function trackDetectionKinds(kinds: string[]) {
-  if (!detectionIconsOverlay.value || !kinds.length) return;
-  const now = Date.now();
-  for (const kind of kinds) detectionKindLastSeen.set(kind, now);
-  for (const [kind, seen] of detectionKindLastSeen) {
-    if (now - seen > DETECTION_INDICATOR_TIMEOUT) detectionKindLastSeen.delete(kind);
-  }
-  const active = [...detectionKindLastSeen.keys()];
-  const current = activeDetectionKinds.value;
-  if (active.length !== current.length || active.some((kind, i) => kind !== current[i])) activeDetectionKinds.value = active;
-}
-
 function resumeStream() {
   if (liveBlocked.value || nvrPlaybackVisible.value) return;
   if (inStandby.value) cameraStream.resumeFromStandby();
@@ -2372,14 +2338,12 @@ watch(
   (awake) => cameraStream.setKeepAwake(awake),
 );
 
+watch(hasActiveDetection, (active) => cameraStream.reportActivity(active), { immediate: true });
+
 watch(
   () => motionSensor.value?.properties.detections,
   (detections) => {
-    const detectionsArray = (detections ?? []) as FaceDetection[];
-    handleActivity(detectionsArray);
-    handleDetectionIndicator(detectionsArray);
-    trackDetectionKinds(detectionsArray.length ? ['motion'] : []);
-    drawCanvas('motion', drawableDetections(detectionsArray));
+    drawCanvas('motion', drawableDetections((detections ?? []) as FaceDetection[]));
   },
   { deep: true },
 );
@@ -2387,11 +2351,7 @@ watch(
 watch(
   () => objectSensor.value?.properties.detections,
   (detections) => {
-    const detectionsArray = (detections ?? []) as TrackedDetection[];
-    handleActivity(detectionsArray);
-    handleDetectionIndicator(detectionsArray);
-    trackDetectionKinds(detectionsArray.flatMap((d) => (d.attribute ? [d.label, d.attribute] : [d.label])));
-    drawCanvas('object', drawableDetections(detectionsArray));
+    drawCanvas('object', drawableDetections((detections ?? []) as TrackedDetection[]));
   },
   { deep: true },
 );

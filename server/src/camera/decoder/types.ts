@@ -1,6 +1,7 @@
 import { SensorType } from '@camera.ui/sdk';
 
 import type { BoundingBox, LoadedModel, MotionResolution, StreamingRole } from '@camera.ui/sdk';
+import type { CameraActivity } from '../../rpc/interfaces/device.js';
 import type { SystemInfo } from '../../utils/system-info.js';
 
 const MOVING_SPEED = 0.03;
@@ -33,9 +34,7 @@ export interface CoordinatorSourceUrl {
   url: string;
 }
 
-export interface ObjectPresenceMessage {
-  labels: string[];
-}
+export const NO_ACTIVITY: CameraActivity = { motion: false, objects: [], attributes: [] };
 
 export const MOTION_WIDTH_MAP: Record<MotionResolution, number> = {
   low: 320,

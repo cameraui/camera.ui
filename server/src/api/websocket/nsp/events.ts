@@ -17,6 +17,7 @@ import type {
   SensorPropertyChangedPayload,
   SensorSpecsChangedPayload,
 } from '../../../internal-bus.js';
+import type { CameraActivity } from '../../../rpc/interfaces/device.js';
 import type { SocketNsp } from '../types.js';
 
 interface CameraEventPayload {
@@ -61,18 +62,18 @@ interface SensorMessage {
   sourceState?: SensorSourceState | null;
 }
 
-interface ObjectPresencePayload {
+interface ActivityPayload extends CameraActivity {
   cameraId: string;
-  labels: string[];
 }
 
 interface SubscribeReply {
   subscribed: string[] | 'all';
   active: string[];
-  objects: Record<string, string[]>;
+  activity: Record<string, CameraActivity>;
 }
 
 const FORWARDED_TYPES: ReadonlySet<DetectionEventType> = new Set(['start', 'update', 'end', 'segment-start', 'segment-end']);
+const VIEWER_ROOM = 'viewers';
 
 export function extractDetectionData(event: DetectionEvent): { labels: string[]; attributes: DetectionAttributePayload[] } {
   const labels: string[] = [];
@@ -95,13 +96,15 @@ export class EventsNamespace {
   private api: CameraUiAPI;
   private cameraSubscriptions = new Map<string, () => void>();
   private activeDetections = new Map<string, ActiveDetection>();
-  private presentObjects = new Map<string, string[]>();
+  private activities = new Map<string, CameraActivity>();
 
   constructor(io: Server) {
     this.api = inject('api');
 
     this.nsp = io.of(this.nspName);
     this.nsp.on('connection', (socket: Socket) => {
+      if (socket.data.userRole !== 'admin' && socket.data.userRole !== 'master') socket.join(VIEWER_ROOM);
+
       onClientEvent(socket, 'subscribe', (payload?: { cameraIds?: unknown }, callback?: (reply: SubscribeReply) => void) => {
         this.handleSubscribe(socket, payload, callback);
       });
@@ -131,14 +134,13 @@ export class EventsNamespace {
       this.cameraSubscriptions.get(cameraId)?.();
       this.cameraSubscriptions.delete(cameraId);
       this.activeDetections.delete(cameraId);
-      this.presentObjects.delete(cameraId);
+      this.activities.delete(cameraId);
     });
 
     // a worker that goes away mid-event never sends the end
     this.onBus(bus, 'camera:frameworker:stopped', (payload) => {
       const { cameraId } = payload as CameraEventPayload;
       this.activeDetections.delete(cameraId);
-      if (this.presentObjects.has(cameraId)) this.emitObjects(cameraId, []);
     });
 
     this.onBus(bus, 'sensor:property:changed', (payload) => {
@@ -289,10 +291,11 @@ export class EventsNamespace {
       }
     }
 
-    const covers = (cameraId: string) => subscribed === 'all' || subscribed.includes(cameraId);
+    const viewer = socket.rooms.has(VIEWER_ROOM);
+    const covers = (cameraId: string) => (subscribed === 'all' || subscribed.includes(cameraId)) && !(viewer && this.api.getCamera(cameraId)?.privacy.enabled);
     const active = [...this.activeDetections].filter(([id]) => covers(id));
-    const objects = Object.fromEntries([...this.presentObjects].filter(([id]) => covers(id)));
-    callback?.({ subscribed, active: active.map(([id]) => id), objects });
+    const activity = Object.fromEntries([...this.activities].filter(([id]) => covers(id)));
+    callback?.({ subscribed, active: active.map(([id]) => id), activity });
     for (const [, held] of active) {
       socket.emit('detection', this.replayMessage(held));
     }
@@ -327,24 +330,29 @@ export class EventsNamespace {
       else this.holdDetection(controller.id, message);
 
       if (this.nsp.sockets.size === 0) return;
-      this.nsp.to('all').to(`camera:${controller.id}`).emit('detection', message);
+      this.emitToCamera(controller, 'detection', message);
     });
 
-    const presence = controller.onObjectPresence.subscribe((labels) => this.emitObjects(controller.id, labels));
+    const stopActivity = controller.onActivity((activity) => this.emitActivity(controller, activity));
 
     this.cameraSubscriptions.set(controller.id, () => {
       subscription.dispose();
-      presence.dispose();
+      stopActivity();
     });
   }
 
-  private emitObjects(cameraId: string, labels: string[]): void {
-    if (labels.length) this.presentObjects.set(cameraId, labels);
-    else this.presentObjects.delete(cameraId);
+  private emitActivity(controller: CameraController, activity: CameraActivity): void {
+    if (activity.motion || activity.objects.length || activity.attributes.length) this.activities.set(controller.id, activity);
+    else this.activities.delete(controller.id);
 
     if (this.nsp.sockets.size === 0) return;
-    const message: ObjectPresencePayload = { cameraId, labels };
-    this.nsp.to('all').to(`camera:${cameraId}`).emit('objects', message);
+    const message: ActivityPayload = { cameraId: controller.id, ...activity };
+    this.emitToCamera(controller, 'activity', message);
+  }
+
+  private emitToCamera(controller: CameraController, event: 'detection' | 'activity', message: DetectionEventMessage | ActivityPayload): void {
+    const rooms = this.nsp.to('all').to(`camera:${controller.id}`);
+    (controller.privacy.enabled ? rooms.except(VIEWER_ROOM) : rooms).emit(event, message);
   }
 
   private holdDetection(cameraId: string, message: DetectionEventMessage): void {

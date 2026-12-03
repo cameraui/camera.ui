@@ -1,6 +1,6 @@
 import { PromiseTimeout, sleep } from '@camera.ui/common/utils';
 import { isNoRespondersError, RPCMethod } from '@camera.ui/rpc';
-import { BASE_AUDIO_LABELS, SensorType } from '@camera.ui/sdk';
+import { BASE_AUDIO_LABELS, DETECTION_ATTRIBUTES, SensorType } from '@camera.ui/sdk';
 import { NamespaceManager } from '../../rpc/namespaces.js';
 import { DETECTION_SENSOR_TYPES } from '../../sensors/types.js';
 import { PrivacyMask } from '../privacy/mask.js';
@@ -30,7 +30,16 @@ import { SecondaryStage } from './secondary-stage.js';
 import { BufferedSource } from './sources/buffered-source.js';
 import { FrameSource } from './sources/frame-source.js';
 import { trainingValue } from './training-sink.js';
-import { DETECT_TIMEOUT_MS, DETECTOR_METRIC_TYPES, ensureDetectionBoxes, isFullFrameBox, isMovingTrack, isTrainingSubject, MOTION_WIDTH_MAP } from './types.js';
+import {
+  DETECT_TIMEOUT_MS,
+  DETECTOR_METRIC_TYPES,
+  ensureDetectionBoxes,
+  isFullFrameBox,
+  isMovingTrack,
+  isTrainingSubject,
+  MOTION_WIDTH_MAP,
+  NO_ACTIVITY,
+} from './types.js';
 
 import type { Logger } from '@camera.ui/common/logger';
 import type { RPCClient } from '@camera.ui/rpc';
@@ -63,7 +72,7 @@ import type {
 import type { Frame } from 'node-av/lib';
 import type { ProcessSession } from '../../plugins/types.js';
 import type { CoordinatorSensorInfo, DetectionPluginInterface, DetectionResults, TrainingSuggestion } from '../../rpc/interfaces/detection.js';
-import type { CameraDeviceInterface } from '../../rpc/interfaces/device.js';
+import type { CameraActivity, CameraDeviceInterface } from '../../rpc/interfaces/device.js';
 import type { SensorWriteMessage } from '../../rpc/interfaces/sensor.js';
 import type { LineCrossingEvent, PipelineResult, ZoneConfig } from './detection-pipeline.js';
 import type { WindowDetection } from './detection-window.js';
@@ -84,7 +93,7 @@ import type { AnyModelSpec, RegisteredPlugin } from './plugin-registry.js';
 import type { AnalysisSource, FrameSnap } from './sources/analysis-source.js';
 import type { SnapshotConfig } from './sources/snapshot-fetcher.js';
 import type { TrainingSubject } from './training-sink.js';
-import type { CoordinatorSourceUrl, DetectorInfo, FrameWorkerPerfSnapshot, ObjectBenchmarkResult, ObjectPresenceMessage } from './types.js';
+import type { CoordinatorSourceUrl, DetectorInfo, FrameWorkerPerfSnapshot, ObjectBenchmarkResult } from './types.js';
 
 export interface DetectionCoordinatorConfig {
   cameraId: string;
@@ -151,6 +160,7 @@ const CADENCE_OUTLIER_BAND = 2.5;
 const CADENCE_OUTLIER_RESEED = 5;
 const IDLE_TICK_MS = 200;
 const BASE_SOUNDS = new Set<string>(BASE_AUDIO_LABELS);
+const ACTIVITY_ATTRIBUTES = new Set<string>(DETECTION_ATTRIBUTES);
 const ACTIVE_TICK_MS = 100;
 const MOTION_INTERVAL_MS = 200;
 const TICK_SLACK_MS = 20;
@@ -181,6 +191,8 @@ export class DetectionCoordinator {
   private readonly cascade = new CascadeManager();
   private readonly worldSpans = new Map<number, string>();
   private readonly externalObjectLabels = new Set<string>();
+  private readonly externalObjectAttributes = new Set<string>();
+  private readonly trackAttributes = new Map<number, Set<string>>();
 
   private readonly activeSensorTriggerTypes = new Map<string, string>();
   private readonly heldSensorTriggerTypes = new Map<string, string>();
@@ -199,7 +211,7 @@ export class DetectionCoordinator {
 
   private readonly perf = new PerfTracker();
 
-  private presentObjects = '';
+  private publishedActivity = '';
   private lastWorldTickAt = 0;
   private faceIdentitiesClearedAt = 0;
   private benchmarkRunning = false;
@@ -371,13 +383,14 @@ export class DetectionCoordinator {
             lastTriggered: event.timestamp,
           });
         }
+        this.syncActivity();
       } else {
         if (!isSensorTrigger) {
           this.writeSensorProperties(event.sensorId, { detected: false, blocked: false });
         }
         this.activeSensorTriggerTypes.delete(event.sensorId);
         this.heldSensorTriggerTypes.delete(event.sensorId);
-        this.syncObjectPresence();
+        this.syncActivity();
 
         this.eventManager.processResults(this.buildSnapshot());
         if (!this.dwell.hasActive() && this.worldSpans.size === 0 && !this.eventManager.hasActiveSegment()) {
@@ -593,7 +606,8 @@ export class DetectionCoordinator {
     await this.stopVideoLoop();
     this.worldSpans.clear();
     this.externalObjectLabels.clear();
-    this.syncObjectPresence();
+    this.externalObjectAttributes.clear();
+    this.publishActivity(NO_ACTIVITY);
     await this.frameSource.stop();
     await this.audioLoop.stop();
     await this.thumbnailer.stop();
@@ -712,8 +726,11 @@ export class DetectionCoordinator {
         externalObject: { detected: filtered.detected === true, count: externalDetections.length },
       });
       this.ingestDetectionResult(SensorType.Object, sensorId, filtered);
-      for (const detection of externalDetections) this.externalObjectLabels.add(detection.label);
-      this.syncObjectPresence();
+      for (const detection of externalDetections) {
+        this.externalObjectLabels.add(detection.label);
+        if (detection.attribute && ACTIVITY_ATTRIBUTES.has(detection.attribute)) this.externalObjectAttributes.add(detection.attribute);
+      }
+      this.syncActivity();
 
       const hasAnchors = this.anchorBoxes.length > 0 || this.farewellBoxes.length > 0;
       const wantsFrame =
@@ -1446,7 +1463,7 @@ export class DetectionCoordinator {
     this.logger.debug('Stopping video detection loop');
     this.loopRunning = false;
     this.worldSpans.clear();
-    this.syncObjectPresence();
+    this.syncActivity();
     this.mainStreamActive = false;
     this.idleSince = 0;
     this.thumbnailer.sync(this.mainStreamSourceWanted);
@@ -1772,7 +1789,7 @@ export class DetectionCoordinator {
           if (this.updateWorldSpans(pipelineResult) && !analysis.isMainStream) {
             this.hqUpgrade = await this.acquireOpeningHqFrame();
           }
-          this.syncObjectPresence();
+          this.syncActivity();
           await this.holdSightingMoments(pipelineResult, this.hqUpgrade ?? analysis, t0);
           await this.captureMoments(pipelineResult, this.hqUpgrade ?? analysis, t0);
 
@@ -1860,6 +1877,7 @@ export class DetectionCoordinator {
 
     this.ingestResultsForAllSecondaries(results);
     this.clearStaleSecondaryBboxes();
+    this.syncActivity();
 
     // one flush per frame, after detectors and thumbnails, so segment-start messages carry them
     if (!this.loopRunning) return;
@@ -1895,7 +1913,7 @@ export class DetectionCoordinator {
     if (this.worldSpans.size > 0 && this.lastWorldTickAt > 0 && t0 - this.lastWorldTickAt > WORLD_TICK_STARVATION_MS) {
       this.logger.warn(`Dropping ${this.worldSpans.size} open object span(s): no tracker tick for ${Math.round((t0 - this.lastWorldTickAt) / 1000)}s`);
       this.worldSpans.clear();
-      this.syncObjectPresence();
+      this.syncActivity();
     }
 
     // spans can outlive every trigger dwell, the event ends once spans, dwells and linger are quiet
@@ -1952,6 +1970,8 @@ export class DetectionCoordinator {
           // carried before a delete that landed during this tick
           if (this.secondaries.deletedSince(detection.identity, results.timestamp)) detection.identity = undefined;
           if (detection.identity) this.faceIdentities.add(detection.identity);
+          const face = detection as TrackedFaceDetection;
+          this.noteTrackAttribute(face.parentTrackId ?? faceNote(face)?.shared, 'face');
         }
         this.ingestDetectionResult(SensorType.Face, facePlugin.sensorId, {
           detected: detections.length > 0 && results.face.detected,
@@ -1967,6 +1987,7 @@ export class DetectionCoordinator {
         for (const detection of detections) {
           const plate = detection.plateText ? normalizePlateText(detection.plateText) || detection.plateText : '';
           if (plate) this.platesSeen.add(plate);
+          this.noteTrackAttribute((detection as TrackedLicensePlateDetection).parentTrackId, 'license_plate');
         }
         this.ingestDetectionResult(SensorType.LicensePlate, lpdPlugin.sensorId, {
           detected: detections.length > 0 && results.licensePlate.detected,
@@ -2052,15 +2073,45 @@ export class DetectionCoordinator {
     }
   }
 
-  private syncObjectPresence(): void {
+  private syncActivity(): void {
     // a smart camera has no tracks, its labels hold until its report dwell runs out
-    if (!this.externalObjectSpanActive()) this.externalObjectLabels.clear();
-    const labels = [...new Set([...this.worldSpans.values(), ...this.externalObjectLabels])].sort();
-    const key = labels.join(',');
-    if (key === this.presentObjects) return;
-    this.presentObjects = key;
-    const message: ObjectPresenceMessage = { labels };
-    this.proxy.publish(NamespaceManager.detectionEventNamespaces(this.config.cameraId).objectPresenceSubject, message);
+    if (!this.externalObjectSpanActive()) {
+      this.externalObjectLabels.clear();
+      this.externalObjectAttributes.clear();
+    }
+    for (const trackId of this.trackAttributes.keys()) {
+      if (!this.worldSpans.has(trackId)) this.trackAttributes.delete(trackId);
+    }
+    const attributes = new Set(this.externalObjectAttributes);
+    for (const kinds of this.trackAttributes.values()) {
+      for (const kind of kinds) attributes.add(kind);
+    }
+    this.publishActivity({
+      motion: this.motionActive(),
+      objects: [...new Set([...this.worldSpans.values(), ...this.externalObjectLabels])].sort(),
+      attributes: [...attributes].sort(),
+    });
+  }
+
+  private publishActivity(activity: CameraActivity): void {
+    const key = JSON.stringify(activity);
+    if (key === this.publishedActivity) return;
+    this.publishedActivity = key;
+    this.proxy.publish(NamespaceManager.detectionEventNamespaces(this.config.cameraId).activitySubject, activity);
+  }
+
+  private motionActive(): boolean {
+    for (const [sensorId, sensorType] of this.feedingSensors) {
+      if (sensorType === SensorType.Motion && this.dwell.isActive(sensorId)) return true;
+    }
+    return false;
+  }
+
+  private noteTrackAttribute(trackId: number | undefined, kind: string): void {
+    if (trackId === undefined || !this.worldSpans.has(trackId)) return;
+    const kinds = this.trackAttributes.get(trackId) ?? new Set<string>();
+    kinds.add(kind);
+    this.trackAttributes.set(trackId, kinds);
   }
 
   private updateWorldSpans(result: PipelineResult): boolean {

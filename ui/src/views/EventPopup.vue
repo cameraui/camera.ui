@@ -120,7 +120,7 @@
 </template>
 
 <script setup lang="ts">
-import { useMotionSensor, useObjectSensor } from '@camera.ui/browser';
+import { useCameraActivity } from '@camera.ui/browser';
 
 import { notificationImageUrl } from '@/common/utils.js';
 
@@ -157,10 +157,9 @@ const pinned = computed(() => state.value?.pinned ?? false);
 const poster = computed(() => notificationImageUrl(event.value?.imageUrl));
 
 const { camera: cameraDevice } = useCameraById(() => event.value?.cameraId ?? '');
-const { sensor: motionSensor } = useMotionSensor(cameraDevice);
-const { sensor: objectSensor } = useObjectSensor(cameraDevice);
+const activity = useCameraActivity(cameraDevice);
 
-const detecting = computed(() => Boolean(motionSensor.value?.properties.detected || objectSensor.value?.properties.detected));
+const detecting = computed(() => activity.value.motion || activity.value.objects.length > 0);
 
 useIntervalFn(() => {
   if (!event.value || pinned.value) return;

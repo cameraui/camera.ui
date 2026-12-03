@@ -152,6 +152,7 @@ export class NATS {
                   'rpc.camera.*.controller.rpc.snapshotWithMeta',
                   'rpc.camera.*.controller.rpc.probeStream',
                   'rpc.camera.*.controller.rpc.refreshStates',
+                  'rpc.camera.*.controller.rpc.onActivity',
 
                   'rpc.plugin.*.child.rpc.getInstanceId',
                   'rpc.plugin.*.child.rpc.getEvents',

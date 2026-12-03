@@ -63,8 +63,15 @@ export type CameraDeviceListenerMessagePayload =
   | { type: 'frameWorkerState'; data: boolean }
   | { type: 'snapshot:updated'; data: SnapshotUpdatedEvent };
 
+export interface CameraActivity {
+  motion: boolean;
+  objects: string[];
+  attributes: string[];
+}
+
 export interface CameraDeviceInterface extends CameraDeviceImplementation {
   refreshStates(): Promise<RefreshedStates>;
+  onActivity(callback: (activity: CameraActivity) => void): () => void;
   connect(): Promise<void>;
   disconnect(): Promise<void>;
   snapshot(sourceId: string, forceNew?: boolean, preferNative?: boolean): Promise<ArrayBuffer | undefined>;

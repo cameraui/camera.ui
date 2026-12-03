@@ -1484,9 +1484,16 @@ export class SensorRegistry {
 
   private publishSensorEvent(sensorId: string, event: { type: string; data: unknown }): void {
     const ns = NamespaceManager.sensorEventNamespaces(sensorId);
+    const tickRate = event.type === 'property:changed' && TICK_RATE_PROPERTIES.has((event.data as { property: string }).property);
+    if (tickRate && this.watchesPrivateCamera(sensorId)) return;
     this.safePublish(ns.sensorSubject, event);
-    if (event.type === 'property:changed' && TICK_RATE_PROPERTIES.has((event.data as { property: string }).property)) return;
+    if (tickRate) return;
     this.safePublish(ns.sensorStateSubject, event);
+  }
+
+  private watchesPrivateCamera(sensorId: string): boolean {
+    const api = inject('api');
+    return this.records.get(sensorId)?.assignedCameraIds.some((cameraId) => api.getCamera(cameraId)?.privacy.enabled) ?? false;
   }
 
   private safePublish<T>(subject: string, data: T): void {
