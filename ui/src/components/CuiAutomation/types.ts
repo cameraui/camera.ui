@@ -278,7 +278,7 @@ export interface AutomationFlow {
 }
 
 export interface AutomationBlueprint {
-  version: 1;
+  version: 1 | 2;
   name: string;
   description?: string;
   nodes: AutomationNode[];

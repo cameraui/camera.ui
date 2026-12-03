@@ -441,7 +441,7 @@ function onExportBlueprint() {
   if (!draft.value) return;
   onSave();
   const blueprint = {
-    version: 1,
+    version: 2,
     name: draft.value.name,
     nodes: stripBlueprintSecrets(draft.value.nodes),
     edges: draft.value.edges,
