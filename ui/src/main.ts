@@ -26,6 +26,7 @@ import { bootApp, consumeAuthParam, consumeEmbedSession, isCapacitor } from '@/c
 import { instanceOverride } from '@/connection/instance.js';
 import { registerEcosystemPlugins } from '@/plugins/cameraui.js';
 import { registerCapacitor } from '@/plugins/capacitor/index.js';
+import { installDecimalInput } from '@/plugins/decimalInput.js';
 import { installHoverGate } from '@/plugins/hover.js';
 import { registerUiPlugins } from '@/plugins/index.js';
 import { installValidationMessages } from '@/plugins/validation.js';
@@ -55,6 +56,7 @@ app.config.errorHandler = (err, _instance, info) => vueLog.error(`[${info}]`, er
 
 registerUiPlugins(app);
 installHoverGate();
+installDecimalInput();
 installValidationMessages();
 bridgeConnectionToQueryOnline(connection);
 registerEcosystemPlugins(app, connection);
