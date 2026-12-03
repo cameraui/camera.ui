@@ -212,8 +212,6 @@ export class NATS {
                   'coreManager.subscriber',
                   'camera.*.subscriber',
                   'camera.*.state',
-                  // still read by released nvr UI and tvOS builds
-                  'camera.*.events.subject',
                   'sensors.subject',
                   'sensor.*.subject',
                   'cast.device.*',
