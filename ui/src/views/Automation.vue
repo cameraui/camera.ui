@@ -142,7 +142,7 @@ import { validateDraft } from '@/components/CuiAutomation/config/flowValidation.
 import CuiAutomationMobileNodeConfig from '@/components/CuiAutomation/mobile/CuiAutomationMobileNodeConfig.vue';
 import { getNodeDefinition } from '@/components/CuiAutomation/nodeDefinitions.js';
 
-import type { AutomationFlow, AutomationNode, AutomationNodeType, CuiAutomationMobileNodeConfigProps } from '@/components/CuiAutomation/types.js';
+import type { AutomationBlueprint, AutomationFlow, AutomationNode, AutomationNodeType, CuiAutomationMobileNodeConfigProps } from '@/components/CuiAutomation/types.js';
 import type { CuiSpeedDialItem } from '@/components/CuiSpeedDial/types.js';
 
 const CuiAutomationRunsDialog = asyncComponent(() => import('@/components/CuiAutomation/CuiAutomationRunsDialog.vue'));
@@ -440,11 +440,14 @@ async function onRun() {
 function onExportBlueprint() {
   if (!draft.value) return;
   onSave();
-  const blueprint = {
+  const blueprint: AutomationBlueprint = {
     version: 2,
     name: draft.value.name,
     nodes: stripBlueprintSecrets(draft.value.nodes),
     edges: draft.value.edges,
+    suppressDuplicates: draft.value.suppressDuplicates,
+    singleExecution: draft.value.singleExecution,
+    restartOnTrigger: draft.value.restartOnTrigger ?? false,
   };
   const json = JSON.stringify(blueprint, null, 2);
   const blob = new Blob([json], { type: 'application/json' });

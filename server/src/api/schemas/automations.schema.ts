@@ -59,7 +59,7 @@ export const createAutomationSchema = zod
     restartOnTrigger: zod.boolean().default(false),
   })
   .refine((data) => validateEdgeRefs(data.nodes, data.edges), {
-    message: 'Edges reference non-existent nodes',
+    error: 'Edges reference non-existent nodes',
   });
 
 export const patchAutomationSchema = zod.object({
@@ -79,9 +79,12 @@ export const importBlueprintSchema = zod
     description: zod.string().trim().optional(),
     nodes: zod.array(automationNodeSchema).min(1),
     edges: zod.array(automationEdgeSchema),
+    suppressDuplicates: zod.boolean().default(false),
+    singleExecution: zod.boolean().default(false),
+    restartOnTrigger: zod.boolean().default(false),
   })
   .refine((data) => validateEdgeRefs(data.nodes, data.edges), {
-    message: 'Edges reference non-existent nodes',
+    error: 'Edges reference non-existent nodes',
   });
 
 export const webhookBodySchema = zod.record(zod.string(), zod.unknown()).optional().default({});

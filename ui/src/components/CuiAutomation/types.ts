@@ -283,6 +283,9 @@ export interface AutomationBlueprint {
   description?: string;
   nodes: AutomationNode[];
   edges: AutomationEdge[];
+  suppressDuplicates?: boolean;
+  singleExecution?: boolean;
+  restartOnTrigger?: boolean;
 }
 
 export type AutomationInputType = 'camera' | 'plugin' | 'sensor' | 'notification-targets' | 'system-target' | 'text';

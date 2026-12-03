@@ -245,5 +245,8 @@ export function resolveBlueprint(blueprint: AutomationStoreBlueprint, inputs: Wi
     description: blueprint.description,
     nodes: stripBlueprintSecrets(substituted),
     edges: blueprint.edges,
+    suppressDuplicates: blueprint.suppressDuplicates,
+    singleExecution: blueprint.singleExecution,
+    restartOnTrigger: blueprint.restartOnTrigger,
   };
 }
