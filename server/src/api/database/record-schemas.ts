@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import * as zod from 'zod';
 
 import { assistantProviderSchema } from '../schemas/assistant.schema.js';
-import { pointsSchema } from '../schemas/cameras.schema.js';
+import { activityModeSchema, pointsSchema } from '../schemas/cameras.schema.js';
 import {
   LANGUAGES,
   camviewCardFitSchema,
@@ -26,6 +26,7 @@ const dbCamviewLayoutSchema = zod.object({
   cameras: userPreferencesCamviewViewsLayoutCameras.array().default([]),
   type: camviewViewTypeSchema,
   cardFit: camviewCardFitSchema.optional(),
+  activityMode: activityModeSchema.nullable().optional(),
 });
 
 const dbCameraShortcutSchema = zod.object({

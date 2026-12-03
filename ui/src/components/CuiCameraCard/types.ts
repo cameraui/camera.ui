@@ -30,6 +30,7 @@ export interface CuiCameraCardProps {
   expanded?: boolean;
   flatCard?: boolean;
   cardFit?: DBCamviewCardFit;
+  snapshotInterval?: number;
   resizable?: boolean;
   cardProps?: CardProps;
   routerLink?: string;

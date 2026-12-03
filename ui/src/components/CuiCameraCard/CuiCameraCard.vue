@@ -62,7 +62,11 @@
               </div>
             </div>
 
-            <div v-if="liveResting && !liveBlocked" key="sleep" class="absolute inset-0 bg-black/80 flex items-center justify-center z-7 pointer-events-none">
+            <div
+              v-if="liveResting && !liveBlocked && !snapshotInterval"
+              key="sleep"
+              class="absolute inset-0 bg-black/80 flex items-center justify-center z-7 pointer-events-none"
+            >
               <div class="flex flex-col items-center justify-center text-center">
                 <i-solar:moon-sleep-bold class="text-white w-[50px] h-[50px]" />
                 <p v-if="isFullPlayer" class="text-white/80 text-sm max-w-xs mt-3">{{ $t('components.player.stream_paused') }}</p>
@@ -381,6 +385,7 @@
                 key="snapshot"
                 ref="snapshotRef"
                 :camera
+                :refresh-every="liveResting ? snapshotInterval : undefined"
                 :show-loading-screen="false"
                 class="absolute inset-0 cursor-[inherit] z-0"
                 :image-style="{ objectFit: 'fill' }"
@@ -420,7 +425,7 @@
           </CuiCameraZoomable>
 
           <div
-            v-if="!liveResting && (showCameraName || liveIndicatorOverlay)"
+            v-if="(!liveResting || snapshotInterval) && (showCameraName || liveIndicatorOverlay)"
             class="absolute top-0 w-full p-4 flex items-center gap-2 pointer-events-none"
             :class="liveBlocked ? 'z-9' : 'z-6'"
           >
@@ -1077,6 +1082,7 @@ const {
   eventDescription,
   currentEvent,
   showShortcuts,
+  snapshotInterval,
 } = toRefs(props);
 
 camerasQuery.toggleQueryActivator('getCameraQuery', false);
@@ -1212,6 +1218,10 @@ const {
 const cameraName = computed(() => (typeof cameraInfo.value === 'string' ? cameraInfo.value : cameraInfo.value.name));
 const morphTarget = computed(() => viewTransition.value && routerStore.morphCamera === cameraName.value);
 const camera = computed<DBCamera | undefined>(() => (typeof cameraInfo.value === 'string' ? cameraObj.value : cameraInfo.value));
+const streamActivityMode = computed(() => {
+  const mode = activityMode.value ?? camera.value?.interfaceSettings.activityMode ?? 'always-on';
+  return snapshotInterval.value && mode !== 'activity' ? 'standby' : mode;
+});
 const cameraId = computed(() => camera.value?._id);
 
 const nvr = computed<NvrPlayback | undefined>(() => {
@@ -1276,7 +1286,7 @@ const cameraStream = useCameraStream({
   camera: cameraName,
   mode: selectedStreamingMode,
   resolution: selectedSourceRole,
-  activityMode: () => activityMode.value ?? camera.value?.interfaceSettings.activityMode ?? 'always-on',
+  activityMode: () => streamActivityMode.value,
   activityConfig: {
     standbyTimeout: 5000,
     activityTimeout: 5000,

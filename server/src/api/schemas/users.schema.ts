@@ -6,7 +6,7 @@ import type { SensorMeta } from '@camera.ui/sdk';
 import type { SensorShortcutType } from '../database/types.js';
 
 import { uploadSchema } from '../utils/upload.js';
-import { pointsSchema } from './cameras.schema.js';
+import { activityModeSchema, pointsSchema } from './cameras.schema.js';
 import { validationError } from './validation.js';
 
 export const LANGUAGES = [
@@ -64,6 +64,8 @@ export const userPreferencesCamviewViewsLayoutCameras = zod.object({
   rowSpan: zod.number().optional(),
   x: zod.number().optional(),
   y: zod.number().optional(),
+  activityMode: activityModeSchema.optional(),
+  snapshotInterval: zod.number().int().min(1).max(3600).optional(),
 });
 
 export const camviewViewSizeSchema = zod.union([
@@ -79,9 +81,15 @@ export const camviewViewSizeSchema = zod.union([
   zod.literal(16),
   zod.literal(20),
   zod.literal(26),
+  zod.literal(32),
+  zod.literal(40),
+  zod.literal(46),
+  zod.literal(52),
+  zod.literal(58),
+  zod.literal(64),
 ]);
 
-export const camviewViewTypeSchema = zod.union([zod.literal('dnd'), zod.literal('view')]);
+export const camviewViewTypeSchema = zod.literal('view');
 
 export const camviewCardFitSchema = zod.enum(['aspect', 'contain', 'fill', 'cover']);
 
@@ -95,6 +103,7 @@ export const userPreferencesCamviewViewsLayout = zod.object({
   cameras: userPreferencesCamviewViewsLayoutCameras.array(),
   type: camviewViewTypeSchema,
   cardFit: camviewCardFitSchema.optional(),
+  activityMode: activityModeSchema.nullable().optional(),
 });
 
 export const patchPreferencesCamviewViewsLayout = zod
@@ -103,6 +112,7 @@ export const patchPreferencesCamviewViewsLayout = zod
     viewSize: camviewViewSizeSchema,
     cameras: userPreferencesCamviewViewsLayoutCameras.array(),
     cardFit: camviewCardFitSchema,
+    activityMode: activityModeSchema.nullable(),
   })
   .partial()
   .optional();

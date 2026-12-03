@@ -1409,7 +1409,6 @@ export default {
         unregister_server: 'Unregister server',
       },
       error: {
-        no_cameras_selected: 'No cameras selected',
         no_view_selected: 'No view selected',
       },
       hint: {
@@ -2313,7 +2312,6 @@ export default {
       you: 'You',
     },
     view_box: {
-      available_streams: 'Available streams',
       no_cameras: 'No cameras available',
     },
     training_editor: {
@@ -2994,12 +2992,22 @@ export default {
       unknown: 'Unknown',
     },
     camview: {
+      activity_mode_view: 'Like the view',
+      activity_mode_view_hint: 'The tile uses the mode from the bar.',
       all_cameras: 'All cameras',
       cameras: 'Cameras',
-      new_dnd: 'New DND',
+      camera_options: 'Camera options',
+      change_grid_size: 'Change grid size',
+      clear_cameras: 'Remove all cameras',
+      fill_cameras: 'Add all cameras',
       new_view: 'New View',
+      picture: 'Picture',
+      picture_live: 'Live',
+      picture_live_hint: 'Shows the stream as set by the activity mode.',
+      picture_snapshot: 'Snapshot every {time}',
       rearrange: 'Rearrange',
       rearrange_done: 'Done',
+      remove_selected: 'Remove selected cameras',
       card_fit: 'Picture in the card',
       card_fit_aspect: 'Keep aspect ratio',
       card_fit_aspect_info: 'Black bars when the card has a different shape',
@@ -3013,10 +3021,10 @@ export default {
       rearrange_fit_aspect: 'Fit aspect ratios',
       controls_hide: 'Hide controls',
       controls_show: 'Show controls',
-      no_dnds_configured: 'No DNDs configured',
       no_views_configured: 'No views configured',
       no_views_configured_hint: 'Create a view to watch several cameras side by side.',
       no_cameras: 'No cameras available',
+      select: 'Select cameras',
       title: 'Camview',
     },
     console: {

@@ -87,7 +87,7 @@ const problem = computed(() => {
 
 const cameraCardModels = computed<CuiCameraCardModels>(() => ({
   sourceRole: 'low-resolution',
-  activityMode: ACTIVITY_MODES.find((mode) => mode === props.config.activity_mode),
+  activityMode: ACTIVITY_MODES.find((mode) => mode === props.config.activity_mode) ?? view.value?.activityMode ?? undefined,
   streamingMode: 'auto',
 }));
 
@@ -142,6 +142,8 @@ watch(
         const card = cardsArray[item.index];
         if (!card) continue;
         card.lastDroppedCamera = cameras.value?.result.find((c) => c._id === item.cameraId);
+        card.activityMode = item.activityMode;
+        card.snapshotInterval = item.snapshotInterval;
         const override = overrides?.find((o) => o.index === item.index);
         if (override && (!override.cameraId || available.has(override.cameraId))) {
           card.x = override.x;

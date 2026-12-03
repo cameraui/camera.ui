@@ -1,12 +1,12 @@
 import type { CuiCameraCardModels, CuiCameraCardProps } from '@/components/CuiCameraCard/types.js';
+import type { CameraActivityMode } from '@camera.ui/sdk';
 import type { DBCamera, DBCamviewLayoutCamera, DBCamviewViewSize } from '@shared/types';
 
 export const SIDEBAR_WIDTH = 400;
+export const TOUCH_OPTIONS = { enableMouseEvents: true, delayTouchStart: 200 };
 
-export interface DragItem {
+export interface SlotDragItem {
   index: number;
-  id: string;
-  type: string;
 }
 
 export interface GsLayoutItem {
@@ -24,10 +24,18 @@ export interface CardState {
   rowSpan?: number;
   x?: number;
   y?: number;
+  activityMode?: CameraActivityMode;
+  snapshotInterval?: number;
 }
+
+export type TilePatch = Partial<Pick<CardState, 'activityMode' | 'snapshotInterval'>>;
 
 export interface ViewDnDCardProps {
   camera?: DBCamera;
+  activityMode?: CameraActivityMode;
+  snapshotInterval?: number;
+  selecting?: boolean;
+  selected?: boolean;
   cameras: DBCamera[];
   droppedCameras: DBCamera[];
   mode: 'normal' | 'edit' | 'rearrange';
@@ -39,19 +47,29 @@ export interface ViewDnDCardProps {
 
 export interface ViewDnDCardEmits {
   (e: 'drop', camera: DBCamera): void;
+  (e: 'move', from: number): void;
+  (e: 'update', patch: TilePatch): void;
+  (e: 'select'): void;
   (e: 'remove', camera: DBCamera): void;
   (e: 'expand', camera: DBCamera, expanded: boolean): void;
   (e: 'fullscreen', camera: DBCamera, active: boolean): void;
 }
 
+export interface ViewDnDSlotPreviewProps {
+  cards: CardState[];
+}
+
 export interface ViewDnDSidebarProps {
   cameras: DBCamera[];
   droppedCameras: DBCamera[];
+  canFill: boolean;
   title?: string;
 }
 
 export interface ViewDnDSidebarEmits {
   (e: 'changeViewSize'): void;
+  (e: 'fill'): void;
+  (e: 'clear'): void;
 }
 
 export interface ViewDragProps {
@@ -67,6 +85,9 @@ export interface CuiCameraViewDnDProps {
   title?: string;
   editMode?: boolean;
   rearrangeMode?: boolean;
+  canFill?: boolean;
+  selecting?: boolean;
+  selectedIds?: Set<string>;
   cameraCardProps: Omit<CuiCameraCardProps, 'cameraInfo'>;
   cameraCardModels?: CuiCameraCardModels;
   fullscreenInsetBottom?: string;
@@ -74,8 +95,13 @@ export interface CuiCameraViewDnDProps {
 
 export interface CuiCameraViewDnDEmits {
   (e: 'drop', index: number, camera: DBCamera): void;
+  (e: 'move', from: number, to: number): void;
+  (e: 'update', index: number, patch: TilePatch): void;
+  (e: 'select', camera: DBCamera): void;
   (e: 'remove', camera: DBCamera): void;
   (e: 'changeViewSize'): void;
+  (e: 'fill'): void;
+  (e: 'clear'): void;
   (e: 'expand', camera: DBCamera, expanded: boolean): void;
   (e: 'fullscreen', camera: DBCamera, active: boolean): void;
   (e: 'rearrange', cameras: DBCamviewLayoutCamera[]): void;
@@ -90,6 +116,8 @@ type InferDefaults<T> = {
 export const CUI_CAMERA_VIEW_DND_DEFAULTS: InferDefaults<CuiCameraViewDnDProps> = {
   editMode: false,
   rearrangeMode: false,
+  canFill: false,
+  selecting: false,
   viewSize: 1,
 };
 
@@ -114,6 +142,12 @@ const BASE_GRID_INFO: Record<number, ViewGridInfo> = {
   16: { cols: 4, rows: 4 },
   20: { cols: 6, rows: 6 },
   26: { cols: 12, rows: 12 },
+  32: { cols: 8, rows: 8 },
+  40: { cols: 8, rows: 8 },
+  46: { cols: 7, rows: 7 },
+  52: { cols: 8, rows: 8 },
+  58: { cols: 8, rows: 8 },
+  64: { cols: 8, rows: 8 },
 };
 
 export const VIEW_GRID_INFO: Record<number, ViewGridInfo> = Object.fromEntries(
@@ -122,14 +156,30 @@ export const VIEW_GRID_INFO: Record<number, ViewGridInfo> = Object.fromEntries(
 
 const scaleLayout = (items: GsLayoutItem[]): GsLayoutItem[] => items.map((i) => ({ x: i.x * GRID_SCALE, y: i.y * GRID_SCALE, w: i.w * GRID_SCALE, h: i.h * GRID_SCALE }));
 
+type LargeTile = [x: number, y: number, size: number];
+
+function gridLayout(side: number, large: LargeTile[] = []): GsLayoutItem[] {
+  const covered = new Set<number>();
+  for (const [x, y, size] of large) {
+    for (let dy = 0; dy < size; dy++) {
+      for (let dx = 0; dx < size; dx++) covered.add((y + dy) * side + x + dx);
+    }
+  }
+
+  const items: GsLayoutItem[] = [];
+  for (let y = 0; y < side; y++) {
+    for (let x = 0; x < side; x++) {
+      const tile = large.find(([lx, ly]) => lx === x && ly === y);
+      if (tile) items.push({ x, y, w: tile[2], h: tile[2] });
+      else if (!covered.has(y * side + x)) items.push({ x, y, w: 1, h: 1 });
+    }
+  }
+  return items;
+}
+
 const BASE_LAYOUTS: Record<number, GsLayoutItem[]> = {
   1: [{ x: 0, y: 0, w: 1, h: 1 }],
-  4: [
-    { x: 0, y: 0, w: 1, h: 1 },
-    { x: 1, y: 0, w: 1, h: 1 },
-    { x: 0, y: 1, w: 1, h: 1 },
-    { x: 1, y: 1, w: 1, h: 1 },
-  ],
+  4: gridLayout(2),
   6: [
     { x: 0, y: 0, w: 2, h: 2 },
     { x: 2, y: 0, w: 1, h: 1 },
@@ -147,17 +197,7 @@ const BASE_LAYOUTS: Record<number, GsLayoutItem[]> = {
     { x: 2, y: 3, w: 1, h: 1 },
     { x: 3, y: 3, w: 1, h: 1 },
   ],
-  9: [
-    { x: 0, y: 0, w: 1, h: 1 },
-    { x: 1, y: 0, w: 1, h: 1 },
-    { x: 2, y: 0, w: 1, h: 1 },
-    { x: 0, y: 1, w: 1, h: 1 },
-    { x: 1, y: 1, w: 1, h: 1 },
-    { x: 2, y: 1, w: 1, h: 1 },
-    { x: 0, y: 2, w: 1, h: 1 },
-    { x: 1, y: 2, w: 1, h: 1 },
-    { x: 2, y: 2, w: 1, h: 1 },
-  ],
+  9: gridLayout(3),
   10: [
     { x: 0, y: 0, w: 2, h: 2 },
     { x: 0, y: 2, w: 2, h: 2 },
@@ -216,24 +256,7 @@ const BASE_LAYOUTS: Record<number, GsLayoutItem[]> = {
     { x: 8, y: 10, w: 2, h: 2 },
     { x: 10, y: 10, w: 2, h: 2 },
   ],
-  16: [
-    { x: 0, y: 0, w: 1, h: 1 },
-    { x: 1, y: 0, w: 1, h: 1 },
-    { x: 2, y: 0, w: 1, h: 1 },
-    { x: 3, y: 0, w: 1, h: 1 },
-    { x: 0, y: 1, w: 1, h: 1 },
-    { x: 1, y: 1, w: 1, h: 1 },
-    { x: 2, y: 1, w: 1, h: 1 },
-    { x: 3, y: 1, w: 1, h: 1 },
-    { x: 0, y: 2, w: 1, h: 1 },
-    { x: 1, y: 2, w: 1, h: 1 },
-    { x: 2, y: 2, w: 1, h: 1 },
-    { x: 3, y: 2, w: 1, h: 1 },
-    { x: 0, y: 3, w: 1, h: 1 },
-    { x: 1, y: 3, w: 1, h: 1 },
-    { x: 2, y: 3, w: 1, h: 1 },
-    { x: 3, y: 3, w: 1, h: 1 },
-  ],
+  16: gridLayout(4),
   20: [
     { x: 0, y: 0, w: 3, h: 3 },
     { x: 0, y: 3, w: 3, h: 3 },
@@ -284,6 +307,34 @@ const BASE_LAYOUTS: Record<number, GsLayoutItem[]> = {
     { x: 6, y: 9, w: 3, h: 3 },
     { x: 9, y: 9, w: 3, h: 3 },
   ],
+  32: gridLayout(8, [
+    [0, 0, 3],
+    [3, 0, 3],
+    [0, 3, 3],
+    [3, 3, 3],
+  ]),
+  40: gridLayout(8, [
+    [0, 0, 2],
+    [2, 0, 2],
+    [0, 2, 2],
+    [2, 2, 2],
+    [4, 4, 2],
+    [6, 4, 2],
+    [4, 6, 2],
+    [6, 6, 2],
+  ]),
+  46: gridLayout(7, [[0, 0, 2]]),
+  52: gridLayout(8, [
+    [0, 0, 2],
+    [2, 0, 2],
+    [0, 2, 2],
+    [2, 2, 2],
+  ]),
+  58: gridLayout(8, [
+    [0, 0, 2],
+    [0, 2, 2],
+  ]),
+  64: gridLayout(8),
 };
 
 export const DEFAULT_LAYOUTS: Record<number, GsLayoutItem[]> = Object.fromEntries(Object.entries(BASE_LAYOUTS).map(([k, items]) => [k, scaleLayout(items)]));

@@ -50,9 +50,10 @@ const props = withDefaults(defineProps<CuiCameraSnapshotProps>(), {
   objectFit: 'cover',
 });
 
-const { camera, loading, src, width, height, showLoadingScreen, objectFit, aspectRatio, imageStyle, imageClass, showTimestamp } = toRefs(props);
+const { camera, loading, src, width, height, showLoadingScreen, objectFit, aspectRatio, imageStyle, imageClass, showTimestamp, refreshEvery } = toRefs(props);
 
 const { snapshotSrc: cachedSnapshotSrc, isLoading: snapshotLoading, isRefreshing, snapshotTimestamp, refresh } = useSnapshot(camera);
+const { isVisible: tabVisible } = useTabVisibility();
 
 const now = props.showTimestamp
   ? useNow({
@@ -66,8 +67,12 @@ const now = props.showTimestamp
 
 const cuiImageRef = useTemplateRef('cuiImageRef');
 
+let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+let lastRefreshAt = 0;
+
 const isDisabled = computed(() => typeof camera.value === 'object' && camera.value?.disabled === true);
 const isPrivate = usePrivacyActive(() => (typeof camera.value === 'object' ? camera.value : undefined));
+const onDemandOnly = computed(() => typeof camera.value === 'object' && camera.value.snapshotSettings?.mode === 'onDemand');
 
 const snapshotSrc = computed(() => src.value || cachedSnapshotSrc.value);
 
@@ -120,12 +125,32 @@ function formatAge(ms: number): string {
   return `${Math.floor(days / 365)}y`;
 }
 
+function scheduleRefresh(): void {
+  clearTimeout(refreshTimer);
+  const seconds = refreshEvery.value;
+  if (!seconds || onDemandOnly.value) return;
+  const intervalMs = seconds * 1000;
+  // a picture from the camera's own refresh or a push counts, only an older one is fetched
+  const dueAt = Math.max((snapshotTimestamp.value ?? 0) + intervalMs, lastRefreshAt + intervalMs);
+  refreshTimer = setTimeout(refreshNow, Math.max(dueAt - Date.now(), 0));
+}
+
+async function refreshNow(): Promise<void> {
+  lastRefreshAt = Date.now();
+  if (tabVisible.value) await refresh();
+  scheduleRefresh();
+}
+
 async function downloadSnapshot() {
   if (snapshotSrc.value && !isPrivate.value) {
     const imageName = `${cameraName.value.replace(/ /g, '_').toLowerCase()}_${new Date().toISOString()}.png`;
     await download({ dataUrl: snapshotSrc.value, filename: imageName, mimeType: 'image/png' });
   }
 }
+
+watch([refreshEvery, snapshotTimestamp, onDemandOnly], scheduleRefresh, { immediate: true });
+
+onBeforeUnmount(() => clearTimeout(refreshTimer));
 
 defineExpose({ download: downloadSnapshot, refresh, isLoading, snapshotSrc, snapshotDimensions });
 </script>

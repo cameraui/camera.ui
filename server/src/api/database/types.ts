@@ -1,4 +1,4 @@
-import type { BaseCamera, Point, PropertySpecOverride, SENSOR_META, SensorSourceState, SensorType, Severity, UnitSystem } from '@camera.ui/sdk';
+import type { BaseCamera, CameraActivityMode, Point, PropertySpecOverride, SENSOR_META, SensorSourceState, SensorType, Severity, UnitSystem } from '@camera.ui/sdk';
 import type { CameraInputSettings } from '@camera.ui/sdk/internal';
 import type { Types } from '@eneris/push-receiver/dist/client.js';
 import type { NotificationSource } from '../../manager/types.js';
@@ -739,11 +739,11 @@ export interface DBInstancesConfig {
   homeId: string;
 }
 
-export type DBCamviewViewSize = 1 | 4 | 6 | 7 | 9 | 10 | 12 | 13 | 15 | 16 | 20 | 26;
+export type DBCamviewViewSize = 1 | 4 | 6 | 7 | 9 | 10 | 12 | 13 | 15 | 16 | 20 | 26 | 32 | 40 | 46 | 52 | 58 | 64;
 
 export type DBCamviewCardFit = 'aspect' | 'contain' | 'fill' | 'cover';
 
-export type CamviewSettingsLayoutMode = 'dnd' | 'view';
+export type CamviewSettingsLayoutMode = 'view';
 
 export interface DBCamviewLayout {
   readonly _id: string;
@@ -752,6 +752,7 @@ export interface DBCamviewLayout {
   cameras: DBCamviewLayoutCamera[];
   type: CamviewSettingsLayoutMode;
   cardFit?: DBCamviewCardFit;
+  activityMode?: CameraActivityMode | null;
 }
 
 export interface DBCamviewLayoutCamera {
@@ -761,6 +762,8 @@ export interface DBCamviewLayoutCamera {
   rowSpan?: number;
   x?: number;
   y?: number;
+  activityMode?: CameraActivityMode;
+  snapshotInterval?: number;
 }
 
 export type DBPluginStorageValue = Record<string, any>;

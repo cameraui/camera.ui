@@ -1420,7 +1420,6 @@ export default {
         unregister_server: 'Server deregistrieren',
       },
       error: {
-        no_cameras_selected: 'Keine Kameras ausgewählt',
         no_view_selected: 'Keine Ansicht ausgewählt',
       },
       hint: {
@@ -2326,7 +2325,6 @@ export default {
       you: 'Du',
     },
     view_box: {
-      available_streams: 'Verfügbare Streams',
       no_cameras: 'Keine Kameras verfügbar',
     },
     training_editor: {
@@ -3012,12 +3010,22 @@ export default {
       unknown: 'Unbekannt',
     },
     camview: {
+      activity_mode_view: 'Wie die Ansicht',
+      activity_mode_view_hint: 'Die Kachel nutzt den Modus aus der Leiste.',
       all_cameras: 'Alle Kameras',
       cameras: 'Kameras',
-      new_dnd: 'Neue DND',
+      camera_options: 'Kamera-Optionen',
+      change_grid_size: 'Rastergröße ändern',
+      clear_cameras: 'Alle Kameras entfernen',
+      fill_cameras: 'Alle Kameras hinzufügen',
       new_view: 'Neue Ansicht',
+      picture: 'Bild',
+      picture_live: 'Live',
+      picture_live_hint: 'Zeigt den Stream, wie der Aktivitätsmodus es vorgibt.',
+      picture_snapshot: 'Snapshot alle {time}',
       rearrange: 'Anordnen',
       rearrange_done: 'Fertig',
+      remove_selected: 'Ausgewählte Kameras entfernen',
       card_fit: 'Bild in der Karte',
       card_fit_aspect: 'Seitenverhältnis behalten',
       card_fit_aspect_info: 'Schwarze Balken, wenn die Karte anders geformt ist',
@@ -3031,10 +3039,10 @@ export default {
       rearrange_fit_aspect: 'Seitenverhältnisse anpassen',
       controls_hide: 'Steuerung ausblenden',
       controls_show: 'Steuerung einblenden',
-      no_dnds_configured: 'Keine DNDs konfiguriert',
       no_views_configured: 'Keine Ansichten konfiguriert',
       no_views_configured_hint: 'Leg eine Ansicht an, um mehrere Kameras nebeneinander zu sehen.',
       no_cameras: 'Keine Kameras verfügbar',
+      select: 'Kameras auswählen',
       title: 'Camview',
     },
     console: {

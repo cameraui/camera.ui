@@ -1,5 +1,6 @@
 <template>
-  <DndProvider :backend="isTouch ? TouchBackend : HTML5Backend" :options="isTouch ? { enableMouseEvents: true } : undefined">
+  <DndProvider :backend="isTouch ? TouchBackend : HTML5Backend" :options="isTouch ? TOUCH_OPTIONS : undefined">
+    <ViewDnDSlotPreview v-if="isTouch && editMode" :cards />
     <div class="w-full h-full flex flex-row">
       <div
         ref="viewRef"
@@ -30,6 +31,7 @@
               },
             ]"
             :camera="cards[expandedIdx]?.lastDroppedCamera"
+            :activity-mode="cards[expandedIdx]?.activityMode"
             :cameras
             :dropped-cameras
             mode="normal"
@@ -68,6 +70,10 @@
                 <ViewDnDCard
                   ref="cardRefs"
                   :camera="card.lastDroppedCamera"
+                  :activity-mode="card.activityMode"
+                  :snapshot-interval="card.snapshotInterval"
+                  :selecting
+                  :selected="Boolean(card.lastDroppedCamera && selectedIds?.has(card.lastDroppedCamera._id))"
                   :cameras
                   :dropped-cameras
                   :mode="currentMode"
@@ -78,6 +84,9 @@
                   @expand="(camera: DBCamera, expanded: boolean) => toggleFullScreenCard(camera, idx, expanded)"
                   @fullscreen="(camera: DBCamera, active: boolean) => emit('fullscreen', camera, active)"
                   @drop="(camera: DBCamera) => emit('drop', idx, camera)"
+                  @move="(from: number) => emit('move', from, idx)"
+                  @update="(patch: TilePatch) => emit('update', idx, patch)"
+                  @select="emit('select', card.lastDroppedCamera!)"
                   @remove="(camera: DBCamera) => emit('remove', camera)"
                 />
 
@@ -94,13 +103,17 @@
       </div>
 
       <ViewDnDSidebar
+        ref="sidebarRef"
         v-if="editMode && lgBreakpoint"
         :cameras
         :dropped-cameras
+        :can-fill
         :title
         class="view-box shadow-xl"
         :style="{ 'margin-right': editMode ? '0px' : `-${SIDEBAR_WIDTH}px` }"
         @change-view-size="emit('changeViewSize')"
+        @fill="emit('fill')"
+        @clear="emit('clear')"
       />
     </div>
   </DndProvider>
@@ -113,13 +126,14 @@ import { HTML5Backend } from 'react-dnd-html5-backend';
 import { TouchBackend } from 'react-dnd-touch-backend';
 import { DndProvider } from 'vue3-dnd';
 
-import { CUI_CAMERA_VIEW_DND_DEFAULTS, DEFAULT_LAYOUTS, SIDEBAR_WIDTH, VIEW_GRID_INFO } from './types.js';
+import { CUI_CAMERA_VIEW_DND_DEFAULTS, DEFAULT_LAYOUTS, SIDEBAR_WIDTH, TOUCH_OPTIONS, VIEW_GRID_INFO } from './types.js';
 
 import type { VideoStreamingMode } from '@camera.ui/browser';
 import type { StreamingRole } from '@camera.ui/sdk';
 import type { DBCamera, DBCamviewLayoutCamera } from '@shared/types';
-import type { CuiCameraViewDnDEmits, CuiCameraViewDnDProps, GsLayoutItem } from './types.js';
+import type { CuiCameraViewDnDEmits, CuiCameraViewDnDProps, GsLayoutItem, TilePatch } from './types.js';
 import type ViewDnDCard from './ViewDnDCard.vue';
+import type ViewDnDSidebar from './ViewDnDSidebar.vue';
 
 const props = withDefaults(defineProps<CuiCameraViewDnDProps>(), CUI_CAMERA_VIEW_DND_DEFAULTS);
 
@@ -127,10 +141,12 @@ const emit = defineEmits<CuiCameraViewDnDEmits>();
 
 const { isTouch } = useSharedCuiUserAgent();
 const { smBreakpoint, lgBreakpoint } = useSharedCuiBreakpoint();
+const { width: windowWidth } = useSharedWindowSize();
 
 const { editMode, rearrangeMode, viewSize, cards, cameraCardProps } = toRefs(props);
 
 const viewRef = useTemplateRef('viewRef');
+const sidebarRef = useTemplateRef<InstanceType<typeof ViewDnDSidebar>>('sidebarRef');
 const wrapperRef = useTemplateRef<HTMLDivElement>('wrapperRef');
 const gridRef = useTemplateRef<HTMLDivElement>('gridRef');
 const cardRefs = useTemplateRef<InstanceType<typeof ViewDnDCard>[]>('cardRefs');
@@ -145,6 +161,7 @@ const resizeSize = ref({ w: 0, h: 0 });
 
 const { isFullscreen, toggle: toggleFs } = useCuiFullscreen(viewRef, { mode: 'scroll' });
 const viewBounds = useElementSize(viewRef);
+const { left: sidebarLeft } = useElementBounding(() => sidebarRef.value?.$el);
 const wrapperSize = useElementSize(wrapperRef);
 
 const currentMode = computed<'normal' | 'edit' | 'rearrange'>(() => {
@@ -158,6 +175,7 @@ const visibleCards = computed(() =>
 );
 
 const expandedIdx = computed(() => fullScreenCard.value ?? collapsingCard.value);
+const sidebarInset = computed(() => (sidebarRef.value ? windowWidth.value - sidebarLeft.value : undefined));
 
 const activeCameraCardProps = computed(() => {
   return (camera: DBCamera | undefined) => {
@@ -497,6 +515,7 @@ defineExpose({
   compactGrid,
   fitAspectRatios,
   isFullscreen,
+  sidebarInset,
 });
 </script>
 
