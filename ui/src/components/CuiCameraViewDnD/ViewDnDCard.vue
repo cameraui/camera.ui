@@ -96,7 +96,7 @@ const [editCollect, editDrop] = useDrop({
 });
 
 const isEditActive = computed(() => editCollect.value.canDrop && editCollect.value.isOver);
-const editBgColor = computed(() => (mode.value !== 'edit' ? '#000' : isEditActive.value ? '#171717' : '#202020'));
+const editBgColor = computed(() => (mode.value !== 'edit' ? '#000' : isEditActive.value ? 'var(--camview-edit-slot-hover, #171717)' : 'var(--camview-edit-slot-background, #202020)'));
 const showOnlyRemoveIcon = computed(() => containerWidth.value <= 200);
 
 const micActive = computed(() => Boolean(playerRef.value?.micActive));

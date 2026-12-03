@@ -46,36 +46,18 @@
           />
         </div>
 
-        <div v-if="editMode && (!lgBreakpoint || fixedGrid)" class="w-full p-2">
+        <div v-if="editMode && !lgBreakpoint" class="w-full p-2">
           <Button :label="$t('views.camview.change_grid_size')" @click="emit('changeViewSize')" />
         </div>
 
-        <div v-if="editMode && fixedGrid" class="w-full px-2 pb-4">
-          <p class="mb-3 text-sm">{{ $t('views.camview.grid_assignment_help') }}</p>
-          <div class="slot-editor">
-            <div v-for="card in cards" :key="card.index" class="flex min-w-0 flex-col gap-1">
-              <label :for="`${slotId}-${card.index}`">{{ $t('views.camview.grid_slot', { slot: card.index + 1 }) }}</label>
-              <select
-                :id="`${slotId}-${card.index}`"
-                class="slot-select"
-                :value="card.lastDroppedCamera?._id ?? ''"
-                @change="emit('assign', card.index, ($event.target as HTMLSelectElement).value)"
-              >
-                <option value="">{{ $t('views.camview.empty_slot') }}</option>
-                <option v-for="camera in cameras" :key="camera._id" :value="camera._id">{{ camera.name }}</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
         <div
-          v-else
           v-show="expandedIdx === undefined"
           ref="wrapperRef"
           class="w-full relative my-auto"
           :class="{ 'aspect-video': !fixedGrid && !smBreakpoint }"
           :style="wrapperStyle"
         >
+          <p v-if="fixedRearrange" class="fixed-rearrange-help">{{ $t('views.camview.grid_rearrange_help') }}</p>
           <div
             ref="gridRef"
             class="w-full"
@@ -94,7 +76,7 @@
             >
               <div :class="fixedGrid ? 'size-full' : 'grid-stack-item-content'">
                 <ViewDnDCard
-                  v-if="!fixedGrid || card.lastDroppedCamera"
+                  v-if="!fixedGrid || editMode || card.lastDroppedCamera"
                   ref="cardRefs"
                   :camera="card.lastDroppedCamera"
                   :cameras
@@ -110,6 +92,23 @@
                   @remove="(camera: DBCamera) => emit('remove', camera)"
                 />
 
+                <button
+                  v-if="fixedRearrange"
+                  type="button"
+                  class="fixed-slot-target"
+                  :aria-pressed="selectedSlot === idx"
+                  :aria-label="`${$t('views.camview.grid_slot', { slot: idx + 1 })} · ${card.lastDroppedCamera?.name ?? $t('views.camview.empty_slot')}`"
+                  :draggable="Boolean(card.lastDroppedCamera)"
+                  @click="selectSlot(idx, Boolean(card.lastDroppedCamera))"
+                  @dragstart="startSlotDrag($event, idx)"
+                  @dragend="draggedSlot = undefined"
+                  @dragover="allowSlotDrop"
+                  @drop.prevent="dropSlot(idx)"
+                  @keydown.esc.stop="selectedSlot = undefined"
+                >
+                  <span>{{ idx + 1 }}</span>
+                </button>
+
                 <div
                   v-if="resizingIdx === idx"
                   class="absolute top-2 left-2 z-20 px-2 py-1 rounded-lg bg-black/75 text-white text-xs tabular-nums pointer-events-none select-none"
@@ -123,11 +122,12 @@
       </div>
 
       <ViewDnDSidebar
-        v-if="editMode && lgBreakpoint && !fixedGrid"
+        v-if="editMode && lgBreakpoint"
         :cameras
         :dropped-cameras
         :title
-        class="view-box shadow-xl"
+        class="view-box shadow-xl shrink-0"
+        :class="{ 'fixed-grid-editor': fixedGrid }"
         :style="{ 'margin-right': editMode ? '0px' : `-${SIDEBAR_WIDTH}px` }"
         @change-view-size="emit('changeViewSize')"
       />
@@ -141,7 +141,6 @@ import { GridStack } from 'gridstack';
 import 'gridstack/dist/gridstack.min.css';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { TouchBackend } from 'react-dnd-touch-backend';
-import { useId } from 'vue';
 import { DndProvider } from 'vue3-dnd';
 
 import { CUI_CAMERA_VIEW_DND_DEFAULTS, DEFAULT_LAYOUTS, SIDEBAR_WIDTH, VIEW_GRID_INFO } from './types.js';
@@ -155,7 +154,6 @@ import type ViewDnDCard from './ViewDnDCard.vue';
 const props = withDefaults(defineProps<CuiCameraViewDnDProps>(), CUI_CAMERA_VIEW_DND_DEFAULTS);
 
 const emit = defineEmits<CuiCameraViewDnDEmits>();
-const slotId = useId();
 
 const { isTouch } = useSharedCuiUserAgent();
 const { smBreakpoint, lgBreakpoint } = useSharedCuiBreakpoint();
@@ -190,6 +188,44 @@ const fixedGrid = computed(() =>
     ? (props.grid ?? { rows: CAMVIEW_GRID_MAX_DIMENSION, columns: CAMVIEW_GRID_MAX_DIMENSION })
     : undefined,
 );
+const fixedRearrange = computed(() => Boolean(fixedGrid.value && currentMode.value === 'rearrange'));
+const selectedSlot = ref<number>();
+const draggedSlot = ref<number>();
+
+watch(fixedRearrange, () => {
+  selectedSlot.value = undefined;
+  draggedSlot.value = undefined;
+});
+
+function selectSlot(index: number, occupied: boolean): void {
+  if (selectedSlot.value !== undefined) {
+    if (selectedSlot.value !== index) emit('swapSlots', selectedSlot.value, index);
+    selectedSlot.value = undefined;
+  } else if (occupied) {
+    selectedSlot.value = index;
+  }
+}
+
+function startSlotDrag(event: DragEvent, index: number): void {
+  if (!event.dataTransfer) return;
+  draggedSlot.value = index;
+  event.dataTransfer.effectAllowed = 'move';
+  event.dataTransfer.setData('text/plain', String(index));
+}
+
+function allowSlotDrop(event: DragEvent): void {
+  if (draggedSlot.value === undefined || !event.dataTransfer) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = 'move';
+}
+
+function dropSlot(index: number): void {
+  if (draggedSlot.value === undefined) return;
+  emit('swapSlots', draggedSlot.value, index);
+  draggedSlot.value = undefined;
+  selectedSlot.value = undefined;
+}
+
 const displayColumns = computed(() => {
   const columns = fixedGrid.value?.columns ?? 1;
   return smBreakpoint.value || (viewBounds.width.value > 0 && viewBounds.width.value < 520) ? Math.min(columns, 2) : columns;
@@ -565,30 +601,65 @@ defineExpose({
 }
 
 .fixed-camera-slot {
+  position: relative;
   min-width: 0;
   aspect-ratio: 16 / 9;
   background: #111;
 }
 
+.fixed-rearrange-help {
+  padding: 0.375rem 0.5rem;
+  background: #111;
+  color: #fff;
+  font-size: 0.875rem;
+}
+
+.fixed-slot-target {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 0.25rem;
+  border: 1px solid #ffffff60;
+  cursor: pointer;
+  color: #fff;
+}
+
+.fixed-slot-target[draggable='true'] {
+  cursor: grab;
+}
+
+.fixed-slot-target span {
+  padding-inline: 0.3rem;
+  border-radius: 4px;
+  background: #111;
+  font-size: 0.75rem;
+}
+
+.fixed-slot-target:hover,
+.fixed-slot-target:focus-visible,
+.fixed-slot-target[aria-pressed='true'] {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+
 .fixed-grid-editor {
+  --camview-edit-slot-background: var(--p-select-background);
+  --camview-edit-slot-hover: var(--p-content-hover-background);
   background: var(--ground-background);
   color: var(--text-color);
 }
 
-.slot-editor {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-  gap: 0.75rem;
+.fixed-grid-editor .fixed-camera-grid {
+  gap: 4px;
 }
 
-.slot-select {
-  width: 100%;
-  min-height: 2.75rem;
-  background: var(--p-select-background);
-  color: var(--p-select-color);
-  border: 1px solid var(--p-select-border-color);
-  border-radius: 8px;
-  padding-inline: 0.75rem;
+.fixed-grid-editor .fixed-camera-slot {
+  background: var(--ground-background);
+  outline: 1px solid var(--p-select-border-color);
+  outline-offset: -1px;
 }
 
 .cui-fs-actions {

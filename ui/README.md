@@ -4,7 +4,7 @@ The camera.ui UI. See [camera.ui](https://github.com/cameraui/camera.ui) for doc
 
 ## Camview grids
 
-In Camview, choose **New view**, then select **64 cameras** for an 8 × 8 grid or **Custom grid** to choose 1–8 rows and columns. Use the slot selectors to assign cameras. Selecting an already assigned camera swaps the two slots. Select **Empty slot** to remove a camera, then choose **Save** to keep the layout and assignments. Reducing the grid removes assignments beyond its new capacity when you save. Existing presets still support drag and drop.
+In Camview, choose **New view**, then select **64 cameras** for an 8 × 8 grid or **Custom grid** to choose 1–8 rows and columns. Drag cameras from **Available Streams** into empty slots, or select a camera using a slot’s **+** button. Use the remove button to clear a slot, then choose **Save** to keep the layout and assignments. Reducing the grid removes assignments beyond its new capacity when you save. In a saved 64-camera or custom grid, choose **Rearrange** and drag a camera to another slot, or select the source and destination slots. Choose **Done** to save the positions. Existing presets still support drag and drop.
 
 Wide screens show the configured grid. Narrow screens display up to two columns in slot order, with vertical scrolling. Empty tiles never start a stream.
 

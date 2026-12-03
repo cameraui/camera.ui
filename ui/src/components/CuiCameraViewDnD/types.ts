@@ -75,7 +75,7 @@ export interface CuiCameraViewDnDProps {
 
 export interface CuiCameraViewDnDEmits {
   (e: 'drop', index: number, camera: DBCamera): void;
-  (e: 'assign', index: number, cameraId: string): void;
+  (e: 'swapSlots', from: number, to: number): void;
   (e: 'remove', camera: DBCamera): void;
   (e: 'changeViewSize'): void;
   (e: 'expand', camera: DBCamera, expanded: boolean): void;

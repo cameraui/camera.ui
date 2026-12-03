@@ -2,7 +2,7 @@ import { camviewLayoutFieldsSchema, patchPreferencesCamviewViewsLayout, userPref
 import { describe, expect, it } from 'vitest';
 
 import { dbUserSchema } from '../../server/src/api/database/record-schemas.js';
-import { assignCameraToSlot } from '../src/components/CuiCameraViewDnD/assignments.js';
+import { assignCameraToSlot, swapCameraSlots } from '../src/components/CuiCameraViewDnD/assignments.js';
 
 import type { DBCamera } from '@shared/types';
 import type { CardState } from '../src/components/CuiCameraViewDnD/types.js';
@@ -87,5 +87,24 @@ describe('Camview slot editing', () => {
     expect(placed()).toEqual([[0, 'second'], [8, 'first']]);
     assignCameraToSlot(slots, 0);
     expect(placed()).toEqual([[8, 'first']]);
+  });
+});
+
+describe('Camview fixed-grid rearrangement', () => {
+  const saved = [{ cameraId: 'a', index: 0 }, { cameraId: 'b', index: 14 }];
+
+  it('moves a camera into an empty slot and keeps the saved assignments intact until commit', () => {
+    expect(swapCameraSlots(saved, 0, 63, 64)).toEqual([{ cameraId: 'b', index: 14 }, { cameraId: 'a', index: 63 }]);
+    expect(saved[0]).toEqual({ cameraId: 'a', index: 0 });
+  });
+
+  it('swaps two occupied slots within a custom grid', () => {
+    expect(swapCameraSlots(saved, 0, 14, 15)).toEqual([{ cameraId: 'b', index: 0 }, { cameraId: 'a', index: 14 }]);
+  });
+
+  it('ignores invalid moves and empty sources', () => {
+    expect(swapCameraSlots(saved, 0, 15, 15)).toBe(saved);
+    expect(swapCameraSlots(saved, 2, 3, 15)).toBe(saved);
+    expect(swapCameraSlots(saved, 14, 14, 15)).toBe(saved);
   });
 });

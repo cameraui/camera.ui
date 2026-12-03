@@ -5,7 +5,7 @@
         :disabled="isDropped"
         fluid
         severity="secondary"
-        class="cui-rounded-corner dark-mode shadow-sm items-center justify-normal"
+        class="cui-rounded-corner shadow-sm items-center justify-normal"
         :style="{ cursor: isDropped ? 'not-allowed' : 'grab' }"
       >
         <template #default>

@@ -49,7 +49,9 @@
           >
             <span class="view-select-item-icon block w-full p-3" :class="{ 'selected-view': !viewForm.grid && viewForm.viewSize === i }">
               <component v-if="i !== CAMVIEW_MAX_SLOTS" :is="resolveIcon(i)" style="width: 100%; height: 100%" />
-              <span v-else aria-hidden="true">{{ CAMVIEW_GRID_MAX_DIMENSION }} × {{ CAMVIEW_GRID_MAX_DIMENSION }}</span>
+              <span v-else aria-hidden="true" class="grid-preview" :style="{ '--grid-rows': CAMVIEW_GRID_MAX_DIMENSION, '--grid-columns': CAMVIEW_GRID_MAX_DIMENSION }">
+                <span v-for="slot in CAMVIEW_MAX_SLOTS" :key="slot" />
+              </span>
             </span>
 
             <span class="view-select-item-label text-muted mt-3 px-2 py-1 cui-rounded-corners" :class="{ 'selected-view-label': !viewForm.grid && viewForm.viewSize === i }"
@@ -57,7 +59,18 @@
             >
           </button>
           <button type="button" class="view-select-item w-full" :aria-pressed="Boolean(viewForm.grid)" @click="selectCustom">
-            <span class="view-select-item-icon w-full p-3" :class="{ 'selected-view': viewForm.grid }">{{ $t('views.camview.custom_grid') }}</span>
+            <span class="view-select-item-icon block w-full p-3" :class="{ 'selected-view': viewForm.grid }">
+              <span
+                aria-hidden="true"
+                class="grid-preview"
+                :style="{ '--grid-rows': viewForm.grid?.rows ?? 2, '--grid-columns': viewForm.grid?.columns ?? 2 }"
+              >
+                <span v-for="slot in (viewForm.grid?.rows ?? 2) * (viewForm.grid?.columns ?? 2)" :key="slot" />
+              </span>
+            </span>
+            <span class="view-select-item-label text-muted mt-3 px-2 py-1 cui-rounded-corners" :class="{ 'selected-view-label': viewForm.grid }">
+              {{ $t('views.camview.custom_grid') }}
+            </span>
           </button>
         </div>
         <div v-if="viewForm.grid" class="mt-4 flex flex-wrap gap-4">
@@ -299,6 +312,21 @@ defineExpose({
   grid-template-columns: repeat(3, 1fr);
 
   gap: 1rem;
+}
+
+.grid-preview {
+  display: grid;
+  aspect-ratio: 970 / 550;
+  grid-template: repeat(var(--grid-rows), minmax(0, 1fr)) / repeat(var(--grid-columns), minmax(0, 1fr));
+  gap: 1px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  background: currentColor;
+  overflow: hidden;
+}
+
+.grid-preview > span {
+  background: var(--border-color);
 }
 
 .cui-grid-select {

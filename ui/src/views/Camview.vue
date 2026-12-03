@@ -7,7 +7,7 @@
           type="dropdown"
           :label="currentView.name"
           :menu-open="menuRef?.isOpen"
-          :disabled="isLoading || editView"
+          :disabled="isLoading || editView || Boolean(rearrangeDraft)"
           @click="(e) => menuRef?.toggleMenu(e)"
         />
 
@@ -16,10 +16,12 @@
 
       <template #right>
         <CuiTopNavbarItem
-          v-if="!editMode && currentView && !fixedLayout"
+          v-if="!editMode && currentView"
           v-tooltip.bottom="{ value: rearrangeMode ? $t('views.camview.rearrange_done') : $t('views.camview.rearrange') }"
+          :aria-label="rearrangeMode ? $t('views.camview.rearrange_done') : $t('views.camview.rearrange')"
           :active="rearrangeMode"
-          @click="rearrangeMode = !rearrangeMode"
+          :disabled="isLoading || (fixedLayout && Boolean(expandedCameraId))"
+          @click="toggleRearrange"
         >
           <template #icon>
             <i-mdi:cursor-move v-if="!rearrangeMode" width="100%" height="100%" />
@@ -28,7 +30,7 @@
         </CuiTopNavbarItem>
 
         <CuiTopNavbarItem
-          v-if="!editMode && currentView && rearrangeMode && !smBreakpoint"
+          v-if="!editMode && currentView && rearrangeMode && !fixedLayout && !smBreakpoint"
           v-tooltip.bottom="{ value: $t('views.camview.rearrange_fit_aspect') }"
           @click="viewDndRef?.fitAspectRatios()"
         >
@@ -38,7 +40,7 @@
         </CuiTopNavbarItem>
 
         <CuiTopNavbarItem
-          v-if="!editMode && currentView && rearrangeMode && !smBreakpoint"
+          v-if="!editMode && currentView && rearrangeMode && !fixedLayout && !smBreakpoint"
           v-tooltip.bottom="{ value: $t('views.camview.rearrange_auto') }"
           @click="viewDndRef?.compactGrid()"
         >
@@ -168,13 +170,13 @@
             :camera-card-props
             :camera-card-models
             :fullscreen-inset-bottom="fullscreenTimelineShown ? timelineHeight : undefined"
-            @assign="assignCamera"
             @drop="dropCamera"
             @remove="removeCamera"
             @change-view-size="openDialog('editView')"
             @expand="expandCamera"
             @fullscreen="onCameraFullscreen"
             @rearrange="rearrangeCamera"
+            @swap-slots="swapSlots"
           >
             <template #fullscreen-actions>
               <Button
@@ -322,7 +324,7 @@ import { CAMVIEW_MAX_SLOTS, camviewSlotCount } from '@shared/types';
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { UsersQuery } from '@/api/routes/users.js';
 import { deepToRaw } from '@/common/utils.js';
-import { assignCameraToSlot } from '@/components/CuiCameraViewDnD/assignments.js';
+import { assignCameraToSlot, swapCameraSlots } from '@/components/CuiCameraViewDnD/assignments.js';
 import CuiCameraViewDnD from '@/components/CuiCameraViewDnD/CuiCameraViewDnD.vue';
 import CamviewFormDialog from '@/components/CuiDialog/templates/CamviewForm/CamviewForm.vue';
 import { FindObjectKey } from '@/components/CuiFindObjectView/types.js';
@@ -392,6 +394,8 @@ const viewForm = ref<DBCamviewLayout>({} as DBCamviewLayout);
 const editView = ref(false);
 const newView = ref(false);
 const rearrangeMode = ref(false);
+const rearrangeDraft = shallowRef<DBCamviewLayoutCamera[]>();
+const toast = useCuiToast();
 const timelineState = ref(false);
 const timelineSpaceOccupied = ref(false);
 const timelineAnimating = ref(false);
@@ -615,7 +619,7 @@ const savedCards = computed(() => {
 
   const overrides = current.viewSize === CAMVIEW_MAX_SLOTS ? undefined : uiSettings.value.camview.layouts?.[layoutKey(current._id)];
   const available = new Map(cameras.value?.result.map((camera) => [camera._id, camera]));
-  for (const assignment of current.cameras) {
+  for (const assignment of rearrangeDraft.value ?? current.cameras) {
     const slot = slots[assignment.index];
     if (!slot) continue;
 
@@ -809,14 +813,8 @@ function startEdit(): void {
   editView.value = true;
 }
 
-function assignCamera(index: number, cameraId: string): void {
-  const camera = cameras.value?.result.find((item) => item._id === cameraId);
-  if (cameraId && !camera) return;
-  assignCameraToSlot(draftCards.value, index, camera);
-}
-
 function dropCamera(index: number, camera: DBCamera): void {
-  assignCamera(index, camera._id);
+  assignCameraToSlot(draftCards.value, index, camera);
 }
 
 function removeCamera(camera: DBCamera): void {
@@ -826,6 +824,36 @@ function removeCamera(camera: DBCamera): void {
 
 function layoutKey(viewId: string): string {
   return `${smBreakpoint.value ? 'mobile' : 'desktop'}:${viewId}`;
+}
+
+async function toggleRearrange(): Promise<void> {
+  const view = currentView.value;
+  const username = user.value?.username;
+  if (!view || !username || isLoading.value) return;
+
+  if (!rearrangeMode.value) {
+    if (fixedLayout.value) rearrangeDraft.value = view.cameras;
+    rearrangeMode.value = true;
+    return;
+  }
+
+  const assignments = rearrangeDraft.value;
+  if (assignments && assignments !== view.cameras) {
+    try {
+      await patchView({ username, viewid: view._id, viewData: { cameras: assignments } });
+    } catch {
+      toast.add({ severity: 'error', detail: t('views.camview.grid_rearrange_failed'), life: 5000 });
+      return;
+    }
+  }
+
+  rearrangeDraft.value = undefined;
+  rearrangeMode.value = false;
+}
+
+function swapSlots(from: number, to: number): void {
+  if (!rearrangeDraft.value || isLoading.value) return;
+  rearrangeDraft.value = swapCameraSlots(rearrangeDraft.value, from, to, slotCount.value);
 }
 
 function rearrangeCamera(cameras: DBCamviewLayoutCamera[]): void {
@@ -967,6 +995,8 @@ watch(timelineSegment, (segment) => {
 watch(
   () => currentView.value?._id,
   () => {
+    rearrangeDraft.value = undefined;
+    rearrangeMode.value = false;
     cardFitOverride.value = undefined;
     Object.assign(gridPlayers, { muted: true, sourceRole: 'low-resolution', streamingMode: 'auto' });
   },
