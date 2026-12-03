@@ -106,6 +106,16 @@ async function readDoc(path: string): Promise<string | null> {
   return (await pathExists(path)) ? readFile(path, 'utf8') : null;
 }
 
+function matchesSearch(pkg: NpmSearchObject, query: string): boolean {
+  const haystack = [pkg.name, PluginManager.transformDisplaName(pkg.name), pkg.description, pkg.publisher?.username, ...(pkg.keywords ?? [])].join(' ').toLowerCase();
+  // npm qualifiers such as keywords:unifi still narrow by their value
+  const terms = query
+    .toLowerCase()
+    .split(/\s+/)
+    .map((term) => term.replace(/^\w+:/, ''));
+  return terms.every((term) => haystack.includes(term));
+}
+
 export class PluginsController {
   private logger: LoggerService;
   private logManager: LogManager;
@@ -680,14 +690,14 @@ export class PluginsController {
   public async search(req: FastifyRequest<AuthLoginRequest & PluginsQueryRequest & PaginationRequest>, reply: FastifyReply): Promise<FastifyReply | CameraUiPlugin[]> {
     try {
       const query = req.query.pluginname ?? '';
-      const text = (query?.length ? `${query} ` : '') + 'keywords:camera-ui-plugin not:deprecated';
 
       if (req.query.refresh) {
         invalidateRegistry();
         invalidatePackage();
       }
 
-      const searchResults = await searchPackages(text, 30);
+      // npm ignores free text next to a keywords filter and caps the text at 64 characters, so the match runs here
+      const searchResults = (await searchPackages('keywords:camera-ui-plugin not:deprecated')).filter((pkg) => matchesSearch(pkg, query));
 
       const [catalog, verified, blocklist] = await Promise.all([getCatalog(), getVerified(), getBlocklist()]);
       const installedPlugins = this.service.listPlugins();
