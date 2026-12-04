@@ -201,7 +201,11 @@ const { spot, install, dragIn, dragInEnd } = useTileDrag(() => gsInstance, {
   freeSpots: () => !smBreakpoint.value,
   rows: () => gridRows.value,
   isEmpty: (idx) => !cards.value[idx]?.lastDroppedCamera,
-  onArrange: (layout) => emit('layout', gridFrames.value.map((entry) => ({ ...entry, ...layout.get(String(entry.index)) }))),
+  onArrange: (layout) =>
+    emit(
+      'layout',
+      gridFrames.value.map((entry) => ({ ...entry, ...layout.get(String(entry.index)) })),
+    ),
   onDrop: (idx, camera) => emit('drop', idx, camera),
   onAdd: (camera, frame) => emit('add', camera, frame),
 });

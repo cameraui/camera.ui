@@ -1,5 +1,6 @@
 <template>
   <div
+    ref="group"
     class="cui-fab-group z-10 flex"
     :class="[contained ? 'absolute' : 'fixed', direction === 'vertical' ? 'flex-col' : 'flex-row', { 'cui-fab-group--hidden': isHidden }]"
     :style="position"
@@ -20,7 +21,12 @@ const props = withDefaults(defineProps<CuiFloatingButtonGroupProps>(), {
 
 const pageY = ref(pageScrollY());
 
-const scrollHidden = useScrollHide(() => props.scrollY ?? pageY.value);
+const group = useTemplateRef<HTMLElement>('group');
+
+const scrollHidden = useScrollHide(
+  () => props.scrollY ?? pageY.value,
+  () => (props.contained ? group.value?.parentElement : document.getElementById('container')),
+);
 
 const isHidden = computed(() => props.hidden || (scrollHidden.value && !props.forceVisible));
 

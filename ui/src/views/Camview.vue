@@ -60,31 +60,19 @@
 
         <Divider v-if="!editMode && currentView" layout="vertical" />
 
-        <CuiTopNavbarItem
-          v-if="!editMode && currentView"
-          v-tooltip.bottom="{ value: $t('components.form.tooltip.delete') }"
-          @click="openDialog('removeView')"
-        >
+        <CuiTopNavbarItem v-if="!editMode && currentView" v-tooltip.bottom="{ value: $t('components.form.tooltip.delete') }" @click="openDialog('removeView')">
           <template #icon>
             <i-mdi:delete width="100%" height="100%" />
           </template>
         </CuiTopNavbarItem>
 
-        <CuiTopNavbarItem
-          v-if="!editView && !newView && currentView"
-          v-tooltip.bottom="{ value: $t('components.form.tooltip.edit') }"
-          @click="editView = true"
-        >
+        <CuiTopNavbarItem v-if="!editView && !newView && currentView" v-tooltip.bottom="{ value: $t('components.form.tooltip.edit') }" @click="editView = true">
           <template #icon>
             <i-mdi:pencil width="100%" height="100%" />
           </template>
         </CuiTopNavbarItem>
 
-        <CuiTopNavbarItem
-          v-if="!editView && !newView"
-          v-tooltip.bottom="{ value: $t('views.camview.new_view') }"
-          @click="openDialog('newView')"
-        >
+        <CuiTopNavbarItem v-if="!editView && !newView" v-tooltip.bottom="{ value: $t('views.camview.new_view') }" @click="openDialog('newView')">
           <template #icon>
             <i-mdi:plus width="100%" height="100%" />
           </template>

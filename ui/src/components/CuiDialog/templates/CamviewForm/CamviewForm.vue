@@ -26,9 +26,9 @@
               <CuiCameraGridIconLayout :size="i" style="width: 100%; height: 100%" />
             </div>
 
-            <span class="view-select-item-label text-muted mt-3 px-2 py-1 cui-rounded-corners" :class="{ 'selected-view-label': viewForm.viewSize === i }"
-              >{{ $t('views.camview.camera_count', { count: i }, i) }}</span
-            >
+            <span class="view-select-item-label text-muted mt-3 px-2 py-1 cui-rounded-corners" :class="{ 'selected-view-label': viewForm.viewSize === i }">{{
+              $t('views.camview.camera_count', { count: i }, i)
+            }}</span>
           </div>
         </div>
       </div>

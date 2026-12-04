@@ -1,7 +1,13 @@
 <template>
   <div ref="boxRef" class="view-dnd-card" :class="{ 'no-tab-swipe': members.length > 1 }">
     <div class="view-dnd-card__face" :class="{ 'view-dnd-card__face--edit': mode === 'edit' }">
-      <CuiCameraSnapshot v-if="shownCamera && mode === 'edit'" :key="`snapshot-${shownCamera._id}`" :camera="shownCamera" :object-fit="snapshotFit" class="w-full h-full" />
+      <CuiCameraSnapshot
+        v-if="shownCamera && mode === 'edit'"
+        :key="`snapshot-${shownCamera._id}`"
+        :camera="shownCamera"
+        :object-fit="snapshotFit"
+        class="w-full h-full"
+      />
       <CuiCameraPipCard
         v-else-if="shownCamera"
         :key="shownCamera._id"
@@ -172,8 +178,7 @@ const { t } = useI18n();
 const { lgBreakpoint } = useSharedCuiBreakpoint();
 const { activityItems, pictureItems, rotateItems, followItems } = useTileOptions();
 
-const { camera, activityMode, snapshotInterval, group, rotate, follow, activity, holdGroup, selecting, mode, cameras, droppedCameras, cameraCardProps } =
-  toRefs(props);
+const { camera, activityMode, snapshotInterval, group, rotate, follow, activity, holdGroup, selecting, mode, cameras, droppedCameras, cameraCardProps } = toRefs(props);
 
 const NO_ACTIVITY = new Map<string, CameraActivity>();
 
