@@ -59,6 +59,12 @@ def to_adopted(data: StoredSensorData) -> AdoptedSensor:
     address = data.get("address")
     if address is not None:
         record["address"] = address
+    capabilities = data.get("capabilities")
+    if capabilities is not None:
+        record["capabilities"] = capabilities
+    specs = data.get("propertySpecOverrides")
+    if specs is not None:
+        record["propertySpecs"] = specs
     return record
 
 

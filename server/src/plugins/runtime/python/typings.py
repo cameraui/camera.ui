@@ -5,6 +5,7 @@ from _camera_ui_tools.camera_ui_sdk import (
     Camera,
     ModelSpec,
     PluginInfo,
+    PropertySpecOverride,
     SensorDevice,
     SensorPropertySpec,
     SensorSourceState,
@@ -90,6 +91,7 @@ class StoredSensorData(TypedDict):
     properties: dict[str, Any]
     capabilities: NotRequired[list[str]]
     propertySpecs: NotRequired[dict[str, SensorPropertySpec]]
+    propertySpecOverrides: NotRequired[dict[str, PropertySpecOverride]]
     requiresFrames: NotRequired[bool]
     modelSpec: NotRequired[ModelSpec]
 

@@ -36,7 +36,15 @@ function syncAssignedCameras(target: Sensor<any, any, any> | SensorProxy, camera
 }
 
 function toAdopted(data: StoredSensorData): AdoptedSensor {
-  return { id: data.id, nativeId: data.nativeId!, address: data.address, name: data.name, type: data.type };
+  return {
+    id: data.id,
+    nativeId: data.nativeId!,
+    address: data.address,
+    name: data.name,
+    type: data.type,
+    capabilities: data.capabilities,
+    propertySpecs: data.propertySpecOverrides,
+  };
 }
 
 export class SensorManagerProxy implements SensorManager {

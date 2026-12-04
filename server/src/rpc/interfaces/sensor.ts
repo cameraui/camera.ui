@@ -1,4 +1,14 @@
-import type { Camera, DiscoveredSensor, ModelSpec, SensorDevice, SensorHistoryEntry, SensorPropertySpec, SensorSourceState, SensorType } from '@camera.ui/sdk';
+import type {
+  Camera,
+  DiscoveredSensor,
+  ModelSpec,
+  PropertySpecOverride,
+  SensorDevice,
+  SensorHistoryEntry,
+  SensorPropertySpec,
+  SensorSourceState,
+  SensorType,
+} from '@camera.ui/sdk';
 import type { PropertyChangedEvent, SensorDeviceState, SensorJSON, SensorSourcePatch } from '@camera.ui/sdk/internal';
 
 export interface DiscoveredSensorListItem extends DiscoveredSensor {
@@ -42,6 +52,7 @@ export interface StoredSensorData {
   properties: Record<string, unknown>;
   capabilities: string[];
   propertySpecs: Record<string, SensorPropertySpec>;
+  propertySpecOverrides?: Record<string, PropertySpecOverride>;
   requiresFrames?: boolean;
   modelSpec?: ModelSpec;
 }

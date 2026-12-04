@@ -810,6 +810,7 @@ export class SensorRegistry {
       properties: this.getAllPropertyValues(record._id),
       capabilities: runtime?.capabilities ?? record.capabilities ?? [],
       propertySpecs: resolvePropertySpecs(record.type, record.propertySpecs),
+      propertySpecOverrides: record.propertySpecs,
       requiresFrames: runtime?.requiresFrames ?? false,
       modelSpec: runtime?.modelSpec,
     };
