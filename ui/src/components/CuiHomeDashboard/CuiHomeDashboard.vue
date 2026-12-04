@@ -1029,10 +1029,11 @@ function place(widget: DBHomeWidget, position: DBHomeWidgetPosition) {
 }
 
 function pin() {
+  const shown = placed.value;
   draft.value!.size = breakpoint.value;
   draft.value!.widgets = draft.value!.widgets.map((entry) => {
-    const shown = placed.value.get(entry.id);
-    return shown ? { ...entry, layout: shown } : entry;
+    const position = shown.get(entry.id);
+    return position ? { ...entry, layout: position } : entry;
   });
 }
 

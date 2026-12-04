@@ -146,7 +146,7 @@ const sheetStyle = computed<Record<string, string | number | undefined>>(() => {
 
   if (currentStackSize > 1 && !isTopmostSheet && topMeasuredHeight > 0) {
     const peekHeight = 16;
-    sheetHeightValue = `calc(${topMeasuredHeight}px + ${peekHeight}px + var(--safe-area-inset-bottom))`;
+    sheetHeightValue = `calc(${topMeasuredHeight}px + ${peekHeight}px + var(--sheet-bottom))`;
     maxHeightValue = sheetHeightValue;
   } else {
     const effectiveMaxHeight = `calc(${newMaxHeight} - ${topReserve}px)`;
@@ -406,6 +406,7 @@ onUnmounted(() => {
   --sheet-scale-x: 1;
   --sheet-translate-y: 0px;
   --sheet-brightness: 1;
+  --sheet-bottom: max(var(--safe-area-inset-bottom), var(--keyboard-inset, 0px));
 
   position: fixed;
   bottom: 0;
@@ -425,7 +426,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding-bottom: var(--safe-area-inset-bottom);
+  padding-bottom: var(--sheet-bottom);
   will-change: transform;
   transition:
     transform 0.3s cubic-bezier(0.32, 0.72, 0, 1),

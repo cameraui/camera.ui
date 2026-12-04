@@ -330,7 +330,7 @@ const panelActive = ref<string[]>((schemaField.value as any).opened ? [configKey
 
 const qrCode = computedAsync<string | undefined>(
   async () => {
-    if (isStringType(schemaField.value) && schemaField.value.format === 'qrCode') {
+    if (isStringType(schemaField.value) && schemaField.value.format === 'qrCode' && fieldValue.value) {
       let color;
 
       if (theme.value === 'dark') {
@@ -339,7 +339,7 @@ const qrCode = computedAsync<string | undefined>(
         color = { dark: '#404040FF', light: '#FFFFFFFF' };
       }
 
-      return await qrcode.toDataURL(fieldValue.value || '', {
+      return await qrcode.toDataURL(fieldValue.value, {
         margin: 0.5,
         type: 'image/png',
         color,
