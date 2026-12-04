@@ -1,4 +1,5 @@
 export const CAMERAS_ID = 'cameras';
+export const SOURCE_CODECS_ID = 'source-codecs';
 export const DATABASE_ID = 'database';
 export const PLUGINS_ID = 'plugins';
 export const USER_PLUGINS_ID = 'user-plugins';

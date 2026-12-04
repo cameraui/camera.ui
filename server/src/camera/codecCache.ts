@@ -1,3 +1,5 @@
+import { inject } from '../container.js';
+
 import type { AudioCodec, VideoCodec } from '@camera.ui/sdk';
 
 export interface SourceCodecInfo {
@@ -7,20 +9,34 @@ export interface SourceCodecInfo {
   backchannelAudioCodec?: AudioCodec;
 }
 
-const sourceCodecs = new Map<string, SourceCodecInfo>();
+let sourceCodecs: Map<string, SourceCodecInfo> | undefined;
+
+function knownCodecs(): Map<string, SourceCodecInfo> {
+  sourceCodecs ??= new Map([...inject('dbs').sourceCodecsDB.getRange()].map(({ key, value }) => [key, value]));
+  return sourceCodecs;
+}
 
 export function getSourceCodecInfo(sourceId: string): SourceCodecInfo | undefined {
-  return sourceCodecs.get(sourceId);
+  return knownCodecs().get(sourceId);
 }
 
 export function setSourceCodecInfo(sourceId: string, info: SourceCodecInfo): void {
-  sourceCodecs.set(sourceId, info);
+  knownCodecs().set(sourceId, info);
+  inject('dbs')
+    .sourceCodecsDB.put(sourceId, info)
+    .catch(() => {});
 }
 
 export function deleteSourceCodecInfo(sourceId: string): void {
-  sourceCodecs.delete(sourceId);
+  knownCodecs().delete(sourceId);
+  inject('dbs')
+    .sourceCodecsDB.remove(sourceId)
+    .catch(() => {});
 }
 
 export function clearSourceCodecInfos(): void {
-  sourceCodecs.clear();
+  knownCodecs().clear();
+  inject('dbs')
+    .sourceCodecsDB.clearAsync()
+    .catch(() => {});
 }

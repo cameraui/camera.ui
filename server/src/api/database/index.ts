@@ -50,6 +50,7 @@ import {
   SERVER_ID,
   SETTINGS_ID,
   SHARES_ID,
+  SOURCE_CODECS_ID,
   TOKENS_ID,
   TRAINING_CANDIDATES_ID,
   USERS_ID,
@@ -74,6 +75,7 @@ import { tokenIndex } from './tokenIndex.js';
 import { compareDatabaseVersions } from './version.js';
 
 import type { Database as DB, Key, RootDatabase as RootDB } from 'lmdb';
+import type { SourceCodecInfo } from '../../camera/codecCache.js';
 import type { ConfigService } from '../../services/config/index.js';
 import type { AppliedRestore } from '../../services/config/restore.js';
 import type { LoggerService } from '../../services/logger/index.js';
@@ -131,6 +133,7 @@ export class Database {
   public assistantDB!: DB<DBAssistant, 'assistant'>;
 
   public camerasDB!: DB<DBCamera, string>;
+  public sourceCodecsDB!: DB<SourceCodecInfo, string>;
   public pluginsDB!: DB<DBPlugin, string>;
   public usersDB!: DB<DBUser, string>;
   public sharesDB!: DB<DBShare, string>;
@@ -187,6 +190,7 @@ export class Database {
     this.oauthGrantsDB = this.lowdb.openDB({ name: OAUTH_GRANTS_ID });
 
     this.camerasDB = this.lowdb.openDB({ name: CAMERAS_ID });
+    this.sourceCodecsDB = this.lowdb.openDB({ name: SOURCE_CODECS_ID });
     this.pluginsDB = this.lowdb.openDB({ name: PLUGINS_ID });
     this.settingsDB = this.lowdb.openDB({ name: SETTINGS_ID });
     this.usersDB = this.lowdb.openDB({ name: USERS_ID });
