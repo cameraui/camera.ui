@@ -1,4 +1,4 @@
-camera-ui-sdk==1.5.2
+camera-ui-sdk==1.5.3
 camera-ui-common==1.0.29
 camera-ui-rpc==1.1.6
 certifi==2026.11.20
