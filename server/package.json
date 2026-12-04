@@ -49,9 +49,9 @@
     "@eneris/push-receiver": "^4.4.0",
     "@fastify/cors": "^11.4.3",
     "@fastify/helmet": "^13.2.0",
-    "@fastify/http-proxy": "^11.7.0",
+    "@fastify/http-proxy": "^11.7.1",
     "@fastify/multipart": "^10.1.9",
-    "@fastify/static": "^10.1.12",
+    "@fastify/static": "^11.0.0",
     "@fastify/swagger": "^9.9.5",
     "@fastify/swagger-ui": "^6.1.5",
     "@homebridge/ciao": "^1.4.0",
@@ -93,10 +93,10 @@
     "semver": "^7.8.6",
     "socket.io": "^4.8.4",
     "systeminformation": "^5.33.26",
-    "tar": "^7.5.23",
+    "tar": "^8.1.2",
     "tsyringe": "^4.10.0",
     "undici": "^8.13.1",
-    "werift": "^0.28.0",
+    "werift": "^0.29.3",
     "ws": "^8.23.0",
     "zod": "4.6.7"
   },
@@ -133,7 +133,7 @@
     "typescript": "5.9.3",
     "typescript-eslint": "^8.74.0",
     "updates": "^20.0.2",
-    "vite": "^8.3.8",
+    "vite": "^8.4.0",
     "vitest": "^5.1.2"
   },
   "overrides": {
