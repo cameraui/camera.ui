@@ -7,7 +7,7 @@ import { appendFile, lstat, mkdtemp, open, readdir, stat, statfs, utimes, writeF
 import { platform, tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import { c, x } from 'tar';
+import { create, extract } from 'tar';
 
 import { inject, tryInject } from '../../container.js';
 import {
@@ -511,29 +511,21 @@ export class BackupService {
     for (let attempt = 1; ; attempt++) {
       let done = 0;
       try {
-        const pack = c(
+        const pack = create(
           {
             portable: true,
             gzip: true,
             cwd: storage,
-            prefix: 'storage',
             filter: (path, entry) => {
               if (path === infoFile || snapshotPaths.has(path)) return true;
               const absolute = resolve(storage, path);
               return !replaced.has(absolute) && include(absolute, entry as Stats);
             },
             onWriteEntry: (entry) => {
-              done += contents.files.get(entry.absolute) ?? 0;
+              const absolute = entry.absolute ?? '';
+              done += contents.files.get(absolute) ?? 0;
               progress('packing', done, size);
-              if (entry.absolute === infoFile) {
-                entry.prefix = undefined;
-                entry.path = basename(infoFile);
-              }
-              const snapshot = snapshotPaths.get(entry.absolute);
-              if (snapshot) {
-                entry.prefix = undefined;
-                entry.path = `storage/${snapshot}`;
-              }
+              entry.path = absolute === infoFile ? basename(infoFile) : `storage/${snapshotPaths.get(absolute) ?? entry.path}`;
             },
           },
           [...names, infoFile, ...snapshotPaths.keys()],
@@ -551,7 +543,7 @@ export class BackupService {
       } catch (error) {
         await remove(file).catch(() => {});
         if (error.code === 'ENOSPC') throw new Error(`The disk ran full while the backup was packed in ${this.configService.BACKUP_PACKING_PATH}.`);
-        if (attempt === PACKING_ATTEMPTS || (error.code !== 'EOF' && error.code !== 'ENOENT')) throw error;
+        if (attempt === PACKING_ATTEMPTS || error.code !== 'EOF') throw error;
         this.logger.debug(`${error.path ?? 'A file'} changed while the backup was packed, packing again`);
       }
     }
@@ -686,8 +678,11 @@ export class BackupService {
 
       try {
         const source = createReadStream(archive, { start: layout.payloadOffset });
-        if (layout.header && archiveKey) await pipeline(source, createArchiveDecryptor(archiveKey, layout.header, layout.headerBytes), x({ cwd: stagingPath }));
-        else await pipeline(source, x({ cwd: stagingPath }));
+        // a backup only ever holds files and directories
+        const unpack = (input: AsyncIterable<Uint8Array>) =>
+          extract({ input, cwd: stagingPath, filter: (_path, entry) => entry.type === 'File' || entry.type === 'Directory' });
+        if (layout.header && archiveKey) await pipeline(source, createArchiveDecryptor(archiveKey, layout.header, layout.headerBytes), unpack);
+        else await unpack(source);
       } catch (error) {
         throw this.unpackError(error);
       }

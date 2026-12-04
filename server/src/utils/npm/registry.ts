@@ -11,7 +11,6 @@ import { EnvHttpProxyAgent, ProxyAgent, fetch } from 'undici';
 
 import { resolveNpmOptions } from './auth.js';
 
-import type { ReadEntry } from 'tar';
 import type { Dispatcher } from 'undici';
 
 const CORGI_ACCEPT = 'application/vnd.npm.install-v1+json; q=1.0, application/json; q=0.8, */*';
@@ -157,8 +156,7 @@ export async function unpackTarball(file: string, dest: string, manifest: Pick<P
     chmod: false,
     noMtime: true,
     preserveOwner: false,
-    filter: (_path, stat) => {
-      const entry = stat as ReadEntry;
+    filter: (_path, entry) => {
       if (entry.type.endsWith('Link')) {
         return false;
       }
@@ -169,17 +167,19 @@ export async function unpackTarball(file: string, dest: string, manifest: Pick<P
 }
 
 export async function readTarballPackageJson(file: string): Promise<Record<string, any>> {
-  const chunks: Buffer[] = [];
+  let manifest: string | undefined;
   await list({
     file,
     filter: (path) => /^[^/]+\/package\.json$/.test(path),
-    onReadEntry: (entry) => entry.on('data', (chunk: Buffer) => chunks.push(chunk)),
+    onEntry: async (entry) => {
+      manifest = await entry.text();
+    },
   });
 
-  if (!chunks.length) {
+  if (manifest === undefined) {
     throw new Error('The archive has no package.json at its top level.');
   }
-  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  return JSON.parse(manifest);
 }
 
 export async function markBins(manifest: PackageManifest, dir: string): Promise<void> {
