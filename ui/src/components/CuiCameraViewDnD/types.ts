@@ -1,13 +1,11 @@
 import type { CuiCameraCardModels, CuiCameraCardProps } from '@/components/CuiCameraCard/types.js';
+import type { CameraActivity } from '@/components/CuiFloorplan/utils.js';
 import type { CameraActivityMode } from '@camera.ui/sdk';
-import type { DBCamera, DBCamviewLayoutCamera, DBCamviewViewSize } from '@shared/types';
+import type { CamviewTileFrame, DBCamera, DBCamviewLayoutCamera, DBCamviewViewSize, DBHomeCameraFollow } from '@shared/types';
 
 export const SIDEBAR_WIDTH = 400;
-export const TOUCH_OPTIONS = { enableMouseEvents: true, delayTouchStart: 200 };
-
-export interface SlotDragItem {
-  index: number;
-}
+export const MAX_TILE_CAMERAS = 32;
+export const MAX_VIEW_TILES = 64;
 
 export interface GsLayoutItem {
   x: number;
@@ -19,6 +17,7 @@ export interface GsLayoutItem {
 export interface CardState {
   accept: 'camera';
   index: number;
+  removed?: boolean;
   lastDroppedCamera?: DBCamera;
   colSpan?: number;
   rowSpan?: number;
@@ -26,37 +25,39 @@ export interface CardState {
   y?: number;
   activityMode?: CameraActivityMode;
   snapshotInterval?: number;
+  group?: DBCamera[];
+  rotate?: number;
+  follow?: DBHomeCameraFollow;
 }
 
-export type TilePatch = Partial<Pick<CardState, 'activityMode' | 'snapshotInterval'>>;
+export type TilePatch = Partial<Pick<CardState, 'activityMode' | 'snapshotInterval' | 'group' | 'rotate' | 'follow'>>;
 
 export interface ViewDnDCardProps {
   camera?: DBCamera;
   activityMode?: CameraActivityMode;
   snapshotInterval?: number;
+  group?: DBCamera[];
+  rotate?: number;
+  follow?: DBHomeCameraFollow;
+  activity?: Map<string, CameraActivity>;
+  holdGroup?: boolean;
   selecting?: boolean;
   selected?: boolean;
   cameras: DBCamera[];
   droppedCameras: DBCamera[];
   mode: 'normal' | 'edit' | 'rearrange';
-  index: number;
   cameraCardProps?: Omit<CuiCameraCardProps, 'cameraInfo'>;
   cameraCardModels?: CuiCameraCardModels;
-  onDrop?: (camera: DBCamera) => void;
 }
 
 export interface ViewDnDCardEmits {
   (e: 'drop', camera: DBCamera): void;
-  (e: 'move', from: number): void;
+  (e: 'removePlace'): void;
   (e: 'update', patch: TilePatch): void;
   (e: 'select'): void;
   (e: 'remove', camera: DBCamera): void;
   (e: 'expand', camera: DBCamera, expanded: boolean): void;
   (e: 'fullscreen', camera: DBCamera, active: boolean): void;
-}
-
-export interface ViewDnDSlotPreviewProps {
-  cards: CardState[];
 }
 
 export interface ViewDnDSidebarProps {
@@ -70,12 +71,13 @@ export interface ViewDnDSidebarEmits {
   (e: 'changeViewSize'): void;
   (e: 'fill'): void;
   (e: 'clear'): void;
+  (e: 'dragStart', camera: DBCamera): void;
+  (e: 'dragEnd'): void;
 }
 
 export interface ViewDragProps {
   camera: DBCamera;
   isDropped: boolean;
-  canDrag: boolean;
 }
 
 export interface CuiCameraViewDnDProps {
@@ -91,11 +93,11 @@ export interface CuiCameraViewDnDProps {
   cameraCardProps: Omit<CuiCameraCardProps, 'cameraInfo'>;
   cameraCardModels?: CuiCameraCardModels;
   fullscreenInsetBottom?: string;
+  holdGroups?: boolean;
 }
 
 export interface CuiCameraViewDnDEmits {
   (e: 'drop', index: number, camera: DBCamera): void;
-  (e: 'move', from: number, to: number): void;
   (e: 'update', index: number, patch: TilePatch): void;
   (e: 'select', camera: DBCamera): void;
   (e: 'remove', camera: DBCamera): void;
@@ -105,6 +107,10 @@ export interface CuiCameraViewDnDEmits {
   (e: 'expand', camera: DBCamera, expanded: boolean): void;
   (e: 'fullscreen', camera: DBCamera, active: boolean): void;
   (e: 'rearrange', cameras: DBCamviewLayoutCamera[]): void;
+  (e: 'layout', frames: CamviewTileFrame[]): void;
+  (e: 'add', camera: DBCamera, frame: GsLayoutItem): void;
+  (e: 'removePlace', index: number): void;
+  (e: 'removeEmpty'): void;
 }
 
 type NativeType = null | undefined | number | string | boolean | symbol | ((...args: any[]) => any);
@@ -118,6 +124,7 @@ export const CUI_CAMERA_VIEW_DND_DEFAULTS: InferDefaults<CuiCameraViewDnDProps> 
   rearrangeMode: false,
   canFill: false,
   selecting: false,
+  holdGroups: false,
   viewSize: 1,
 };
 

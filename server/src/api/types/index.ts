@@ -1079,11 +1079,20 @@ export interface CamviewLayoutOverride {
   h: number;
 }
 
+export interface CamviewTileFrame {
+  index: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 export interface CamviewSettings {
   dragDisabled?: boolean;
   detections?: boolean;
   viewid?: string;
   layouts?: Record<string, CamviewLayoutOverride[]>;
+  tiles?: Record<string, CamviewTileFrame[]>;
 }
 
 export type NavGroup = 'main' | 'manage' | 'system';

@@ -55,19 +55,7 @@
     </div>
 
     <div v-if="!editing" class="home-camera__bar" :class="{ 'home-camera__bar--open': open && layout === 'row' }">
-      <div v-if="cameras.length > 1" class="home-camera__switch" :style="{ '--rotate': `${rotate}s` }">
-        <button
-          v-for="camera in cameras"
-          :key="camera._id"
-          v-tooltip.top="camera.name"
-          type="button"
-          class="home-camera__dot"
-          :class="{ 'home-camera__dot--active': camera._id === shown._id, 'home-camera__dot--timed': timed && camera._id === shown._id }"
-          :aria-label="t('views.home_dashboard.show_camera', { name: camera.name })"
-          :aria-pressed="camera._id === shown._id"
-          @click="show(camera._id)"
-        />
-      </div>
+      <CuiCameraSwitch v-if="cameras.length > 1" class="home-camera__switch" :cameras :shown-id="shown._id" :timed :rotate @show="show" />
 
       <div class="home-camera__end">
         <div v-if="playable" class="home-camera__actions" :inert="open && layout === 'row'">
@@ -208,7 +196,6 @@ import CuiCameraCard from '@/components/CuiCameraCard/CuiCameraCard.vue';
 import { useRelativeTime } from '@/components/CuiSensorTile/useRelativeTime.js';
 
 import { HOME_ACTION_LOOKS } from './actions.js';
-import { useCameraRotation } from './useCameraRotation.js';
 
 import type { BulkPatchCamerasInput } from '@shared/types';
 import type { MenuItem } from '../CuiMenu/types.js';
@@ -231,7 +218,6 @@ const RECENT_MS = 10 * 60_000;
 const TOOL_STEP = 32;
 const BAR_INSET = 16;
 const TOP_ROOM = 64;
-const SWIPE_PX = 40;
 
 const isAdmin = hasPermission(undefined, 'admin');
 
@@ -244,9 +230,6 @@ const shownId = ref(shownCameras.get(props.camera._id) ?? props.camera._id);
 const fullscreen = ref(false);
 const open = ref(false);
 const busy = ref<string>();
-
-let mouseStart: { x: number; y: number } | undefined;
-let dragged = false;
 
 const { width: cardWidth, height: cardHeight } = useElementSize(rootRef);
 
@@ -362,56 +345,16 @@ const { direction, timed, show, step } = useCameraRotation({
   waiting: () => live.value || !onScreen.value || page.value === 'hidden',
 });
 
-useSwipe(rootRef, {
-  threshold: SWIPE_PX,
-  onSwipeEnd: (_, swiped) => {
-    if (props.editing || fullscreen.value) return;
-    if (swiped === 'left') step('next');
-    else if (swiped === 'right') step('previous');
-  },
-});
-
-useEventListener(
-  rootRef,
-  'pointerdown',
-  (event: PointerEvent) => {
-    const switchable = props.cameras.length > 1 && !props.editing && !fullscreen.value;
-    const onButton = (event.target as Element).closest('button');
-    mouseStart = switchable && event.pointerType === 'mouse' && event.button === 0 && !onButton ? { x: event.clientX, y: event.clientY } : undefined;
-  },
-  { capture: true, passive: true },
-);
-
-useEventListener(
-  rootRef,
-  'pointerup',
-  (event: PointerEvent) => {
-    if (!mouseStart) return;
-    const dx = event.clientX - mouseStart.x;
-    const dy = event.clientY - mouseStart.y;
-    mouseStart = undefined;
-    if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(dy)) return;
-    step(dx < 0 ? 'next' : 'previous');
-    dragged = true;
-    setTimeout(() => (dragged = false));
-  },
-  { capture: true, passive: true },
-);
-
-useEventListener(rootRef, 'dragstart', (event: DragEvent) => {
-  if (mouseStart) event.preventDefault();
+useCardSwipe(rootRef, {
+  enabled: () => props.cameras.length > 1 && !props.editing && !fullscreen.value,
+  onSwipe: step,
 });
 
 useEventListener(
   rootRef,
   'click',
-  (event: MouseEvent) => {
-    if (!dragged) {
-      openedFrom.value = { card: props.camera._id, camera: shown.value._id };
-      return;
-    }
-    event.preventDefault();
-    event.stopPropagation();
+  () => {
+    openedFrom.value = { card: props.camera._id, camera: shown.value._id };
   },
   { capture: true },
 );
@@ -591,59 +534,6 @@ watch(
   pointer-events: none;
 }
 
-.home-camera__switch {
-  display: flex;
-  min-width: 0;
-  height: 1.75rem;
-  padding: 0 0.125rem;
-  overflow: hidden;
-  border-radius: 9999px;
-  background: rgb(0 0 0 / 0.6);
-  pointer-events: auto;
-}
-
-.home-camera__dot {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  padding: 0 0.3125rem;
-  border-radius: 9999px;
-  cursor: pointer;
-}
-
-.home-camera__dot::before {
-  content: '';
-  width: 0.375rem;
-  height: 0.375rem;
-  border-radius: 9999px;
-  background: white;
-  opacity: 0.5;
-  transition:
-    width 0.2s ease,
-    opacity 0.2s ease;
-}
-
-.home-camera__dot:hover::before,
-.home-camera__dot--active::before {
-  opacity: 1;
-}
-
-.home-camera__dot--active::before {
-  width: 1rem;
-}
-
-.home-camera__dot--timed::before {
-  background: linear-gradient(white, white) left / 0 100% no-repeat rgb(255 255 255 / 0.45);
-  animation: home-camera-timer var(--rotate) linear forwards;
-}
-
-@keyframes home-camera-timer {
-  to {
-    background-size: 100% 100%;
-  }
-}
-
 .home-camera__view[data-enter] {
   animation: home-camera-enter 0.25s ease-out;
 }
@@ -657,11 +547,6 @@ watch(
     opacity: 0.4;
     translate: var(--enter-from, 12%) 0;
   }
-}
-
-.home-camera__dot:focus-visible {
-  outline: 2px solid white;
-  outline-offset: -2px;
 }
 
 .home-camera__end {

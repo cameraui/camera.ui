@@ -64,8 +64,10 @@
         <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
       </div>
 
-      <div v-else-if="notice" class="absolute inset-0 z-[3] flex items-center justify-center pointer-events-none">
-        <span class="text-sm font-medium p-2 bg-black/60 rounded-xl text-white">{{ notice }}</span>
+      <div v-else-if="notice" class="absolute inset-0 z-[3] flex items-center justify-center bg-black/60 pointer-events-none">
+        <CuiMediaNotice :title="t(notice.title)" :hint="t(notice.hint)">
+          <template #icon><component :is="notice.icon" /></template>
+        </CuiMediaNotice>
       </div>
 
       <Transition name="fade-2">
@@ -198,6 +200,7 @@ import TraceIcon from '~icons/tabler/list-search';
 
 import { extractErrorMessage, randomLetter } from '@/common/utils.js';
 import { FindObjectKey } from '@/components/CuiFindObjectView/types.js';
+import { PLAYBACK_NOTICES } from '@/components/CuiMediaNotice/types.js';
 import { SIMILAR_PANEL_WIDTH } from '@/components/CuiSimilarResults/types.js';
 import { frozenReaction } from '@/utils/frozenPicture.js';
 import { createLongPress } from '@/utils/longPress.js';
@@ -417,7 +420,7 @@ const showSpinner = computed(() => {
 
 const notice = computed(() => {
   const key = visibleCtrl.value && noticeKey(visibleCtrl.value);
-  return key ? t(key) : '';
+  return key ? PLAYBACK_NOTICES[key] : undefined;
 });
 
 const stageAspect = computed(() => {

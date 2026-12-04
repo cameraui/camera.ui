@@ -19,11 +19,13 @@
 import { GridStack } from 'gridstack';
 import 'gridstack/dist/gridstack.min.css';
 
+import { createGroupHold, finishOnPointerUp, insideNode, keepHandleTouch, moveCenter, resizeByTouch } from '@/common/gridstackDrag.js';
+
 import { nearestSize, settleLayout, updateHomes } from './layout.js';
 
 import type { DBHomeWidgetPosition } from '@shared/types';
 import type { GridItemHTMLElement, GridStackMoveOpts, GridStackNode, GridStackWidget } from 'gridstack';
-import type { CuiHomeGridEmits, CuiHomeGridProps, HomeCellPosition, HomeCellSize, HomeGridFolder, HomeGridItem } from './types.js';
+import type { CuiHomeGridEmits, CuiHomeGridProps, HomeCellPosition, HomeCellSize, HomeGridItem } from './types.js';
 
 const props = defineProps<CuiHomeGridProps>();
 const emit = defineEmits<CuiHomeGridEmits>();
@@ -31,10 +33,6 @@ defineSlots<{ default(props: { item: HomeGridItem }): unknown }>();
 
 const PARK_ROW = 1000;
 const PARK_STEP = 20;
-const FOLDER_ARM_MS = 450;
-const FOLDER_RELEASE_MS = 300;
-const FOLDER_DRIFT_PX = 6;
-const FOLDER_INSET = 0.22;
 
 const gridRef = useTemplateRef<HTMLDivElement>('gridRef');
 
@@ -42,8 +40,11 @@ let grid: GridStack | null = null;
 let builtIds = '';
 let homes = new Map<string, HomeCellPosition>();
 let start: Map<string, DBHomeWidgetPosition> | undefined;
-let folder: HomeGridFolder | undefined;
 let dragged: GridStackNode | undefined;
+// where gridstack would have put the drag, a drop before the folder is ready lands there
+let heldCell: HomeCellPosition | undefined;
+
+const folder = createGroupHold();
 
 const { width } = useElementSize(gridRef);
 const { height: viewHeight } = useWindowSize();
@@ -103,49 +104,22 @@ function build() {
   grid?.on('change', emitLayout);
   grid?.on('resizestop', (_event, el) => requestAnimationFrame(() => fit(el as GridItemHTMLElement)));
   grid?.on('dragstart', (_event, el) => {
+    finishOnPointerUp();
     start = currentLayout();
     dragged = (el as GridItemHTMLElement).gridstackNode;
   });
-  grid?.on('resizestart', () => (start = currentLayout()));
+  grid?.on('resizestart', () => {
+    finishOnPointerUp();
+    start = currentLayout();
+  });
   grid?.on('dragstop', (_event, el) => requestAnimationFrame(() => dropped(el as GridItemHTMLElement)));
   grid?.on('dropped', (_event, _previous, node) => dropIn(node));
   requestAnimationFrame(() => grid?.setAnimation(true));
 }
 
-function resizeByTouch(event: PointerEvent) {
-  const handle = resizeHandle(event);
-  if (!handle || event.pointerType === 'mouse' || !event.isPrimary) return;
-  event.stopPropagation();
-  event.preventDefault();
-  const forward = (type: string, { clientX, clientY, screenX, screenY }: PointerEvent, target: EventTarget = document) =>
-    target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window, clientX, clientY, screenX, screenY }));
-  const move = (moveEvent: PointerEvent) => {
-    if (moveEvent.pointerId === event.pointerId) forward('mousemove', moveEvent);
-  };
-  const end = (endEvent: PointerEvent) => {
-    if (endEvent.pointerId !== event.pointerId) return;
-    window.removeEventListener('pointermove', move);
-    window.removeEventListener('pointerup', end);
-    window.removeEventListener('pointercancel', end);
-    forward('mouseup', endEvent);
-  };
-  window.addEventListener('pointermove', move);
-  window.addEventListener('pointerup', end);
-  window.addEventListener('pointercancel', end);
-  forward('mousedown', event, handle);
-}
-
-function keepHandleTouch(event: TouchEvent) {
-  if (resizeHandle(event)) event.stopPropagation();
-}
-
-function resizeHandle(event: Event): Element | null {
-  return event.target instanceof Element ? event.target.closest('.ui-resizable-handle') : null;
-}
-
 function destroy() {
   dragged = undefined;
-  leaveFolder();
+  folder.leave();
   grid?.offAll();
   grid?.destroy(false);
   grid = null;
@@ -176,23 +150,12 @@ function fit(el: GridItemHTMLElement) {
 }
 
 function overFolder(node: GridStackNode, options: GridStackMoveOpts): boolean {
-  const { rect, cellWidth, cellHeight } = options;
-  if (!rect || !cellWidth || !cellHeight) return false;
-  const at = { x: (rect.x ?? 0) + (rect.w ?? 0) / 2, y: (rect.y ?? 0) + (rect.h ?? 0) / 2, cellWidth, cellHeight };
+  const at = moveCenter(options);
+  if (!at) return false;
   const id = String(node.id);
-  const target = grid?.engine.nodes.find((entry) => entry !== node && inside(entry, at, 0) && props.groupAction?.(id, String(entry.id)));
-  if (target !== folder?.node) hoverFolder(target, target && props.groupAction?.(id, String(target.id)));
-  if (!folder) return false;
-  folder.cell = { x: options.x ?? 0, y: options.y ?? 0 };
-  const { x = 0, y = 0, w = 1, h = 1 } = folder.node;
-  restOn(inside(folder.node, at, FOLDER_INSET), Math.hypot(at.x - (x + w / 2) * cellWidth, at.y - (y + h / 2) * cellHeight));
-  return folder.held;
-}
-
-function hoverFolder(node: GridStackNode | undefined, label: string | undefined) {
-  leaveFolder();
-  if (!node || !label) return;
-  folder = { node, label, closest: Infinity, armed: false, held: true };
+  const target = grid?.engine.nodes.find((entry) => entry !== node && insideNode(entry, at) && props.groupAction?.(id, String(entry.id)));
+  heldCell = target ? { x: options.x ?? 0, y: options.y ?? 0 } : undefined;
+  return folder.over(target, target && props.groupAction?.(id, String(target.id)), at);
 }
 
 function holdOverFolders() {
@@ -202,66 +165,15 @@ function holdOverFolders() {
     node === dragged && props.groupAction && !options.resizing && overFolder(node, options) ? false : moveNodeCheck(node, options);
 }
 
-function restOn(middle: boolean, distance: number) {
-  const hover = folder!;
-  if (!hover.held) return;
-  if (middle) {
-    hover.closest = Math.min(hover.closest, distance);
-    if (hover.middle) return;
-    hover.middle = true;
-    clearTimeout(hover.timer);
-    hover.timer = setTimeout(() => armFolder(true), FOLDER_ARM_MS);
-    return;
-  }
-  if (distance > hover.closest + FOLDER_DRIFT_PX) return release(hover);
-  const nearer = distance < hover.closest - FOLDER_DRIFT_PX;
-  if (hover.middle === false && !nearer) return;
-  hover.middle = false;
-  hover.closest = Math.min(hover.closest, distance);
-  armFolder(false);
-  clearTimeout(hover.timer);
-  hover.timer = setTimeout(() => release(hover), FOLDER_RELEASE_MS);
-}
-
-function release(hover: HomeGridFolder) {
-  clearTimeout(hover.timer);
-  armFolder(false);
-  hover.held = false;
-}
-
-function armFolder(armed: boolean) {
-  if (!folder || folder.armed === armed) return;
-  folder.armed = armed;
-  const content = folder.node.el?.firstElementChild as HTMLElement | null;
-  if (content) content.dataset.folder = folder.label;
-  folder.node.el?.classList.toggle('home-grid__folder', armed);
-  gridRef.value?.classList.toggle('home-grid--folding', armed);
-  if (armed) navigator.vibrate?.(10);
-}
-
-function leaveFolder() {
-  if (!folder) return;
-  clearTimeout(folder.timer);
-  armFolder(false);
-  folder = undefined;
-}
-
 function dropped(el: GridItemHTMLElement) {
   dragged = undefined;
-  const target = folder?.armed ? folder.node : undefined;
-  const cell = folder?.cell;
-  leaveFolder();
+  const target = folder.armed();
+  const cell = heldCell;
+  heldCell = undefined;
+  folder.leave();
   if (!target) return moved(el, cell);
   emit('group', String(el.gridstackNode?.id), String(target.id), { x: target.x ?? 0, y: target.y ?? 0 });
   start = undefined;
-}
-
-function inside(node: GridStackNode, at: { x: number; y: number; cellWidth: number; cellHeight: number }, inset: number): boolean {
-  const width = (node.w ?? 1) * at.cellWidth;
-  const height = (node.h ?? 1) * at.cellHeight;
-  const left = (node.x ?? 0) * at.cellWidth + width * inset;
-  const top = (node.y ?? 0) * at.cellHeight + height * inset;
-  return at.x >= left && at.x <= left + width * (1 - 2 * inset) && at.y >= top && at.y <= top + height * (1 - 2 * inset);
 }
 
 function moved(el: GridItemHTMLElement, cell?: HomeCellPosition) {
@@ -388,15 +300,15 @@ defineExpose({ reveal, settle, rebuild });
   visibility: hidden;
 }
 
-.home-grid :deep(.home-grid__folder > .grid-stack-item-content) {
+.home-grid :deep(.grid-group-target > .grid-stack-item-content) {
   outline: 3px solid var(--p-primary-color);
   outline-offset: 3px;
   border-radius: 1.5rem;
   transform: scale(1.04);
 }
 
-.home-grid :deep(.home-grid__folder > .grid-stack-item-content::after) {
-  content: attr(data-folder);
+.home-grid :deep(.grid-group-target > .grid-stack-item-content::after) {
+  content: attr(data-group-label);
   position: absolute;
   inset: 0;
   z-index: 5;
@@ -420,12 +332,12 @@ defineExpose({ reveal, settle, rebuild });
   }
 }
 
-.home-grid--folding :deep(.grid-stack-item.ui-draggable-dragging > .grid-stack-item-content) {
+.grid-grouping :deep(.grid-stack-item.ui-draggable-dragging > .grid-stack-item-content) {
   transform: scale(0.8);
   opacity: 0.8;
 }
 
-.home-grid--folding :deep(.grid-stack-placeholder) {
+.grid-grouping :deep(.grid-stack-placeholder) {
   opacity: 0;
 }
 

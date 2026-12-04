@@ -1,5 +1,5 @@
 <template>
-  <Form ref="formRef" class="flex flex-col gap-6" :validation-schema="userPreferencesCamviewViewsLayoutSchema" :initial-values="viewForm">
+  <Form ref="formRef" class="flex flex-col gap-6" :validation-schema="schema" :initial-values="viewForm">
     <Field v-slot="{ field, errors }" v-model.trim="viewForm.name" name="name" as="div" class="flex flex-col field-gap">
       <label for="name" class="cui-label">{{ $t('components.form.label.name') }}</label>
       <InputGroup>
@@ -27,7 +27,7 @@
             </div>
 
             <span class="view-select-item-label text-muted mt-3 px-2 py-1 cui-rounded-corners" :class="{ 'selected-view-label': viewForm.viewSize === i }"
-              >{{ i }} {{ $t('views.camview.cameras') }}</span
+              >{{ $t('views.camview.camera_count', { count: i }, i) }}</span
             >
           </div>
         </div>
@@ -38,6 +38,7 @@
 
 <script setup lang="ts">
 import { ErrorMessage, Field, Form } from 'vee-validate';
+import { z } from 'zod';
 
 import { deepToRaw } from '@/common/utils.js';
 import { userPreferencesCamviewViewsLayoutSchema } from '@/schemas/users.schema.js';
@@ -48,8 +49,6 @@ import type { CamviewFormProps } from './types.js';
 
 const props = defineProps<CamviewFormProps>();
 
-const log = useLogger();
-const toast = useCuiToast();
 const { t } = useI18n();
 const dialogRefProps = inject<DialogRefProps>('dialogRefProps')!;
 
@@ -58,46 +57,25 @@ const formRef = useTemplateRef<InstanceType<typeof Form>>('formRef');
 const availableViews = ref<DBCamviewViewSize[]>([1, 4, 6, 7, 9, 10, 12, 13, 15, 16, 20, 26, 32, 40, 46, 52, 58, 64]);
 const noViewSelected = ref(true);
 const isEditing = ref(Boolean(form.value));
-const viewForm = ref<DBCamviewLayout>(form.value ? deepToRaw(form.value) : ({} as DBCamviewLayout));
+const viewForm = ref<DBCamviewLayout>({
+  ...(form.value ? deepToRaw(form.value) : ({ name: '', viewSize: availableViews.value[0] } as DBCamviewLayout)),
+  cameras: [],
+  type: 'view',
+});
 
-if (!isEditing.value) {
-  viewForm.value.viewSize = availableViews.value[0];
-}
+const schema = userPreferencesCamviewViewsLayoutSchema.extend({
+  name: z
+    .string()
+    .trim()
+    .min(1, t('components.form.error.name_required'))
+    .refine((name) => isEditing.value || !views.value.some((view) => view.name === name), t('components.form.error.view_name_taken')),
+});
 
 const isLoading = computed(() => Boolean(dialogRefProps.loading?.value));
 
-async function onConfirm(): Promise<DBCamviewLayout | null | undefined> {
-  if (!formRef.value) {
-    return;
-  }
-
-  const viewAlreadyExist = views.value.find((view) => view.name === viewForm.value.name);
-  if (viewAlreadyExist && !isEditing.value) {
-    log.error('View already exists', viewAlreadyExist);
-    toast.add({ severity: 'error', detail: t('components.toast.validation_failed'), life: 3000 });
-    return null;
-  }
-
-  if (noViewSelected.value) {
-    log.error('No view selected');
-    toast.add({ severity: 'error', detail: t('components.toast.validation_failed'), life: 3000 });
-    return null;
-  }
-
-  viewForm.value.cameras = [];
-  viewForm.value.type = 'view';
-
-  formRef.value.setFieldValue('type', 'view');
-  formRef.value.setFieldValue('cameras', []);
-
-  const result = await formRef.value.validate();
-
-  if (!result?.valid) {
-    log.error('Validation failed', result);
-    toast.add({ severity: 'error', detail: t('components.toast.validation_failed'), life: 3000 });
-    return null;
-  }
-
+async function onConfirm(): Promise<DBCamviewLayout | null> {
+  const result = await formRef.value?.validate();
+  if (!result?.valid || noViewSelected.value) return null;
   return deepToRaw(viewForm.value);
 }
 

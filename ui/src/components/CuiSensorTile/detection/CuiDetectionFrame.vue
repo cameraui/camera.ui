@@ -26,8 +26,9 @@
     </TransitionGroup>
 
     <div v-if="disabled" class="detection-frame__disabled">
-      <i-fluent:video-off-32-filled class="w-9 h-9" />
-      <span>{{ t('components.sensor_tile.camera_disabled') }}</span>
+      <CuiMediaNotice :title="t('components.sensor_tile.camera_disabled')">
+        <template #icon><i-fluent:video-off-32-filled /></template>
+      </CuiMediaNotice>
     </div>
     <div v-else-if="cameraRecord" class="detection-frame__toggle">
       <CuiTileCornerButton :label="live ? t('components.sensor_tile.show_snapshot') : t('components.sensor_tile.show_live')" @click="live = !live">
@@ -134,10 +135,7 @@ function boxStyle({ box, color }: DetectionBox) {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
   background: rgb(0 0 0 / 0.7);
-  color: rgb(255 255 255 / 0.7);
-  font-size: 0.8125rem;
 }
 
 .detection-frame__toggle {

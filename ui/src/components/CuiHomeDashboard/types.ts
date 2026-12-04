@@ -12,7 +12,6 @@ import type {
   DBHomeWidgetKind,
   DBHomeWidgetPosition,
 } from '@shared/types';
-import type { GridStackNode } from 'gridstack';
 import type { Component } from 'vue';
 import type { CameraActivity } from '../CuiFloorplan/utils.js';
 import type { MenuItem } from '../CuiMenu/types.js';
@@ -91,18 +90,6 @@ export interface HomeGridItem extends DBHomeWidgetPosition {
   id: string;
   sizes: HomeSizeOption[];
   range?: HomeSizeRange;
-}
-
-export interface HomeGridFolder {
-  node: GridStackNode;
-  label: string;
-  middle?: boolean;
-  closest: number;
-  // where gridstack would have put the drag, a drop before the folder is ready lands there
-  cell?: HomeCellPosition;
-  armed: boolean;
-  held: boolean;
-  timer?: ReturnType<typeof setTimeout>;
 }
 
 export interface HomeRoom {

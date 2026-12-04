@@ -39,19 +39,16 @@
         >
           <TransitionGroup name="fade">
             <div v-if="cameraDisabled && !nvrPlaybackVisible" key="disabled" class="absolute inset-0 bg-black flex items-center justify-center z-8 pointer-events-none">
-              <div class="flex flex-col items-center justify-center text-center gap-2">
-                <i-fluent:video-off-32-filled class="text-white/60 w-[50px] h-[50px]" />
-                <p v-if="isFullPlayer" class="text-white/50 text-sm max-w-xs">{{ $t('views.camera.camera_disabled') }}</p>
-                <p v-if="isFullPlayer" class="text-white/30 text-xs max-w-xs">{{ $t('views.camera.camera_disabled_hint') }}</p>
-              </div>
+              <CuiMediaNotice :title="$t('views.camera.camera_disabled')" :hint="$t('views.camera.camera_disabled_hint')" :compact="!isFullPlayer">
+                <template #icon><i-fluent:video-off-32-filled /></template>
+              </CuiMediaNotice>
             </div>
 
             <div v-if="isPrivate && !nvrPlaybackVisible" key="privacy" class="absolute inset-0 bg-black flex items-center justify-center z-5 pointer-events-none">
-              <div class="flex flex-col items-center justify-center text-center gap-2">
-                <i-mdi:eye-off class="text-white/60 w-[50px] h-[50px]" />
-                <p v-if="isFullPlayer" class="text-white/50 text-sm max-w-xs">{{ privacyText }}</p>
+              <CuiMediaNotice :title="privacyText" :hint="$t('components.player.privacy_hint')" :compact="!isFullPlayer">
+                <template #icon><i-mdi:eye-off /></template>
                 <Button
-                  v-if="isFullPlayer && hasPermission(undefined, 'admin')"
+                  v-if="hasPermission(undefined, 'admin')"
                   severity="secondary"
                   size="small"
                   class="dark-mode pointer-events-auto mt-2"
@@ -59,7 +56,7 @@
                   :loading="privacySwitching"
                   @click.stop="setPrivacy(cameraName, false)"
                 />
-              </div>
+              </CuiMediaNotice>
             </div>
 
             <div
@@ -67,10 +64,9 @@
               key="sleep"
               class="absolute inset-0 bg-black/80 flex items-center justify-center z-7 pointer-events-none"
             >
-              <div class="flex flex-col items-center justify-center text-center">
-                <i-solar:moon-sleep-bold class="text-white w-[50px] h-[50px]" />
-                <p v-if="isFullPlayer" class="text-white/80 text-sm max-w-xs mt-3">{{ $t('components.player.stream_paused') }}</p>
-              </div>
+              <CuiMediaNotice :title="$t('components.player.stream_paused')" :hint="$t('components.player.stream_paused_hint')" :compact="!isFullPlayer">
+                <template #icon><i-solar:moon-sleep-bold /></template>
+              </CuiMediaNotice>
             </div>
 
             <div
@@ -353,30 +349,14 @@
                 </div>
               </div>
 
-              <div v-if="nvrNoData || nvrLicenseRequired || codecUnsupported || nvrPlaybackFailed" class="absolute inset-0 z-3 pointer-events-none overflow-hidden">
+              <div v-if="playbackNotice" class="absolute inset-0 z-3 pointer-events-none overflow-hidden">
                 <div class="w-full h-full blur-xs">
                   <CuiCameraSnapshot v-if="camera" :camera :show-loading-screen="false" :image-style="{ objectFit: 'fill' }" />
                 </div>
                 <div class="absolute inset-0 flex items-center justify-center bg-black/60">
-                  <div class="flex flex-col items-center justify-center text-center">
-                    <i-mdi:license v-if="nvrLicenseRequired" class="text-white w-[50px] h-[50px]" />
-                    <i-mdi:movie-off v-else-if="codecUnsupported" class="text-white w-[50px] h-[50px]" />
-                    <i-mdi:alert-circle-outline v-else-if="nvrPlaybackFailed" class="text-white w-[50px] h-[50px]" />
-                    <i-mdi:video-off v-else class="text-white w-[50px] h-[50px]" />
-                    <p v-if="isFullPlayer" class="text-white/80 text-sm max-w-xs mt-3">
-                      {{
-                        nvrLicenseRequired
-                          ? $t('components.player.license_required')
-                          : codecUnsupported
-                            ? nvrPlaybackVisible
-                              ? $t('components.player.codec_unsupported_recording')
-                              : $t('components.player.codec_unsupported')
-                            : nvrPlaybackFailed
-                              ? $t('components.player.playback_failed')
-                              : $t('components.player.no_recording')
-                      }}
-                    </p>
-                  </div>
+                  <CuiMediaNotice :title="$t(playbackNotice.title)" :hint="$t(playbackNotice.hint)" :compact="!isFullPlayer">
+                    <template #icon><component :is="playbackNotice.icon" /></template>
+                  </CuiMediaNotice>
                 </div>
               </div>
 
@@ -977,6 +957,7 @@ import { enterNativePip, nativePipActive, registerAutoPipCandidate, unregisterAu
 import { randomLetter } from '@/common/utils.js';
 import ShareForm from '@/components/CuiDialog/templates/ShareForm/ShareForm.vue';
 import { FindObjectKey } from '@/components/CuiFindObjectView/types.js';
+import { PLAYBACK_NOTICES } from '@/components/CuiMediaNotice/types.js';
 import { GridSearchKey } from '@/components/CuiGridSearch/types.js';
 import { useCameraPtz } from '@/components/CuiPTZControl/useCameraPtz.js';
 import { isCapacitor } from '@/connection/runtime.js';
@@ -1152,6 +1133,7 @@ const controlBarPopoverOpen = ref(false);
 const morePopoverOpen = ref(false);
 
 let panAtPointerDown = { x: 0, y: 0 };
+let revealOnTap = false;
 let lastPointerType = 'mouse';
 let isUserChangingResolution = false;
 let classifierWatchers: WatchHandle[] = [];
@@ -1243,6 +1225,13 @@ const nvrNoData = computed(() => nvrPlaybackVisible.value && !nvrLicenseRequired
 const nvrPlaybackFailed = computed(() => nvrPlaybackVisible.value && !nvrLicenseRequired.value && (nvr.value?.playbackError.value ?? false));
 const nvrLoading = computed(() => nvrPlaybackVisible.value && (nvr.value?.loading.value ?? false));
 const codecUnsupported = computed(() => (nvrPlaybackVisible.value ? (nvr.value?.unsupported.value ?? false) : streamUnsupported.value));
+const playbackNotice = computed(() => {
+  if (nvrLicenseRequired.value) return PLAYBACK_NOTICES.license;
+  if (codecUnsupported.value) return nvrPlaybackVisible.value ? PLAYBACK_NOTICES.codec_recording : PLAYBACK_NOTICES.codec;
+  if (nvrPlaybackFailed.value) return PLAYBACK_NOTICES.failed;
+  if (nvrNoData.value) return PLAYBACK_NOTICES.no_recording;
+  return undefined;
+});
 const codecDegraded = computed(() => {
   if (nvrPlaybackVisible.value) return nvr.value?.playbackDegraded.value ?? null;
   if (!streamDegradedFrom.value) return null;
@@ -1442,15 +1431,8 @@ const streamIsLoading = computed(() => {
   return !streamFinishedLoading.value || timelineScrolling.value;
 });
 const showCameraName = computed(() => cameraNameOverlay.value && hovered.value && !mdBreakpoint.value && isFullPlayer.value && !gridSearchActive.value);
-const showControl = computed(
-  () =>
-    control.value &&
-    (hovered.value || controlBarPopoverOpen.value || morePopoverOpen.value) &&
-    !liveResting.value &&
-    !liveBlocked.value &&
-    playerContainer.width.value >= 150 &&
-    !gridSearchActive.value,
-);
+const controlPossible = computed(() => control.value && !liveResting.value && !liveBlocked.value && playerContainer.width.value >= 150 && !gridSearchActive.value);
+const showControl = computed(() => controlPossible.value && (hovered.value || controlBarPopoverOpen.value || morePopoverOpen.value));
 const showPlayPauseIcon = computed(() => {
   if (nvrMode.value === 'play') return true;
   if (nvrMode.value !== 'idle') return false;
@@ -1740,6 +1722,7 @@ function clearLiveFailure() {
 
 function onCardPointerDown(event: PointerEvent) {
   panAtPointerDown = { ...panValue.value };
+  revealOnTap = event.pointerType === 'touch' && controlPossible.value && !showControl.value;
   if (canLongPress.value) longPress.down(event);
 }
 
@@ -1767,8 +1750,11 @@ function onCardClick(event: MouseEvent) {
   } else if (tapsForRedirect.value) {
     openCamera();
   } else if (tapsForExpand.value && !liveResting.value) {
-    toggleExpand();
+    // on touch the first tap brings up the controls, the next one expands
+    if (revealOnTap) isHovered.value = true;
+    else toggleExpand();
   }
+  revealOnTap = false;
 }
 
 function openCamera() {

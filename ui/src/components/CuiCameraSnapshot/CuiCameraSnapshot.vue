@@ -16,8 +16,8 @@
         height: `calc(${height} / 2)`,
       }"
     />
-    <i-fluent:video-off-32-filled v-else-if="isDisabled" role="img" :aria-label="$t('views.camera.camera_disabled')" class="w-8 h-8 text-white/60" />
-    <i-mdi:eye-off v-else-if="isPrivate" role="img" :aria-label="$t('views.camera.camera_privacy')" class="w-8 h-8 text-white/60" />
+    <i-fluent:video-off-32-filled v-else-if="isDisabled" role="img" :aria-label="$t('views.camera.camera_disabled')" class="w-[min(2rem,25%)] h-auto aspect-square text-white/80" />
+    <i-mdi:eye-off v-else-if="isPrivate" role="img" :aria-label="$t('views.camera.camera_privacy')" class="w-[min(2rem,25%)] h-auto aspect-square text-white/80" />
     <CuiImage
       v-else
       ref="cuiImageRef"

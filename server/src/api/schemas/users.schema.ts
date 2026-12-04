@@ -57,6 +57,8 @@ export const SUPPORTED_LANGUAGES = ['de', 'en'] as const satisfies readonly (typ
 export const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png'];
 export const MAX_IMAGE_FILE_SIZE = 1024 * 1024 * 5;
 
+export const HOME_CAMERA_FOLLOW = ['motion', 'detection'] as const;
+
 export const userPreferencesCamviewViewsLayoutCameras = zod.object({
   index: zod.number(),
   cameraId: zod.string(),
@@ -66,6 +68,9 @@ export const userPreferencesCamviewViewsLayoutCameras = zod.object({
   y: zod.number().optional(),
   activityMode: activityModeSchema.optional(),
   snapshotInterval: zod.number().int().min(1).max(3600).optional(),
+  group: zod.string().trim().min(1).max(200).array().max(31).optional(),
+  rotate: zod.number().int().min(5).max(3600).optional(),
+  follow: zod.enum(HOME_CAMERA_FOLLOW).optional(),
 });
 
 export const camviewViewSizeSchema = zod.union([
@@ -233,7 +238,6 @@ export const HOME_BREAKPOINTS = ['xl', 'lg', 'md', 'sm'] as const;
 
 export const HOME_WIDGET_KINDS = ['camera', 'sensor', 'notes', 'events', 'lights', 'automation', 'floorplan', 'group', 'clock', 'action'] as const;
 export const HOME_ACTIONS = ['snooze', 'recording', 'mute', 'privacy'] as const;
-export const HOME_CAMERA_FOLLOW = ['motion', 'detection'] as const;
 
 export const HOME_DOCK_KEYS = ['light', 'climate', 'security', 'locks', 'openings', 'media', 'cameras'] as const;
 

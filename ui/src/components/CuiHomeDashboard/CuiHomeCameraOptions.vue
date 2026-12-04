@@ -17,16 +17,13 @@
 
 <script setup lang="ts">
 import FillIcon from '~icons/mdi/arrow-expand-all';
-import NeverIcon from '~icons/mdi/cancel';
 import CameraIcon from '~icons/mdi/cctv';
 import CoverIcon from '~icons/mdi/crop';
 import ContainIcon from '~icons/mdi/fit-to-screen-outline';
-import SwipeIcon from '~icons/mdi/gesture-swipe-horizontal';
-import MotionIcon from '~icons/mdi/motion-sensor';
-import DetectionIcon from '~icons/mdi/target-account';
-import TimerIcon from '~icons/mdi/timer-outline';
 
-import type { DBCamviewCardFit, DBHomeCameraFollow } from '@shared/types';
+import { useTileOptions } from '@/components/CuiCameraViewDnD/useTileOptions.js';
+
+import type { DBCamviewCardFit } from '@shared/types';
 import type { Component } from 'vue';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { CuiHomeCameraOptionsEmits, CuiHomeCameraOptionsProps } from './types.js';
@@ -35,17 +32,12 @@ const props = defineProps<CuiHomeCameraOptionsProps>();
 const emit = defineEmits<CuiHomeCameraOptionsEmits>();
 
 const { t } = useI18n();
+const { rotateItems, followItems } = useTileOptions();
 
 const FITS: [DBCamviewCardFit, Component][] = [
   ['cover', CoverIcon],
   ['contain', ContainIcon],
   ['fill', FillIcon],
-];
-const ROTATE_SECONDS = [10, 30, 60];
-const FOLLOWS: [DBHomeCameraFollow | undefined, Component][] = [
-  [undefined, NeverIcon],
-  ['motion', MotionIcon],
-  ['detection', DetectionIcon],
 ];
 
 const menuRef = useTemplateRef('menuRef');
@@ -65,7 +57,10 @@ const items = computed<MenuItem[]>(() => {
   }));
   if (props.cameras.length < 2) return fits;
 
-  const switching = group.value.length > 1 ? [...rotateItems(), ...followItems()] : [];
+  const switching =
+    group.value.length > 1
+      ? [...rotateItems(props.widget.rotate, (rotate) => emit('update', { rotate })), ...followItems(props.widget.follow, (follow) => emit('update', { follow }))]
+      : [];
   const cameras = props.cameras.map((entry) => ({
     key: `camera-${entry._id}`,
     group: t('views.home_dashboard.camera_group'),
@@ -79,34 +74,6 @@ const items = computed<MenuItem[]>(() => {
   }));
   return [...fits, ...switching, ...cameras];
 });
-
-function rotateItems(): MenuItem[] {
-  return [undefined, ...ROTATE_SECONDS].map((seconds) => ({
-    key: `rotate-${seconds ?? 'off'}`,
-    group: t('views.home_dashboard.camera_rotate'),
-    icon: seconds ? TimerIcon : SwipeIcon,
-    label: seconds ? rotateLabel(seconds) : t('views.home_dashboard.camera_rotate_off'),
-    active: props.widget.rotate === seconds,
-    onClick: () => emit('update', { rotate: seconds }),
-  }));
-}
-
-function followItems(): MenuItem[] {
-  return FOLLOWS.map(([follow, icon]) => ({
-    key: `follow-${follow ?? 'off'}`,
-    group: t('views.home_dashboard.camera_follow'),
-    icon,
-    label: t(`views.home_dashboard.camera_follow_${follow ?? 'off'}`),
-    active: props.widget.follow === follow,
-    onClick: () => emit('update', { follow }),
-  }));
-}
-
-function rotateLabel(seconds: number): string {
-  return seconds < 60
-    ? t('views.home_dashboard.camera_rotate_seconds', { count: seconds })
-    : t('views.home_dashboard.camera_rotate_minutes', { count: seconds / 60 }, seconds / 60);
-}
 
 function toggle(id: string) {
   const ids = group.value.includes(id) ? group.value.filter((entry) => entry !== id) : [...group.value, id];

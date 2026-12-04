@@ -764,6 +764,9 @@ export interface DBCamviewLayoutCamera {
   y?: number;
   activityMode?: CameraActivityMode;
   snapshotInterval?: number;
+  group?: string[];
+  rotate?: number;
+  follow?: DBHomeCameraFollow;
 }
 
 export type DBPluginStorageValue = Record<string, any>;

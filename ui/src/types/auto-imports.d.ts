@@ -231,10 +231,12 @@ declare global {
   const useCached: typeof import('@vueuse/core').useCached
   const useCameraById: typeof import('@camera.ui/browser').useCameraById
   const useCameraConsoleDialog: typeof import('../composables/useCameraConsoleDialog').useCameraConsoleDialog
+  const useCameraRotation: typeof import('../composables/useCameraRotation').useCameraRotation
   const useCameraStream: typeof import('@camera.ui/browser').useCameraStream
   const useCameraUi: typeof import('@camera.ui/browser').useCameraUi
   const useCamerasSocket: typeof import('../composables/sockets/useCamerasSocket').useCamerasSocket
   const useCardSelection: typeof import('../composables/useCardSelection').useCardSelection
+  const useCardSwipe: typeof import('../composables/useCardSwipe').useCardSwipe
   const useChartTooltip: typeof import('../composables/useChartTooltip').useChartTooltip
   const useClipboard: typeof import('@vueuse/core').useClipboard
   const useClipboardItems: typeof import('@vueuse/core').useClipboardItems
@@ -532,6 +534,12 @@ declare global {
   // @ts-ignore
   export type { StoredCredentials, BiometryStatus } from '../composables/useBiometricCredentials'
   import('../composables/useBiometricCredentials')
+  // @ts-ignore
+  export type { CameraStep, CameraRotationOptions } from '../composables/useCameraRotation'
+  import('../composables/useCameraRotation')
+  // @ts-ignore
+  export type { CardSwipeOptions } from '../composables/useCardSwipe'
+  import('../composables/useCardSwipe')
   // @ts-ignore
   export type { ChartTooltipPick } from '../composables/useChartTooltip'
   import('../composables/useChartTooltip')
@@ -876,10 +884,12 @@ declare module 'vue' {
     readonly useCached: UnwrapRef<typeof import('@vueuse/core')['useCached']>
     readonly useCameraById: UnwrapRef<typeof import('@camera.ui/browser')['useCameraById']>
     readonly useCameraConsoleDialog: UnwrapRef<typeof import('../composables/useCameraConsoleDialog')['useCameraConsoleDialog']>
+    readonly useCameraRotation: UnwrapRef<typeof import('../composables/useCameraRotation')['useCameraRotation']>
     readonly useCameraStream: UnwrapRef<typeof import('@camera.ui/browser')['useCameraStream']>
     readonly useCameraUi: UnwrapRef<typeof import('@camera.ui/browser')['useCameraUi']>
     readonly useCamerasSocket: UnwrapRef<typeof import('../composables/sockets/useCamerasSocket')['useCamerasSocket']>
     readonly useCardSelection: UnwrapRef<typeof import('../composables/useCardSelection')['useCardSelection']>
+    readonly useCardSwipe: UnwrapRef<typeof import('../composables/useCardSwipe')['useCardSwipe']>
     readonly useChartTooltip: UnwrapRef<typeof import('../composables/useChartTooltip')['useChartTooltip']>
     readonly useClipboard: UnwrapRef<typeof import('@vueuse/core')['useClipboard']>
     readonly useClipboardItems: UnwrapRef<typeof import('@vueuse/core')['useClipboardItems']>

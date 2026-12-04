@@ -39,6 +39,7 @@
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { UsersQuery } from '@/api/routes/users.js';
 import CuiCameraViewDnD from '@/components/CuiCameraViewDnD/CuiCameraViewDnD.vue';
+import { viewCards } from '@/components/CuiCameraViewDnD/tiles.js';
 
 import type { CuiCameraCardModels, CuiCameraCardProps } from '@/components/CuiCameraCard/types.js';
 import type { CardState } from '@/components/CuiCameraViewDnD/types.js';
@@ -130,30 +131,8 @@ watch(
   [view, cameras, uiSettings, smBreakpoint],
   () => {
     const current = view.value;
-    const cardsArray: CardState[] = Array.from({ length: current?.viewSize ?? 1 }).map((_, index) => ({
-      accept: 'camera',
-      index,
-      lastDroppedCamera: undefined,
-    }));
-    if (current) {
-      const overrides = uiSettings.value.camview.layouts?.[layoutKey(current._id)];
-      const available = new Set(cameras.value?.result.map((c) => c._id) ?? []);
-      for (const item of current.cameras ?? []) {
-        const card = cardsArray[item.index];
-        if (!card) continue;
-        card.lastDroppedCamera = cameras.value?.result.find((c) => c._id === item.cameraId);
-        card.activityMode = item.activityMode;
-        card.snapshotInterval = item.snapshotInterval;
-        const override = overrides?.find((o) => o.index === item.index);
-        if (override && (!override.cameraId || available.has(override.cameraId))) {
-          card.x = override.x;
-          card.y = override.y;
-          card.colSpan = override.w;
-          card.rowSpan = override.h;
-        }
-      }
-    }
-    cards.value = cardsArray;
+    const overrides = current ? uiSettings.value.camview.layouts?.[layoutKey(current._id)] : undefined;
+    cards.value = viewCards(current?.viewSize ?? 1, current, cameras.value?.result ?? [], { overrides }, smBreakpoint.value);
   },
   { deep: true, immediate: true },
 );
