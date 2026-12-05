@@ -2,6 +2,78 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.6.1]
+
+### Depending on your setup
+
+- **Home Assistant: update the [integration](https://docs.cameraui.com/home-assistant/integration#install) to 0.6.1.** Until then the motion, person, vehicle and animal sensors stay on until the whole detection ends.
+
+### After the update
+
+- **Cameras with more than one PTZ or battery: pick one under Camera Drawer > Plugins > Core.** Where camera.ui can't tell which one a camera used, it shows no PTZ control or battery until you pick one in the camera's Plugins tab.
+
+### Added
+
+- **Automations can start over on a new trigger.** Switch on **Restart on new trigger** in the automation's settings: a trigger during a run stops it and starts it again, so a light that goes off after a delay stays on while triggers keep coming. See [Options and running](https://docs.cameraui.com/automations/#options-and-running).
+
+- **Copy and paste nodes in the automation editor.** Ctrl+C, Ctrl+X and Ctrl+V (⌘ on a Mac) copy, cut and paste the selected nodes with their connections, into another automation too, and **Duplicate** in a node's settings copies one. See [Building automations](https://docs.cameraui.com/automations/).
+
+- **Camview holds up to 64 cameras.** New layouts for 32, 40, 46, 52, 58 and 64 cameras, with large and small tiles like the existing ones. See [Camview](https://docs.cameraui.com/cameras/camview#create-a-layout).
+
+- **Fill a Camview layout in one go.** Add all cameras fills the empty places, Remove all cameras empties them again. See [Camview](https://docs.cameraui.com/cameras/camview#edit-a-view).
+
+- **Camview tiles can show snapshots instead of live video.** A tile refreshes a still picture every 2 seconds up to once a minute and shows the camera live when you click it. It can also get its own activity mode, and Select cameras sets both for many tiles at once or removes them. See [Camview](https://docs.cameraui.com/cameras/camview#set-up-each-tile).
+
+- **A Camview tile can hold several cameras.** While editing, **Cameras in this tile** in a tile's options adds them. The tile shows one camera at a time, switches on a timer or jumps to the camera that sees something, like a camera card on Home. See [Camview](https://docs.cameraui.com/cameras/camview#several-cameras-in-one-tile).
+
+### Changed
+
+- **You pick the sensors a camera uses.** In the camera's Plugins tab a check mark on a sensor means the camera uses it: under Detection it is the source of events and recordings, under Core the PTZ or the battery, under Accessories a light, siren or doorbell on the camera. A camera with PTZ from its plugin and from ONVIF moves with the one you picked, in Home Assistant too. See [Set up sensors](https://docs.cameraui.com/sensors/setup#choose-the-sensors-a-camera-uses).
+
+- **Camera tiles and Home Assistant show what a camera sees right now.** The glow and the icons on a tile, in the app and on Apple TV, follow what camera.ui sees in the picture: an object while it is tracked, motion while the motion sensor reports it. Home Assistant's motion, person, vehicle and animal sensors follow the same state instead of staying on until the whole detection ends. See [Camview](https://docs.cameraui.com/cameras/camview#what-a-camera-is-seeing) and [Home Assistant](https://docs.cameraui.com/home-assistant/integration#motion-and-object-detection).
+
+- **Blueprints keep an automation's behaviors.** The exported file carries **Ignore repeated events**, **Wait for completion** and **Restart on new trigger**, and importing it sets them again. See [Blueprints](https://docs.cameraui.com/automations/blueprints#exporting).
+
+- **The Plugins row in a sensor category filters by origin.** It lists where the sensors of a type come from, Virtual included, and no longer turns plugins on or off. Plugins are turned on for a camera under More.
+
+- **Camera credentials only follow a redirect to the same address and port.** A camera that hands its stream to another port or host no longer gets your username and password passed along, the way browsers and curl handle it, and a switch from an encrypted to an unencrypted connection never gets them. If such a camera stops connecting after the update, enter the address it redirects to, with username and password, as its source.
+
+- **The Camview bar opens a list for resolution, streaming and activity mode.** You pick the setting directly instead of clicking through all of them, on phones from a sheet. Each layout remembers its own activity mode. See [Camview](https://docs.cameraui.com/cameras/camview#control-all-cameras-at-once).
+
+- **Camview is edited right in the view.** The pencil keeps every tile where it is, with a still picture, and shows empty places as outlines. Moving, resizing and auto-arrange are part of editing now instead of a separate Rearrange mode, empty places can be removed and added, and dragging a tile works like arranging the Home page. See [Camview](https://docs.cameraui.com/cameras/camview#edit-a-view).
+
+- **On a touch screen a Camview tile shows its controls before it enlarges.** The first tap brings up the controls, the next one enlarges the tile. The camera card in Home Assistant does the same before it opens the dialog. See [Camview](https://docs.cameraui.com/cameras/camview#focus-one-camera).
+
+- **Android 17: the app asks for access to nearby devices.** It needs it to reach your server on the local network, without it the app connects only over the server's external address. See [Mobile apps](https://docs.cameraui.com/install/mobile#connecting-to-your-server).
+
+### Fixed
+
+- **A PTZ tile steers with its own control.** On a camera with two PTZ controls, for example from its plugin and from ONVIF, the home button, the presets and the joystick of one tile moved the camera through the other control.
+
+- **Broken data from a camera or app no longer crashes the streaming service.** Some malformed stream descriptions and packets could stop go2rtc, and with it the streams of every camera. They are now rejected for that one connection.
+
+- **An imported automation keeps the paths of its Switch.** When a Switch's connections weren't drawn in the order of its cases, an exported and re-imported automation sent the cases down each other's paths.
+
+- **The plugin store finds every plugin.** It showed only part of the published plugins, so a search for UniFi Protect, for example, came up empty, and a long search failed.
+
+- **Decimal numbers with a comma.** Number fields take a comma as well as a point, so phones set to a region with a decimal comma can enter values like 0,5.
+
+- **Home keeps its order when you edit a page on another screen size.** Removing, adding or grouping a widget on a page arranged on a different screen, like the phone after the computer, shuffled the other widgets.
+
+- **The round buttons at the bottom of a page also step aside on pages too short to scroll.** Swiping or scrolling down hides them and swiping back brings them back, so what lies under them can be tapped.
+
+- **A security fix for privacy mode.**
+
+- **Security fixes for restoring backups, installing plugins and the desktop app on Windows.**
+
+- **Smaller fixes in the interface.**
+  - the color temperature value of a light was cut off on narrow tiles
+  - **Ask the assistant** in a notification did nothing while the assistant page was open
+  - a Camview layout without a name or with a taken one showed "Validation failed" instead of marking the name field
+  - the Camview layout sizes read "1 Cameras"
+  - the notices on a camera picture, such as camera disabled, privacy mode, unsupported codec or no recording, each looked different
+  - on phones a sheet with a search field slid behind the keyboard when the search found little
+
 ## [2.6.0]
 
 **New plugin: UniFi Protect.** Adds the cameras, doorbells and accessories of a UniFi Protect console, with live streams, two-way audio, PTZ and smart detections.
