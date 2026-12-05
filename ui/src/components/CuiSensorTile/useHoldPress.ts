@@ -1,3 +1,5 @@
+import { claimPress } from '@/utils/longPress.js';
+
 import { pressesInnerControl, SLOP_PX } from './usePointerDrag.js';
 
 import type { MaybeRefOrGetter } from 'vue';
@@ -25,6 +27,7 @@ export function useHoldPress(target: MaybeRefOrGetter<HTMLElement | null | undef
     if (pressesInnerControl(event, toValue(target))) return;
     press = { id: event.pointerId, x: event.clientX, y: event.clientY };
     if (!options.holds()) return;
+    claimPress(event);
     if (event.pointerType === 'mouse') begin();
     else resting = setTimeout(begin, TOUCH_REST_MS);
   });
@@ -44,7 +47,6 @@ export function useHoldPress(target: MaybeRefOrGetter<HTMLElement | null | undef
     if (press && event.pointerId === press.id) drop();
   });
 
-  // a long press on touch would open the context menu instead
   useEventListener(target, 'contextmenu', (event: Event) => event.preventDefault());
 
   onBeforeUnmount(() => {

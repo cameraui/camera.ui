@@ -1,3 +1,5 @@
+import { claimPress } from '@/utils/longPress.js';
+
 import type { MaybeElementRef } from '@vueuse/core';
 
 const LONG_PRESS_MS = 350;
@@ -12,6 +14,7 @@ export function useLongPressPreview(target: MaybeElementRef, onStart: () => void
     target,
     (event) => {
       if (event.pointerType !== 'touch') return;
+      claimPress(event);
       active = true;
       suppressClick = true;
       onStart();
@@ -37,7 +40,6 @@ export function useLongPressPreview(target: MaybeElementRef, onStart: () => void
   }
 
   function blocksMouseEnter(): boolean {
-    // browsers replay a tap as mouseenter and click, the emulated mouseenter must not start a preview
     return Date.now() - lastTouchAt < EMULATED_MOUSE_WINDOW_MS;
   }
 

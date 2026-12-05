@@ -19,10 +19,24 @@
 import { GridStack } from 'gridstack';
 import 'gridstack/dist/gridstack.min.css';
 
-import { createGroupHold, finishOnPointerUp, insideNode, keepHandleTouch, moveCenter, resizeByTouch } from '@/common/gridstackDrag.js';
+import {
+  applyLayout,
+  cellOf,
+  createGroupHold,
+  finishOnPointerUp,
+  frameOf,
+  groupZone,
+  insideNode,
+  keepHandleTouch,
+  moveCenter,
+  moveCorner,
+  resizeByTouch,
+} from '@/common/gridstackDrag.js';
 
-import { nearestSize, settleLayout, updateHomes } from './layout.js';
+import { dragSpot, nearestSize, settleLayout, updateHomes } from './layout.js';
+import { useHoldToEdit } from './useHoldToEdit.js';
 
+import type { GridPoint } from '@/common/gridstackDrag.js';
 import type { DBHomeWidgetPosition } from '@shared/types';
 import type { GridItemHTMLElement, GridStackMoveOpts, GridStackNode, GridStackWidget } from 'gridstack';
 import type { CuiHomeGridEmits, CuiHomeGridProps, HomeCellPosition, HomeCellSize, HomeGridItem } from './types.js';
@@ -41,10 +55,14 @@ let builtIds = '';
 let homes = new Map<string, HomeCellPosition>();
 let start: Map<string, DBHomeWidgetPosition> | undefined;
 let dragged: GridStackNode | undefined;
-// where gridstack would have put the drag, a drop before the folder is ready lands there
-let heldCell: HomeCellPosition | undefined;
+let aimed: HomeCellPosition | undefined;
 
 const folder = createGroupHold();
+
+useHoldToEdit(gridRef, {
+  enabled: () => Boolean(props.editable) && !props.editing,
+  onHold: () => emit('edit'),
+});
 
 const { width } = useElementSize(gridRef);
 const { height: viewHeight } = useWindowSize();
@@ -90,7 +108,7 @@ function build() {
     gridRef.value,
   );
   builtIds = idsKey.value;
-  holdOverFolders();
+  followDrag();
 
   grid?.batchUpdate();
   for (const item of props.items) {
@@ -105,6 +123,7 @@ function build() {
   grid?.on('resizestop', (_event, el) => requestAnimationFrame(() => fit(el as GridItemHTMLElement)));
   grid?.on('dragstart', (_event, el) => {
     finishOnPointerUp();
+    aimed = undefined;
     start = currentLayout();
     dragged = (el as GridItemHTMLElement).gridstackNode;
   });
@@ -118,7 +137,7 @@ function build() {
 }
 
 function destroy() {
-  dragged = undefined;
+  dragged = aimed = undefined;
   folder.leave();
   grid?.offAll();
   grid?.destroy(false);
@@ -136,9 +155,16 @@ function currentLayout(): Map<string, DBHomeWidgetPosition> {
 
 function dropIn(node: GridStackNode) {
   if (!grid || !node.el) return;
-  const position = { x: node.x ?? 0, y: node.y ?? 0, w: node.w ?? 1, h: node.h ?? 1 };
+  const id = String(node.id);
+  const settled = settleLayout(shownLayout(), id, frameOf(node), props.columns, homes);
+  const position = settled.get(id)!;
+  settled.delete(id);
+  aimed = undefined;
   grid.removeWidget(node.el, true, false);
-  emit('drop', String(node.id), position);
+  applyLayout(grid, settled);
+  updateHomes(homes, settled);
+  emitLayout();
+  emit('drop', id, position);
 }
 
 function fit(el: GridItemHTMLElement) {
@@ -149,27 +175,50 @@ function fit(el: GridItemHTMLElement) {
   settle(item.id, item.range ? size : nearestSize(item.sizes, size).size);
 }
 
-function overFolder(node: GridStackNode, options: GridStackMoveOpts): boolean {
-  const at = moveCenter(options);
-  if (!at) return false;
-  const id = String(node.id);
-  const target = grid?.engine.nodes.find((entry) => entry !== node && insideNode(entry, at) && props.groupAction?.(id, String(entry.id)));
-  heldCell = target ? { x: options.x ?? 0, y: options.y ?? 0 } : undefined;
-  return folder.over(target, target && props.groupAction?.(id, String(target.id)), at);
-}
-
-function holdOverFolders() {
+function followDrag() {
   if (!grid) return;
   const moveNodeCheck = grid.engine.moveNodeCheck.bind(grid.engine);
-  grid.engine.moveNodeCheck = (node, options) =>
-    node === dragged && props.groupAction && !options.resizing && overFolder(node, options) ? false : moveNodeCheck(node, options);
+  grid.engine.moveNodeCheck = (node, options) => {
+    if (options.resizing) return moveNodeCheck(node, options);
+    if (node === dragged) return follow(node, options, start);
+    // one coming in from the widget list starts from the page as it is shown, gridstack may already have pushed others
+    return incoming(node) ? follow(node, options, shownLayout()) : moveNodeCheck(node, options);
+  };
+}
+
+function follow(node: GridStackNode, options: GridStackMoveOpts, before: Map<string, DBHomeWidgetPosition> | undefined): boolean {
+  // one from the widget list is held by its row, which sits on the first cell
+  const at = node === dragged ? moveCenter(options) : moveCorner(options);
+  if (!grid || !before || !at) return false;
+  const id = String(node.id);
+  if (node === dragged && overFolder(node, id, at)) return false;
+  const size = { w: node.w ?? 1, h: node.h ?? 1 };
+  const spot = dragSpot(before, id, cellOf(at), { x: options.x ?? 0, y: options.y ?? 0, ...size });
+  if (!spot) return false;
+  aimed = spot;
+  // worked out from the layout the drag started with, so the preview is what the drop gives
+  return applyLayout(grid, settleLayout(before, id, { ...spot, ...size }, props.columns, homes));
+}
+
+function incoming(node: GridStackNode): boolean {
+  return !props.items.some((item) => item.id === String(node.id));
+}
+
+function shownLayout(): Map<string, DBHomeWidgetPosition> {
+  return new Map(props.items.map(({ id, x, y, w, h }) => [id, { x, y, w, h }]));
+}
+
+function overFolder(node: GridStackNode, id: string, at: GridPoint): boolean {
+  const target = grid?.engine.nodes.find((entry) => entry !== node && insideNode(entry, at));
+  const label = target && props.groupAction?.(id, String(target.id));
+  return folder.over(target, label, target && label ? groupZone(frameOf(node), frameOf(target), at) : undefined);
 }
 
 function dropped(el: GridItemHTMLElement) {
   dragged = undefined;
   const target = folder.armed();
-  const cell = heldCell;
-  heldCell = undefined;
+  const cell = aimed;
+  aimed = undefined;
   folder.leave();
   if (!target) return moved(el, cell);
   emit('group', String(el.gridstackNode?.id), String(target.id), { x: target.x ?? 0, y: target.y ?? 0 });
@@ -257,6 +306,7 @@ defineExpose({ reveal, settle, rebuild });
 .home-grid {
   isolation: isolate;
   margin: calc(var(--home-gap) / -2);
+  -webkit-touch-callout: none;
 }
 
 .home-grid__cells {
@@ -293,7 +343,13 @@ defineExpose({ reveal, settle, rebuild });
 }
 
 .home-grid :deep(.grid-stack-item > .grid-stack-item-content) {
-  transition: transform 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.home-grid :deep(.grid-group-under:not(.grid-group-target) > .grid-stack-item-content) {
+  opacity: 0.45;
 }
 
 .home-grid :deep(.grid-stack > .grid-stack-item:not([gs-x])) {

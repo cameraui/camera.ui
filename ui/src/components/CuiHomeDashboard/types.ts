@@ -153,10 +153,12 @@ export interface CuiHomeGridProps {
   columns: number;
   gap: number;
   editing: boolean;
+  editable?: boolean;
   groupAction?: (id: string, target: string) => string | undefined;
 }
 
 export interface CuiHomeGridEmits {
+  (e: 'edit'): void;
   (e: 'layout', positions: Record<string, DBHomeWidgetPosition>): void;
   (e: 'drop', id: string, position: DBHomeWidgetPosition): void;
   (e: 'group', id: string, target: string, at: HomeCellPosition): void;
@@ -533,10 +535,12 @@ export interface CuiHomeCameraFlowProps {
   ids: string[];
   gap: number;
   editing: boolean;
+  editable?: boolean;
   loading: boolean;
 }
 
 export interface CuiHomeCameraFlowEmits {
+  (e: 'edit'): void;
   (e: 'reorder', ids: string[]): void;
   (e: 'drop', id: string, index: number): void;
 }

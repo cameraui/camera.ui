@@ -231,8 +231,9 @@ export function settleLayout(before: HomeLayout, id: string, spot: DBHomeWidgetP
   // a nudge into a neighbour slides back, anywhere else a moved widget stays where it was put
   const put = moved && !(overlaps(old, target) && [...layout.values()].some((position) => overlaps(position, target)));
   const counted = new Set<string>();
+  const slid = moved && target.y === old.y && slideRow(layout, old, target, cols);
 
-  if (moved) {
+  if (moved && !slid) {
     // dropped onto one of its size it takes that place, a touching neighbour swaps with it
     const [hitId, hit] = landedOn(layout, target) ?? [];
     const twin = hit && hit.w === target.w && hit.h === target.h ? hit : undefined;
@@ -265,6 +266,25 @@ export function settleLayout(before: HomeLayout, id: string, spot: DBHomeWidgetP
   // nothing leaves a hole behind, gaps that were there before stay
   rise(layout, cellsOf(before.values()), put ? new Map(homes).set(id, { x: target.x, y: target.y }) : homes, putAt);
   return layout;
+}
+
+export function dragSpot(before: HomeLayout, id: string, at: HomeCellPosition, dropped: DBHomeWidgetPosition): HomeCellPosition | undefined {
+  const own = before.get(id);
+  const spot = { x: dropped.x, y: Math.max(0, dropped.y) };
+  const others = [...before].filter(([key]) => key !== id).map(([, position]) => position);
+  const under = others.find((other) => holds(other, at));
+  if (under) {
+    // in its own row it goes in front of or behind that widget
+    if (own && under.y === own.y) return { x: under.x < own.x ? under.x : under.x + under.w - own.w, y: under.y };
+    // the widget under the dragged centre gives up its place, where the sizes differ it lines up with the nearer edge
+    const [low, high] = [under.x, under.x + under.w - dropped.w].sort((a, b) => a - b);
+    return { x: Math.max(0, spot.x - low <= high - spot.x ? low : high), y: under.y };
+  }
+  // nothing moves until the centre leaves its own place, back over it everything goes back
+  if (own && holds(own, at)) return { x: own.x, y: own.y };
+  if (!own || !others.some((other) => overlaps(other, { ...dropped, ...spot }))) return spot;
+  // half over another one the last preview stays
+  return undefined;
 }
 
 export function updateHomes(homes: HomeHomes, layout: HomeLayout, active?: string): void {
@@ -346,6 +366,24 @@ function rise(layout: HomeLayout, wasTaken: Set<string>, homes: HomeHomes = new 
   }
 }
 
+function slideRow(layout: HomeLayout, old: DBHomeWidgetPosition, target: DBHomeWidgetPosition, cols: number): boolean {
+  // the ones between the old place and the new one move over by its width, like in a list
+  const left = target.x < old.x;
+  const between = [...layout.values()].filter(
+    (position) =>
+      position.y < old.y + old.h &&
+      old.y < position.y + position.h &&
+      (left ? position.x >= target.x && position.x < old.x : position.x >= old.x + old.w && position.x + position.w <= target.x + target.w),
+  );
+  if (!between.length) return false;
+  const moves = between.map((position) => ({ position, x: position.x + (left ? old.w : -old.w) }));
+  const rest = [...layout.values()].filter((position) => !between.includes(position));
+  const blocked = (frame: DBHomeWidgetPosition) => frame.x < 0 || frame.x + frame.w > cols || rest.some((other) => overlaps(other, frame));
+  if (blocked(target) || moves.some(({ position, x }) => blocked({ ...position, x }))) return false;
+  for (const { position, x } of moves) position.x = x;
+  return true;
+}
+
 function landedOn(layout: HomeLayout, spot: DBHomeWidgetPosition): [string, DBHomeWidgetPosition] | undefined {
   let best: [string, DBHomeWidgetPosition] | undefined;
   let bestArea = 0;
@@ -360,6 +398,10 @@ function overlapArea(a: DBHomeWidgetPosition, b: DBHomeWidgetPosition): number {
   const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
   const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
   return w > 0 && h > 0 ? w * h : 0;
+}
+
+function holds(frame: DBHomeWidgetPosition, at: HomeCellPosition): boolean {
+  return at.x >= frame.x && at.x < frame.x + frame.w && at.y >= frame.y && at.y < frame.y + frame.h;
 }
 
 function overlaps(a: DBHomeWidgetPosition, b: DBHomeWidgetPosition): boolean {

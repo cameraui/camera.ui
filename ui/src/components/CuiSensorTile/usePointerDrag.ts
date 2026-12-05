@@ -1,3 +1,5 @@
+import { claimPress } from '@/utils/longPress.js';
+
 import { clampRatio } from './range.js';
 import { TILE_WAIT } from './types.js';
 
@@ -36,6 +38,7 @@ export function usePointerDrag(target: MaybeRefOrGetter<Element | null | undefin
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     if (pressesInnerControl(event, toValue(target))) return;
     press = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    if (options.draggable?.() ?? true) claimPress(event);
   });
 
   useEventListener(target, 'pointermove', (event: PointerEvent) => {

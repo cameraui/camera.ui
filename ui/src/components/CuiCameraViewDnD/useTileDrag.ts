@@ -1,10 +1,9 @@
-import { finishOnPointerUp, insideNode, moveCenter } from '@/common/gridstackDrag.js';
+import { applyLayout, cellOf, finishOnPointerUp, frameOf, insideNode, moveCenter, sameFrame } from '@/common/gridstackDrag.js';
 
 import { addSpot, arrangeTiles } from './tiles.js';
 
-import type { GridPoint } from '@/common/gridstackDrag.js';
 import type { DBCamera } from '@shared/types';
-import type { GridItemHTMLElement, GridStack, GridStackEngine, GridStackEngineOptions, GridStackMoveOpts, GridStackNode } from 'gridstack';
+import type { GridItemHTMLElement, GridStack, GridStackMoveOpts, GridStackNode } from 'gridstack';
 import type { GsLayoutItem } from './types.js';
 
 export interface TileDragOptions {
@@ -16,8 +15,6 @@ export interface TileDragOptions {
   onDrop: (index: number, camera: DBCamera) => void;
   onAdd: (camera: DBCamera, frame: GsLayoutItem) => void;
 }
-
-type NotifyingEngine = GridStackEngine & Pick<GridStackEngineOptions, 'onChange'>;
 
 interface Goal {
   frame: GsLayoutItem;
@@ -56,7 +53,8 @@ export function useTileDrag(grid: () => GridStack | null, options: TileDragOptio
     const own = start?.get(String(node.id));
     if (!at || !start || !own) return false;
     const free = options.freeSpots() ? spotAt(gs, opts, own) : undefined;
-    return apply(gs, arrangeTiles(start, String(node.id), cellOf(at), free));
+    const next = arrangeTiles(start, String(node.id), cellOf(at), free);
+    return next ? applyLayout(gs, next) : false;
   }
 
   function land(gs: GridStack): void {
@@ -131,29 +129,6 @@ export function useTileDrag(grid: () => GridStack | null, options: TileDragOptio
   return { spot, install, dragIn, dragInEnd };
 }
 
-function apply(gs: GridStack, next: Map<string, GsLayoutItem> | undefined): boolean {
-  if (!next) return false;
-  const changed = gs.engine.nodes.filter((node) => {
-    const frame = next.get(String(node.id));
-    return frame && !sameFrame(frameOf(node), frame);
-  });
-  for (const node of changed) Object.assign(node, next.get(String(node.id)));
-  (gs.engine as NotifyingEngine).onChange?.(changed);
-  return changed.length > 0;
-}
-
 function layoutOf(gs: GridStack): Map<string, GsLayoutItem> {
   return new Map(gs.engine.nodes.map((node) => [String(node.id), frameOf(node)]));
-}
-
-function frameOf(node: GridStackNode): GsLayoutItem {
-  return { x: node.x ?? 0, y: node.y ?? 0, w: node.w ?? 1, h: node.h ?? 1 };
-}
-
-function cellOf(at: GridPoint): Pick<GsLayoutItem, 'x' | 'y'> {
-  return { x: at.x / at.cellWidth, y: at.y / at.cellHeight };
-}
-
-function sameFrame(a: GsLayoutItem | undefined, b: GsLayoutItem | undefined): boolean {
-  return a?.x === b?.x && a?.y === b?.y && a?.w === b?.w && a?.h === b?.h;
 }

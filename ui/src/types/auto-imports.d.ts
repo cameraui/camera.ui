@@ -244,6 +244,7 @@ declare global {
   const useColorMode: typeof import('@vueuse/core').useColorMode
   const useConfirmDialog: typeof import('@vueuse/core').useConfirmDialog
   const useConnection: typeof import('../connection/composables/useConnection').useConnection
+  const useControlsVisibility: typeof import('../composables/useControlsVisibility').useControlsVisibility
   const useCoreManager: typeof import('@camera.ui/browser').useCoreManager
   const useCountdown: typeof import('@vueuse/core').useCountdown
   const useCounter: typeof import('@vueuse/core').useCounter
@@ -450,6 +451,7 @@ declare global {
   const useSubmitResponse: typeof import('../composables/useSubmitResponse').useSubmitResponse
   const useSupported: typeof import('@vueuse/core').useSupported
   const useSwipe: typeof import('@vueuse/core').useSwipe
+  const useSwipeDismiss: typeof import('../composables/useSwipeDismiss').useSwipeDismiss
   const useTabSwipe: typeof import('../composables/useTabSwipe').useTabSwipe
   const useTabVisibility: typeof import('@camera.ui/browser').useTabVisibility
   const useTemplateRef: typeof import('vue').useTemplateRef
@@ -544,6 +546,9 @@ declare global {
   export type { ChartTooltipPick } from '../composables/useChartTooltip'
   import('../composables/useChartTooltip')
   // @ts-ignore
+  export type { ControlsVisibilityOptions } from '../composables/useControlsVisibility'
+  import('../composables/useControlsVisibility')
+  // @ts-ignore
   export type { AppBus } from '../composables/useCuiAppBus'
   import('../composables/useCuiAppBus')
   // @ts-ignore
@@ -609,6 +614,9 @@ declare global {
   // @ts-ignore
   export type { ResizableZoomOptions } from '../composables/useResizableZoom'
   import('../composables/useResizableZoom')
+  // @ts-ignore
+  export type { SwipeDismissOptions } from '../composables/useSwipeDismiss'
+  import('../composables/useSwipeDismiss')
   // @ts-ignore
   export type { UseTabSwipeOptions } from '../composables/useTabSwipe'
   import('../composables/useTabSwipe')
@@ -897,6 +905,7 @@ declare module 'vue' {
     readonly useColorMode: UnwrapRef<typeof import('@vueuse/core')['useColorMode']>
     readonly useConfirmDialog: UnwrapRef<typeof import('@vueuse/core')['useConfirmDialog']>
     readonly useConnection: UnwrapRef<typeof import('../connection/composables/useConnection')['useConnection']>
+    readonly useControlsVisibility: UnwrapRef<typeof import('../composables/useControlsVisibility')['useControlsVisibility']>
     readonly useCoreManager: UnwrapRef<typeof import('@camera.ui/browser')['useCoreManager']>
     readonly useCountdown: UnwrapRef<typeof import('@vueuse/core')['useCountdown']>
     readonly useCounter: UnwrapRef<typeof import('@vueuse/core')['useCounter']>
@@ -1103,6 +1112,7 @@ declare module 'vue' {
     readonly useSubmitResponse: UnwrapRef<typeof import('../composables/useSubmitResponse')['useSubmitResponse']>
     readonly useSupported: UnwrapRef<typeof import('@vueuse/core')['useSupported']>
     readonly useSwipe: UnwrapRef<typeof import('@vueuse/core')['useSwipe']>
+    readonly useSwipeDismiss: UnwrapRef<typeof import('../composables/useSwipeDismiss')['useSwipeDismiss']>
     readonly useTabSwipe: UnwrapRef<typeof import('../composables/useTabSwipe')['useTabSwipe']>
     readonly useTabVisibility: UnwrapRef<typeof import('@camera.ui/browser')['useTabVisibility']>
     readonly useTemplateRef: UnwrapRef<typeof import('vue')['useTemplateRef']>

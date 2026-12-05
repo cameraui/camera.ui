@@ -1,10 +1,10 @@
 <template>
-  <div :style="{ viewTransitionName: morphTarget ? 'camera-morph' : undefined }" :data-camera-morph="morphTarget || undefined">
+  <div :style="[{ viewTransitionName: morphTarget ? 'camera-morph' : undefined }, swipeBackStyle]" :data-camera-morph="morphTarget || undefined">
     <Card class="cui-card" :pt="cardPt">
       <template #content>
         <Button
           v-if="backButton"
-          class="dark-mode absolute top-[10px] left-4 z-6 bg-black/20 hover:bg-black/40 active:bg-black/60"
+          class="dark-mode absolute top-[10px] left-4 z-10 bg-black/20 hover:bg-black/40 active:bg-black/60"
           rounded
           text
           severity="contrast"
@@ -27,6 +27,7 @@
             'overflow-hidden': !isZoomingIn,
             'resizable-mode': resizable,
             'min-h-0': fillsCard,
+            'touch-none': swipeBackEnabled,
           }"
           :style="[
             videoContainerStyle,
@@ -1103,7 +1104,6 @@ const gridSearch = inject(GridSearchKey, undefined);
 const find = inject(FindObjectKey, undefined);
 const { openOnCamera, openSimilarSearch } = useSimilarSearchRoute();
 
-const isHovered = useElementHover(() => (control.value ? playerContainerRef.value : null), { delayLeave: 1000 });
 const isHoveredZoom = useElementHover(playerContainerRef, { delayLeave: 0 });
 const playerContainer = useElementSize(playerContainerRef);
 const arBoxSize = useElementSize(arBoxRef);
@@ -1124,13 +1124,16 @@ const ptzState = ref(false);
 const timelineState = ref(false);
 const heatmapEnabled = ref(false);
 const zoneState = ref(false);
-const initialHover = ref(true);
 const muted = ref(true);
 const timelineScrolling = ref(false);
 const embeddedTimelineStart = ref<number>();
 const bboxEnabled = ref(false);
 const controlBarPopoverOpen = ref(false);
 const morePopoverOpen = ref(false);
+
+const controls = useControlsVisibility(() => (control.value ? playerContainerRef.value : null), {
+  held: () => controlBarPopoverOpen.value || morePopoverOpen.value,
+});
 
 let panAtPointerDown = { x: 0, y: 0 };
 let revealOnTap = false;
@@ -1195,6 +1198,11 @@ const {
   pan: panValue,
   canDoubleTap: () => doubleClickZoom.value && !timelineState.value && !liveResting.value && !liveBlocked.value,
   onDoubleTap: toggleZoomAt,
+});
+
+const { style: swipeBackStyle } = useSwipeDismiss(playerContainerRef, {
+  enabled: () => swipeBackEnabled.value,
+  onDismiss: goBack,
 });
 
 const cameraName = computed(() => (typeof cameraInfo.value === 'string' ? cameraInfo.value : cameraInfo.value.name));
@@ -1391,7 +1399,7 @@ const bboxClasses = computed<DetectionLabel[]>(() => (bboxEnabled.value ? [] : [
 const gridSearchActive = computed(() => !!gridSearch?.active.value);
 
 const infoText = computed<string | undefined>(() => undefined);
-const hovered = computed(() => (isHovered.value || initialHover.value) && control.value && !shortcutsEditMode.value);
+const hovered = computed(() => controls.visible.value && control.value && !shortcutsEditMode.value);
 const cameraDisabled = computed(() => camera.value?.disabled === true);
 const isPrivate = computed(() => !cameraDisabled.value && (livePrivacy.value || privacyRefused.value));
 const liveBlocked = computed(() => cameraDisabled.value || isPrivate.value);
@@ -1439,6 +1447,18 @@ const showPlayPauseIcon = computed(() => {
   return playing.value;
 });
 const showPtz = computed(() => ptzState.value && isFullPlayer.value && hasPtz.value);
+const swipeBackEnabled = computed(
+  () =>
+    backButton.value &&
+    zoomValue.value <= 1 &&
+    !resizableInteracting.value &&
+    !cameraStream.isFullscreen.value &&
+    !nativePipMode.value &&
+    !timelineState.value &&
+    !findArmed.value &&
+    !showPtz.value &&
+    !shortcutsEditMode.value,
+);
 const showCornerInfo = computed(() => !showPtz.value && !inStandby.value);
 const streamPathIcon = computed(() => (showCornerInfo.value && !nvrPlaybackVisible.value ? streamPathInfo.value : undefined));
 const showPtzToolbar = computed(
@@ -1749,10 +1769,11 @@ function onCardClick(event: MouseEvent) {
     freezeAt(event.clientX, event.clientY);
   } else if (tapsForRedirect.value) {
     openCamera();
-  } else if (tapsForExpand.value && !liveResting.value) {
+  } else if (revealOnTap) {
     // on touch the first tap brings up the controls, the next one expands
-    if (revealOnTap) isHovered.value = true;
-    else toggleExpand();
+    controls.reveal();
+  } else if (tapsForExpand.value && !liveResting.value) {
+    toggleExpand();
   }
   revealOnTap = false;
 }
@@ -2394,7 +2415,7 @@ watch(mdBreakpoint, () => {
 });
 
 watch(control, (enabled) => {
-  if (!enabled) isHovered.value = false;
+  if (!enabled) controls.hide();
 });
 
 watch(cameraStream.isFullscreen, (fullscreen) => {
@@ -2501,10 +2522,6 @@ onBeforeMount(() => {
     camerasQuery.toggleQueryActivator('getCameraQuery', true);
   }
   connectStreamStatus();
-});
-
-onMounted(() => {
-  setTimeout(() => (initialHover.value = false), 1500);
 });
 
 onBeforeUnmount(() => {

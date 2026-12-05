@@ -8,7 +8,11 @@
         v-for="id in order"
         :key="id"
         class="home-flow__card"
-        :class="{ 'home-flow__card--lifted': id === lifted, 'home-flow__card--ghost': id === GHOST }"
+        :class="{
+          'home-flow__card--lifted': id === lifted,
+          'home-flow__card--armed': id === lifted && !shift.x && !shift.y,
+          'home-flow__card--ghost': id === GHOST,
+        }"
         :style="id === lifted ? { transform: `translate(${shift.x}px, ${shift.y}px)` } : undefined"
         :data-flow-id="id"
       >
@@ -21,6 +25,8 @@
 </template>
 
 <script setup lang="ts">
+import { blockCallouts, swallowReleaseClick } from '@/utils/longPress.js';
+
 import type { CuiHomeCameraFlowEmits, CuiHomeCameraFlowProps } from './types.js';
 
 const props = defineProps<CuiHomeCameraFlowProps>();
@@ -30,6 +36,7 @@ defineSlots<{ default(props: { id: string }): unknown }>();
 const GHOST = 'flow:ghost';
 const SKELETONS = 6;
 const HOLD_MS = 350;
+const EDIT_HOLD_MS = 500;
 const SLOP_PX = 6;
 const SLIDE_MS = 200;
 const EDGE_PX = 96;
@@ -40,7 +47,8 @@ const local = ref<string[]>();
 const lifted = ref<string>();
 const shift = reactive({ x: 0, y: 0 });
 
-let pending: { id: string; pointerId: number; x: number; y: number; touch: boolean; timer?: ReturnType<typeof setTimeout> } | undefined;
+let pending:
+  { id: string; pointerId: number; x: number; y: number; touch: boolean; edit: boolean; target: EventTarget; timer?: ReturnType<typeof setTimeout> } | undefined;
 let grab = { x: 0, y: 0 };
 let pointer = { x: 0, y: 0 };
 let scrollFrame = 0;
@@ -49,20 +57,30 @@ let incoming: string | undefined;
 const order = computed(() => local.value ?? props.ids);
 
 function press(event: PointerEvent) {
-  if (!props.editing || pending || (event.pointerType === 'mouse' && event.button !== 0)) return;
+  const edit = !props.editing && Boolean(props.editable);
+  if ((!props.editing && !edit) || pending || (event.pointerType === 'mouse' && event.button !== 0)) return;
   const target = event.target as HTMLElement;
   const card = target.closest<HTMLElement>('[data-flow-id]');
-  if (!card || target.closest('button, a, input')) return;
-  pending = { id: card.dataset.flowId!, pointerId: event.pointerId, x: event.clientX, y: event.clientY, touch: event.pointerType !== 'mouse' };
-  if (pending.touch) pending.timer = setTimeout(lift, HOLD_MS);
+  if (!card || target.closest(edit ? 'button, input' : 'button, a, input')) return;
+  const touch = event.pointerType !== 'mouse';
+  pending = { id: card.dataset.flowId!, pointerId: event.pointerId, x: event.clientX, y: event.clientY, touch, edit, target };
+  if (edit) pending.timer = setTimeout(liftToEdit, EDIT_HOLD_MS);
+  else if (touch) pending.timer = setTimeout(lift, HOLD_MS);
+  if (touch) blockCallouts(true);
   window.addEventListener('pointermove', follow);
   window.addEventListener('pointerup', drop);
   window.addEventListener('pointercancel', cancel);
 }
 
+function liftToEdit() {
+  emit('edit');
+  lift();
+}
+
 function lift() {
   const card = pending && cardOf(pending.id);
   if (!pending || !card) return;
+  if (pending.touch) pending.target.addEventListener('touchmove', holdScroll, { passive: false });
   const box = card.getBoundingClientRect();
   grab = { x: pending.x - box.left, y: pending.y - box.top };
   pointer = { x: pending.x, y: pending.y };
@@ -77,7 +95,7 @@ function follow(event: PointerEvent) {
   if (!pending || event.pointerId !== pending.pointerId) return;
   if (!lifted.value) {
     if (Math.hypot(event.clientX - pending.x, event.clientY - pending.y) <= SLOP_PX) return;
-    if (pending.touch) {
+    if (pending.touch || pending.edit) {
       cancel();
       return;
     }
@@ -101,6 +119,7 @@ function drop(event: PointerEvent) {
   const from = { ...shift };
   stop();
   if (!id || !next) return;
+  swallowReleaseClick();
   if (next.join() !== props.ids.join()) emit('reorder', next);
   local.value = undefined;
   nextTick(() => cardOf(id)?.animate([{ transform: `translate(${from.x}px, ${from.y}px)` }, { transform: 'none' }], { duration: SLIDE_MS, easing: 'ease-out' }));
@@ -113,6 +132,8 @@ function cancel() {
 
 function stop() {
   clearTimeout(pending?.timer);
+  pending?.target.removeEventListener('touchmove', holdScroll);
+  blockCallouts(false);
   cancelAnimationFrame(scrollFrame);
   pending = undefined;
   lifted.value = undefined;
@@ -121,7 +142,7 @@ function stop() {
   window.removeEventListener('pointercancel', cancel);
 }
 
-function holdScroll(event: TouchEvent) {
+function holdScroll(event: Event) {
   if (lifted.value && event.cancelable) event.preventDefault();
 }
 
@@ -210,6 +231,15 @@ async function reveal(id: string) {
   cardOf(id)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
+useEventListener(
+  document,
+  'dragstart',
+  (event: Event) => {
+    if (pending && event instanceof DragEvent) event.preventDefault();
+  },
+  { capture: true },
+);
+
 useEventListener(document, 'dragstart', (event: Event) => {
   if (!props.editing || !(event instanceof CustomEvent)) return;
   incoming = libraryId(event);
@@ -240,11 +270,11 @@ defineExpose({ reveal });
   position: relative;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  -webkit-touch-callout: none;
 }
 
 .home-flow--editing {
   min-height: 10rem;
-  -webkit-touch-callout: none;
   user-select: none;
 }
 
@@ -266,6 +296,20 @@ defineExpose({ reveal });
 .home-flow__card--lifted {
   z-index: 5;
   filter: drop-shadow(0 12px 24px rgb(0 0 0 / 0.35));
+}
+
+.home-flow__card--armed {
+  animation: home-flow-wiggle 0.25s ease-in-out infinite;
+}
+
+@keyframes home-flow-wiggle {
+  25% {
+    transform: rotate(-1.5deg);
+  }
+
+  75% {
+    transform: rotate(1.5deg);
+  }
 }
 
 .home-flow__card--ghost {

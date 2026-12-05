@@ -74,8 +74,10 @@
             :ids="entries.map((entry) => entry.widget.id)"
             :gap
             :editing
+            :editable="!kiosk"
             :loading="!showContent"
             :inert="saving"
+            @edit="startEdit"
             @reorder="reorderCameras"
             @drop="dropInFlow"
           >
@@ -122,8 +124,10 @@
           :columns
           :gap
           :editing
+          :editable="!kiosk"
           :group-action="groupAction"
           :inert="saving"
+          @edit="startEdit"
           @layout="onLayout"
           @drop="dropIn"
           @group="joinGroup"

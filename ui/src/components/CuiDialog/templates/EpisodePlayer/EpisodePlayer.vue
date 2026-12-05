@@ -270,12 +270,12 @@ const lastZoom = ref(1);
 const isConstraining = ref(false);
 
 const isDownloading = ref(false);
-const initialHover = ref(true);
 const transitioning = ref(false);
 const dragging = ref(false);
 const matchView = shallowRef<{ camera: DBCamera; timestamp: number; pick: Pick<FindPick, 'camera' | 'request'> }>();
 const matchViewRef = useTemplateRef<InstanceType<typeof CameraStreamEventView>>('matchViewRef');
 let panAtPointerDown = { x: 0, y: 0 };
+let tapByTouch = false;
 
 const find = useFindObject();
 const findOpen = computed(() => find.segment.value === 'find');
@@ -284,7 +284,7 @@ provide(FindObjectKey, find);
 useDialogSidePanel(() => findOpen.value, SIMILAR_PANEL_WIDTH);
 
 const stageSize = useElementSize(stageRef);
-const isHovered = useElementHover(stageRef, { delayLeave: 1000 });
+const controls = useControlsVisibility(stageRef);
 const stripWidth = useElementSize(stripRef).width;
 const {
   zoomingIn: stageZoomingIn,
@@ -411,7 +411,7 @@ const longPress = createLongPress({
     return true;
   },
 });
-const showControl = computed(() => isHovered.value || initialHover.value);
+const showControl = controls.visible;
 const showSpinner = computed(() => {
   if (scrubbing.value) return false;
   if (mode.value === 'idle' || transitioning.value) return true;
@@ -822,6 +822,7 @@ function showAllSimilar(requests: SimilarSearchRequest[]): void {
 
 function onStagePointerDown(event: PointerEvent): void {
   panAtPointerDown = { ...panValue.value };
+  tapByTouch = event.pointerType === 'touch';
   if (canLongPress.value) longPress.down(event);
 }
 
@@ -836,6 +837,7 @@ function panMoved(): boolean {
 function onStageClick(event: MouseEvent): void {
   if (longPress.takeClick() || panMoved()) return;
   if (findArmed.value) freezeAt(event.clientX, event.clientY);
+  else if (tapByTouch) controls.reveal();
 }
 
 function togglePlay(): void {
@@ -1017,7 +1019,6 @@ onMounted(() => {
     const el = stageEls.get(id);
     if (el) claimReleases.push(ctrl.claimContainer(el));
   }
-  setTimeout(() => (initialHover.value = false), 1500);
 });
 
 onUnmounted(() => {

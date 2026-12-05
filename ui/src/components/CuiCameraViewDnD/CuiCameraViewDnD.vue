@@ -168,6 +168,7 @@ const shown = ref<Record<number, string>>({});
 let gsInstance: GridStack | null = null;
 let afterInit: (() => void) | undefined;
 let rebuildPending = false;
+let gridScrollTop = 0;
 
 const resizingIdx = ref<number>();
 const resizeSize = ref({ w: 0, h: 0 });
@@ -290,7 +291,6 @@ function syncLayout(): void {
   else if (currentMode.value === 'rearrange') emitRearrange();
 }
 
-// an auto layout in the editor first drops the empty places, the grid rebuilds without them
 function withoutEmptyPlaces(run: () => void): boolean {
   if (currentMode.value !== 'edit' || !visibleCards.value.some(({ card }) => !card.lastDroppedCamera)) return false;
   afterInit = run;
@@ -391,7 +391,6 @@ function initGrid(): void {
     boundRows();
   });
 
-  // after the first paint, or the items slide in on load
   requestAnimationFrame(() => gsInstance?.setAnimation(true));
 
   if (mode === 'edit') emitLayout();
@@ -596,13 +595,23 @@ watch(frameKey, () => {
   if (gsInstance && !gridMatches()) rebuildGrid();
 });
 
-// switching cameras inside the expanded tile hands the timeline the new one
 watch(
   () => [fullScreenCard.value, fullScreenCard.value === undefined ? undefined : shownOf(fullScreenCard.value)] as const,
   ([idx, camera], [beforeIdx, before]) => {
     if (idx !== undefined && idx === beforeIdx && camera && before && camera._id !== before._id) emit('expand', camera, true);
   },
 );
+
+watch(expandedIdx, async (idx, before) => {
+  const view = viewRef.value;
+  if (!view) return;
+  if (before === undefined && idx !== undefined) {
+    gridScrollTop = view.scrollTop;
+  } else if (before !== undefined && idx === undefined) {
+    await nextTick();
+    view.scrollTop = gridScrollTop;
+  }
+});
 
 watch(currentMode, (mode) => {
   if (mode !== 'normal' && fullScreenCard.value !== undefined) {

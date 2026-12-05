@@ -1,3 +1,7 @@
+const CLICK_AFTER_RELEASE_MS = 300;
+
+const claimed = new WeakSet<Event>();
+
 export interface LongPressPoint {
   clientX: number;
   clientY: number;
@@ -5,7 +9,6 @@ export interface LongPressPoint {
 
 export interface LongPressOptions {
   onPress: (point: LongPressPoint) => void;
-  // true when the tap was handled, the click after it is then swallowed
   onTouchTap?: (point: LongPressPoint) => boolean;
   delayMs?: number;
   tolerancePx?: number;
@@ -72,4 +75,31 @@ export function createLongPress({ onPress, onTouchTap, delayMs = 400, toleranceP
   }
 
   return { down, move, up, cancel, takeClick };
+}
+
+export function claimPress(event: Event): void {
+  claimed.add(event);
+}
+
+export function isPressClaimed(event: Event): boolean {
+  return claimed.has(event);
+}
+
+export function blockCallouts(on: boolean): void {
+  const method = on ? 'addEventListener' : 'removeEventListener';
+  document[method]('contextmenu', preventDefault, true);
+  document[method]('selectstart', preventDefault, true);
+}
+
+export function swallowReleaseClick(): void {
+  const swallow = (event: MouseEvent) => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  };
+  window.addEventListener('click', swallow, { capture: true, once: true });
+  setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), CLICK_AFTER_RELEASE_MS);
+}
+
+function preventDefault(event: Event): void {
+  event.preventDefault();
 }
