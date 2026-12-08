@@ -48,16 +48,7 @@
           </svg>
 
           <svg v-else :width="plotWidth" :height="BAND_HEIGHT" class="block overflow-visible">
-            <rect
-              v-for="segment in row.segments"
-              :key="segment.start"
-              :x="xOf(segment.start) + SEGMENT_GAP / 2"
-              :width="Math.max(1, xOf(segment.end) - xOf(segment.start) - SEGMENT_GAP)"
-              y="0"
-              :height="BAND_HEIGHT"
-              rx="3"
-              :style="{ fill: segmentColor(row.property, segment.value) }"
-            />
+            <rect v-for="band in bandRects(row)" :key="band.start" :x="band.x" :width="band.width" y="0" :height="BAND_HEIGHT" rx="3" :style="{ fill: band.fill }" />
             <line v-if="cursor !== undefined" :x1="cursorX" :x2="cursorX" y1="-2" :y2="BAND_HEIGHT + 2" class="history-crosshair" />
           </svg>
         </div>
@@ -95,7 +86,7 @@ import { buildHistorySeries, seriesChangeTimes, seriesValueAt, timeTicks } from 
 
 import type { SensorHistoryEntry } from '@/api/routes/sensors.js';
 import type { SensorPropertySpec } from '@camera.ui/sdk';
-import type { LineSeries } from './history.js';
+import type { LineSeries, TimelineSeries } from './history.js';
 import type { HistoryRange, SensorHistoryProps } from './types.js';
 
 const props = defineProps<SensorHistoryProps>();
@@ -105,6 +96,8 @@ const { t, te, locale } = useI18n();
 const LINE_HEIGHT = 64;
 const BAND_HEIGHT = 20;
 const SEGMENT_GAP = 2;
+// a detection of a few seconds is a fraction of a pixel in a day
+const MIN_ACTIVE_WIDTH = 4;
 const SNAP_PX = 10;
 const SERIES_SLOTS = 8;
 const RANGE_MS: Record<Exclude<HistoryRange, 'all'>, number> = { day: 24 * 3_600_000, week: 7 * 24 * 3_600_000 };
@@ -173,14 +166,31 @@ function slotOrder(property: string): unknown[] {
   return [];
 }
 
+function bandRects(row: TimelineSeries) {
+  const rects = row.segments.map((segment) => {
+    const off = isOff(row.property, segment.value);
+    const width = xOf(segment.end) - xOf(segment.start) - SEGMENT_GAP;
+    return {
+      start: segment.start,
+      off,
+      x: xOf(segment.start) + SEGMENT_GAP / 2,
+      width: Math.max(off ? 1 : MIN_ACTIVE_WIDTH, width),
+      fill: segmentColor(row.property, segment.value),
+    };
+  });
+  // widened short spans reach into their neighbours, so they draw last
+  return [...rects.filter((rect) => rect.off), ...rects.filter((rect) => !rect.off)];
+}
+
 function segmentColor(property: string, value: unknown): string {
-  if (value === false || value === null || value === undefined || value === '' || isOffValue(property, value)) return 'var(--history-off)';
+  if (isOff(property, value)) return 'var(--history-off)';
   const slot = valueSlots.value.get(property)?.indexOf(value) ?? -1;
   // more states than slots share one color instead of repeating a hue
   return slot >= 0 && slot < SERIES_SLOTS ? `var(--history-series-${slot + 1})` : 'var(--history-other)';
 }
 
-function isOffValue(property: string, value: unknown): boolean {
+function isOff(property: string, value: unknown): boolean {
+  if (value === false || value === null || value === undefined || value === '') return true;
   const spec = specOf(property);
   return spec?.type === 'enum' && spec.values?.off === value;
 }

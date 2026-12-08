@@ -41,6 +41,7 @@ export class ServerSensor implements SensorLike {
   public readonly onPropertySpecsChanged = new Observable<Readonly<Record<string, SensorPropertySpec>>>(() => new Disposable(() => {}));
 
   private readonly ctx: SensorContext;
+  private spanLabels?: Set<string>;
 
   constructor(
     public readonly data: StoredSensorData,
@@ -193,24 +194,27 @@ export class ServerSensor implements SensorLike {
       if (this.writeProperty(property, value)) changed[property] = value;
     }
 
+    const entry: Record<string, unknown> = {};
     // recognition trails the detected flip, so grown name lists get rows of their own
-    const listEntry: Record<string, unknown> = {};
-    for (const property of ['identities', 'plates', 'labels']) {
+    for (const property of ['identities', 'plates']) {
       const value = changed[property];
-      if (Array.isArray(value) && value.length > 0) listEntry[property] = value.join(', ');
+      if (Array.isArray(value) && value.length > 0) entry[property] = value.join(', ');
     }
-    if (Object.keys(listEntry).length > 0) this.ctx.appendHistory(this.id, listEntry);
 
-    if (!('detected' in changed)) return;
-
-    const entry: Record<string, unknown> = { detected: changed.detected };
-    if (changed.detected === true && this.type !== SensorType.Motion) {
-      const detections = (properties.detections ?? this.getValue('detections')) as { label?: string; attribute?: string; subAttribute?: string }[] | undefined;
-      // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- empty-string labels must fall through
-      const labels = [...new Set((detections ?? []).map((d) => d.subAttribute || d.label || d.attribute).filter((label): label is string => !!label))];
-      if (labels.length > 0) entry.labels = labels.join(', ');
+    const opened = changed.detected === true;
+    if ('detected' in changed) {
+      entry.detected = changed.detected;
+      this.spanLabels = opened && this.type !== SensorType.Motion ? new Set() : undefined;
     }
-    this.ctx.appendHistory(this.id, entry);
+
+    // a dwell flips detected before the frame's detections arrive, so labels join the open span as they show up
+    if (this.spanLabels) {
+      const known = this.spanLabels.size;
+      for (const label of this.batchLabels(properties, opened)) this.spanLabels.add(label);
+      if (this.spanLabels.size > known) entry.labels = [...this.spanLabels].join(', ');
+    }
+
+    if (Object.keys(entry).length > 0) this.ctx.appendHistory(this.id, entry);
   }
 
   private writeProperty(property: string, value: unknown): boolean {
@@ -263,6 +267,16 @@ export class ServerSensor implements SensorLike {
           .catch((error: unknown) => this.ctx.logger.warn('Failed to report sensor trigger deactivate:', error));
       }
     }
+  }
+
+  private batchLabels(properties: Record<string, unknown>, opened: boolean): string[] {
+    const own = properties.labels ?? (opened ? this.getValue('labels') : undefined);
+    if (Array.isArray(own) && own.length > 0) return own.filter((label): label is string => typeof label === 'string' && label.length > 0);
+
+    const detections = (properties.detections ?? (opened ? this.getValue('detections') : undefined)) as
+      { label?: string; attribute?: string; subAttribute?: string }[] | undefined;
+    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- empty-string labels must fall through
+    return (detections ?? []).map((d) => d.subAttribute || d.label || d.attribute).filter((label): label is string => !!label);
   }
 
   private validateCapability(property: string): void {

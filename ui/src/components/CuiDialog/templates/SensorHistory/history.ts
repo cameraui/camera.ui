@@ -29,6 +29,7 @@ export interface TimelineSeries {
 
 export type HistorySeries = LineSeries | TimelineSeries;
 
+const SPAN_PROPERTIES = new Set(['identities', 'plates', 'labels']);
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -49,6 +50,16 @@ export function buildHistorySeries(
     else byProperty.set(entry.property, [entry]);
   }
 
+  const ends = byProperty.get('detected')?.filter((entry) => entry.value === false) ?? [];
+  for (const [property, list] of byProperty) {
+    if (SPAN_PROPERTIES.has(property) && ends.length) {
+      byProperty.set(
+        property,
+        [...list, ...ends.map((end) => ({ ...end, property, value: null }))].sort((a, b) => a.timestamp - b.timestamp),
+      );
+    }
+  }
+
   const series: HistorySeries[] = [];
   for (const [property, list] of byProperty) {
     const carried = list.findLast((entry) => entry.timestamp <= from);
@@ -56,7 +67,7 @@ export function buildHistorySeries(
       ...(carried ? [{ time: from, value: carried.value }] : []),
       ...list.filter((entry) => entry.timestamp > from && entry.timestamp <= to).map((entry) => ({ time: entry.timestamp, value: entry.value })),
     ];
-    if (!changes.length) continue;
+    if (!changes.length || (SPAN_PROPERTIES.has(property) && changes.every((change) => change.value === null))) continue;
 
     const spec = specOf(property);
     const numeric = spec ? spec.type === 'number' : typeof changes[0].value === 'number';
