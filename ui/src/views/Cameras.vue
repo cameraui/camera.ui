@@ -215,9 +215,10 @@ import LinkIcon from '~icons/mdi/link-variant';
 import PencilIcon from '~icons/mdi/pencil-outline';
 import PlusIcon from '~icons/typcn/plus';
 
-import { removeCameraFn } from '@/api/routes/cameras.js';
+import { CamerasQuery, removeCameraFn } from '@/api/routes/cameras.js';
 import { isSelectClick } from '@/common/entryMenu.js';
-import { keepUnchangedItems } from '@/common/utils.js';
+import { cameraAspectRatio, keepUnchangedItems } from '@/common/utils.js';
+import CuiCameraSnapshot from '@/components/CuiCameraSnapshot/CuiCameraSnapshot.vue';
 import { CAMERA_SETUP_DIALOG_SIZE } from '@/components/CuiCameraSetup/types.js';
 import AddCameraDialog from '@/components/CuiDialog/templates/AddCamera/AddCamera.vue';
 import ConfirmCameraDialog from '@/components/CuiDialog/templates/ConfirmCamera/ConfirmCamera.vue';
@@ -229,10 +230,13 @@ import { useCardSelection } from '@/composables/useCardSelection.js';
 import type { ConfirmCameraProps } from '@/components/CuiDialog/templates/ConfirmCamera/types.js';
 import type { ConnectionSchemaProps } from '@/components/CuiDialog/templates/ConnectionSchema/types.js';
 import type { DeleteCameraProps } from '@/components/CuiDialog/templates/DeleteCamera/types.js';
+import type { EntryMenuPreview } from '@/components/CuiEntryMenu/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { PassThrough } from '@openvue/core';
 import type { DBCamera, DeviceListItem, DeviceStatus } from '@shared/types';
 import type { DataTablePassThroughOptions, DataTableRowClickEvent } from 'openvue';
+
+const camerasQuery = new CamerasQuery();
 
 const { t } = useI18n();
 const toast = useCuiToast();
@@ -244,6 +248,8 @@ const camerasSocket = useCamerasSocket();
 const queryClient = useQueryClient();
 const reportBulk = useBulkReport('views.devices.bulk_failed');
 const { deleteCameraRecordings } = useRecordingsDelete();
+
+const { data: cameraList } = camerasQuery.getCamerasQuery({ page: 1, pageSize: -1 });
 
 const tablePtOptions: PassThrough<DataTablePassThroughOptions> = {
   bodyRow: {
@@ -334,11 +340,24 @@ const entryMenu = useEntryMenu(pageRef, {
   selector: '.p-datatable-tbody > tr',
   enabled: () => !selectionMode.value,
   items: deviceMenuItems,
+  preview: cameraPreview,
+  previewAbove: true,
 });
 
-function deviceMenuItems(entry: HTMLElement): MenuItem[] {
+function entryDevice(entry: HTMLElement): DeviceListItem | undefined {
   const key = entry.querySelector<HTMLElement>('[data-device-key]')?.dataset.deviceKey;
-  const device = [...addedDevices.value, ...discoveredDevices.value].find((item) => deviceKey(item) === key);
+  return [...addedDevices.value, ...discoveredDevices.value].find((item) => deviceKey(item) === key);
+}
+
+function cameraPreview(entry: HTMLElement): EntryMenuPreview | undefined {
+  const cameraId = entryDevice(entry)?.cameraId;
+  const camera = cameraList.value?.result.find((item) => item._id === cameraId);
+  if (!camera) return undefined;
+  return { aspect: cameraAspectRatio(camera), content: { component: CuiCameraSnapshot, props: { camera } } };
+}
+
+function deviceMenuItems(entry: HTMLElement): MenuItem[] {
+  const device = entryDevice(entry);
   if (!device) return [];
   const hidden = isDeviceHidden(device);
   const camera = device.type === 'camera';

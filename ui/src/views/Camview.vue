@@ -469,6 +469,7 @@ let beforeFind: { shown: boolean; segment: TimelineSegment } | undefined;
 let pristineEdit: string | undefined;
 
 const timelineClearance = 'calc(192px + var(--cui-bottom-gap))';
+const editBarClearance = 'calc(var(--cui-fab-bottom) - var(--cui-bottom-bar) + 3.75rem)';
 const timelineHeight = '200px';
 
 const unplacedCameras = computed(() => {
@@ -525,7 +526,10 @@ const cameraCardProps = computed<Partial<CuiCameraCardProps>>(() => ({
   },
 }));
 
-const gridEndGap = computed(() => (bottombarHeight.value > 0 ? '4px' : 'var(--cui-bottom-gap)'));
+const gridEndGap = computed(() => {
+  if (editLayout.value) return editBarClearance;
+  return bottombarHeight.value > 0 ? '4px' : 'var(--cui-bottom-gap)';
+});
 
 // a timeline below the grid leaves a short window no height for the cameras
 const sideTimeline = computed(() => lgBreakpoint.value || (shortBreakpoint.value && !smBreakpoint.value));

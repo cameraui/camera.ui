@@ -712,6 +712,7 @@ const entryMenu = useEntryMenu(pageRef, {
   enabled: () => !selecting.value,
   items: sensorMenuItems,
   preview: (entry) => sensorPreview(liveOf(entrySensors(entry))),
+  previewAbove: true,
 });
 const everythingSelected = computed(() => (allSelected.value || !rows.value.length) && (discoveredAllSelected.value || !discoveredRows.value.length));
 

@@ -329,7 +329,7 @@
 
     <CuiCanvasControls v-if="!readOnly" :items="historyControls" class="absolute top-3 right-3" />
 
-    <div class="absolute left-5 flex flex-col gap-2 items-start" :class="mobile ? (readOnly ? 'bottom-5' : 'bottom-20') : 'bottom-3'">
+    <div class="absolute left-5 flex flex-col gap-2 items-start" :class="controlsLifted ? 'bottom-20' : mobile ? 'bottom-5' : 'bottom-3'">
       <CuiCanvasControls :items="viewControls" />
 
       <div class="floorplan-scale flex items-center gap-2 px-2 py-1">
@@ -460,10 +460,12 @@ const historyControls = computed<CuiCanvasControl[]>(() => [
   { label: t('views.floorplan.redo'), icon: RedoIcon, disabled: !props.canRedo, onClick: () => emit('redo') },
   { label: t('views.floorplan.clear_level'), icon: CleanIcon, disabled: !props.levels.length, onClick: () => emit('clear') },
 ]);
-const { mdBreakpoint } = useSharedCuiBreakpoint();
+const { mdBreakpoint, shortBreakpoint } = useSharedCuiBreakpoint();
 const { sensors: liveSensors } = useAllSensors();
 
 const levelSensors = computed(() => props.sensors.filter((sensor) => sensor.levelId === props.levelId));
+
+const controlsLifted = computed(() => !props.readOnly && (props.mobile || shortBreakpoint.value));
 
 const activity = computed(() => cameraActivity(liveSensors.value as ReactiveSensor[]));
 

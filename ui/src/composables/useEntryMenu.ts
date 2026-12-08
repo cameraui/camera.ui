@@ -15,6 +15,7 @@ const EMULATED_MOUSE_WINDOW_MS = 1000;
 export interface EntryMenuOptions {
   items: (entry: HTMLElement) => MenuItem[];
   preview?: (entry: HTMLElement) => EntryMenuPreview | undefined;
+  previewAbove?: boolean;
   selector?: string;
   enabled?: () => boolean;
   longPress?: boolean;
@@ -51,7 +52,8 @@ export function useEntryMenu(target: MaybeElementRef, options: EntryMenuOptions)
   }
 
   function open(entry: HTMLElement, point: { x: number; y: number }, touch: boolean, anchor?: HTMLElement): boolean {
-    return openEntryMenu({ source: entry, items: options.items(entry), point, touch, anchor, preview: touch ? options.preview?.(entry) : undefined });
+    const preview = touch || (options.previewAbove && !anchor) ? options.preview?.(entry) : undefined;
+    return openEntryMenu({ source: entry, items: options.items(entry), point, touch, anchor, preview, previewAbove: options.previewAbove });
   }
 
   function onPointerDown(event: PointerEvent): void {

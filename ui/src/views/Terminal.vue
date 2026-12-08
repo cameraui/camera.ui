@@ -70,9 +70,8 @@
     <CuiSpeedDial
       :model="items"
       subtle
-      class="absolute z-11"
+      class="absolute right-5 z-11"
       :style="{
-        right: fabEdgeOffset('right'),
         bottom: `calc(1.25rem + ${toolbarSize.height.value}px)`,
         transition: 'bottom 150ms ease-out',
       }"
@@ -94,7 +93,6 @@ import { TouchBackend } from 'react-dnd-touch-backend';
 import { DndProvider } from 'vue3-dnd';
 
 import { randomLetter } from '@/common/utils.js';
-import { fabEdgeOffset } from '@/components/CuiFloatingButtonGroup/layout.js';
 import CuiTerminal from '@/components/CuiTerminal/CuiTerminal.vue';
 import CuiTerminalToolbar from '@/components/CuiTerminalToolbar/CuiTerminalToolbar.vue';
 import { TOPNAVBAR_HEIGHT } from '@/components/CuiTopNavbar/types.js';

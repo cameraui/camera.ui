@@ -7,27 +7,33 @@
       :class="{ 'cui-entry-menu--lift': request.touch, 'cui-entry-menu--shown': shown, 'cui-entry-menu--placing': placing, 'cui-entry-menu--closing': closing }"
       @contextmenu.prevent
     >
-      <div class="cui-entry-menu__backdrop absolute inset-0" @click="close" @wheel.passive="close" />
+      <div class="cui-entry-menu__backdrop absolute inset-0" @click="close" @wheel.passive="close" @contextmenu="passOn" />
+
+      <DefinePreview v-slot="{ preview }">
+        <div class="cui-entry-menu__media" :class="{ 'cui-entry-menu__media--content': preview.content }" :style="{ height: `${mediaHeight}px` }">
+          <component :is="preview.content.component" v-if="preview.content" v-bind="preview.content.props" class="absolute inset-0" inert />
+          <template v-else>
+            <img v-if="preview.poster" :src="preview.poster" alt="" class="absolute inset-0 w-full h-full object-cover" />
+            <canvas ref="canvasRef" class="absolute inset-0 w-full h-full object-cover" />
+          </template>
+          <i-svg-spinners:ring-resize v-if="preview.loading?.()" class="absolute inset-0 m-auto w-7 h-7 text-white" />
+          <div v-if="progress !== undefined" class="cui-entry-menu__progress">
+            <div class="cui-entry-menu__progress-bar" :style="{ transform: `scaleX(${progress})` }" />
+          </div>
+        </div>
+        <div v-if="preview.title" class="cui-entry-menu__caption" :style="{ height: `${CAPTION_PX}px` }">
+          <span class="font-semibold truncate">{{ preview.title }}</span>
+          <span v-if="preview.subtitle" class="text-xs text-muted-color truncate">{{ preview.subtitle }}</span>
+        </div>
+      </DefinePreview>
 
       <div v-if="request.touch" class="cui-entry-menu__lift" :style="liftStyle">
-        <template v-if="request.preview">
-          <div class="cui-entry-menu__media" :class="{ 'cui-entry-menu__media--content': request.preview.content }" :style="{ height: `${mediaHeight}px` }">
-            <component :is="request.preview.content.component" v-if="request.preview.content" v-bind="request.preview.content.props" class="absolute inset-0" inert />
-            <template v-else>
-              <img v-if="request.preview.poster" :src="request.preview.poster" alt="" class="absolute inset-0 w-full h-full object-cover" />
-              <canvas ref="canvasRef" class="absolute inset-0 w-full h-full object-cover" />
-            </template>
-            <i-svg-spinners:ring-resize v-if="request.preview.loading?.()" class="absolute inset-0 m-auto w-7 h-7 text-white" />
-            <div v-if="progress !== undefined" class="cui-entry-menu__progress">
-              <div class="cui-entry-menu__progress-bar" :style="{ transform: `scaleX(${progress})` }" />
-            </div>
-          </div>
-          <div v-if="request.preview.title" class="cui-entry-menu__caption" :style="{ height: `${CAPTION_PX}px` }">
-            <span class="font-semibold truncate">{{ request.preview.title }}</span>
-            <span v-if="request.preview.subtitle" class="text-xs text-muted-color truncate">{{ request.preview.subtitle }}</span>
-          </div>
-        </template>
+        <ReusePreview v-if="cardPreview" :preview="cardPreview" />
         <div v-else ref="cloneRef" class="absolute inset-0" inert />
+      </div>
+
+      <div v-if="peekPreview" class="cui-entry-menu__peek" :style="peekStyle">
+        <ReusePreview :preview="peekPreview" />
       </div>
 
       <div ref="panelRef" role="menu" class="cui-entry-menu__panel" :style="panelStyle" @keydown="onKeydown">
@@ -59,10 +65,11 @@ import { closeOpenMenu, registerOpenMenu, releaseOpenMenu } from '@/common/menuR
 import type { Box } from '@/common/entryMenu.js';
 import type { CSSProperties } from 'vue';
 import type { MenuItem } from '../CuiMenu/types.js';
-import type { EntryMenuRequest } from './types.js';
+import type { EntryMenuPreview, EntryMenuRequest } from './types.js';
 
 type Side = 'left' | 'right';
 type Area = Record<'top' | 'bottom' | 'left' | 'right', number>;
+type PeekSize = Record<'width' | 'height' | 'media', number>;
 
 const BASE_LAYER = 1000;
 const EDGE = 12;
@@ -78,6 +85,8 @@ const LIFTED_SCALE = 1.03;
 const CONTEXT_DEPTH = 5;
 const CLOSE_MS = 280;
 const FULL_HEIGHT_SHARE = 0.6;
+const PEEK_WIDTH = 320;
+const PEEK_HEIGHT_SHARE = 0.4;
 
 const router = useRouter();
 const { phoneBreakpoint } = useSharedCuiBreakpoint();
@@ -90,13 +99,18 @@ const layer = ref(BASE_LAYER);
 const mediaHeight = ref(0);
 const liftStyle = ref<CSSProperties>({});
 const panelStyle = ref<CSSProperties>({});
+const peekStyle = ref<CSSProperties>({});
 const panelRef = useTemplateRef<HTMLElement>('panelRef');
 const cloneRef = useTemplateRef<HTMLElement>('cloneRef');
 const canvasRef = useTemplateRef<HTMLCanvasElement>('canvasRef');
 const sheetRef = useTemplateRef('sheetRef');
 const sheetItems = shallowRef<MenuItem[]>([]);
 
+const [DefinePreview, ReusePreview] = createReusableTemplate<{ preview: EntryMenuPreview }>();
+
 const items = computed(() => request.value?.items.filter((item) => !item.hide) ?? []);
+const cardPreview = computed(() => (request.value?.previewAbove ? undefined : request.value?.preview));
+const peekPreview = computed(() => (request.value?.previewAbove ? request.value.preview : undefined));
 const progress = computed(() => request.value?.preview?.progress?.());
 
 let liftBox: Box = { left: 0, top: 0, width: 0, height: 0 };
@@ -128,7 +142,7 @@ async function open(next: EntryMenuRequest): Promise<void> {
   next.source.classList.remove('cui-entry-squeeze');
   if (next.touch) {
     const box = visibleBox(next.source);
-    const height = next.preview ? box.height : mountClone(next.source, box);
+    const height = next.preview && !next.previewAbove ? box.height : mountClone(next.source, box);
     placeLift(next, box, height);
     next.source.classList.add('cui-entry-lifted');
   } else {
@@ -161,11 +175,17 @@ function close(): void {
   shown.value = false;
   closing.value = true;
   if (current.touch) {
-    const back = current.source.isConnected ? poseAt(visibleBox(current.source), false, !!current.preview) : { opacity: 0 };
+    const back = current.source.isConnected ? poseAt(visibleBox(current.source), false, !!cardPreview.value) : { opacity: 0 };
     liftStyle.value = { ...liftStyle.value, ...back };
     current.source.classList.remove('cui-entry-lifted');
   }
   closeTimer = setTimeout(finish, CLOSE_MS);
+}
+
+function passOn(event: MouseEvent): void {
+  const below = document.elementsFromPoint(event.clientX, event.clientY).find((el) => !el.closest('.cui-entry-menu'));
+  close();
+  below?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: event.clientX, clientY: event.clientY, button: 2 }));
 }
 
 function finish(): void {
@@ -256,25 +276,25 @@ function placeLift(next: EntryMenuRequest, source: Box, entryHeight: number): vo
   const { innerWidth: vw, innerHeight: vh } = window;
   const insetTop = cssPx('--safe-area-inset-top');
   const insetBottom = cssPx('--safe-area-inset-bottom');
-  const area: Area = {
-    top: EDGE + insetTop,
-    bottom: vh - insetBottom - EDGE,
-    left: EDGE + cssPx('--safe-area-inset-left'),
-    right: vw - EDGE - cssPx('--safe-area-inset-right'),
-  };
+  const screen = screenArea();
+  const card = cardPreview.value;
+  const peekWidth = Math.min(PREVIEW_MAX_WIDTH, source.width * LIFTED_SCALE);
+  const peek = peekPreview.value ? peekSize(peekPreview.value, screen, (screen.bottom - screen.top) * PEEK_HEIGHT_SHARE, peekWidth) : undefined;
+  const area = peek ? { ...screen, top: screen.top + peek.height + GAP } : screen;
   const room = area.bottom - area.top;
   const panelHeight = panelRef.value?.offsetHeight ?? 0;
   const style = getComputedStyle(next.source);
   sourceRadius = parseFloat(style.borderRadius) || 12;
 
   let side: Side | undefined;
+  let scale = LIFTED_SCALE;
   let width = source.width;
   let height: number;
-  if (next.preview) {
-    const aspect = next.preview.aspect ?? 16 / 9;
-    const caption = next.preview.title ? CAPTION_PX : 0;
+  if (card) {
+    const aspect = card.aspect ?? 16 / 9;
+    const caption = card.title ? CAPTION_PX : 0;
     const besideWidth = area.right - area.left - GAP - PANEL_WIDTH;
-    const widest = Math.min(vw - 2 * PREVIEW_EDGE, next.preview.width ?? PREVIEW_MAX_WIDTH);
+    const widest = Math.min(vw - 2 * PREVIEW_EDGE, card.width ?? PREVIEW_MAX_WIDTH);
     let media = previewMedia(widest, (vh - insetTop - insetBottom) * 0.5, aspect);
     if (media + caption + GAP + panelHeight > room && besideWidth >= PANEL_WIDTH) {
       side = 'right';
@@ -286,20 +306,30 @@ function placeLift(next: EntryMenuRequest, source: Box, entryHeight: number): vo
   } else {
     const below = (room - GAP - panelHeight) / LIFTED_SCALE;
     if (source.height > below) side = sideFor(scaleBox(source, LIFTED_SCALE), area);
+    if (source.height > below && !side) {
+      const besideScale = Math.min((area.right - area.left - GAP - PANEL_WIDTH) / source.width, room / source.height);
+      const aboveScale = Math.min((room - GAP - panelHeight) / source.height, (area.right - area.left) / source.width);
+      scale = Math.min(LIFTED_SCALE, Math.max(besideScale, aboveScale));
+      if (besideScale >= aboveScale) side = 'right';
+    }
     const most = side ? room * FULL_HEIGHT_SHARE : Math.min(room * FULL_HEIGHT_SHARE, below);
     height = Math.min(entryHeight, Math.max(source.height, most));
   }
 
-  const grown = next.preview ? height : height * LIFTED_SCALE;
-  const wantedTop = next.preview ? source.top + source.height / 2 - height / 2 : source.top;
-  const top = side ? clamp(wantedTop, area.top, area.bottom - grown) : Math.max(area.top, Math.min(wantedTop, area.bottom - panelHeight - GAP - grown));
+  const grown = card ? height : height * scale;
+  const shift = card ? 0 : (height * (scale - 1)) / 2;
+  const wantedTop = card ? source.top + source.height / 2 - height / 2 : source.top;
+  const top = side
+    ? clamp(wantedTop, area.top + shift, area.bottom - grown + shift)
+    : Math.max(area.top + shift, Math.min(wantedTop, area.bottom - panelHeight - GAP - grown + shift));
   let left = source.left;
-  if (next.preview) left = side ? (area.left + area.right - width - GAP - PANEL_WIDTH) / 2 : (vw - width) / 2;
+  if (card) left = side ? (area.left + area.right - width - GAP - PANEL_WIDTH) / 2 : (vw - width) / 2;
+  else if (scale < 1) left = (area.left + area.right - width * scale - (side ? GAP + PANEL_WIDTH : 0)) / 2 + (width * (scale - 1)) / 2;
   liftBox = { left, top, width, height };
-  liftTo = next.preview
+  liftTo = card
     ? { transform: 'translate(0px, 0px) scale(1)', clipPath: `inset(-${SHADOW_ROOM_PX}px round 0px)` }
     : {
-        transform: `translate(${(-width * (LIFTED_SCALE - 1)) / 2}px, ${(-height * (LIFTED_SCALE - 1)) / 2}px) scale(${LIFTED_SCALE})`,
+        transform: `translate(${(-width * (scale - 1)) / 2}px, ${(-height * (scale - 1)) / 2}px) scale(${scale})`,
         clipPath: `inset(-${SHADOW_ROOM_PX}px round 0px)`,
       };
 
@@ -309,25 +339,26 @@ function placeLift(next: EntryMenuRequest, source: Box, entryHeight: number): vo
     top: `${top}px`,
     width: `${width}px`,
     height: `${height}px`,
-    borderRadius: next.preview ? `${CARD_RADIUS_PX}px` : style.borderRadius === '0px' ? '0.75rem' : style.borderRadius,
-    background: next.preview || transparent ? 'var(--p-card-background)' : style.backgroundColor,
+    borderRadius: card ? `${CARD_RADIUS_PX}px` : style.borderRadius === '0px' ? '0.75rem' : style.borderRadius,
+    background: card || transparent ? 'var(--p-card-background)' : style.backgroundColor,
     color: style.color,
     fontSize: style.fontSize,
     lineHeight: inheritedLineHeight(style),
-    ...poseAt(source, true, !!next.preview),
+    ...poseAt(source, true, !!card),
   };
 
+  const lifted = card ? liftBox : scaleBox(liftBox, scale);
+  if (peek) placePeek(peek, lifted, next.point.x, screen);
   if (side) {
-    const lifted = next.preview ? liftBox : scaleBox(liftBox, LIFTED_SCALE);
     const panelLeft = side === 'right' ? lifted.left + lifted.width + GAP : lifted.left - GAP - PANEL_WIDTH;
-    const panelTop = clamp(lifted.top, area.top, area.bottom - panelHeight);
+    const panelTop = clamp(lifted.top, screen.top, screen.bottom - panelHeight);
     panelStyle.value = { left: `${panelLeft}px`, top: `${panelTop}px`, width: `${PANEL_WIDTH}px`, transformOrigin: side === 'right' ? 'top left' : 'top right' };
     return;
   }
 
-  const alignRight = !next.preview && source.left + source.width / 2 > vw / 2;
-  const panelLeft = clamp(alignRight ? left + width - PANEL_WIDTH : left, EDGE, vw - EDGE - PANEL_WIDTH);
-  let panelTop = top + grown + GAP;
+  const alignRight = !card && source.left + source.width / 2 > vw / 2;
+  const panelLeft = clamp(alignRight ? lifted.left + lifted.width - PANEL_WIDTH : lifted.left, EDGE, vw - EDGE - PANEL_WIDTH);
+  let panelTop = lifted.top + lifted.height + GAP;
   if (panelTop + panelHeight > area.bottom) panelTop = Math.max(area.top, area.bottom - panelHeight);
   panelStyle.value = { left: `${panelLeft}px`, top: `${panelTop}px`, width: `${PANEL_WIDTH}px`, transformOrigin: alignRight ? 'top right' : 'top left' };
 }
@@ -399,12 +430,43 @@ function placePopup(next: EntryMenuRequest): void {
     originY = 'bottom';
   }
 
-  panelStyle.value = {
-    left: `${clamp(x, EDGE, vw - EDGE - PANEL_WIDTH)}px`,
-    top: `${clamp(y, EDGE + insetTop, vh - EDGE - panelHeight)}px`,
-    width: `${PANEL_WIDTH}px`,
-    transformOrigin: `${originY} ${originX}`,
+  const panel = { left: clamp(x, EDGE, vw - EDGE - PANEL_WIDTH), top: clamp(y, EDGE + insetTop, vh - EDGE - panelHeight), width: PANEL_WIDTH, height: panelHeight };
+  panelStyle.value = { left: `${panel.left}px`, top: `${panel.top}px`, width: `${PANEL_WIDTH}px`, transformOrigin: `${originY} ${originX}` };
+
+  const preview = peekPreview.value;
+  if (!preview) return;
+  const screen = screenArea();
+  placePeek(peekSize(preview, screen, (screen.bottom - screen.top) * PEEK_HEIGHT_SHARE, PEEK_WIDTH), next.source.getBoundingClientRect(), next.point.x, screen, panel);
+}
+
+function screenArea(): Area {
+  return {
+    top: EDGE + cssPx('--safe-area-inset-top'),
+    bottom: window.innerHeight - cssPx('--safe-area-inset-bottom') - EDGE,
+    left: EDGE + cssPx('--safe-area-inset-left'),
+    right: window.innerWidth - EDGE - cssPx('--safe-area-inset-right'),
   };
+}
+
+function peekSize(preview: EntryMenuPreview, area: Area, maxHeight: number, maxWidth: number): PeekSize {
+  const aspect = preview.aspect ?? 16 / 9;
+  const caption = preview.title ? CAPTION_PX : 0;
+  const media = Math.min(Math.min(preview.width ?? maxWidth, area.right - area.left) / aspect, maxHeight - caption);
+  return { width: media * aspect, height: media + caption, media };
+}
+
+function placePeek(size: PeekSize, entry: Box, x: number, area: Area, panel?: Box): void {
+  mediaHeight.value = size.media;
+  let left = clamp(clamp(x - size.width / 2, entry.left, entry.left + entry.width - size.width), area.left, area.right - size.width);
+  let top = entry.top - GAP - size.height;
+  let origin = 'bottom center';
+  if (top < area.top && panel) {
+    const before = panel.left - GAP - size.width;
+    left = before >= area.left ? before : panel.left + panel.width + GAP;
+    top = clamp(panel.top, area.top, area.bottom - size.height);
+    origin = before >= area.left ? 'top right' : 'top left';
+  }
+  peekStyle.value = { left: `${left}px`, top: `${top}px`, width: `${size.width}px`, height: `${size.height}px`, transformOrigin: origin };
 }
 
 function onKeydown(event: KeyboardEvent): void {
@@ -483,8 +545,31 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 .cui-entry-menu--placing .cui-entry-menu__lift,
-.cui-entry-menu--placing .cui-entry-menu__panel {
+.cui-entry-menu--placing .cui-entry-menu__panel,
+.cui-entry-menu--placing .cui-entry-menu__peek {
   transition: none;
+}
+
+.cui-entry-menu__peek {
+  position: fixed;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: var(--p-card-background);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.9);
+  transition:
+    opacity 160ms ease,
+    transform 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.cui-entry-menu--shown .cui-entry-menu__peek {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 180ms ease 40ms,
+    transform 420ms cubic-bezier(0.3, 1.35, 0.5, 1) 40ms;
 }
 
 .cui-entry-menu__media {

@@ -21,6 +21,7 @@ export interface EntryMenuRequest {
   point: { x: number; y: number };
   anchor?: HTMLElement;
   preview?: EntryMenuPreview;
+  previewAbove?: boolean;
 }
 
 export interface CuiEntryMoreEmits {

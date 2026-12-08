@@ -276,21 +276,31 @@
               </div>
 
               <div v-if="scheduledBackups.length" class="flex flex-col gap-2">
-                <span class="text-sm font-semibold border-b-[1px] border-color pb-2">{{ $t('views.settings.backup_existing') }}</span>
+                <span class="text-sm font-semibold">{{ $t('views.settings.backup_existing') }}</span>
 
-                <div
-                  v-for="backup in scheduledBackups"
-                  :key="backup.filename"
-                  class="flex items-center gap-3 py-1 -mx-2 px-2 rounded-lg min-w-0"
-                  :data-backup="backup.filename"
-                >
-                  <div class="flex flex-col min-w-0">
-                    <span class="text-sm truncate">{{ backup.filename }}</span>
-                    <span class="text-xs text-muted">{{ backupDetails(backup) }}</span>
-                  </div>
-
-                  <CuiEntryMore class="ml-auto shrink-0" @click="entryMenu.openFrom" />
-                </div>
+                <CuiDataTable ref="backupsTableRef" :value="scheduledBackups" data-key="filename" striped-rows scrollable>
+                  <Column field="timestamp" :header="$t('views.settings.backup_col_created')" header-class="p-2" class="p-2">
+                    <template #body="{ data }">
+                      <div class="flex flex-col min-w-0" :data-row-id="data.filename">
+                        <span class="text-sm text-color whitespace-nowrap">{{ new Date(data.timestamp).toLocaleString() }}</span>
+                        <span class="text-xs text-muted truncate font-mono">{{ data.filename }}</span>
+                      </div>
+                    </template>
+                  </Column>
+                  <Column field="size" :header="$t('views.settings.backup_col_size')" header-class="p-2" class="p-2 text-sm whitespace-nowrap tabular-nums">
+                    <template #body="{ data }">{{ formatBytes(data.size) }}</template>
+                  </Column>
+                  <Column field="encrypted" :header="$t('views.settings.backup_col_encryption')" header-class="p-2" class="p-2 text-sm whitespace-nowrap">
+                    <template #body="{ data }">{{ encryptionLabel(data) }}</template>
+                  </Column>
+                  <Column field="actions" header-class="p-0 pr-2" class="p-0 pr-2 cui-entry-cell">
+                    <template #body>
+                      <div class="cui-entry-tools justify-end">
+                        <CuiEntryMore @click="backupMenu.openFrom" />
+                      </div>
+                    </template>
+                  </Column>
+                </CuiDataTable>
               </div>
             </div>
           </template>
@@ -326,6 +336,7 @@ import {
   scheduledBackupDownloadSourceFn,
   startBackupJobFn,
 } from '@/api/routes/backup.js';
+import { entryRowId } from '@/common/entryMenu.js';
 import { extractErrorMessage, formatBytes, formatRelativeTime } from '@/common/utils.js';
 import { readThemeStorage } from '@/stores/theme.js';
 
@@ -358,8 +369,10 @@ const serverChannel = useSocket('/server');
 
 const filesRef = useTemplateRef<InstanceType<typeof CuiUploadFiles>>('filesRef');
 const pageRef = useTemplateRef('pageRef');
+const backupsTableRef = useTemplateRef('backupsTableRef');
 
-const entryMenu = useEntryMenu(pageRef, { selector: '[data-backup], [data-missing-plugin]', items: entryMenuItems });
+const entryMenu = useEntryMenu(pageRef, { selector: '[data-missing-plugin]', items: pluginMenuItems });
+const backupMenu = useEntryMenu(backupsTableRef, { selector: '.p-datatable-tbody > tr', items: backupMenuItems });
 const uploadedFiles = shallowRef<File[]>([]);
 const isLoading = ref(false);
 const schedulerLoading = ref(true);
@@ -606,28 +619,31 @@ async function discardStaged(): Promise<void> {
   await loadRestore();
 }
 
-function entryMenuItems(entry: HTMLElement): MenuItem[] {
-  const { backup: filename, missingPlugin } = entry.dataset;
+function backupMenuItems(entry: HTMLElement): MenuItem[] {
+  const filename = entryRowId(entry);
   const backup = scheduledBackups.value.find((item) => item.filename === filename);
-  if (backup) {
-    return [
-      {
-        key: 'restore',
-        label: t('components.form.button.restore'),
-        icon: RestoreIcon,
-        disabled: isRestoreActive.value,
-        onClick: () => backupRestore.stageScheduled(backup.filename),
-      },
-      {
-        key: 'download',
-        label: t('components.form.button.download'),
-        icon: DownloadIcon,
-        loading: downloadingBackup.value === backup.filename,
-        onClick: () => downloadScheduled(backup),
-      },
-      { key: 'remove', label: t('components.form.button.remove'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => confirmDeleteScheduled(backup) },
-    ];
-  }
+  if (!backup) return [];
+  return [
+    {
+      key: 'restore',
+      label: t('components.form.button.restore'),
+      icon: RestoreIcon,
+      disabled: isRestoreActive.value,
+      onClick: () => backupRestore.stageScheduled(backup.filename),
+    },
+    {
+      key: 'download',
+      label: t('components.form.button.download'),
+      icon: DownloadIcon,
+      loading: downloadingBackup.value === backup.filename,
+      onClick: () => downloadScheduled(backup),
+    },
+    { key: 'remove', label: t('components.form.button.remove'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => confirmDeleteScheduled(backup) },
+  ];
+}
+
+function pluginMenuItems(entry: HTMLElement): MenuItem[] {
+  const { missingPlugin } = entry.dataset;
   if (!missingPlugin || !missingPlugins.value.some((plugin) => plugin.name === missingPlugin)) return [];
   return [
     { key: 'retry', label: t('components.form.button.retry'), icon: RetryIcon, disabled: !!pluginBusy.value, onClick: () => retryPlugin(missingPlugin) },
@@ -725,10 +741,9 @@ function confirmRunHere(): void {
   });
 }
 
-function backupDetails(backup: ScheduledBackupEntry): string {
-  const details = [new Date(backup.timestamp).toLocaleString(), formatBytes(backup.size)];
-  if (backup.encrypted) details.push(backup.ownKey === false ? t('views.settings.backup_foreign_key') : t('views.settings.backup_encrypted'));
-  return details.join(' · ');
+function encryptionLabel(backup: ScheduledBackupEntry): string {
+  if (!backup.encrypted) return t('views.settings.backup_unencrypted');
+  return backup.ownKey === false ? t('views.settings.backup_foreign_key') : t('views.settings.backup_encrypted');
 }
 
 async function loadScheduler(): Promise<void> {

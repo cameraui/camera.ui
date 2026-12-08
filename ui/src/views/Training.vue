@@ -59,6 +59,13 @@
       </Button>
     </div>
 
+    <DefineVerifyHint>
+      <div class="cui-card h-auto! shrink-0 px-3 py-2 mb-4 flex items-center gap-3">
+        <i-mdi:information-outline class="w-5 h-5 text-primary shrink-0" />
+        <span class="flex-1 text-sm">{{ $t('views.training.verify_hint') }}</span>
+      </div>
+    </DefineVerifyHint>
+
     <div v-if="uploadBanner" class="cui-card h-auto! shrink-0 px-3 py-2 mb-4 flex items-center gap-3">
       <template v-if="uploadBanner.active">
         <i-svg-spinners:ring-resize class="w-4 h-4 text-primary shrink-0" />
@@ -85,12 +92,10 @@
       </template>
     </div>
 
-    <div v-else-if="byCamera.length && !readyIds.length" class="cui-card h-auto! shrink-0 px-3 py-2 mb-4 flex items-center gap-3">
-      <i-mdi:information-outline class="w-5 h-5 text-primary shrink-0" />
-      <span class="flex-1 text-sm">{{ $t('views.training.verify_hint') }}</span>
-    </div>
+    <ReuseVerifyHint v-else-if="verifyHint && !shortBreakpoint" />
 
     <div ref="scrollRef" class="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-[var(--cui-bottom-gap)]">
+      <ReuseVerifyHint v-if="verifyHint && shortBreakpoint && !uploadBanner" />
       <div v-if="candidates.isLoading.value && !candidates.data.value" class="grid w-full gap-3 p-px" :style="gridStyle">
         <div v-for="i in 8" :key="i" class="cui-card overflow-hidden">
           <Skeleton class="aspect-video" width="100%" height="100%" />
@@ -246,7 +251,8 @@ const { goBack } = useBackNavigation();
 const { t, te } = useI18n();
 const dialog = useCuiDialog();
 const toast = useCuiToast();
-const { smBreakpoint } = useSharedCuiBreakpoint();
+const { smBreakpoint, shortBreakpoint } = useSharedCuiBreakpoint();
+const [DefineVerifyHint, ReuseVerifyHint] = createReusableTemplate();
 
 const candidates = trainingQuery.getCandidatesQuery();
 const settings = trainingQuery.getSettingsQuery();
@@ -361,6 +367,7 @@ const { selectionMode, selectedIds, allSelected, bulkBusy, exitSelectionMode, to
 const selectedVerifiedIds = computed(() => [...selectedIds.value].filter((id) => candidates.data.value?.find((c) => c.id === id)?.status === 'verified'));
 
 const readyIds = computed(() => byCamera.value.filter((c) => c.status === 'verified' && !isLocked(c)).map((c) => c.id));
+const verifyHint = computed(() => byCamera.value.length > 0 && !readyIds.value.length);
 
 registerScrollToTop(() => scrollRef.value?.scrollTo({ top: 0, behavior: 'smooth' }));
 
