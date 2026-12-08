@@ -8,88 +8,23 @@
       </Button>
     </CuiTopbarSlot>
 
-    <div class="flex items-center gap-2 px-3 py-2 border-bottom-color card-background min-h-[48px]">
-      <Button
-        severity="secondary"
-        text
-        class="cui-button-medium shrink-0"
-        :label="currentLevel?.name ?? $t('views.floorplan.no_levels')"
-        :disabled="!levels.length"
-        @click="(event) => levelMenuRef?.toggleMenu(event)"
-      >
-        <template #icon>
-          <i-mdi:layers-outline />
-        </template>
-      </Button>
-
-      <div class="flex-1" />
-
-      <template v-if="isAdmin">
-        <Button
-          v-tooltip.bottom="{ value: $t('views.floorplan.level_down') }"
-          severity="secondary"
-          text
-          rounded
-          class="cui-icon-md shrink-0"
-          :disabled="levelIndex < 1"
-          @click="moveLevel(-1)"
+    <CuiTopNavbar :left-offset="navbarOffset" animate>
+      <template #left>
+        <CuiTopNavbarItem
+          type="dropdown"
+          :label="currentLevel?.name ?? $t('views.floorplan.no_levels')"
+          :menu-open="levelMenuRef?.isOpen"
+          :disabled="!levels.length && !editable"
+          @click="(event) => levelMenuRef?.toggleMenu(event)"
         >
           <template #icon>
-            <i-mdi:chevron-down width="100%" height="100%" />
+            <i-mdi:layers-outline class="w-4 h-4" />
           </template>
-        </Button>
-
-        <Button
-          v-tooltip.bottom="{ value: $t('views.floorplan.level_up') }"
-          severity="secondary"
-          text
-          rounded
-          class="cui-icon-md shrink-0"
-          :disabled="levelIndex < 0 || levelIndex >= levels.length - 1"
-          @click="moveLevel(1)"
-        >
-          <template #icon>
-            <i-mdi:chevron-up width="100%" height="100%" />
-          </template>
-        </Button>
-
-        <Divider layout="vertical" class="floorplan-divider" />
-
-        <Button
-          v-tooltip.bottom="{ value: $t('views.floorplan.remove_level') }"
-          severity="secondary"
-          text
-          rounded
-          class="cui-icon-md shrink-0"
-          :disabled="!levels.length"
-          @click="removeLevel"
-        >
-          <template #icon>
-            <i-mdi:trash-can-outline width="100%" height="100%" />
-          </template>
-        </Button>
-
-        <Button
-          v-tooltip.bottom="{ value: $t('views.floorplan.rename_level') }"
-          severity="secondary"
-          text
-          rounded
-          class="cui-icon-md shrink-0"
-          :disabled="!levels.length"
-          @click="renameLevel"
-        >
-          <template #icon>
-            <i-mdi:pencil-outline width="100%" height="100%" />
-          </template>
-        </Button>
-
-        <Button v-tooltip.bottom="{ value: $t('views.floorplan.add_level') }" severity="secondary" text rounded class="cui-icon-md shrink-0" @click="addLevel">
-          <template #icon>
-            <i-mdi:plus width="100%" height="100%" />
-          </template>
-        </Button>
+        </CuiTopNavbarItem>
       </template>
-    </div>
+    </CuiTopNavbar>
+
+    <div class="shrink-0" :style="{ height: `${TOPNAVBAR_HEIGHT}px` }" />
 
     <div v-if="loading" class="flex-1 flex items-center justify-center">
       <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
@@ -97,7 +32,7 @@
 
     <div v-else class="flex flex-1 min-h-0">
       <CuiFloorplanPalette
-        v-if="isAdmin && !smBreakpoint"
+        v-if="editable && paletteOpen && !smBreakpoint"
         :cameras="unplacedCameras"
         :sensors="unplacedSensors"
         :rooms="undrawnRooms"
@@ -116,12 +51,17 @@
         :sensors="sensors"
         :level-id="levelId"
         :selection="selection"
-        :read-only="!isAdmin"
+        :read-only="!editable"
         :north="north"
+        :can-undo="canUndo"
+        :can-redo="canRedo"
         class="flex-1 min-w-0"
         :class="{ 'mb-[var(--cui-bottom-gap)] h-auto!': !smBreakpoint }"
         @select="selection = $event"
         @history="pushHistory()"
+        @undo="undo"
+        @redo="redo"
+        @clear="clearLevel"
         @create-connection="onCreateConnection"
         @drop="onDropItem"
         @update-north="north = $event"
@@ -148,7 +88,7 @@
           :bound-sensor-ids="[...boundCameras.keys()]"
           :levels="levels"
           :selection="selection"
-          :read-only="!isAdmin"
+          :read-only="!editable"
           class="w-[300px]"
           @close="selection = null"
           @update-room="onUpdateRoom"
@@ -169,7 +109,7 @@
         :bound-sensor-ids="[...boundCameras.keys()]"
         :levels="levels"
         :selection="selection"
-        :read-only="!isAdmin"
+        :read-only="!editable"
         fluid
         class="-mx-4 max-h-[55vh]"
         @close="selection = null"
@@ -181,28 +121,24 @@
       />
     </CuiBottomSheet>
 
-    <CuiFloatingButtonGroup v-if="isAdmin && !loading" :offset="fabRight" class="pointer-events-none items-center gap-2" :style="{ zIndex: 15 }">
-      <CuiSpeedDial :model="speedDialItems" />
-
-      <Button
-        v-if="hasChanges"
-        v-tooltip.left="{ value: $t('views.floorplan.save') }"
-        rounded
-        severity="success"
-        class="pointer-events-auto text-white"
-        :loading="saving"
-        @click="onSave"
-      >
-        <template #icon>
-          <i-carbon:save class="w-5 h-5" />
-        </template>
-      </Button>
-
-      <Button v-if="smBreakpoint" v-tooltip.left="{ value: $t('views.floorplan.palette') }" rounded class="pointer-events-auto text-white" @click="openPalette">
-        <template #icon>
-          <i-mdi:plus class="w-5 h-5" />
-        </template>
-      </Button>
+    <CuiFloatingButtonGroup v-if="isAdmin && !loading" :offset="fabRight" :force-visible="editing" :style="{ zIndex: 15 }">
+      <CuiEditBar :open="editing" :saving discardable @done="finishEdit" @discard="cancelEdit">
+        <CuiFloatingButton
+          tonal
+          :tooltip-props="{ value: $t('views.floorplan.palette') }"
+          :button-props="{ severity: 'secondary', disabled: !levels.length, 'aria-expanded': smBreakpoint ? showMobilePalette : paletteOpen }"
+          :icon="PlusIcon"
+          :icon-props="{ width: '100%', height: '100%' }"
+          @click="togglePalette"
+        />
+      </CuiEditBar>
+      <CuiFloatingButton
+        :tooltip-props="{ value: $t('views.floorplan.edit') }"
+        :button-props="{ severity: 'secondary' }"
+        :icon="PencilIcon"
+        :icon-props="{ width: '100%', height: '100%' }"
+        @click="startEdit"
+      />
     </CuiFloatingButtonGroup>
 
     <CuiBottomSheet v-model="showMobilePalette" :lowered="paletteLowered" :title="$t('views.floorplan.palette')">
@@ -273,12 +209,13 @@
 </template>
 
 <script setup lang="ts">
-import CleanIcon from '~icons/carbon/clean';
-import RedoIcon from '~icons/carbon/redo';
-import UndoIcon from '~icons/carbon/undo';
+import ChevronDownIcon from '~icons/mdi/chevron-down';
+import ChevronUpIcon from '~icons/mdi/chevron-up';
 import LayersIcon from '~icons/mdi/layers-outline';
-import RevertIcon from '~icons/mdi/restore';
+import PencilIcon from '~icons/mdi/pencil-outline';
+import PlusIcon from '~icons/mdi/plus';
 import StairsIcon from '~icons/mdi/stairs';
+import TrashIcon from '~icons/mdi/delete-outline';
 
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { getFloorPlan, putFloorPlan } from '@/api/routes/floorplan.js';
@@ -290,6 +227,7 @@ import FloorplanLevelDialog from '@/components/CuiDialog/templates/FloorplanLeve
 import { passageOn, planRemovals, sharedWall, withoutRemovals } from '@/components/CuiFloorplan/utils.js';
 import { TILE_HOVER_PT } from '@/components/CuiSensorTile/hover.js';
 import { SENSOR_SHORTCUTABLE_TYPES } from '@/components/CuiShortcuts/types.js';
+import { TOPNAVBAR_HEIGHT } from '@/components/CuiTopNavbar/types.js';
 
 import type { FloorplanLevelProps } from '@/components/CuiDialog/templates/FloorplanLevel/types.js';
 import { FLOORPLAN_DOOR_WIDTH } from '@/components/CuiFloorplan/types.js';
@@ -313,6 +251,17 @@ import type { DBFloorPlan, DBRoomCatalog, PutFloorPlanInput, SensorShortcutType 
 import type { Popover } from 'openvue';
 
 type PlanDrop = FloorplanPaletteItem & { x: number; y: number };
+
+const props = withDefaults(
+  defineProps<{
+    navbarWidth?: number;
+    navbarLeft?: number;
+  }>(),
+  {
+    navbarWidth: 0,
+    navbarLeft: 0,
+  },
+);
 
 const { goBack } = useBackNavigation();
 const { t } = useI18n();
@@ -352,6 +301,8 @@ const levelId = ref('');
 const north = ref<number | null>(null);
 const selection = ref<FloorplanSelection | null>(null);
 const showMobilePalette = ref(false);
+const editing = ref(false);
+const paletteOpen = ref(true);
 const paletteLowered = ref(false);
 const canvasRef = useTemplateRef<InstanceType<typeof CuiFloorplanCanvas>>('canvasRef');
 const loading = ref(true);
@@ -372,6 +323,9 @@ let basePlan: DBFloorPlan | null = null;
 
 const isAdmin = hasPermission(undefined, 'admin');
 const canControl = canControlSensors();
+
+const navbarOffset = computed(() => props.navbarWidth + props.navbarLeft);
+const editable = computed(() => isAdmin && editing.value);
 
 const canUndo = computed(() => undoStack.value.length > 0);
 const canRedo = computed(() => redoStack.value.length > 0);
@@ -420,21 +374,43 @@ const fabRight = computed(() => (smBreakpoint.value || !selection.value ? undefi
 
 const levelIndex = computed(() => levels.value.findIndex((level) => level.id === levelId.value));
 
-const levelMenuItems = computed<MenuItem[]>(() =>
-  [...levels.value].reverse().map((level) => ({
+const levelEditItems = computed<MenuItem[]>(() => [
+  { key: 'add', label: t('views.floorplan.add_level'), icon: markRaw(PlusIcon), position: 'footer', onClick: addLevel },
+  ...(currentLevel.value
+    ? [
+        { key: 'rename', label: t('views.floorplan.rename_level'), icon: markRaw(PencilIcon), position: 'footer' as const, onClick: renameLevel },
+        {
+          key: 'up',
+          label: t('views.floorplan.level_up'),
+          icon: markRaw(ChevronUpIcon),
+          position: 'footer' as const,
+          disabled: levelIndex.value >= levels.value.length - 1,
+          keepOpen: true,
+          onClick: () => moveLevel(1),
+        },
+        {
+          key: 'down',
+          label: t('views.floorplan.level_down'),
+          icon: markRaw(ChevronDownIcon),
+          position: 'footer' as const,
+          disabled: levelIndex.value < 1,
+          keepOpen: true,
+          onClick: () => moveLevel(-1),
+        },
+        { key: 'remove', label: t('views.floorplan.remove_level'), icon: markRaw(TrashIcon), position: 'footer' as const, onClick: removeLevel },
+      ]
+    : []),
+]);
+
+const levelMenuItems = computed<MenuItem[]>(() => [
+  ...[...levels.value].reverse().map((level) => ({
     key: level.id,
     label: level.name,
     icon: markRaw(LayersIcon),
     active: level.id === levelId.value,
     onClick: () => (levelId.value = level.id),
   })),
-);
-
-const speedDialItems = computed(() => [
-  { label: t('views.floorplan.undo'), icon: UndoIcon, buttonProps: { disabled: !canUndo.value }, command: undo },
-  { label: t('views.floorplan.redo'), icon: RedoIcon, buttonProps: { disabled: !canRedo.value }, command: redo },
-  { label: t('views.floorplan.clear_level'), icon: CleanIcon, buttonProps: { disabled: !levels.value.length }, command: clearLevel },
-  { label: t('views.floorplan.revert'), icon: RevertIcon, buttonProps: { disabled: !hasChanges.value }, command: revert },
+  ...(editable.value ? levelEditItems.value : []),
 ]);
 
 const stairsMenuItems = computed<MenuItem[]>(() => {
@@ -1107,9 +1083,49 @@ function onMobilePick(item: FloorplanPaletteItem): void {
   onPalettePick(item);
 }
 
-function openPalette(): void {
+function togglePalette(): void {
+  if (!smBreakpoint.value) {
+    paletteOpen.value = !paletteOpen.value;
+    return;
+  }
   paletteLowered.value = false;
-  showMobilePalette.value = true;
+  showMobilePalette.value = !showMobilePalette.value;
+}
+
+function startEdit(): void {
+  editing.value = true;
+  paletteOpen.value = true;
+}
+
+function stopEdit(): void {
+  editing.value = false;
+  selection.value = null;
+  showMobilePalette.value = false;
+}
+
+function cancelEdit(): void {
+  if (!hasChanges.value) {
+    stopEdit();
+    return;
+  }
+
+  dialog.openTextDialog({
+    data: {
+      title: t('views.floorplan.unsaved_title'),
+      contentText: t('views.floorplan.unsaved_message'),
+      confirmText: t('views.floorplan.discard'),
+      confirmButtonProps: { severity: 'danger' },
+    },
+    onConfirm: async () => {
+      await revert();
+      stopEdit();
+    },
+  });
+}
+
+async function finishEdit(): Promise<void> {
+  if (hasChanges.value) await onSave();
+  if (!hasChanges.value) stopEdit();
 }
 
 function onPaletteDragEnd(item: FloorplanPaletteItem, point: FloorplanClientPoint | null): void {
@@ -1203,6 +1219,7 @@ async function onSave(): Promise<void> {
       title: t('views.floorplan.conflict_title'),
       contentText: t(roomsChanged ? 'views.floorplan.conflict_rooms_message' : 'views.floorplan.conflict_message'),
       confirmText: t(roomsChanged ? 'views.floorplan.discard' : 'views.floorplan.save_anyway'),
+      confirmButtonProps: roomsChanged ? { severity: 'danger' } : undefined,
     },
     onConfirm: () => (roomsChanged ? revert() : save()),
   });
@@ -1300,7 +1317,7 @@ async function revert(): Promise<void> {
 }
 
 function onKeyDown(event: KeyboardEvent): void {
-  if (!isAdmin) return;
+  if (!editable.value) return;
 
   const target = event.target as HTMLElement | null;
   if (target?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName ?? '')) return;
@@ -1372,6 +1389,7 @@ onBeforeRouteLeave((to) => {
       title: t('views.floorplan.unsaved_title'),
       contentText: t('views.floorplan.unsaved_message'),
       confirmText: t('views.floorplan.discard'),
+      confirmButtonProps: { severity: 'danger' },
     },
     onConfirm: async () => {
       leaveConfirmed = true;
@@ -1389,11 +1407,3 @@ onUnmounted(() => {
   window.removeEventListener('keydown', onKeyDown);
 });
 </script>
-
-<style scoped>
-.floorplan-divider {
-  margin: 0 0.25rem;
-  height: 22px;
-  align-self: center;
-}
-</style>

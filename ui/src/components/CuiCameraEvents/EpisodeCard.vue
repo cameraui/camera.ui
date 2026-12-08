@@ -1,13 +1,8 @@
 <template>
-  <div
-    ref="cardRef"
-    class="camera-event-card relative group cursor-pointer"
-    @click.capture="closeForeignMenu"
-    @click="openEpisode"
-    @mouseenter="handleMouseEnter"
-    @mouseleave="handleMouseLeave"
-  >
+  <div ref="cardRef" class="camera-event-card relative group cursor-pointer" @click="openEpisode" @mouseenter="handleMouseEnter" @mouseleave="handleMouseLeave">
     <div class="bg-neutral-900 rounded-xl overflow-hidden relative" :class="fluid ? 'w-full aspect-square' : 'w-[140px] h-[140px]'">
+      <CuiSelectMark v-if="selectionMode" :selected overlay class="absolute bottom-2 left-2 z-[3]" />
+
       <div v-if="mosaicState === 'loading'" class="card-skeleton absolute inset-0 rounded-xl" />
 
       <CuiImage
@@ -29,7 +24,7 @@
         <div class="flex items-center gap-1.5">
           <p class="text-xs font-semibold text-white truncate min-w-0 flex-1">{{ title }}</p>
           <button
-            v-if="isAdmin && !clickDisabled"
+            v-if="isAdmin && !clickDisabled && !selectionMode"
             :title="isFavorite ? $t('views.recordings.unfavorite') : $t('views.recordings.favorite')"
             type="button"
             class="card-icon-button w-5 h-5 shrink-0"
@@ -40,7 +35,7 @@
             <i-tabler:star v-else class="w-3 h-3 text-white" />
           </button>
           <button
-            v-if="!clickDisabled"
+            v-if="!clickDisabled && !selectionMode"
             :title="$t('views.recordings.more_actions')"
             type="button"
             class="card-icon-button w-5 h-5 shrink-0"
@@ -86,20 +81,19 @@
     <div v-if="!fluid" class="mt-2 text-center">
       <p class="text-xs text-muted">{{ formatTime }}</p>
     </div>
-
-    <CuiMenu v-if="fluid && overlays.menu" ref="cardMenuRef" :items="cardMenuItems" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { EventHoverPreviewKey, thumbnailToUrl, useEventStore, useRecordingExport } from '@camera.ui/nvr';
+import CheckCircleIcon from '~icons/mdi/check-circle-outline';
 import DownloadIcon from '~icons/tabler/download';
 import TraceIcon from '~icons/tabler/list-search';
 
-import { closeOpenMenu } from '@/common/menuRegistry.js';
-import { extractErrorMessage, formatCardTimeRange, formatTimeRange } from '@/common/utils.js';
-import CuiMenu from '@/components/CuiMenu/CuiMenu.vue';
+import { isSelectClick } from '@/common/entryMenu.js';
+import { cameraAspectRatio, extractErrorMessage, formatCardTimeRange, formatTimeRange } from '@/common/utils.js';
 
+import type { EntryMenuPreview } from '@/components/CuiEntryMenu/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { PreviewPart, RecordedEpisode } from '@camera.ui/nvr';
 import type { PrivacyZone } from '@camera.ui/sdk';
@@ -111,6 +105,14 @@ const props = defineProps<{
   cameraById: Map<string, DBCamera>;
   clickDisabled?: boolean;
   fluid?: boolean;
+  selectable?: boolean;
+  selectionMode?: boolean;
+  selected?: boolean;
+}>();
+
+const emit = defineEmits<{
+  select: [];
+  startSelection: [];
 }>();
 
 const log = useLogger();
@@ -120,12 +122,10 @@ const { openEpisodePlayer } = useEpisodePlayerDialog();
 const { openEpisodeTrace } = useEpisodeTraceDialog();
 const { isAvailable: nvrAvailable, exportEpisode } = useRecordingExport();
 const eventStore = useEventStore();
-const { mounted: overlays, toggleOverlay } = useLazyOverlays<'menu'>();
 const preview = inject(EventHoverPreviewKey, undefined);
 
 const cardRef = useTemplateRef<HTMLElement>('cardRef');
 const previewCanvasRef = useTemplateRef<HTMLCanvasElement>('previewCanvasRef');
-const cardMenuRef = useTemplateRef<InstanceType<typeof CuiMenu>>('cardMenuRef');
 const mosaicUrl = ref<string | undefined>(undefined);
 const mosaicState = ref<'loading' | 'loaded' | 'empty'>('loading');
 const isDownloading = ref(false);
@@ -133,16 +133,17 @@ const isPreviewActive = ref(false);
 const favoriteOverride = ref<boolean | null>(null);
 const previewBlocked = ref(false);
 
-const longPress = useLongPressPreview(
-  cardRef,
-  () => startPreview(true),
-  () => stopPreview(),
-);
+const entryMenu = useEntryMenu(cardRef, {
+  enabled: () => !props.clickDisabled && !props.selectionMode,
+  items: () => cardMenuItems.value,
+  preview: menuPreview,
+});
 
 let dialogInstance: DynamicDialogInstance | undefined;
 let loadTriggered = false;
 
 const isAdmin = computed(() => hasPermission(undefined, 'admin'));
+const canSelect = computed(() => isAdmin.value && props.selectable);
 const isFavorite = computed(() => favoriteOverride.value ?? props.episode.favorite ?? false);
 
 const title = computed(() => props.episode.description?.title ?? props.episode.group ?? '');
@@ -167,6 +168,7 @@ const privacyByCamera = computed(() => {
 const cardMenuItems = computed<MenuItem[]>(() => [
   ...(isAdmin.value ? [{ key: 'trace', label: t('views.recordings.episode_trace.open'), icon: TraceIcon, onClick: () => openTrace() }] : []),
   { key: 'download', label: t('views.recordings.download'), icon: DownloadIcon, loading: isDownloading.value, onClick: () => handleDownload() },
+  ...(canSelect.value ? [{ key: 'select', label: t('components.form.button.select'), icon: CheckCircleIcon, onClick: () => emit('startSelection') }] : []),
 ]);
 
 const previewIndicator = computed(() => {
@@ -201,16 +203,12 @@ async function triggerLoad(retries = 3): Promise<void> {
   mosaicState.value = 'empty';
 }
 
-function closeForeignMenu(): void {
-  closeOpenMenu(cardMenuRef.value?.hide);
-}
-
 function formatClock(ms: number): string {
   const d = new Date(ms);
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
 }
 
-function startPreview(immediate = false): void {
+function startPreview(): void {
   if (!preview) return;
   const canvas = previewCanvasRef.value;
   if (!canvas) return;
@@ -219,7 +217,7 @@ function startPreview(immediate = false): void {
     return;
   }
   isPreviewActive.value = true;
-  preview.onHoverStartSequence(canvas, `episode:${props.episode.id}`, previewParts.value, privacyByCamera.value, { immediate });
+  preview.onHoverStartSequence(canvas, `episode:${props.episode.id}`, previewParts.value, privacyByCamera.value);
 }
 
 function stopPreview(): void {
@@ -230,7 +228,7 @@ function stopPreview(): void {
 }
 
 function handleMouseEnter(): void {
-  if (longPress.blocksMouseEnter()) return;
+  if (entryMenu.blocksMouseEnter()) return;
   startPreview();
 }
 
@@ -241,15 +239,39 @@ function handleMouseLeave(): void {
   preview.onHoverEnd();
 }
 
-function openEpisode(): void {
-  if (longPress.consumesClick()) return;
+function openEpisode(event: MouseEvent): void {
   if (props.clickDisabled) return;
+  if (props.selectionMode) {
+    emit('select');
+    return;
+  }
+  if (canSelect.value && isSelectClick(event)) {
+    emit('startSelection');
+    return;
+  }
   dialogInstance = openEpisodePlayer(props.episode, props.cameraById);
 }
 
-async function openCardMenu(event: MouseEvent): Promise<void> {
+function openCardMenu(event: MouseEvent): void {
   stopPreview();
-  await toggleOverlay('menu', () => cardMenuRef.value?.toggleMenu(event));
+  entryMenu.openFrom(event);
+}
+
+function menuPreview(): EntryMenuPreview | undefined {
+  stopPreview();
+  const card = {
+    poster: mosaicUrl.value,
+    aspect: cameraAspectRatio(props.cameraById.get(previewParts.value[0]?.cameraId ?? '')),
+    title: title.value,
+    subtitle: formatDateTime.value,
+  };
+  if (!preview || previewParts.value.length === 0) return card.poster ? { ...card, start: () => {}, stop: () => {} } : undefined;
+  return {
+    ...card,
+    loading: () => preview.isLoading.value,
+    start: (canvas) => preview.onHoverStartSequence(canvas, `episode:${props.episode.id}`, previewParts.value, privacyByCamera.value, { immediate: true }),
+    stop: () => preview.onHoverEnd(),
+  };
 }
 
 function openTrace(): void {

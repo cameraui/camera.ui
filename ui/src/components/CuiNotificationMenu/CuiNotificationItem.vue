@@ -1,7 +1,12 @@
 <template>
-  <div class="relative overflow-hidden">
-    <div v-intersection-observer="onIntersection" class="relative transition-all duration-200" :style="{ left: open ? '-75px' : '0' }">
-      <Button severity="secondary" text class="cui-button p-2 block w-full" @click="onClick">
+  <div v-intersection-observer="onIntersection">
+    <CuiSwipeRow
+      class="cui-notification-item rounded-xl"
+      :data-notification-id="notification.id"
+      :right-label="notification.seenAt == null ? $t('components.notification_menu.mark_read') : $t('views.notifications.mark_unread')"
+      :left-label="$t('components.notification_menu.delete')"
+    >
+      <Button severity="secondary" text class="cui-button p-2 block w-full" @click="emit('open', notification)">
         <div class="flex gap-3">
           <div class="w-2 h-2 rounded-full mt-2" :style="{ backgroundColor: getColor(shownSeverity(notification)) }" />
           <div v-if="imageSrc" class="w-14 h-10 rounded-lg overflow-hidden shrink-0 self-center bg-black">
@@ -17,38 +22,11 @@
                 <span class="text-xs text-muted">{{ time }}</span>
               </div>
             </div>
-            <p class="text-xs text-muted mt-1 text-left line-clamp-2 overflow-hidden">{{ summaryOf(notification) }}</p>
+            <p class="text-xs text-muted mt-1 text-left line-clamp-2 overflow-hidden" data-lift-full>{{ summaryOf(notification) }}</p>
           </div>
         </div>
       </Button>
-    </div>
-    <div class="absolute right-0 top-0 h-full flex items-center gap-1 pr-4" :style="{ opacity: open ? 1 : 0, pointerEvents: open ? 'auto' : 'none' }">
-      <Button
-        v-if="notification.seenAt == null"
-        v-tooltip.left="{ value: $t('components.notification_menu.mark_read') }"
-        severity="secondary"
-        class="cui-icon-sm"
-        text
-        rounded
-        @click="emit('markSeen', notification)"
-      >
-        <template #icon>
-          <i-mdi:check width="100%" height="100%" />
-        </template>
-      </Button>
-      <Button
-        v-tooltip.left="{ value: $t('components.notification_menu.delete') }"
-        severity="danger"
-        class="cui-icon-sm"
-        text
-        rounded
-        @click="emit('remove', notification)"
-      >
-        <template #icon>
-          <i-lucide:trash-2 width="100%" height="100%" />
-        </template>
-      </Button>
-    </div>
+    </CuiSwipeRow>
     <Divider class="my-0 py-1" />
   </div>
 </template>
@@ -58,7 +36,6 @@ import { Severity } from '@camera.ui/sdk';
 import { vIntersectionObserver } from '@vueuse/components';
 
 import { notificationImageUrl } from '@/common/utils.js';
-import { NotificationSwipeKey } from './types.js';
 
 import type { CuiNotificationItemEmits, CuiNotificationItemProps } from './types.js';
 
@@ -66,73 +43,13 @@ const props = defineProps<CuiNotificationItemProps>();
 
 const emit = defineEmits<CuiNotificationItemEmits>();
 
-const { isTouch } = useSharedCuiUserAgent();
 const { summaryOf, shownSeverity } = useNotificationDisplay();
-const swipedId = inject(NotificationSwipeKey)!;
-
-const swipeScope = effectScope();
-let swipeBound = false;
-let swiping = false;
-let swipeTimeoutId: ReturnType<typeof setTimeout> | undefined;
-
 const seen = ref(false);
 
-const open = computed(() => swipedId.value === props.notification.id);
 const imageSrc = computed(() => notificationImageUrl(props.notification.imageUrl));
 
 function onIntersection([entry]: IntersectionObserverEntry[]) {
-  if (!entry.isIntersecting) {
-    closeSwipe();
-    return;
-  }
-
-  seen.value = true;
-
-  if (swipeBound) {
-    return;
-  }
-
-  swipeBound = true;
-  swipeScope.run(() => bindSwipe(entry.target as HTMLElement));
-}
-
-function bindSwipe(target: HTMLElement) {
-  onClickOutside(target, closeSwipe);
-
-  const swipeFn = isTouch.value ? useSwipe : usePointerSwipe;
-
-  const { direction } = swipeFn(target, {
-    threshold: 10,
-    disableTextSelect: true,
-    onSwipe() {
-      if (direction.value === 'left') {
-        swiping = true;
-        swipedId.value = props.notification.id;
-      } else {
-        swipedId.value = undefined;
-      }
-    },
-    onSwipeEnd() {
-      clearTimeout(swipeTimeoutId);
-      swipeTimeoutId = setTimeout(() => {
-        swiping = false;
-      }, 10);
-    },
-  });
-}
-
-function closeSwipe() {
-  if (open.value) {
-    swipedId.value = undefined;
-  }
-}
-
-function onClick() {
-  if (swiping) {
-    return;
-  }
-
-  emit('open', props.notification);
+  if (entry?.isIntersecting) seen.value = true;
 }
 
 function getColor(severity: Severity | undefined): string {
@@ -148,6 +65,10 @@ function getColor(severity: Severity | undefined): string {
       return 'rgb(69, 69, 69)';
   }
 }
-
-onBeforeUnmount(closeSwipe);
 </script>
+
+<style scoped>
+.cui-notification-item {
+  --cui-swipe-background: var(--p-popover-background);
+}
+</style>

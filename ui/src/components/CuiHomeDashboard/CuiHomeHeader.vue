@@ -1,5 +1,5 @@
 <template>
-  <header class="home-header" :class="{ 'home-header--editing': editing }">
+  <header class="home-header">
     <div class="home-header__bar">
       <div class="home-header__start" :inert="saving">
         <div class="home-header__rooms" :style="{ '--fade-start': atStart ? '0px' : '2.5rem', '--fade-end': atEnd ? '0px' : '2.5rem' }">
@@ -65,68 +65,26 @@
         </button>
       </div>
 
-      <div class="home-header__actions">
-        <template v-if="editing">
-          <Button
-            rounded
-            severity="secondary"
-            class="home-header__button"
-            :label="t('views.home_dashboard.widgets')"
-            :aria-expanded="panelOpen"
-            :disabled="saving"
-            @click="emit('panel')"
-          >
-            <template #icon>
-              <i-mdi:plus />
-            </template>
-          </Button>
-          <Button
-            v-if="arrangeable"
-            v-tooltip.bottom="t('views.home_dashboard.arrange_hint')"
-            rounded
-            severity="secondary"
-            class="home-header__button"
-            :label="t('views.home_dashboard.arrange')"
-            :disabled="saving"
-            @click="emit('arrange')"
-          >
-            <template #icon>
-              <i-mdi:auto-fix />
-            </template>
-          </Button>
-          <Button rounded severity="secondary" class="home-header__button" :label="t('components.form.button.cancel')" :disabled="saving" @click="emit('cancel')" />
-          <Button rounded class="home-header__button" :label="t('views.home_dashboard.done')" :loading="saving" @click="emit('done')" />
-        </template>
-        <template v-else>
-          <CuiHomeProfileMenu v-if="!kiosk" v-bind="profile" />
-          <button
-            v-tooltip.bottom="t(kiosk ? 'views.home_dashboard.kiosk_exit' : 'views.home_dashboard.kiosk')"
-            type="button"
-            class="home-header__icon"
-            :aria-label="t(kiosk ? 'views.home_dashboard.kiosk_exit' : 'views.home_dashboard.kiosk')"
-            :aria-pressed="kiosk"
-            @click="kiosk = !kiosk"
-          >
-            <i-mdi:fullscreen-exit v-if="kiosk" />
-            <i-mdi:fullscreen v-else />
-          </button>
-          <button
-            v-if="!kiosk"
-            v-tooltip.bottom="t('views.home_dashboard.edit')"
-            type="button"
-            class="home-header__icon"
-            :aria-label="t('views.home_dashboard.edit')"
-            @click="emit('edit')"
-          >
-            <i-mdi:pencil-outline />
-          </button>
-        </template>
+      <div v-if="!editing" class="home-header__actions">
+        <CuiHomeProfileMenu v-if="!kiosk" v-bind="profile" />
+        <button
+          v-tooltip.bottom="t(kiosk ? 'views.home_dashboard.kiosk_exit' : 'views.home_dashboard.kiosk')"
+          type="button"
+          class="home-header__icon"
+          :aria-label="t(kiosk ? 'views.home_dashboard.kiosk_exit' : 'views.home_dashboard.kiosk')"
+          :aria-pressed="kiosk"
+          @click="kiosk = !kiosk"
+        >
+          <i-mdi:fullscreen-exit v-if="kiosk" />
+          <i-mdi:fullscreen v-else />
+        </button>
       </div>
     </div>
   </header>
 </template>
 
 <script setup lang="ts">
+import { hapticImpact } from '@/common/haptics.js';
 import { useCreateRoom } from '../CuiRoomSelect/useCreateRoom.js';
 import CuiHomeProfileMenu from './CuiHomeProfileMenu.vue';
 import { isRoomPage } from './pages.js';
@@ -197,7 +155,7 @@ function lift() {
   grabOffset = pending.x - slotLeft(pill);
   shift.value = 0;
   sorting.value = pending.id;
-  navigator.vibrate?.(10);
+  hapticImpact('medium');
 }
 
 function follow(event: PointerEvent) {
@@ -311,10 +269,6 @@ onBeforeUnmount(stop);
 </script>
 
 <style scoped>
-.home-header {
-  container: home-header / inline-size;
-}
-
 /* the wide column gap keeps the rooms apart from the buttons, so it stays clear what belongs where */
 .home-header__bar {
   display: flex;
@@ -340,19 +294,6 @@ onBeforeUnmount(stop);
   border-radius: 9999px;
   border: 1px solid var(--border-color);
   background: var(--p-content-background);
-}
-
-@container home-header (width < 44rem) {
-  .home-header--editing .home-header__bar {
-    flex-direction: column;
-    align-items: flex-end;
-  }
-
-  .home-header--editing .home-header__start {
-    align-self: flex-start;
-    max-width: 100%;
-    order: 1;
-  }
 }
 
 .home-header__arrow {
@@ -388,12 +329,6 @@ onBeforeUnmount(stop);
   gap: 0.5rem;
   flex-shrink: 0;
   margin-left: auto;
-}
-
-.home-header__button {
-  height: 2.75rem;
-  padding-inline: 1.125rem;
-  white-space: nowrap;
 }
 
 .home-header__icon {

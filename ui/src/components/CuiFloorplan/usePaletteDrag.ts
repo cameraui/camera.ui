@@ -1,3 +1,5 @@
+import { hapticImpact } from '@/common/haptics.js';
+
 import type { FloorplanClientPoint, FloorplanPaletteItem } from './types.js';
 
 interface PaletteDragHandlers {
@@ -105,7 +107,7 @@ export function usePaletteDrag(handlers: PaletteDragHandlers) {
     place();
 
     dragged = true;
-    navigator.vibrate?.(10);
+    hapticImpact();
     handlers.start(pending.item);
     handlers.move(pending.item, point);
   }

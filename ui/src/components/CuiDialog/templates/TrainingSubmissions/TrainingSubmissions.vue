@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col gap-3">
+  <div ref="listRef" class="flex flex-col gap-3">
     <div v-if="total" class="flex flex-wrap items-center justify-between gap-2">
       <span class="text-muted text-sm">{{ $t('components.training_submissions.count', selectedOption.count) }}</span>
 
@@ -37,7 +37,7 @@
     </div>
 
     <template v-else>
-      <div v-for="item in items" :key="item.id" class="cui-card h-auto! shrink-0 p-2 flex items-center gap-3">
+      <div v-for="item in items" :key="item.id" class="cui-card h-auto! shrink-0 p-2 flex items-center gap-3" :data-submission-id="item.id">
         <div class="w-24 aspect-video rounded-lg overflow-hidden bg-black/5 dark:bg-black/30 shrink-0">
           <CuiImage :src="item.imageUrl" image-container-class="w-full h-full" :image-style="{ objectFit: 'cover' }" />
         </div>
@@ -63,17 +63,7 @@
 
         <Tag v-if="item.usedInWave" severity="success" :value="$t('components.training_submissions.status_trained')" class="shrink-0" />
 
-        <Button
-          v-tooltip.left="$t('components.training_submissions.delete')"
-          severity="danger"
-          text
-          rounded
-          class="cui-icon-sm shrink-0"
-          :loading="deleteSubmission.isPending.value && pendingId === item.id"
-          @click="removeSubmission(item)"
-        >
-          <template #icon><i-mdi:trash-can-outline width="100%" height="100%" /></template>
-        </Button>
+        <CuiEntryMore class="shrink-0" :disabled="pendingId === item.id" @click="entryMenu.openFrom" />
       </div>
 
       <div v-if="loadingMore" class="flex justify-center py-2">
@@ -85,10 +75,13 @@
 </template>
 
 <script setup lang="ts">
+import TrashIcon from '~icons/mdi/delete-outline';
+
 import { getTrainingSubmissions, TrainingQuery } from '@/api/routes/training.js';
 import { detectionStyle } from '@/common/detectionLabels';
 import { formatRelativeTime } from '@/common/utils.js';
 
+import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { TrainingSubmission, TrainingSubmissionServer } from '@shared/types';
 import type { TrainingSubmissionsFilterOption } from './types.js';
 
@@ -113,6 +106,9 @@ const loading = ref(true);
 const loadingMore = ref(false);
 const loadError = ref(false);
 const loadMoreRef = useTemplateRef<HTMLElement>('loadMoreRef');
+const listRef = useTemplateRef('listRef');
+
+const entryMenu = useEntryMenu(listRef, { selector: '[data-submission-id]', items: submissionMenuItems });
 
 // a page that arrives after the filter changed is dropped
 let reloads = 0;
@@ -189,6 +185,21 @@ async function loadMore(): Promise<void> {
   } finally {
     loadingMore.value = false;
   }
+}
+
+function submissionMenuItems(entry: HTMLElement): MenuItem[] {
+  const item = items.value.find((submission) => submission.id === entry.dataset.submissionId);
+  if (!item) return [];
+  return [
+    {
+      key: 'delete',
+      label: t('components.training_submissions.delete'),
+      icon: TrashIcon,
+      disabled: pendingId.value === item.id,
+      buttonProps: { severity: 'danger' },
+      onClick: () => removeSubmission(item),
+    },
+  ];
 }
 
 async function removeSubmission(item: TrainingSubmission): Promise<void> {

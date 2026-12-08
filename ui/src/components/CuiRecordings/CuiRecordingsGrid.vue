@@ -140,7 +140,7 @@ watch(
   { flush: 'post' },
 );
 
-defineExpose({ scrollToTop, scrollY, loadingMore });
+defineExpose({ scrollToTop, scrollY, loadingMore, element: containerRef });
 </script>
 
 <style scoped>

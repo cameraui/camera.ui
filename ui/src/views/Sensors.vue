@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col">
+  <div ref="pageRef" class="flex flex-col">
     <h1 v-if="!smBreakpoint" class="page-title">
       {{ t('views.sensors.title') }}
     </h1>
@@ -64,7 +64,7 @@
       <Button v-if="isAdmin" class="cui-button-medium" severity="secondary" :label="t('views.sensors.rescan')" :loading="isScanning" @click="handleRescan" />
     </CuiEmptyState>
 
-    <div v-else class="flex min-h-0 flex-col">
+    <div v-else class="flex min-h-0 flex-col cui-selectable" :class="{ 'cui-selecting': selectionMode }">
       <span class="card-title">{{ t('views.sensors.adopted_title') }}</span>
       <Card class="cui-card">
         <template #content>
@@ -76,11 +76,11 @@
             striped-rows
             :pt="tablePtOptions"
             class="w-full"
-            @row-click="(e: DataTableRowClickEvent) => handleRowClick(e.data)"
+            @row-click="(e: DataTableRowClickEvent) => handleRowClick(e.data, e.originalEvent)"
           >
-            <Column v-if="selectionMode" header="" header-class="p-2 pl-4 w-8 max-w-8" class="p-2 pl-4 w-8 max-w-8">
+            <Column header="" header-class="p-2 pl-4 w-12 max-w-12 cui-select-only" class="p-2 pl-4 w-12 max-w-12 cui-select-only">
               <template #body="{ data }">
-                <Checkbox :model-value="selectedIds.has(data.key)" binary size="small" @click.stop @update:model-value="toggleSelection(data.key)" />
+                <CuiSelectMark :selected="selectedIds.has(data.key)" />
               </template>
             </Column>
             <Column header="" header-class="p-2 pl-4 w-5 max-w-5" class="p-2 pl-4 w-5 max-w-5">
@@ -92,7 +92,7 @@
             </Column>
             <Column field="label" :header="t('views.sensors.name')" sortable header-class="p-2" class="p-2 w-[40%] min-w-[180px] max-w-0">
               <template #body="{ data }">
-                <div class="flex items-center gap-2 min-w-0">
+                <div class="flex items-center gap-2 min-w-0" :data-row-key="data.key">
                   <component
                     :is="sensorTypeIcon(data.sensor.type, isActive(iconSensor(data)))"
                     class="w-5 h-5 shrink-0 transition-colors"
@@ -202,30 +202,10 @@
                 </div>
               </template>
             </Column>
-            <Column header="" header-class="p-2 pr-4 w-28" class="p-2 pr-4 w-28">
-              <template #body="{ data }">
-                <div class="flex items-center justify-end gap-1">
-                  <Button
-                    v-if="!data.members.length"
-                    v-tooltip.left="t('views.sensors.history')"
-                    text
-                    rounded
-                    severity="secondary"
-                    class="cui-icon-sm shrink-0"
-                    @click.stop="openHistoryDialog(data.sensor)"
-                  >
-                    <template #icon>
-                      <i-mdi:history width="100%" height="100%" />
-                    </template>
-                  </Button>
-
-                  <span v-if="isAdmin" v-tooltip.left="deleteTooltip(data)" class="shrink-0">
-                    <Button text rounded severity="danger" class="cui-icon-sm" :disabled="!canDeleteRow(data)" @click.stop="confirmDeleteRow(data)">
-                      <template #icon>
-                        <i-mdi:trash-can-outline width="100%" height="100%" />
-                      </template>
-                    </Button>
-                  </span>
+            <Column header="" header-class="p-0 pr-2" class="p-0 pr-2 cui-entry-cell">
+              <template #body>
+                <div class="cui-entry-tools cui-browse-only justify-end">
+                  <CuiEntryMore @click="entryMenu.openFrom" />
                 </div>
               </template>
             </Column>
@@ -234,7 +214,8 @@
                 <div
                   v-for="member in data.members"
                   :key="member.id"
-                  class="flex items-center gap-2 min-w-0 py-1.5 pr-2 cursor-pointer text-sm"
+                  class="group flex items-center gap-2 min-w-0 py-1.5 pr-2 cursor-pointer text-sm"
+                  :data-member="member.id"
                   @click="handleMemberClick(member)"
                 >
                   <Badge v-tooltip="{ value: stateLabel(sensorState(member), member) }" :style="{ background: STATE_COLORS[sensorState(member)] }" />
@@ -261,25 +242,9 @@
                     <i-mdi:video-off-outline v-else v-tooltip="t('views.sensors.unassigned')" class="w-4 h-4 shrink-0 text-muted" />
                   </template>
                   <span class="ml-auto text-xs text-muted truncate">{{ memberDetail(data, member) }}</span>
-                  <Button
-                    v-tooltip.left="t('views.sensors.history')"
-                    text
-                    rounded
-                    severity="secondary"
-                    class="cui-icon-sm shrink-0"
-                    @click.stop="openHistoryDialog(member)"
-                  >
-                    <template #icon>
-                      <i-mdi:history width="100%" height="100%" />
-                    </template>
-                  </Button>
-                  <span v-if="isAdmin" v-tooltip.left="canDelete(member) ? t('views.sensors.delete') : t('views.sensors.delete_camera_bound')" class="shrink-0">
-                    <Button text rounded severity="danger" class="cui-icon-sm" :disabled="!canDelete(member)" @click.stop="confirmDelete(member)">
-                      <template #icon>
-                        <i-mdi:trash-can-outline width="100%" height="100%" />
-                      </template>
-                    </Button>
-                  </span>
+                  <div class="cui-entry-tools cui-browse-only">
+                    <CuiEntryMore @click="entryMenu.openFrom" />
+                  </div>
                 </div>
               </div>
             </template>
@@ -293,7 +258,7 @@
       </Card>
     </div>
 
-    <div v-if="isAdmin && !isLoading && hasSensors" class="flex min-h-0 flex-col mt-6">
+    <div v-if="isAdmin && !isLoading && hasSensors" class="flex min-h-0 flex-col mt-6 cui-selectable" :class="{ 'cui-selecting': discoveredSelectionMode }">
       <span class="card-title">{{ t('views.sensors.discovered_title') }}</span>
       <Card class="cui-card">
         <template #content>
@@ -307,11 +272,11 @@
             class="w-full"
             :class="{ 'opacity-60 pointer-events-none': isAdopting || discoveredBulkBusy }"
             :row-class="discoveredRowClass"
-            @row-click="(e: DataTableRowClickEvent) => handleDiscoveredRowClick(e.data)"
+            @row-click="(e: DataTableRowClickEvent) => handleDiscoveredRowClick(e.data, e.originalEvent)"
           >
-            <Column v-if="discoveredSelectionMode" header="" header-class="p-2 pl-4 w-8 max-w-8" class="p-2 pl-4 w-8 max-w-8">
+            <Column header="" header-class="p-2 pl-4 w-12 max-w-12 cui-select-only" class="p-2 pl-4 w-12 max-w-12 cui-select-only">
               <template #body="{ data }">
-                <Checkbox :model-value="isDiscoveredRowSelected(data)" binary size="small" @click.stop @update:model-value="toggleDiscoveredRow(data)" />
+                <CuiSelectMark :selected="isDiscoveredRowSelected(data)" />
               </template>
             </Column>
             <Column header="" header-class="p-2 pl-4 w-5 max-w-5" class="p-2 pl-4 w-5 max-w-5">
@@ -324,7 +289,7 @@
             <Column field="name" :header="t('views.sensors.name')" sortable header-class="p-2" class="p-2 w-full min-w-[200px] max-w-0">
               <template #body="{ data }">
                 <div class="flex items-center gap-2 min-w-0">
-                  <component :is="sensorTypeIcon(data.item.type)" class="w-5 h-5 shrink-0 text-muted" />
+                  <component :is="sensorTypeIcon(data.item.type)" class="w-5 h-5 shrink-0 text-muted" :data-discovered-key="data.key" />
                   <div class="flex flex-col min-w-0">
                     <span v-tooltip="data.name" class="font-bold text-color truncate">{{ data.name }}</span>
                     <span v-tooltip="data.detail" class="text-xs text-muted truncate font-mono">{{ data.detail }}</span>
@@ -360,22 +325,10 @@
                 <Chip :label="data.pluginName" class="text-xs whitespace-nowrap" />
               </template>
             </Column>
-            <Column header="" header-class="p-2 pr-4 w-12" class="p-2 pr-4 w-12">
-              <template #body="{ data }">
-                <div class="flex items-center justify-center">
-                  <Button
-                    v-tooltip.left="{ value: data.hidden ? t('views.sensors.unhide') : t('views.sensors.hide') }"
-                    severity="secondary"
-                    text
-                    rounded
-                    class="cui-icon-md"
-                    @click="(e) => toggleHidden(e, data.items, data.hidden)"
-                  >
-                    <template #icon>
-                      <EyeIcon v-if="data.hidden" width="100%" height="100%" class="text-muted" />
-                      <EyeOffIcon v-else width="100%" height="100%" class="text-muted" />
-                    </template>
-                  </Button>
+            <Column header="" header-class="p-0 pr-2" class="p-0 pr-2 cui-entry-cell">
+              <template #body>
+                <div class="cui-entry-tools cui-browse-only">
+                  <CuiEntryMore @click="entryMenu.openFrom" />
                 </div>
               </template>
             </Column>
@@ -388,14 +341,7 @@
                   :class="{ 'opacity-50': sensorsSocket.isHidden(item) }"
                   @click="handleDiscoveredItemClick(item)"
                 >
-                  <Checkbox
-                    v-if="discoveredSelectionMode"
-                    :model-value="discoveredSelectedIds.has(discoveredKey(item))"
-                    binary
-                    size="small"
-                    @click.stop
-                    @update:model-value="toggleDiscoveredSelection(discoveredKey(item))"
-                  />
+                  <CuiSelectMark class="cui-select-only" :selected="discoveredSelectedIds.has(discoveredKey(item))" />
                   <component :is="sensorTypeIcon(item.type)" class="w-4.5 h-4.5 shrink-0 text-muted" />
                   <span v-tooltip="item.name" class="font-bold text-color truncate">{{ item.name }}</span>
                   <span class="ml-auto text-xs text-muted whitespace-nowrap">{{ sensorTypeLabel(item.type) }}</span>
@@ -424,49 +370,27 @@
       </Card>
     </div>
 
-    <CuiFloatingButtonGroup v-if="isAdmin" :force-visible="selectionMode || discoveredSelectionMode">
-      <template v-if="!selectionMode && !discoveredSelectionMode">
+    <CuiFloatingButtonGroup v-if="isAdmin" :force-visible="selecting">
+      <CuiFabMenu
+        v-if="selecting || rows.length || discoveredRows.length"
+        :open="selecting"
+        :count="selectedItems.length + discoveredSelectedItems.length"
+        :label="t('views.sensors.select')"
+        :close-label="$t('components.form.tooltip.cancel_selection')"
+        @update:open="toggleSelecting"
+        @select-all="selectEverything"
+        @delete="deletableSelected.length && confirmDeleteSensors(deletableSelected)"
+      >
         <CuiFloatingButton
-          v-if="rows.length"
-          :tooltip-props="{ value: t('views.sensors.select') }"
-          :button-props="{ severity: 'secondary' }"
-          :icon="SelectIcon"
+          v-if="selectedItems.length"
+          :tooltip-props="{ value: t('views.sensors.delete_selected') }"
+          :button-props="{ severity: 'danger', disabled: !deletableSelected.length || bulkBusy }"
+          :icon="TrashIcon"
           :icon-props="{ width: '100%', height: '100%' }"
-          @click="startAdoptedSelection"
+          @click="confirmDeleteSensors(deletableSelected)"
         />
         <CuiFloatingButton
-          v-if="discoveredRows.length"
-          :tooltip-props="{ value: t('views.sensors.select_discovered') }"
-          :button-props="{ severity: 'secondary' }"
-          :icon="SelectDiscoveredIcon"
-          :icon-props="{ width: '100%', height: '100%' }"
-          @click="startDiscoveredSelection"
-        />
-        <CuiFloatingButton
-          :tooltip-props="{ value: t('views.sensors.create_virtual') }"
-          :button-props="{ class: 'text-white' }"
-          :icon="PlusIcon"
-          :icon-props="{ width: '30px', height: '30px' }"
-          @click="openCreateDialog"
-        />
-      </template>
-
-      <template v-else-if="selectionMode">
-        <CuiFloatingButton
-          :tooltip-props="{ value: $t('components.form.tooltip.cancel_selection') }"
-          :button-props="{ severity: 'secondary' }"
-          :icon="CloseIcon"
-          :icon-props="{ width: '100%', height: '100%' }"
-          @click="exitSelectionMode"
-        />
-        <CuiFloatingButton
-          :tooltip-props="{ value: allSelected ? $t('components.form.tooltip.deselect_all') : $t('components.form.tooltip.select_all') }"
-          :button-props="{ severity: allSelected ? 'primary' : 'secondary' }"
-          :icon="SelectAllIcon"
-          :icon-props="{ width: '100%', height: '100%' }"
-          @click="toggleSelectAll"
-        />
-        <CuiFloatingButton
+          v-if="selectedItems.length"
           :tooltip-props="{ value: t('views.sensors.group_selected') }"
           :button-props="{ severity: 'secondary', disabled: !groupableSelected.length || bulkBusy }"
           :icon="GroupIcon"
@@ -474,44 +398,36 @@
           @click="openGroupDialog"
         />
         <CuiFloatingButton
-          :tooltip-props="{ value: t('views.sensors.delete_selected') }"
-          :button-props="{ severity: 'danger', disabled: !deletableSelected.length || bulkBusy }"
-          :icon="TrashIcon"
-          :icon-props="{ width: '100%', height: '100%' }"
-          @click="confirmDeleteSensors(deletableSelected)"
-        />
-      </template>
-
-      <template v-else>
-        <CuiFloatingButton
-          :tooltip-props="{ value: $t('components.form.tooltip.cancel_selection') }"
-          :button-props="{ severity: 'secondary' }"
-          :icon="CloseIcon"
-          :icon-props="{ width: '100%', height: '100%' }"
-          @click="exitDiscoveredSelectionMode"
-        />
-        <CuiFloatingButton
-          :tooltip-props="{ value: discoveredAllSelected ? $t('components.form.tooltip.deselect_all') : $t('components.form.tooltip.select_all') }"
-          :button-props="{ severity: discoveredAllSelected ? 'primary' : 'secondary' }"
-          :icon="SelectAllIcon"
-          :icon-props="{ width: '100%', height: '100%' }"
-          @click="toggleDiscoveredSelectAll"
-        />
-        <CuiFloatingButton
+          v-if="discoveredSelectedItems.length"
           :tooltip-props="{ value: t('views.sensors.hide_selected') }"
-          :button-props="{ severity: 'secondary', disabled: !discoveredSelectedItems.length || discoveredBulkBusy }"
+          :button-props="{ severity: 'secondary', disabled: discoveredBulkBusy }"
           :icon="EyeOffIcon"
           :icon-props="{ width: '100%', height: '100%' }"
           @click="hideSelected"
         />
         <CuiFloatingButton
+          v-if="discoveredSelectedItems.length"
           :tooltip-props="{ value: t('views.sensors.adopt_selected') }"
-          :button-props="{ class: 'text-white', disabled: !discoveredSelectedItems.length || discoveredBulkBusy }"
+          :button-props="{ severity: 'secondary', disabled: discoveredBulkBusy }"
           :icon="AdoptIcon"
           :icon-props="{ width: '100%', height: '100%' }"
           @click="confirmBulkAdopt"
         />
-      </template>
+        <CuiFloatingButton
+          :tooltip-props="{ value: everythingSelected ? $t('components.form.tooltip.deselect_all') : $t('components.form.tooltip.select_all') }"
+          :button-props="{ severity: everythingSelected ? 'primary' : 'secondary' }"
+          :icon="SelectAllIcon"
+          :icon-props="{ width: '100%', height: '100%' }"
+          @click="toggleSelectEverything"
+        />
+      </CuiFabMenu>
+      <CuiFloatingButton
+        :tooltip-props="{ value: t('views.sensors.create_virtual') }"
+        :button-props="{ class: 'text-white' }"
+        :icon="PlusIcon"
+        :icon-props="{ width: '30px', height: '30px' }"
+        @click="openCreateDialog"
+      />
     </CuiFloatingButtonGroup>
   </div>
 </template>
@@ -520,22 +436,25 @@
 import { useAllSensors } from '@camera.ui/browser';
 import { BatteryProperty, SensorType } from '@camera.ui/sdk';
 import SelectAllIcon from '~icons/fluent/select-all-on-20-filled';
-import CloseIcon from '~icons/mdi/close';
 import EyeIcon from '~icons/mdi/eye';
+import CheckCircleIcon from '~icons/mdi/check-circle-outline';
 import EyeOffIcon from '~icons/mdi/eye-off';
 import GroupIcon from '~icons/mdi/group';
-import SelectDiscoveredIcon from '~icons/mdi/playlist-check';
+import HistoryIcon from '~icons/mdi/history';
+import PencilIcon from '~icons/mdi/pencil-outline';
 import AdoptIcon from '~icons/mdi/playlist-plus';
-import TrashIcon from '~icons/mdi/trash-can-outline';
-import SelectIcon from '~icons/tabler/dots-filled';
+import TrashIcon from '~icons/mdi/delete-outline';
 import PlusIcon from '~icons/typcn/plus';
 
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { SensorsQuery } from '@/api/routes/sensors.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
+import { isSelectClick } from '@/common/entryMenu.js';
 import { sensorActive, sensorIcon, sensorReading, sensorReadTone, sensorTypeIcon } from '@/common/sensorDisplay.js';
 import { keepUnchangedItems } from '@/common/utils.js';
 import { useSensorHistoryDialog } from '@/components/CuiDialog/templates/SensorHistory/useSensorHistoryDialog.js';
+import { sensorPreview } from '@/components/CuiSensorPreview/preview.js';
+import { useBulkReport } from '@/composables/useBulkReport.js';
 import { useCardSelection } from '@/composables/useCardSelection.js';
 import { sensorProvidedForCamera } from '@/utils/sensorSlots.js';
 
@@ -603,6 +522,7 @@ const sensorsSocket = useSensorsSocket();
 const queryClient = useQueryClient();
 const toast = useCuiToast();
 const { t } = useI18n();
+const reportBulk = useBulkReport('views.sensors.bulk_failed');
 const { smBreakpoint } = useSharedCuiBreakpoint();
 const { sensors: liveSensors } = useAllSensors();
 
@@ -782,6 +702,18 @@ const {
   toggleSelectAll: toggleDiscoveredSelectAll,
   toggleSelection: toggleDiscoveredSelection,
 } = useCardSelection(() => discoveredRows.value.flatMap((row) => row.items), discoveredKey);
+
+const selecting = computed(() => selectionMode.value || discoveredSelectionMode.value);
+
+const pageRef = useTemplateRef<HTMLElement>('pageRef');
+
+const entryMenu = useEntryMenu(pageRef, {
+  selector: '[data-member], .p-datatable-tbody > tr:not(.p-datatable-row-expansion)',
+  enabled: () => !selecting.value,
+  items: sensorMenuItems,
+  preview: (entry) => sensorPreview(liveOf(entrySensors(entry))),
+});
+const everythingSelected = computed(() => (allSelected.value || !rows.value.length) && (discoveredAllSelected.value || !discoveredRows.value.length));
 
 const deletableSelected = computed(() => selectedItems.value.flatMap(rowSensors).filter(canDelete));
 const groupableSelected = computed(() => {
@@ -1034,14 +966,32 @@ function stateLabel(state: SensorState, sensor: TransformedSensor): string {
   }
 }
 
-function startAdoptedSelection() {
-  exitDiscoveredSelectionMode();
+function toggleSelecting(open: boolean) {
+  if (!open) {
+    stopSelecting();
+    return;
+  }
   enterSelectionMode();
+  enterDiscoveredSelectionMode();
 }
 
-function startDiscoveredSelection() {
+function stopSelecting() {
   exitSelectionMode();
-  enterDiscoveredSelectionMode();
+  exitDiscoveredSelectionMode();
+}
+
+function selectEverything() {
+  if (!everythingSelected.value) toggleSelectEverything();
+}
+
+function toggleSelectEverything() {
+  if (everythingSelected.value) {
+    selectedIds.value = new Set();
+    discoveredSelectedIds.value = new Set();
+    return;
+  }
+  if (!allSelected.value) toggleSelectAll();
+  if (!discoveredAllSelected.value) toggleDiscoveredSelectAll();
 }
 
 function discoveredRowClass(row: DiscoveredRow): string | undefined {
@@ -1059,12 +1009,24 @@ function toggleDiscoveredRow(row: DiscoveredRow) {
   }
 }
 
-function handleDiscoveredRowClick(row: DiscoveredRow) {
+function selectDiscoveredRow(row: DiscoveredRow) {
+  toggleSelecting(true);
+  toggleDiscoveredRow(row);
+}
+
+function handleDiscoveredRowClick(row: DiscoveredRow, event?: Event) {
+  if (!discoveredSelectionMode.value && isSelectClick(event)) {
+    selectDiscoveredRow(row);
+    return;
+  }
   if (discoveredSelectionMode.value) {
     toggleDiscoveredRow(row);
     return;
   }
-  if (row.hidden) return;
+  if (!row.hidden) adoptRow(row);
+}
+
+function adoptRow(row: DiscoveredRow) {
   if (row.items.length > 1) confirmAdoptDevice(row);
   else confirmAdopt(row.item);
 }
@@ -1078,8 +1040,7 @@ function handleDiscoveredItemClick(item: DiscoveredSensorListItem) {
   confirmAdopt(item);
 }
 
-async function toggleHidden(event: Event, items: DiscoveredSensorListItem[], hidden: boolean) {
-  event.stopPropagation();
+async function setHidden(items: DiscoveredSensorListItem[], hidden: boolean) {
   const result = hidden ? await sensorsSocket.unhideSensors(items) : await sensorsSocket.hideSensors(items);
   if (!result.success) {
     toast.add({ severity: 'error', summary: t('views.sensors.hide'), detail: result.error, life: 3000 });
@@ -1095,7 +1056,7 @@ async function hideSelected() {
       toast.add({ severity: 'error', summary: t('views.sensors.hide_selected'), detail: result.error, life: 3000 });
       return;
     }
-    exitDiscoveredSelectionMode();
+    stopSelecting();
     toast.add({ severity: 'success', detail: t('views.sensors.hide_selected_done', { count: targets.length }), life: 5000 });
   } finally {
     discoveredBulkBusy.value = false;
@@ -1165,7 +1126,16 @@ function deleteTooltip(row: SensorRow): string {
   return isCameraGroup(row) ? t('views.sensors.delete_camera_group') : t('views.sensors.delete');
 }
 
-function handleRowClick(row: SensorRow) {
+function selectRow(row: SensorRow) {
+  toggleSelecting(true);
+  toggleSelection(row.key);
+}
+
+function handleRowClick(row: SensorRow, event?: Event) {
+  if (!selectionMode.value && isAdmin.value && isSelectClick(event)) {
+    selectRow(row);
+    return;
+  }
   if (selectionMode.value) {
     toggleSelection(row.key);
     return;
@@ -1174,10 +1144,90 @@ function handleRowClick(row: SensorRow) {
     expandedRows.value = toggleKey(expandedRows.value, row.key);
     return;
   }
-  if (!isAdmin.value) return;
+  if (isAdmin.value) editRow(row);
+}
 
+function editRow(row: SensorRow) {
   if (row.device) openDeviceDialog(row.device, row);
   else openSensorDialog(row.sensor, row.sensor.device);
+}
+
+function entryMember(entry: HTMLElement): TransformedSensor | undefined {
+  return rows.value.flatMap((row) => row.members).find((sensor) => sensor.id === entry.dataset.member);
+}
+
+function entryRow(entry: HTMLElement): SensorRow | undefined {
+  const key = entry.querySelector<HTMLElement>('[data-row-key]')?.dataset.rowKey;
+  return rows.value.find((item) => item.key === key);
+}
+
+function entrySensors(entry: HTMLElement): TransformedSensor[] {
+  if (entry.dataset.member) return [entryMember(entry)].filter((sensor) => sensor !== undefined);
+  const row = entryRow(entry);
+  return row ? rowSensors(row) : [];
+}
+
+function liveOf(sensors: TransformedSensor[]): ReactiveSensor[] {
+  return sensors.flatMap((sensor) => liveSensors.value.find((live) => live.id === sensor.id) ?? []);
+}
+
+function sensorMenuItems(entry: HTMLElement): MenuItem[] {
+  if (entry.dataset.member) {
+    const member = entryMember(entry);
+    return member ? memberMenuItems(member) : [];
+  }
+  const row = entryRow(entry);
+  if (row) return rowMenuItems(row);
+  const foundKey = entry.querySelector<HTMLElement>('[data-discovered-key]')?.dataset.discoveredKey;
+  const found = discoveredRows.value.find((item) => item.key === foundKey);
+  return found ? discoveredMenuItems(found) : [];
+}
+
+function rowMenuItems(row: SensorRow): MenuItem[] {
+  const deletable = canDeleteRow(row);
+  return [
+    { key: 'history', label: t('views.sensors.history'), icon: HistoryIcon, hide: row.members.length > 0, onClick: () => openHistoryDialog(row.sensor) },
+    { key: 'edit', label: t('components.form.button.edit'), icon: PencilIcon, hide: !isAdmin.value || isCameraGroup(row), onClick: () => editRow(row) },
+    { key: 'select', label: t('components.form.button.select'), icon: CheckCircleIcon, hide: !isAdmin.value, onClick: () => selectRow(row) },
+    {
+      key: 'delete',
+      label: deletable ? deleteTooltip(row) : t('views.sensors.delete'),
+      icon: TrashIcon,
+      hide: !isAdmin.value,
+      disabled: !deletable,
+      buttonProps: { severity: 'danger' },
+      onClick: () => confirmDeleteRow(row),
+    },
+  ];
+}
+
+function memberMenuItems(sensor: TransformedSensor): MenuItem[] {
+  return [
+    { key: 'history', label: t('views.sensors.history'), icon: HistoryIcon, onClick: () => openHistoryDialog(sensor) },
+    { key: 'edit', label: t('components.form.button.edit'), icon: PencilIcon, hide: !isAdmin.value, onClick: () => openSensorDialog(sensor) },
+    {
+      key: 'delete',
+      label: t('views.sensors.delete'),
+      icon: TrashIcon,
+      hide: !isAdmin.value,
+      disabled: !canDelete(sensor),
+      buttonProps: { severity: 'danger' },
+      onClick: () => confirmDelete(sensor),
+    },
+  ];
+}
+
+function discoveredMenuItems(row: DiscoveredRow): MenuItem[] {
+  return [
+    { key: 'adopt', label: t('components.form.button.add'), icon: AdoptIcon, hide: row.hidden, onClick: () => adoptRow(row) },
+    {
+      key: 'hide',
+      label: row.hidden ? t('views.sensors.unhide') : t('views.sensors.hide'),
+      icon: row.hidden ? EyeIcon : EyeOffIcon,
+      onClick: () => setHidden(row.items, row.hidden),
+    },
+    { key: 'select', label: t('components.form.button.select'), icon: CheckCircleIcon, onClick: () => selectDiscoveredRow(row) },
+  ];
 }
 
 function handleMemberClick(sensor: TransformedSensor) {
@@ -1228,15 +1278,6 @@ function openHistoryDialog(sensor: TransformedSensor) {
   openSensorHistory({ id: sensor.id, name: sensor.displayName || sensor.name, type: String(sensor.type), propertySpecs: sensor.propertySpecs });
 }
 
-function reportBulk(done: number, failed: string[], doneKey: string): void {
-  if (failed.length) {
-    toast.add({ severity: 'error', summary: t('views.sensors.bulk_failed', { count: failed.length }), detail: failed.join(', '), life: 8000 });
-  }
-  if (done) {
-    toast.add({ severity: 'success', detail: t(doneKey, { count: done }), life: 5000 });
-  }
-}
-
 function confirmDeleteSensors(targets: TransformedSensor[]) {
   dialog.openTextDialog({
     data: {
@@ -1252,7 +1293,7 @@ function confirmDeleteSensors(targets: TransformedSensor[]) {
       try {
         const { skipped } = await bulkDeleteSensors({ ids: targets.map((sensor) => sensor.id) });
         const failed = targets.filter((sensor) => skipped.includes(sensor.id)).map((sensor) => sensor.displayName || sensor.name);
-        exitSelectionMode();
+        stopSelecting();
         reportBulk(targets.length - failed.length, failed, 'views.sensors.delete_selected_done');
       } finally {
         bulkBusy.value = false;
@@ -1293,7 +1334,7 @@ async function adoptItems(items: DiscoveredSensorListItem[], settings?: AdoptSen
       if (!result.success) failed.push(item.name);
     }
     await queryClient.refetchQueries({ queryKey: ['sensorsList'] });
-    exitDiscoveredSelectionMode();
+    stopSelecting();
     reportBulk(items.length - failed.length, failed, 'views.sensors.adopt_selected_done');
   } finally {
     discoveredBulkBusy.value = false;
@@ -1336,7 +1377,7 @@ function openGroupDialog() {
       if (choice.newName) await createSensorDevice({ data: { name: choice.newName.trim(), sensorIds: members.map((sensor) => sensor.id) } });
       else for (const sensor of members) await patchSensor({ id: sensor.id, data: { deviceId: choice.deviceId } });
       toast.add({ severity: 'success', detail: t('views.sensors.group_selected_done', { count: members.length }), life: 3000 });
-      exitSelectionMode();
+      stopSelecting();
     },
   });
 }

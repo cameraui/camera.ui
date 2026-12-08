@@ -8,22 +8,7 @@
           :class="{ 'home__chrome--pinned': editing }"
           :style="editing ? { left: `${innerLeft}px`, width: `${innerWidth}px` } : undefined"
         >
-          <CuiHomeHeader
-            v-model:page="pageId"
-            :pages="tabs"
-            :profile="switcher"
-            :editing
-            :saving
-            :panel-open="panelOpen"
-            :arrangeable="pageId !== CAMERAS_PAGE"
-            @edit="startEdit"
-            @cancel="cancelEdit"
-            @done="finishEdit"
-            @panel="panelOpen = !panelOpen"
-            @arrange="arrange"
-            @reorder="roomsDraft = $event"
-            @hide="hideRoom"
-          />
+          <CuiHomeHeader v-model:page="pageId" :pages="tabs" :profile="switcher" :editing :saving @reorder="roomsDraft = $event" @hide="hideRoom" />
         </div>
       </div>
 
@@ -185,22 +170,24 @@
       </template>
     </CuiHomeEditPanel>
 
-    <template v-if="compact">
-      <CuiHomeActions
-        :profile="switcher"
-        :editing
-        :saving
-        :panel-open="panelOpen"
-        :arrangeable="pageId !== CAMERAS_PAGE"
-        @edit="startEdit"
-        @cancel="cancelEdit"
-        @done="finishEdit"
-        @panel="panelOpen = !panelOpen"
-        @arrange="arrange"
-      >
-        <CuiHomeRoomMenu v-if="tabs.length > 1" v-model:page="pageId" :pages="tabs" :editing @reorder="roomsDraft = $event" @hide="hideRoom" />
-      </CuiHomeActions>
-    </template>
+    <CuiHomeActions
+      :profile="switcher"
+      :editing
+      :saving
+      :compact
+      :bottom="!narrow && showsDock(page) ? DOCK_CLEARANCE : undefined"
+      :panel-open="panelOpen"
+      :arrangeable="pageId !== CAMERAS_PAGE"
+      @edit="startEdit"
+      @cancel="cancelEdit"
+      @done="finishEdit"
+      @panel="panelOpen = !panelOpen"
+      @arrange="arrange"
+    >
+      <template v-if="compact && tabs.length > 1" #default>
+        <CuiHomeRoomMenu v-model:page="pageId" :pages="tabs" :editing @reorder="roomsDraft = $event" @hide="hideRoom" />
+      </template>
+    </CuiHomeActions>
   </div>
 </template>
 
@@ -237,6 +224,7 @@ import {
   arrangeWidgets,
   byPosition,
   closeGap,
+  DOCK_CLEARANCE,
   fitRange,
   freeSpot,
   HOME_COLUMNS,
@@ -300,6 +288,7 @@ const { query: eventTypes, ready: eventTypesReady } = useRecentEventTypes(() => 
 const admin = hasPermission(undefined, 'admin');
 const NO_CONTENT: HomePageContent = { cameras: [], tiles: [], batteries: [] };
 const CAMERA_CARD: HomeCellSize = { w: 4, h: 3 };
+const pristine = new Map<string, string>();
 
 const hostRef = useTemplateRef<HTMLDivElement>('hostRef');
 const innerRef = useTemplateRef<HTMLDivElement>('innerRef');
@@ -689,6 +678,7 @@ function groupOf(camera: DBCamera, ids: string[] = []): DBCamera[] {
 }
 
 function startEdit() {
+  pristine.clear();
   drafts.value = {};
   openDraft();
   dockDraft.value = profile.value.dock && [...profile.value.dock];
@@ -700,7 +690,19 @@ function startEdit() {
 function openDraft() {
   const stored = new Set(page.value.widgets.map((widget) => widget.id));
   const added = entries.value.map((entry) => entry.widget).filter((widget) => !stored.has(widget.id));
-  drafts.value![pageId.value] = { ...page.value, hidden: [...page.value.hidden], widgets: [...page.value.widgets, ...added] };
+  const opened = { ...page.value, hidden: [...page.value.hidden], widgets: [...page.value.widgets, ...added] };
+  drafts.value![pageId.value] = opened;
+  pristine.set(pageId.value, JSON.stringify(opened));
+}
+
+function draftChanged(): boolean {
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  return (
+    Object.entries(drafts.value!).some(([id, entry]) => JSON.stringify(entry) !== pristine.get(id)) ||
+    !same(dockDraft.value, profile.value.dock) ||
+    !same(roomsDraft.value, profile.value.rooms) ||
+    !same(hiddenRoomsDraft.value, profile.value.hiddenRooms)
+  );
 }
 
 function cancelEdit() {
@@ -718,6 +720,10 @@ function hideRoom(id: string, hidden: boolean) {
 }
 
 async function finishEdit() {
+  if (!draftChanged()) {
+    cancelEdit();
+    return;
+  }
   const pages = Object.values(drafts.value!).map((entry) => {
     if (entry.id === CAMERAS_PAGE) return entry;
     const shown = entry.id === pageId.value ? placed.value : new Map(entry.widgets.flatMap((widget) => (widget.layout ? [[widget.id, widget.layout]] : [])));

@@ -5,6 +5,8 @@ import AutomationIcon from '~icons/material-symbols/automation-outline';
 import AlarmIcon from '~icons/mdi/alarm-light';
 import WarnIcon from '~icons/mdi/alert';
 import ErrorIcon from '~icons/mdi/alert-circle';
+import CheckIcon from '~icons/mdi/check';
+import TrashIcon from '~icons/mdi/delete-outline';
 import PluginIcon from '~icons/mdi/puzzle-outline';
 import SystemIcon from '~icons/mdi/server-outline';
 import AssistantIcon from '~icons/tabler/sparkles';
@@ -13,6 +15,7 @@ import { notificationImageUrl } from '@/common/utils.js';
 
 import type { StoredNotification } from '@shared/types';
 import type { Component } from 'vue';
+import type { MenuItem } from '@/components/CuiMenu/types.js';
 
 const DAY = 24 * 60 * 60_000;
 
@@ -114,7 +117,20 @@ export function useNotificationDisplay() {
     return new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }).format(timestamp);
   }
 
+  function entryItems(item: StoredNotification, actions: { toggleSeen: (item: StoredNotification) => void; remove: (item: StoredNotification) => void }): MenuItem[] {
+    return [
+      {
+        key: 'seen',
+        label: item.seenAt == null ? t('components.notification_menu.mark_read') : t('views.notifications.mark_unread'),
+        icon: CheckIcon,
+        onClick: () => actions.toggleSeen(item),
+      },
+      { key: 'delete', label: t('components.notification_menu.delete'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => actions.remove(item) },
+    ];
+  }
+
   return {
+    entryItems,
     sourceOf,
     cameraNameOf,
     summaryOf,

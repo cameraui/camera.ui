@@ -36,12 +36,7 @@
       </div>
 
       <div v-if="selectionMode" class="absolute bottom-2 left-2 pointer-events-none">
-        <div
-          class="w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors"
-          :class="selected ? 'bg-primary border-primary' : 'bg-black/40 border-white/80'"
-        >
-          <i-mdi:check v-if="selected" class="w-4 h-4 text-white" />
-        </div>
+        <CuiSelectMark :selected overlay />
       </div>
 
       <div
@@ -53,7 +48,7 @@
             <template #icon><i-mdi:eye width="100%" height="100%" /></template>
           </Button>
           <Button v-tooltip.top="$t('views.faces.discard')" severity="danger" rounded size="small" class="cui-icon-sm text-white" @click.stop="$emit('skip')">
-            <template #icon><i-mdi:delete width="100%" height="100%" /></template>
+            <template #icon><i-mdi:delete-outline width="100%" height="100%" /></template>
           </Button>
         </template>
 
@@ -84,7 +79,7 @@
             <template #icon><i-mdi:eye-off width="100%" height="100%" /></template>
           </Button>
           <Button v-tooltip.top="$t('views.faces.discard')" severity="danger" rounded size="small" class="cui-icon-sm text-white" @click.stop="$emit('skip')">
-            <template #icon><i-mdi:delete width="100%" height="100%" /></template>
+            <template #icon><i-mdi:delete-outline width="100%" height="100%" /></template>
           </Button>
         </template>
       </div>

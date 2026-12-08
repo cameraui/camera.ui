@@ -213,6 +213,7 @@ declare global {
   const useAssistantActions: typeof import('../composables/useAssistantActions').useAssistantActions
   const useAssistantChat: typeof import('../composables/useAssistantChat').useAssistantChat
   const useAssistantReferences: typeof import('../composables/useAssistantReferences').useAssistantReferences
+  const useAssistantThreadMenu: typeof import('../composables/useAssistantThreadMenu').useAssistantThreadMenu
   const useAsyncQueue: typeof import('@vueuse/core').useAsyncQueue
   const useAsyncState: typeof import('@vueuse/core').useAsyncState
   const useAttrs: typeof import('vue').useAttrs
@@ -228,6 +229,7 @@ declare global {
   const useBreakpoints: typeof import('@vueuse/core').useBreakpoints
   const useBroadcastChannel: typeof import('@vueuse/core').useBroadcastChannel
   const useBrowserLocation: typeof import('@vueuse/core').useBrowserLocation
+  const useBulkReport: typeof import('../composables/useBulkReport').useBulkReport
   const useCached: typeof import('@vueuse/core').useCached
   const useCameraById: typeof import('@camera.ui/browser').useCameraById
   const useCameraConsoleDialog: typeof import('../composables/useCameraConsoleDialog').useCameraConsoleDialog
@@ -297,6 +299,7 @@ declare global {
   const useElementOverflow: typeof import('@vueuse/core').useElementOverflow
   const useElementSize: typeof import('@vueuse/core').useElementSize
   const useElementVisibility: typeof import('@vueuse/core').useElementVisibility
+  const useEntryMenu: typeof import('../composables/useEntryMenu').useEntryMenu
   const useEpisodePlayerDialog: typeof import('../composables/useEpisodePlayerDialog').useEpisodePlayerDialog
   const useEpisodeTraceDialog: typeof import('../composables/useEpisodeTraceDialog').useEpisodeTraceDialog
   const useEventBus: typeof import('@vueuse/core').useEventBus
@@ -319,6 +322,7 @@ declare global {
   const useFullscreen: typeof import('@vueuse/core').useFullscreen
   const useGamepad: typeof import('@vueuse/core').useGamepad
   const useGeolocation: typeof import('@vueuse/core').useGeolocation
+  const useHoldToEdit: typeof import('../composables/useHoldToEdit').useHoldToEdit
   const useHostMenu: typeof import('../composables/useHostMenu').useHostMenu
   const useHttp: typeof import('../connection/composables/useHttp').useHttp
   const useI18n: typeof import('vue-i18n').useI18n
@@ -344,7 +348,6 @@ declare global {
   const useLogHistory: typeof import('../composables/useLogHistory').useLogHistory
   const useLogger: typeof import('../composables/useLogger').useLogger
   const useLogsSocket: typeof import('../composables/sockets/useLogsSocket').useLogsSocket
-  const useLongPressPreview: typeof import('../composables/useLongPressPreview').useLongPressPreview
   const useMagicKeys: typeof import('@vueuse/core').useMagicKeys
   const useManualRefHistory: typeof import('@vueuse/core').useManualRefHistory
   const useMediaControls: typeof import('@vueuse/core').useMediaControls
@@ -451,6 +454,7 @@ declare global {
   const useSubmitResponse: typeof import('../composables/useSubmitResponse').useSubmitResponse
   const useSupported: typeof import('@vueuse/core').useSupported
   const useSwipe: typeof import('@vueuse/core').useSwipe
+  const useSwipeActions: typeof import('../composables/useSwipeActions').useSwipeActions
   const useSwipeDismiss: typeof import('../composables/useSwipeDismiss').useSwipeDismiss
   const useTabSwipe: typeof import('../composables/useTabSwipe').useTabSwipe
   const useTabVisibility: typeof import('@camera.ui/browser').useTabVisibility
@@ -468,6 +472,7 @@ declare global {
   const useThrottledRefHistory: typeof import('@vueuse/core').useThrottledRefHistory
   const useTimeAgo: typeof import('@vueuse/core').useTimeAgo
   const useTimeAgoIntl: typeof import('@vueuse/core').useTimeAgoIntl
+  const useTimelineEntryMenu: typeof import('../composables/useTimelineEntryMenu').useTimelineEntryMenu
   const useTimelineLocale: typeof import('../composables/useTimelineLocale').useTimelineLocale
   const useTimeout: typeof import('@vueuse/core').useTimeout
   const useTimeoutFn: typeof import('@vueuse/core').useTimeoutFn
@@ -573,6 +578,9 @@ declare global {
   export type { DownloadProgress, DownloadTransfer } from '../composables/useDownloadProgress'
   import('../composables/useDownloadProgress')
   // @ts-ignore
+  export type { EntryMenuOptions } from '../composables/useEntryMenu'
+  import('../composables/useEntryMenu')
+  // @ts-ignore
   export type { DownloadOptions } from '../composables/useFileDownload'
   import('../composables/useFileDownload')
   // @ts-ignore
@@ -581,6 +589,9 @@ declare global {
   // @ts-ignore
   export type { FrozenStillPosition, UseFrozenPictureOptions } from '../composables/useFrozenPicture'
   import('../composables/useFrozenPicture')
+  // @ts-ignore
+  export type { HoldToEditOptions } from '../composables/useHoldToEdit'
+  import('../composables/useHoldToEdit')
   // @ts-ignore
   export type { KeyboardInsetTransition } from '../composables/useKeyboardInset'
   import('../composables/useKeyboardInset')
@@ -614,6 +625,9 @@ declare global {
   // @ts-ignore
   export type { ResizableZoomOptions } from '../composables/useResizableZoom'
   import('../composables/useResizableZoom')
+  // @ts-ignore
+  export type { SwipeActionsOptions } from '../composables/useSwipeActions'
+  import('../composables/useSwipeActions')
   // @ts-ignore
   export type { SwipeDismissOptions } from '../composables/useSwipeDismiss'
   import('../composables/useSwipeDismiss')
@@ -874,6 +888,7 @@ declare module 'vue' {
     readonly useAssistantActions: UnwrapRef<typeof import('../composables/useAssistantActions')['useAssistantActions']>
     readonly useAssistantChat: UnwrapRef<typeof import('../composables/useAssistantChat')['useAssistantChat']>
     readonly useAssistantReferences: UnwrapRef<typeof import('../composables/useAssistantReferences')['useAssistantReferences']>
+    readonly useAssistantThreadMenu: UnwrapRef<typeof import('../composables/useAssistantThreadMenu')['useAssistantThreadMenu']>
     readonly useAsyncQueue: UnwrapRef<typeof import('@vueuse/core')['useAsyncQueue']>
     readonly useAsyncState: UnwrapRef<typeof import('@vueuse/core')['useAsyncState']>
     readonly useAttrs: UnwrapRef<typeof import('vue')['useAttrs']>
@@ -889,6 +904,7 @@ declare module 'vue' {
     readonly useBreakpoints: UnwrapRef<typeof import('@vueuse/core')['useBreakpoints']>
     readonly useBroadcastChannel: UnwrapRef<typeof import('@vueuse/core')['useBroadcastChannel']>
     readonly useBrowserLocation: UnwrapRef<typeof import('@vueuse/core')['useBrowserLocation']>
+    readonly useBulkReport: UnwrapRef<typeof import('../composables/useBulkReport')['useBulkReport']>
     readonly useCached: UnwrapRef<typeof import('@vueuse/core')['useCached']>
     readonly useCameraById: UnwrapRef<typeof import('@camera.ui/browser')['useCameraById']>
     readonly useCameraConsoleDialog: UnwrapRef<typeof import('../composables/useCameraConsoleDialog')['useCameraConsoleDialog']>
@@ -958,6 +974,7 @@ declare module 'vue' {
     readonly useElementOverflow: UnwrapRef<typeof import('@vueuse/core')['useElementOverflow']>
     readonly useElementSize: UnwrapRef<typeof import('@vueuse/core')['useElementSize']>
     readonly useElementVisibility: UnwrapRef<typeof import('@vueuse/core')['useElementVisibility']>
+    readonly useEntryMenu: UnwrapRef<typeof import('../composables/useEntryMenu')['useEntryMenu']>
     readonly useEpisodePlayerDialog: UnwrapRef<typeof import('../composables/useEpisodePlayerDialog')['useEpisodePlayerDialog']>
     readonly useEpisodeTraceDialog: UnwrapRef<typeof import('../composables/useEpisodeTraceDialog')['useEpisodeTraceDialog']>
     readonly useEventBus: UnwrapRef<typeof import('@vueuse/core')['useEventBus']>
@@ -980,6 +997,7 @@ declare module 'vue' {
     readonly useFullscreen: UnwrapRef<typeof import('@vueuse/core')['useFullscreen']>
     readonly useGamepad: UnwrapRef<typeof import('@vueuse/core')['useGamepad']>
     readonly useGeolocation: UnwrapRef<typeof import('@vueuse/core')['useGeolocation']>
+    readonly useHoldToEdit: UnwrapRef<typeof import('../composables/useHoldToEdit')['useHoldToEdit']>
     readonly useHostMenu: UnwrapRef<typeof import('../composables/useHostMenu')['useHostMenu']>
     readonly useHttp: UnwrapRef<typeof import('../connection/composables/useHttp')['useHttp']>
     readonly useI18n: UnwrapRef<typeof import('vue-i18n')['useI18n']>
@@ -1005,7 +1023,6 @@ declare module 'vue' {
     readonly useLogHistory: UnwrapRef<typeof import('../composables/useLogHistory')['useLogHistory']>
     readonly useLogger: UnwrapRef<typeof import('../composables/useLogger')['useLogger']>
     readonly useLogsSocket: UnwrapRef<typeof import('../composables/sockets/useLogsSocket')['useLogsSocket']>
-    readonly useLongPressPreview: UnwrapRef<typeof import('../composables/useLongPressPreview')['useLongPressPreview']>
     readonly useMagicKeys: UnwrapRef<typeof import('@vueuse/core')['useMagicKeys']>
     readonly useManualRefHistory: UnwrapRef<typeof import('@vueuse/core')['useManualRefHistory']>
     readonly useMediaControls: UnwrapRef<typeof import('@vueuse/core')['useMediaControls']>
@@ -1112,6 +1129,7 @@ declare module 'vue' {
     readonly useSubmitResponse: UnwrapRef<typeof import('../composables/useSubmitResponse')['useSubmitResponse']>
     readonly useSupported: UnwrapRef<typeof import('@vueuse/core')['useSupported']>
     readonly useSwipe: UnwrapRef<typeof import('@vueuse/core')['useSwipe']>
+    readonly useSwipeActions: UnwrapRef<typeof import('../composables/useSwipeActions')['useSwipeActions']>
     readonly useSwipeDismiss: UnwrapRef<typeof import('../composables/useSwipeDismiss')['useSwipeDismiss']>
     readonly useTabSwipe: UnwrapRef<typeof import('../composables/useTabSwipe')['useTabSwipe']>
     readonly useTabVisibility: UnwrapRef<typeof import('@camera.ui/browser')['useTabVisibility']>
@@ -1129,6 +1147,7 @@ declare module 'vue' {
     readonly useThrottledRefHistory: UnwrapRef<typeof import('@vueuse/core')['useThrottledRefHistory']>
     readonly useTimeAgo: UnwrapRef<typeof import('@vueuse/core')['useTimeAgo']>
     readonly useTimeAgoIntl: UnwrapRef<typeof import('@vueuse/core')['useTimeAgoIntl']>
+    readonly useTimelineEntryMenu: UnwrapRef<typeof import('../composables/useTimelineEntryMenu')['useTimelineEntryMenu']>
     readonly useTimelineLocale: UnwrapRef<typeof import('../composables/useTimelineLocale')['useTimelineLocale']>
     readonly useTimeout: UnwrapRef<typeof import('@vueuse/core')['useTimeout']>
     readonly useTimeoutFn: UnwrapRef<typeof import('@vueuse/core')['useTimeoutFn']>

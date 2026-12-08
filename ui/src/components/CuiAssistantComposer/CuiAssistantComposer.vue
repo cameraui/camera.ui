@@ -102,7 +102,7 @@
         severity="secondary"
         outlined
         class="cui-assistant-send shrink-0"
-        @click="emit('stop')"
+        @click="stopAnswer"
       >
         <template #icon>
           <i-mdi:stop class="w-4 h-4" />
@@ -118,6 +118,7 @@
 </template>
 
 <script setup lang="ts">
+import { hapticImpact } from '@/common/haptics.js';
 import { randomId } from '@/common/utils.js';
 import { ATTACHMENT_ACCEPT, ATTACHMENT_LIMITS, MAX_ATTACHMENTS, SPEECH_LOCALES } from './types.js';
 
@@ -181,6 +182,11 @@ function submit(): void {
   emit('send', { text: value, attachments: attachments.value });
   text.value = '';
   attachments.value = [];
+}
+
+function stopAnswer(): void {
+  hapticImpact();
+  emit('stop');
 }
 
 function showAttachError(message: string): void {
@@ -253,6 +259,7 @@ function removeAttachment(id: string): void {
 }
 
 function toggleVoice(): void {
+  hapticImpact();
   if (listening.value) {
     recognition?.stop();
     return;

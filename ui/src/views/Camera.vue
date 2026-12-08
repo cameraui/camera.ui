@@ -4,6 +4,7 @@
       'pt-2': !smBreakpoint,
       'px-2': !smBreakpoint,
     }"
+    :style="swipeBackStyle"
   >
     <div class="w-full h-full flex flex-col lg:flex-row gap-0 lg:gap-2 relative">
       <div
@@ -242,7 +243,7 @@
               @click="confirmRangeDelete"
             >
               <template #icon>
-                <i-mdi:delete width="100%" height="100%" />
+                <i-mdi:delete-outline width="100%" height="100%" />
               </template>
             </Button>
 
@@ -291,7 +292,7 @@ import { CuiTimeline, playheadUs, useEventStore, useNvrPlayback, useRecordingExp
 import { AssistantQuery } from '@/api/routes/assistant.js';
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
-import { extractErrorMessage } from '@/common/utils.js';
+import { cameraAspectRatio, extractErrorMessage } from '@/common/utils.js';
 import { FindObjectKey } from '@/components/CuiFindObjectView/types.js';
 import { GridSearchKey } from '@/components/CuiGridSearch/types.js';
 import { boxOverlapsRegions } from '@/components/CuiGridSearch/utils.js';
@@ -360,12 +361,13 @@ const cameraTab = ref('0');
 let splitFrom: { y: number; height: number } | undefined;
 let routeSearch = cameraSearch();
 
+useTimelineEntryMenu(cuiTimelineRef);
+
 const isAdmin = computed(() => hasPermission(undefined, 'admin'));
 
 const cameraId = computed(() => camera.value?._id);
 
 const cameraCardIsFullscreen = computed(() => Boolean(cameraCardRef.value?.isFullscreen));
-// a short window keeps the timeline beside the camera and the recordings in the sheet
 const cardTimeline = computed(() => xmdBreakpoint.value && !shortBreakpoint.value);
 const sideTimeline = computed(() => !smBreakpoint.value && !cardTimeline.value);
 const recordingsInSheet = computed(() => smBreakpoint.value || shortBreakpoint.value);
@@ -388,10 +390,13 @@ const currentTraceEvent = computed<RecordedEvent | undefined>(() => {
 const cameraColumn = useElementSize(cameraColumnRef, undefined, { box: 'border-box' });
 const cameraPane = useElementSize(cameraPaneRef);
 
-const cameraAspect = computed(() => {
-  const [width, height] = (camera.value?.interfaceSettings.aspectRatio ?? '16:9').split(':').map(Number);
-  return width && height ? width / height : 16 / 9;
+const { leaveCamera } = useBackNavigation();
+const { style: swipeBackStyle } = useSwipeDismiss(cameraPaneRef, {
+  enabled: () => cameraCardRef.value?.swipeBackEnabled ?? false,
+  onDismiss: leaveCamera,
 });
+
+const cameraAspect = computed(() => cameraAspectRatio(camera.value));
 
 const sideTimelineWidth = computed(() => {
   if (!shortBreakpoint.value || !cameraPane.height.value) return SIDE_TIMELINE_WIDTH;
@@ -530,7 +535,6 @@ async function onRangeDelete() {
       toast.add({ severity: 'success', detail: i18n.t('components.player.delete_range_done'), life: 4000 });
       deleteMode.value = false;
     } else if (tl.trimEndMs > Date.now() - 3 * 60_000) {
-      // the writer owns the trailing minutes, the plugin refuses to touch them
       toast.add({ severity: 'info', detail: i18n.t('components.player.delete_range_too_recent'), life: 5000 });
     } else {
       toast.add({ severity: 'info', detail: i18n.t('components.player.delete_range_nothing'), life: 4000 });

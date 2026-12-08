@@ -233,6 +233,7 @@
 import { isProviderExecutedToolCall } from '@tanstack/ai';
 import CopyIcon from '~icons/mdi/content-copy';
 
+import { hapticImpact } from '@/common/haptics.js';
 import { copyToClipboard } from '@/common/utils.js';
 import { searchSources } from '@/components/CuiAssistantSources/types.js';
 import { resultContentParts, resultImages, toolDisplayName } from '@/components/CuiAssistantToolCall/types.js';
@@ -409,7 +410,9 @@ function saveEdit(): void {
   const text = draft.value.trim();
   if (!text) return;
   editing.value = false;
-  if (text !== userText.value) emit('edit', text);
+  if (text === userText.value) return;
+  emit('edit', text);
+  hapticImpact();
 }
 
 function openImage(image: ToolResultImage): void {
@@ -418,6 +421,7 @@ function openImage(image: ToolResultImage): void {
 
 async function copyAnswer(): Promise<void> {
   await copyToClipboard(answerText.value);
+  hapticImpact();
 }
 </script>
 

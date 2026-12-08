@@ -119,7 +119,8 @@
             :key="candidate.id"
             class="cui-card cui-training-card overflow-hidden transition-shadow cursor-pointer hover:shadow-md aspect-[1.17] flex flex-col"
             :pt="{ header: { class: 'flex-1 min-h-0 flex' }, body: { class: 'shrink-0', style: 'height: auto' } }"
-            @click="onCardClick(candidate)"
+            :data-candidate-id="candidate.id"
+            @click="onCardClick(candidate, $event)"
           >
             <template #header>
               <div class="relative flex-1 min-h-0 overflow-hidden bg-black/5 dark:bg-black/30">
@@ -146,38 +147,21 @@
                   <Tag v-else-if="candidate.upload === 'uploading'" severity="info" :value="$t('views.training.upload_uploading')" />
                   <Tag v-else severity="secondary" :value="$t('views.training.upload_queued')" />
                 </div>
-
-                <div v-if="!selectionMode && !isLocked(candidate)" class="absolute top-1.5 right-1.5 dark-mode">
-                  <Button
-                    v-tooltip.top="$t('views.training.delete_candidate')"
-                    severity="secondary"
-                    rounded
-                    size="small"
-                    class="cui-icon-sm text-white"
-                    @click.stop="removeCandidate(candidate)"
-                  >
-                    <template #icon><i-mdi:trash-can-outline width="100%" height="100%" /></template>
-                  </Button>
-                </div>
               </div>
             </template>
             <template #content>
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
-                  <Checkbox
-                    v-if="selectionMode && !isLocked(candidate)"
-                    :model-value="selectedIds.has(candidate.id)"
-                    binary
-                    size="small"
-                    @click.stop
-                    @update:model-value="toggleSelection(candidate.id)"
-                  />
+                  <CuiSelectMark v-if="selectionMode && !isLocked(candidate)" :selected="selectedIds.has(candidate.id)" />
                   <div class="min-w-0">
                     <div class="font-medium truncate">{{ cameraName(candidate.cameraId) }}</div>
                     <div class="text-xs text-muted">{{ formatRelativeTime(candidate.createdAt) }}</div>
                   </div>
                 </div>
-                <Tag :severity="statusSeverity(candidate.status)" :value="$t(`views.training.status_${candidate.status}`)" />
+                <div class="flex items-center gap-1 shrink-0">
+                  <Tag :severity="statusSeverity(candidate.status)" :value="$t(`views.training.status_${candidate.status}`)" />
+                  <CuiEntryMore v-if="!selectionMode && !isLocked(candidate)" class="-mr-2" @click="entryMenu.openFrom" />
+                </div>
               </div>
             </template>
           </Card>
@@ -187,31 +171,30 @@
       </template>
     </div>
 
-    <CuiFloatingButtonGroup v-if="filtered.length || selectionMode" :force-visible="selectionMode" :scroll-y="scrollY">
-      <template v-if="!selectionMode">
+    <CuiFloatingButtonGroup v-if="filtered.length || selectionMode" :force-visible="selectionMode" :scroll-y="scrollY" :list="scrollRef">
+      <CuiFabMenu
+        v-model:open="selectionMode"
+        :count="selectedIds.size"
+        :label="$t('views.training.select')"
+        :close-label="$t('components.form.tooltip.cancel_selection')"
+        @select-all="!allSelected && toggleSelectAll()"
+        @delete="confirmBulkDelete"
+      >
         <CuiFloatingButton
-          :tooltip-props="{ value: $t('views.training.select') }"
-          :button-props="{ severity: 'secondary' }"
-          :icon="SelectIcon"
+          v-if="selectedIds.size"
+          :tooltip-props="{ value: $t('views.training.delete_selected') }"
+          :button-props="{ severity: 'danger', disabled: bulkBusy }"
+          :icon="TrashIcon"
           :icon-props="{ width: '100%', height: '100%' }"
-          @click="enterSelectionMode"
+          @click="confirmBulkDelete"
         />
         <CuiFloatingButton
-          :tooltip-props="{ value: readyIds.length ? $t('views.training.submit_ready', readyIds.length) : $t('views.training.submit_disabled') }"
-          :button-props="{ class: 'text-white', disabled: !readyIds.length || submitCandidates.isPending.value }"
+          v-if="selectedVerifiedIds.length"
+          :tooltip-props="{ value: $t('views.training.submit_selected') }"
+          :button-props="{ severity: 'secondary', disabled: submitCandidates.isPending.value }"
           :icon="SubmitIcon"
-          :icon-props="{ width: '26px', height: '26px' }"
-          @click="confirmSubmit(readyIds)"
-        />
-      </template>
-
-      <template v-else>
-        <CuiFloatingButton
-          :tooltip-props="{ value: $t('components.form.tooltip.cancel_selection') }"
-          :button-props="{ severity: 'secondary' }"
-          :icon="CloseIcon"
           :icon-props="{ width: '100%', height: '100%' }"
-          @click="exitSelectionMode"
+          @click="confirmSubmit(selectedVerifiedIds)"
         />
         <CuiFloatingButton
           :tooltip-props="{ value: allSelected ? $t('views.training.deselect_all') : $t('views.training.select_all') }"
@@ -220,21 +203,14 @@
           :icon-props="{ width: '100%', height: '100%' }"
           @click="toggleSelectAll"
         />
-        <CuiFloatingButton
-          :tooltip-props="{ value: $t('views.training.submit_selected') }"
-          :button-props="{ disabled: !selectedVerifiedIds.length || submitCandidates.isPending.value }"
-          :icon="SubmitIcon"
-          :icon-props="{ width: '100%', height: '100%' }"
-          @click="confirmSubmit(selectedVerifiedIds)"
-        />
-        <CuiFloatingButton
-          :tooltip-props="{ value: $t('views.training.delete_selected') }"
-          :button-props="{ severity: 'danger', disabled: !selectedIds.size || bulkBusy }"
-          :icon="TrashIcon"
-          :icon-props="{ width: '100%', height: '100%' }"
-          @click="confirmBulkDelete"
-        />
-      </template>
+      </CuiFabMenu>
+      <CuiFloatingButton
+        :tooltip-props="{ value: readyIds.length ? $t('views.training.submit_ready', readyIds.length) : $t('views.training.submit_disabled') }"
+        :button-props="{ class: 'text-white', disabled: !readyIds.length || submitCandidates.isPending.value }"
+        :icon="SubmitIcon"
+        :icon-props="{ width: '100%', height: '100%' }"
+        @click="confirmSubmit(readyIds)"
+      />
     </CuiFloatingButtonGroup>
 
     <CuiMenu ref="statusMenuRef" :items="statusMenuItems" />
@@ -245,14 +221,14 @@
 
 <script setup lang="ts">
 import SelectAllIcon from '~icons/fluent/select-all-on-20-filled';
-import CloseIcon from '~icons/mdi/close';
+import CheckCircleIcon from '~icons/mdi/check-circle-outline';
 import SubmitIcon from '~icons/mdi/cloud-upload-outline';
 import TrashIcon from '~icons/mdi/delete-outline';
-import SelectIcon from '~icons/tabler/dots-filled';
 
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { TrainingQuery } from '@/api/routes/training.js';
 import { detectionStyle } from '@/common/detectionLabels';
+import { isSelectClick } from '@/common/entryMenu.js';
 import { formatRelativeTime, notificationImageUrl } from '@/common/utils';
 import TrainingBoxEditor from '@/components/CuiDialog/templates/TrainingBoxEditor/TrainingBoxEditor.vue';
 import { TRAINING_BOX_EDITOR_DIALOG_SIZE } from '@/components/CuiDialog/templates/TrainingBoxEditor/types';
@@ -377,7 +353,7 @@ function isLocked(candidate: DBTrainingCandidate): boolean {
   return candidate.upload === 'queued' || candidate.upload === 'uploading';
 }
 
-const { selectionMode, selectedIds, allSelected, bulkBusy, enterSelectionMode, exitSelectionMode, toggleSelectAll, toggleSelection } = useCardSelection(
+const { selectionMode, selectedIds, allSelected, bulkBusy, exitSelectionMode, toggleSelectAll, toggleSelection } = useCardSelection(
   selectableCandidates,
   (candidate) => candidate.id,
 );
@@ -415,8 +391,45 @@ function loadMore(): void {
   visibleCount.value += PAGE_SIZE;
 }
 
-function onCardClick(candidate: DBTrainingCandidate): void {
+const entryMenu = useEntryMenu(scrollRef, {
+  selector: '[data-candidate-id]',
+  enabled: () => !selectionMode.value,
+  items: candidateMenuItems,
+});
+
+function candidateMenuItems(entry: HTMLElement): MenuItem[] {
+  const candidate = filtered.value.find((c) => c.id === entry.dataset.candidateId);
+  if (!candidate || isLocked(candidate)) return [];
+  return [
+    {
+      key: 'submit',
+      label: t('views.training.submit'),
+      icon: SubmitIcon,
+      hide: candidate.status !== 'verified',
+      onClick: () => confirmSubmit([candidate.id]),
+    },
+    { key: 'select', label: t('components.form.button.select'), icon: CheckCircleIcon, onClick: () => selectCandidate(candidate) },
+    {
+      key: 'delete',
+      label: t('components.form.button.delete'),
+      icon: TrashIcon,
+      buttonProps: { severity: 'danger' },
+      onClick: () => removeCandidate(candidate),
+    },
+  ];
+}
+
+function selectCandidate(candidate: DBTrainingCandidate): void {
+  selectionMode.value = true;
+  if (!selectedIds.value.has(candidate.id)) toggleSelection(candidate.id);
+}
+
+function onCardClick(candidate: DBTrainingCandidate, event: MouseEvent): void {
   if (isLocked(candidate)) return;
+  if (!selectionMode.value && isSelectClick(event)) {
+    selectCandidate(candidate);
+    return;
+  }
   if (selectionMode.value) {
     toggleSelection(candidate.id);
     return;

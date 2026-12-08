@@ -216,6 +216,7 @@ import Draggabilly from 'draggabilly';
 
 import { CamerasQuery, getCameraFn } from '@/api/routes/cameras.js';
 import { UsersQuery } from '@/api/routes/users.js';
+import { hapticImpact } from '@/common/haptics.js';
 import { deepToRaw } from '@/common/utils.js';
 import { sensorIcon, sensorTone, sensorTypeIcon } from '@/common/sensorDisplay.js';
 import { TILE_HOVER_PT } from '@/components/CuiSensorTile/hover.js';
@@ -374,6 +375,7 @@ function onHover(id: string, isHovering: boolean): void {
 function onLongPressCallbackDirective(shortcut: DBCameraShortcut): void {
   if (!isDragging.value) {
     longPressTriggeredMap.value[shortcut._id] = true;
+    hapticImpact('medium');
     remove(shortcut);
   }
 }
@@ -439,6 +441,7 @@ function onSensorLongPress(id: string, event: PointerEvent): void {
   const resolved = findSensorShortcut(id);
   if (isDragging.value || !resolved) return;
   longPressTriggeredMap.value[id] = true;
+  hapticImpact('medium');
   if (resolved.sensor) openSensorLarge(resolved, event);
   else removeSensor(resolved.shortcut);
 }

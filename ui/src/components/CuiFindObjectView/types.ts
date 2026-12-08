@@ -26,6 +26,7 @@ export interface FindObjectState {
   available: ComputedRef<boolean>;
   armed: ComputedRef<boolean>;
   pickable: ComputedRef<boolean>;
+  holdToPick: boolean;
   picks: ShallowRef<FindPick[]>;
   items: ComputedRef<FindItem[]>;
   keys: ComputedRef<string[] | undefined>;

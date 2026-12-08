@@ -54,6 +54,7 @@
       <div
         v-else-if="filteredFlows.length"
         key="content"
+        ref="gridRef"
         class="grid w-full gap-2"
         :style="{
           gridTemplateColumns: `repeat(auto-fill, minmax(${smBreakpoint ? '100%' : `${CARD_MIN_WIDTH}px`}, 1fr))`,
@@ -65,7 +66,9 @@
           :flow
           :selection-mode="selectionMode"
           :selected="selectedIds.has(flow._id)"
-          @click="onCardClick(flow._id)"
+          :data-flow-id="flow._id"
+          @click="onCardClick(flow._id, $event)"
+          @more="entryMenu.openFrom"
           @toggle="(val: boolean) => patchFlow({ id: flow._id, data: { enabled: val } })"
         />
       </div>
@@ -78,31 +81,30 @@
     </Transition>
 
     <CuiFloatingButtonGroup :force-visible="selectionMode">
-      <template v-if="!selectionMode">
+      <CuiFabMenu
+        v-if="selectionMode || (isAdmin && flows.length)"
+        v-model:open="selectionMode"
+        :count="selectedIds.size"
+        :label="t('views.automations.select')"
+        :close-label="t('components.form.tooltip.cancel_selection')"
+        @select-all="!allSelected && toggleSelectAll()"
+        @delete="confirmBulkDelete"
+      >
         <CuiFloatingButton
-          v-if="isAdmin && flows.length"
-          :tooltip-props="{ value: t('views.automations.select') }"
-          :button-props="{ severity: 'secondary' }"
-          :icon="SelectIcon"
+          v-if="selectedIds.size"
+          :tooltip-props="{ value: t('views.automations.delete_selected') }"
+          :button-props="{ severity: 'danger', disabled: bulkBusy }"
+          :icon="TrashIcon"
           :icon-props="{ width: '100%', height: '100%' }"
-          @click="enterSelectionMode"
+          @click="confirmBulkDelete"
         />
         <CuiFloatingButton
-          :tooltip-props="{ value: t('views.automations.create') }"
-          :button-props="{ class: 'text-white' }"
-          :icon="PlusIcon"
-          :icon-props="{ width: '30px', height: '30px' }"
-          @click="createNewFlow"
-        />
-      </template>
-
-      <template v-else>
-        <CuiFloatingButton
-          :tooltip-props="{ value: t('components.form.tooltip.cancel_selection') }"
-          :button-props="{ severity: 'secondary' }"
-          :icon="CloseIcon"
+          v-if="selectedIds.size"
+          :tooltip-props="{ value: allSelectedDisabled ? t('views.automations.enable_selected') : t('views.automations.disable_selected') }"
+          :button-props="{ severity: 'secondary', disabled: bulkBusy }"
+          :icon="allSelectedDisabled ? PlayIcon : PauseIcon"
           :icon-props="{ width: '100%', height: '100%' }"
-          @click="exitSelectionMode"
+          @click="bulkToggleEnabled"
         />
         <CuiFloatingButton
           :tooltip-props="{ value: allSelected ? t('views.automations.deselect_all') : t('views.automations.select_all') }"
@@ -111,39 +113,34 @@
           :icon-props="{ width: '100%', height: '100%' }"
           @click="toggleSelectAll"
         />
-        <CuiFloatingButton
-          :tooltip-props="{ value: allSelectedDisabled ? t('views.automations.enable_selected') : t('views.automations.disable_selected') }"
-          :button-props="{ severity: 'secondary', disabled: !selectedIds.size || bulkBusy }"
-          :icon="allSelectedDisabled ? PlayIcon : PauseIcon"
-          :icon-props="{ width: '100%', height: '100%' }"
-          @click="bulkToggleEnabled"
-        />
-        <CuiFloatingButton
-          :tooltip-props="{ value: t('views.automations.delete_selected') }"
-          :button-props="{ severity: 'danger', disabled: !selectedIds.size || bulkBusy }"
-          :icon="TrashIcon"
-          :icon-props="{ width: '100%', height: '100%' }"
-          @click="confirmBulkDelete"
-        />
-      </template>
+      </CuiFabMenu>
+      <CuiFloatingButton
+        :tooltip-props="{ value: t('views.automations.create') }"
+        :button-props="{ class: 'text-white' }"
+        :icon="PlusIcon"
+        :icon-props="{ width: '30px', height: '30px' }"
+        @click="createNewFlow"
+      />
     </CuiFloatingButtonGroup>
   </div>
 </template>
 
 <script lang="ts" setup>
 import SelectAllIcon from '~icons/fluent/select-all-on-20-filled';
-import CloseIcon from '~icons/mdi/close';
+import CheckCircleIcon from '~icons/mdi/check-circle-outline';
 import TrashIcon from '~icons/mdi/delete-outline';
+import EditIcon from '~icons/mdi/pencil-outline';
 import PauseIcon from '~icons/mdi/pause';
 import PlayIcon from '~icons/mdi/play';
-import SelectIcon from '~icons/tabler/dots-filled';
 import PlusIcon from '~icons/typcn/plus';
 
 import { AutomationsQuery } from '@/api/routes/automations.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
+import { isSelectClick } from '@/common/entryMenu.js';
 import { useCardSelection } from '@/composables/useCardSelection.js';
 
 import type { AutomationStoreBlueprint } from '@/components/CuiAutomation/types.js';
+import type { MenuItem } from '@/components/CuiMenu/types.js';
 
 const AutomationStoreDialog = asyncComponent(() => import('@/components/CuiDialog/templates/AutomationStore/AutomationStore.vue'));
 const AutomationImportDialog = asyncComponent(() => import('@/components/CuiDialog/templates/AutomationImport/AutomationImport.vue'));
@@ -168,6 +165,7 @@ const CARD_HEIGHT = 82;
 
 const searchQuery = ref('');
 const fileInputRef = useTemplateRef<HTMLInputElement>('fileInputRef');
+const gridRef = useTemplateRef<HTMLElement>('gridRef');
 
 const isAdmin = computed(() => hasPermission(undefined, 'admin'));
 
@@ -185,14 +183,39 @@ const filteredFlows = computed(() => {
   return flows.value.filter((f) => f.name.toLowerCase().includes(query));
 });
 
-const { selectionMode, selectedIds, selectedItems, allSelected, bulkBusy, enterSelectionMode, exitSelectionMode, toggleSelectAll, toggleSelection } = useCardSelection(
+const { selectionMode, selectedIds, selectedItems, allSelected, bulkBusy, exitSelectionMode, toggleSelectAll, toggleSelection } = useCardSelection(
   filteredFlows,
   (flow) => flow._id,
 );
 
 const allSelectedDisabled = computed(() => selectedItems.value.length > 0 && selectedItems.value.every((flow) => !flow.enabled));
 
-function onCardClick(flowId: string) {
+const entryMenu = useEntryMenu(gridRef, {
+  selector: '[data-flow-id]',
+  enabled: () => isAdmin.value && !selectionMode.value,
+  items: flowMenuItems,
+});
+
+function flowMenuItems(entry: HTMLElement): MenuItem[] {
+  const id = entry.dataset.flowId;
+  if (!id) return [];
+  return [
+    { key: 'edit', label: t('components.form.button.edit'), icon: EditIcon, onClick: () => openFlow(id) },
+    { key: 'select', label: t('components.form.button.select'), icon: CheckCircleIcon, onClick: () => selectFlow(id) },
+    { key: 'delete', label: t('views.automations.delete'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => confirmDelete([id]) },
+  ];
+}
+
+function selectFlow(flowId: string) {
+  selectionMode.value = true;
+  if (!selectedIds.value.has(flowId)) toggleSelection(flowId);
+}
+
+function onCardClick(flowId: string, event: MouseEvent) {
+  if (!selectionMode.value && isAdmin.value && isSelectClick(event)) {
+    selectFlow(flowId);
+    return;
+  }
   if (selectionMode.value) {
     toggleSelection(flowId);
   } else {
@@ -215,12 +238,16 @@ async function bulkToggleEnabled() {
 
 function confirmBulkDelete() {
   if (!selectedItems.value.length || bulkBusy.value) return;
-  const ids = selectedItems.value.map((flow) => flow._id);
+  confirmDelete(selectedItems.value.map((flow) => flow._id));
+}
+
+function confirmDelete(ids: string[]) {
   dialog.openTextDialog({
     data: {
       title: t('views.automations.delete'),
       contentText: t('views.automations.delete_selected_confirm', { count: ids.length }),
       confirmText: t('views.automations.delete'),
+      confirmButtonProps: { severity: 'danger' },
       loading: isDeleting,
     },
     onConfirm: async () => {

@@ -404,8 +404,6 @@ export interface CuiHomeHeaderProps {
   profile: CuiHomeProfileMenuProps;
   editing: boolean;
   saving: boolean;
-  panelOpen: boolean;
-  arrangeable: boolean;
 }
 
 export interface CuiHomeActionsProps {
@@ -414,6 +412,8 @@ export interface CuiHomeActionsProps {
   saving: boolean;
   panelOpen: boolean;
   arrangeable: boolean;
+  compact: boolean;
+  bottom?: string;
 }
 
 export interface CuiHomeProfileMenuProps {
@@ -446,7 +446,7 @@ export interface CuiHomeActionsEmits {
   (e: 'arrange'): void;
 }
 
-export interface CuiHomeHeaderEmits extends CuiHomeActionsEmits {
+export interface CuiHomeHeaderEmits {
   (e: 'reorder', ids: string[]): void;
   (e: 'hide', id: string, hidden: boolean): void;
 }

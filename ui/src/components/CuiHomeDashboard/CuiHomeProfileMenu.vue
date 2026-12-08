@@ -1,14 +1,6 @@
 <template>
-  <CuiFloatingButton
-    v-if="floating"
-    :tooltip-props="{ value: label }"
-    :button-props="{ severity: 'secondary', 'aria-haspopup': 'menu', 'aria-label': label }"
-    :icon="DashboardIcon"
-    :icon-props="{ width: '100%', height: '100%' }"
-    @click="menuRef?.toggleMenu($event)"
-  />
   <button
-    v-else
+    v-if="!floating"
     v-tooltip.bottom="label"
     type="button"
     class="home-profile"
@@ -27,8 +19,6 @@
 </template>
 
 <script setup lang="ts">
-import DashboardIcon from '~icons/mdi/view-dashboard-outline';
-
 import type { CuiHomeProfileMenuProps } from './types.js';
 
 const props = defineProps<CuiHomeProfileMenuProps>();
@@ -38,6 +28,8 @@ const { t } = useI18n();
 const menuRef = useTemplateRef('menuRef');
 
 const label = computed(() => t(props.pinned ? 'views.home_dashboard.profile_switch_pinned' : 'views.home_dashboard.profile_switch', { name: props.name }));
+
+defineExpose({ label, toggleMenu: (event: Event, target?: HTMLElement) => menuRef.value?.toggleMenu(event, target) });
 </script>
 
 <style scoped>

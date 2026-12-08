@@ -21,7 +21,7 @@ export function useScrollHide(y: MaybeRefOrGetter<number>, area: () => Element |
   function swipe(target: EventTarget | null, delta: number) {
     const hides = delta > 0;
     if (hides === hidden.value) return;
-    if (target instanceof Element && area()?.contains(target) && !isTaken(target, delta)) travel(delta);
+    if (target instanceof Element && area()?.contains(target) && !target.closest('.cui-topnavbar') && !isTaken(target, delta)) travel(delta);
   }
 
   watch(

@@ -106,22 +106,25 @@
       </div>
     </div>
 
-    <Transition name="camview-sidebar">
-      <ViewDnDSidebar
-        ref="sidebarRef"
-        v-if="editMode && lgBreakpoint"
-        :cameras
-        :dropped-cameras
-        :can-fill
-        :title
-        class="shadow-xl"
-        @change-view-size="emit('changeViewSize')"
-        @drag-start="dragIn"
-        @drag-end="dragInEnd"
-        @fill="emit('fill')"
-        @clear="emit('clear')"
-      />
-    </Transition>
+    <ViewDnDPanel
+      v-if="editMode"
+      v-model="panelOpen"
+      :cameras
+      :dropped-cameras
+      :can-fill
+      :can-add-place="visibleCards.length < MAX_VIEW_TILES"
+      :floating="!phoneBreakpoint"
+      :right="panelRight"
+      :top="rootTop"
+      @change-view-size="emit('changeViewSize')"
+      @fit-aspect="fitAspectRatios"
+      @drag-start="dragIn"
+      @drag-end="dragInEnd"
+      @fill="emit('fill')"
+      @clear="emit('clear')"
+      @add="(camera: DBCamera) => emit('add', camera)"
+      @add-place="emit('addPlace')"
+    />
   </div>
 </template>
 
@@ -135,7 +138,7 @@ import { finishOnPointerUp, keepHandleTouch, resizeByTouch } from '@/common/grid
 import { cameraActivity } from '@/components/CuiFloorplan/utils.js';
 
 import { frameOf, tileCameras } from './tiles.js';
-import { CUI_CAMERA_VIEW_DND_DEFAULTS, GRID_SCALE, VIEW_GRID_INFO } from './types.js';
+import { CUI_CAMERA_VIEW_DND_DEFAULTS, GRID_SCALE, MAX_VIEW_TILES, VIEW_GRID_INFO } from './types.js';
 import { useTileDrag } from './useTileDrag.js';
 
 import type { VideoStreamingMode } from '@camera.ui/browser';
@@ -143,20 +146,20 @@ import type { StreamingRole } from '@camera.ui/sdk';
 import type { CamviewTileFrame, DBCamera, DBCamviewLayoutCamera } from '@shared/types';
 import type { CuiCameraViewDnDEmits, CuiCameraViewDnDProps, GsLayoutItem, TilePatch } from './types.js';
 import type ViewDnDCard from './ViewDnDCard.vue';
-import type ViewDnDSidebar from './ViewDnDSidebar.vue';
 
 const props = withDefaults(defineProps<CuiCameraViewDnDProps>(), CUI_CAMERA_VIEW_DND_DEFAULTS);
 
 const emit = defineEmits<CuiCameraViewDnDEmits>();
+const panelOpen = defineModel<boolean>('panel', { default: false });
 
-const { smBreakpoint, lgBreakpoint } = useSharedCuiBreakpoint();
+const { smBreakpoint, lgBreakpoint, phoneBreakpoint } = useSharedCuiBreakpoint();
 const { width: windowWidth } = useSharedWindowSize();
 
 const { editMode, rearrangeMode, viewSize, cards, cameraCardProps } = toRefs(props);
 
 const rootRef = useTemplateRef('rootRef');
 const viewRef = useTemplateRef('viewRef');
-const sidebarRef = useTemplateRef<InstanceType<typeof ViewDnDSidebar>>('sidebarRef');
+const { y: scrollY } = useScroll(viewRef, { throttle: 100 });
 const wrapperRef = useTemplateRef<HTMLDivElement>('wrapperRef');
 const gridRef = useTemplateRef<HTMLDivElement>('gridRef');
 const cardRefs = useTemplateRef<InstanceType<typeof ViewDnDCard>[]>('cardRefs');
@@ -175,8 +178,8 @@ const resizeSize = ref({ w: 0, h: 0 });
 
 const { isFullscreen, toggle: toggleFs } = useCuiFullscreen(viewRef, { mode: 'scroll' });
 const viewBounds = useElementSize(viewRef);
-const { right: rootRight } = useElementBounding(rootRef);
-const { width: sidebarWidth } = useElementSize(() => sidebarRef.value?.$el, undefined, { box: 'border-box' });
+const { right: rootRight, top: rootTop } = useElementBounding(rootRef);
+const panelRight = computed(() => windowWidth.value - rootRight.value);
 const wrapperSize = useElementSize(wrapperRef);
 
 const currentMode = computed<'normal' | 'edit' | 'rearrange'>(() => {
@@ -195,20 +198,29 @@ const gridRows = computed(() => Math.max(gridInfo.value.rows, ...gridFrames.valu
 const frameKey = computed(() => gridFrames.value.map((frame) => `${frame.index}:${frame.x},${frame.y},${frame.w},${frame.h}`).join('|'));
 
 const expandedIdx = computed(() => fullScreenCard.value ?? collapsingCard.value);
-const sidebarInset = computed(() => (sidebarRef.value ? windowWidth.value - rootRight.value + sidebarWidth.value : undefined));
 
 const { spot, install, dragIn, dragInEnd } = useTileDrag(() => gsInstance, {
   enabled: () => currentMode.value === 'edit' && !props.selecting,
   freeSpots: () => !smBreakpoint.value,
   rows: () => gridRows.value,
-  isEmpty: (idx) => !cards.value[idx]?.lastDroppedCamera,
   onArrange: (layout) =>
     emit(
       'layout',
       gridFrames.value.map((entry) => ({ ...entry, ...layout.get(String(entry.index)) })),
     ),
   onDrop: (idx, camera) => emit('drop', idx, camera),
-  onAdd: (camera, frame) => emit('add', camera, frame),
+  onAdd: (frame, camera) => {
+    if (camera) emit('add', camera, frame);
+    else emit('addPlace', frame);
+  },
+});
+
+useHoldToEdit(gridRef, {
+  enabled: () => props.editable && currentMode.value === 'normal' && !isFullscreen.value,
+  onHold: () => {
+    emit('edit');
+    return gridReady();
+  },
 });
 
 const spotBox = computed(() => {
@@ -397,6 +409,12 @@ function initGrid(): void {
   const run = afterInit;
   afterInit = undefined;
   run?.();
+}
+
+async function gridReady(): Promise<void> {
+  await nextTick();
+  if (gsInstance) return;
+  await new Promise<void>((resolve) => (afterInit = resolve));
 }
 
 function rebuildGrid(): void {
@@ -651,6 +669,7 @@ onBeforeUnmount(() => {
 });
 
 defineExpose({
+  scrollY,
   micActive,
   micAvailable,
   showCamera,
@@ -665,7 +684,6 @@ defineExpose({
   compactGrid,
   fitAspectRatios,
   isFullscreen,
-  sidebarInset,
   shownCameraIds,
 });
 </script>
@@ -704,19 +722,6 @@ defineExpose({
 :slotted(.cui-fs-button:hover),
 :slotted(.cui-fs-button:focus) {
   opacity: 1;
-}
-
-.camview-sidebar-enter-active,
-.camview-sidebar-leave-active {
-  transition:
-    margin-right 0.2s ease-in-out,
-    opacity 0.2s ease-in-out;
-}
-
-.camview-sidebar-enter-from,
-.camview-sidebar-leave-to {
-  margin-right: -400px;
-  opacity: 0;
 }
 
 .card-expanded {

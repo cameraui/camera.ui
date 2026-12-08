@@ -1,5 +1,5 @@
 <template>
-  <div class="w-full h-full">
+  <div ref="pageRef" class="w-full h-full">
     <div v-if="!form" class="w-full h-full flex items-center justify-center">
       <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
     </div>
@@ -37,7 +37,7 @@
               </CuiToggleRow>
 
               <div v-if="models.length" class="flex flex-col divide-y divide-(--border-color)">
-                <div v-for="entry in models" :key="entry._id" class="flex items-start gap-3 py-3 text-sm">
+                <div v-for="entry in models" :key="entry._id" class="flex items-start gap-3 py-3 text-sm" :data-model-id="entry._id">
                   <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1" :class="{ 'opacity-60': !entry.enabled }">
                     <span class="max-w-full basis-full truncate font-medium text-color md:basis-auto">{{ entry.name }}</span>
                     <div class="order-3 mt-1 flex flex-wrap items-center gap-1.5 md:order-2 md:mt-0">
@@ -65,21 +65,7 @@
                     </div>
                     <div v-if="providerStatus(entry.provider)" class="order-4 basis-full text-xs text-muted line-clamp-2">{{ providerStatus(entry.provider) }}</div>
                   </div>
-                  <div class="shrink-0">
-                    <Button
-                      v-tooltip.top="{ value: $t('views.settings.assistant_schedule_actions') }"
-                      type="button"
-                      severity="secondary"
-                      text
-                      rounded
-                      class="cui-icon-md"
-                      @click="openModelMenu($event, entry)"
-                    >
-                      <template #icon>
-                        <i-mdi:dots-vertical width="100%" height="100%" />
-                      </template>
-                    </Button>
-                  </div>
+                  <CuiEntryMore @click="rowMenu.openFrom" />
                 </div>
               </div>
               <div v-else class="text-sm text-muted">{{ $t('views.settings.assistant_models_empty') }}</div>
@@ -423,7 +409,7 @@
               <span class="text-sm">{{ $t('views.settings.assistant_schedules_info') }}</span>
 
               <div v-if="schedules?.length" class="flex flex-col divide-y divide-(--border-color)">
-                <div v-for="schedule in schedules" :key="schedule._id" class="flex items-start gap-3 py-3 text-sm">
+                <div v-for="schedule in schedules" :key="schedule._id" class="flex items-start gap-3 py-3 text-sm" :data-schedule-id="schedule._id">
                   <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1" :class="{ 'opacity-60': !schedule.enabled }">
                     <span class="max-w-full basis-full truncate font-medium text-color md:basis-auto">{{ schedule.title }}</span>
                     <div class="flex flex-wrap items-center gap-1.5">
@@ -455,24 +441,7 @@
                       {{ schedule.lastRun.message }}
                     </div>
                   </div>
-                  <div class="shrink-0">
-                    <div>
-                      <Button
-                        v-tooltip.top="{ value: $t('views.settings.assistant_schedule_actions') }"
-                        type="button"
-                        severity="secondary"
-                        text
-                        rounded
-                        class="cui-icon-md"
-                        :loading="runScheduleMutation.isPending.value && runScheduleMutation.variables.value === schedule._id"
-                        @click="openScheduleMenu($event, schedule)"
-                      >
-                        <template #icon>
-                          <i-mdi:dots-vertical width="100%" height="100%" />
-                        </template>
-                      </Button>
-                    </div>
-                  </div>
+                  <CuiEntryMore :disabled="scheduleRunning(schedule)" @click="rowMenu.openFrom" />
                 </div>
               </div>
 
@@ -561,7 +530,7 @@
               <span class="text-sm">{{ $t('views.settings.assistant_text_alerts_info') }}</span>
 
               <div v-if="textAlerts.length" class="flex flex-col divide-y divide-(--border-color)">
-                <div v-for="alert in textAlerts" :key="alert.id" class="flex items-start gap-3 py-3 text-sm">
+                <div v-for="alert in textAlerts" :key="alert.id" class="flex items-start gap-3 py-3 text-sm" :data-alert-id="alert.id">
                   <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1" :class="{ 'opacity-60': !alert.enabled }">
                     <span class="max-w-full basis-full truncate font-medium text-color md:basis-auto">{{ alert.title }}</span>
                     <div class="flex flex-wrap items-center gap-1.5">
@@ -577,21 +546,7 @@
                     <div class="basis-full text-muted line-clamp-2">{{ alert.text }}</div>
                     <div v-if="!alert.enabled" class="basis-full text-xs text-muted">{{ $t('views.settings.assistant_schedule_paused') }}</div>
                   </div>
-                  <div class="shrink-0">
-                    <Button
-                      v-tooltip.top="{ value: $t('views.settings.assistant_schedule_actions') }"
-                      type="button"
-                      severity="secondary"
-                      text
-                      rounded
-                      class="cui-icon-md"
-                      @click="openTextAlertMenu($event, alert)"
-                    >
-                      <template #icon>
-                        <i-mdi:dots-vertical width="100%" height="100%" />
-                      </template>
-                    </Button>
-                  </div>
+                  <CuiEntryMore @click="rowMenu.openFrom" />
                 </div>
               </div>
 
@@ -738,8 +693,6 @@
         </Card>
       </div>
     </div>
-
-    <CuiMenu ref="rowMenuRef" :items="rowMenuItems" />
   </div>
 </template>
 
@@ -765,7 +718,6 @@ import { deepToRaw, randomId } from '@/common/utils.js';
 import { toolDisplayName } from '@/components/CuiAssistantToolCall/types.js';
 import AssistantModelDialog from '@/components/CuiDialog/templates/AssistantModel/AssistantModel.vue';
 import AssistantScheduleModel from '@/components/CuiDialog/templates/AssistantScheduleModel/AssistantScheduleModel.vue';
-import CuiMenu from '@/components/CuiMenu/CuiMenu.vue';
 
 import type { AssistantScheduleRow } from '@/api/routes/assistant.js';
 import type { AssistantModelFormProps } from '@/components/CuiDialog/templates/AssistantModel/types.js';
@@ -875,11 +827,12 @@ const scheduleForm = ref<{
   modelId: null,
 });
 const serverTokens = ref<Record<string, string>>({});
-const rowMenuItems = ref<MenuItem[]>([]);
 const openServers = ref<string[]>([]);
 const mcpClient = ref<'claude-code' | 'cursor' | 'claude-desktop'>('claude-code');
 const toolSource = ref('core');
-const rowMenuRef = useTemplateRef<InstanceType<typeof CuiMenu>>('rowMenuRef');
+const pageRef = useTemplateRef('pageRef');
+
+const rowMenu = useEntryMenu(pageRef, { selector: '[data-model-id], [data-schedule-id], [data-alert-id]', items: rowMenuItems });
 
 const models = computed(() => info.value?.settings.models ?? []);
 const activeModels = computed(() => enabledModels(models.value));
@@ -1169,8 +1122,18 @@ async function setModelEnabled(entry: AssistantModelView, enabled: boolean): Pro
   await saveModels(models.value.map((model) => (model._id === entry._id ? { ...modelInput(model), enabled } : modelInput(model))));
 }
 
-function openModelMenu(event: Event, entry: AssistantModelView): void {
-  rowMenuItems.value = [
+function rowMenuItems(row: HTMLElement): MenuItem[] {
+  const { modelId, scheduleId, alertId } = row.dataset;
+  const model = models.value.find((entry) => entry._id === modelId);
+  if (model) return modelMenuItems(model);
+  const schedule = schedules.value?.find((entry) => entry._id === scheduleId);
+  if (schedule) return scheduleMenuItems(schedule);
+  const alert = textAlerts.value?.find((entry) => entry.id === alertId);
+  return alert ? textAlertMenuItems(alert) : [];
+}
+
+function modelMenuItems(entry: AssistantModelView): MenuItem[] {
+  return [
     {
       label: t('views.settings.assistant_model_make_default'),
       icon: StarIcon,
@@ -1190,23 +1153,25 @@ function openModelMenu(event: Event, entry: AssistantModelView): void {
     { label: t('views.settings.assistant_model_edit'), icon: EditIcon, onClick: () => openModelDialog(entry) },
     { ...DELETE_ITEM, label: t('views.settings.assistant_model_delete'), onClick: () => confirmDeleteModel(entry) },
   ];
-  rowMenuRef.value?.toggleMenu(event);
 }
 
 function toggleSchedule(schedule: AssistantScheduleRow): void {
   patchScheduleMutation.mutate({ scheduleId: schedule._id, patch: { enabled: !schedule.enabled } });
 }
 
-function openScheduleMenu(event: Event, schedule: AssistantScheduleRow): void {
-  rowMenuItems.value = [
-    { label: t('views.settings.assistant_schedule_run'), icon: RunIcon, onClick: () => runScheduleMutation.mutate(schedule._id) },
+function scheduleRunning(schedule: AssistantScheduleRow): boolean {
+  return runScheduleMutation.isPending.value && runScheduleMutation.variables.value === schedule._id;
+}
+
+function scheduleMenuItems(schedule: AssistantScheduleRow): MenuItem[] {
+  return [
+    { label: t('views.settings.assistant_schedule_run'), icon: RunIcon, disabled: scheduleRunning(schedule), onClick: () => runScheduleMutation.mutate(schedule._id) },
     schedule.enabled
       ? { label: t('views.settings.assistant_schedule_pause'), icon: PauseIcon, onClick: () => toggleSchedule(schedule) }
       : { label: t('views.settings.assistant_schedule_resume'), icon: PlayIcon, onClick: () => toggleSchedule(schedule) },
     { label: t('views.settings.assistant_schedule_model_change'), icon: ModelIcon, onClick: () => openScheduleModelDialog(schedule) },
     { ...DELETE_ITEM, label: t('views.settings.assistant_schedule_delete'), onClick: () => deleteScheduleMutation.mutate(schedule._id) },
   ];
-  rowMenuRef.value?.toggleMenu(event);
 }
 
 function textAlertCameras(alert: TextAlert): string {
@@ -1214,15 +1179,14 @@ function textAlertCameras(alert: TextAlert): string {
   return alert.cameraIds.map((cameraId) => cameraNames.value.get(cameraId) ?? cameraId).join(', ');
 }
 
-function openTextAlertMenu(event: Event, alert: TextAlert): void {
-  rowMenuItems.value = [
+function textAlertMenuItems(alert: TextAlert): MenuItem[] {
+  return [
     alert.enabled
       ? { label: t('views.settings.assistant_schedule_pause'), icon: PauseIcon, onClick: () => changeTextAlert(() => setTextAlertEnabled(alert.id, false)) }
       : { label: t('views.settings.assistant_schedule_resume'), icon: PlayIcon, onClick: () => changeTextAlert(() => setTextAlertEnabled(alert.id, true)) },
     { label: t('views.settings.assistant_schedule_model_change'), icon: ModelIcon, onClick: () => openTextAlertModelDialog(alert) },
     { ...DELETE_ITEM, label: t('views.settings.assistant_text_alert_delete'), onClick: () => changeTextAlert(() => removeTextAlert(alert.id)) },
   ];
-  rowMenuRef.value?.toggleMenu(event);
 }
 
 async function changeTextAlert(change: () => Promise<void>): Promise<void> {

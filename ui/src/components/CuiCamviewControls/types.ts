@@ -14,7 +14,6 @@ export interface CuiCamviewControlsProps {
   micAvailable: boolean;
   micLoading?: boolean;
   disabled?: boolean;
-  fab?: boolean;
 }
 
 export interface CuiCamviewControlsEmits {

@@ -327,6 +327,8 @@ const toolItems = computed<MenuItem[]>(() =>
   tools.value.map((tool) => ({ key: tool.key, label: tool.label, icon: tool.icon, active: tool.on, loading: tool.busy, onClick: tool.run })),
 );
 
+useEntryMenu(rootRef, { longPress: false, enabled: () => !props.editing && tools.value.length > 0, items: () => toolItems.value });
+
 const layout = computed(() => {
   const length = (tools.value.length + 1) * TOOL_STEP + 2 * BAR_INSET;
   if (cardWidth.value >= length) return 'row';

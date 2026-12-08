@@ -70,9 +70,10 @@
     <CuiSpeedDial
       :model="items"
       subtle
-      class="absolute right-3 z-11"
+      class="absolute z-11"
       :style="{
-        bottom: `calc(0.75rem + ${toolbarSize.height.value}px)`,
+        right: fabEdgeOffset('right'),
+        bottom: `calc(1.25rem + ${toolbarSize.height.value}px)`,
         transition: 'bottom 150ms ease-out',
       }"
       data-keep-keyboard
@@ -82,10 +83,10 @@
 </template>
 
 <script setup lang="ts">
+import CleanIcon from '~icons/carbon/clean';
 import ReconnectIcon from '~icons/carbon/reset';
 import PinIcon from '~icons/lucide/pin';
 import PinOffIcon from '~icons/lucide/pin-off';
-import TrashIcon from '~icons/lucide/trash-2';
 import ZoomInIcon from '~icons/tabler/zoom-in';
 import ZoomOutIcon from '~icons/tabler/zoom-out';
 import { HTML5Backend } from 'react-dnd-html5-backend';
@@ -93,6 +94,7 @@ import { TouchBackend } from 'react-dnd-touch-backend';
 import { DndProvider } from 'vue3-dnd';
 
 import { randomLetter } from '@/common/utils.js';
+import { fabEdgeOffset } from '@/components/CuiFloatingButtonGroup/layout.js';
 import CuiTerminal from '@/components/CuiTerminal/CuiTerminal.vue';
 import CuiTerminalToolbar from '@/components/CuiTerminalToolbar/CuiTerminalToolbar.vue';
 import { TOPNAVBAR_HEIGHT } from '@/components/CuiTopNavbar/types.js';
@@ -174,16 +176,6 @@ const options = computed<ITerminalOptions & ITerminalInitOnlyOptions>(() => {
 
 const items = computed<CuiSpeedDialItem[]>(() => [
   {
-    label: t('components.form.tooltip.clear'),
-    icon: TrashIcon,
-    buttonProps: {
-      severity: 'danger',
-    },
-    command: () => {
-      getActiveTerminalRef()?.clear();
-    },
-  },
-  {
     label: t('views.terminal.reconnect'),
     icon: ReconnectIcon,
     buttonProps: {
@@ -215,6 +207,13 @@ const items = computed<CuiSpeedDialItem[]>(() => [
     icon: ZoomInIcon,
     command: () => {
       zoomIn();
+    },
+  },
+  {
+    label: t('components.form.tooltip.clear'),
+    icon: CleanIcon,
+    command: () => {
+      getActiveTerminalRef()?.clear();
     },
   },
 ]);

@@ -9,6 +9,8 @@ type HomeHomes = Map<string, HomeCellPosition>;
 
 export const HOME_COLUMNS: Record<DBHomeBreakpoint, number> = { xl: 16, lg: 12, md: 8, sm: 4 };
 
+export const DOCK_CLEARANCE = 'calc(var(--cui-bottom-bar) + var(--cui-bottom-gap) + 5.5rem)';
+
 const MIN_WIDTH: Record<DBHomeBreakpoint, number> = { xl: 1500, lg: 1000, md: 600, sm: 0 };
 const MAX_CELL = 144;
 

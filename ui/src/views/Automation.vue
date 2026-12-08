@@ -11,13 +11,14 @@
     <template v-if="draft">
       <CuiAutomationToolbar
         :flow="draft"
+        :editing
         :show-history="!isNew && isAdmin"
+        :deletable="!isNew"
+        @delete="confirmDeleteFlow"
+        :left-offset="navbarOffset"
         @show-history="openRunHistory"
         @update:name="onUpdateName"
-        @toggle-enabled="
-          draft.enabled = !draft.enabled;
-          markDirty();
-        "
+        @toggle-enabled="toggleEnabled"
         @toggle-suppress-duplicates="
           draft.suppressDuplicates = !draft.suppressDuplicates;
           markDirty();
@@ -34,17 +35,22 @@
         "
       />
 
+      <div class="shrink-0" :style="{ height: `${TOPNAVBAR_HEIGHT}px` }" />
+
       <div class="flex flex-1 min-h-0">
-        <CuiAutomationNodePalette v-if="!smBreakpoint" class="w-[240px] shrink-0" />
+        <CuiAutomationNodePalette v-if="!smBreakpoint && paletteOpen && editing" class="w-[240px] shrink-0" />
 
         <CuiAutomationCanvas
           ref="canvasRef"
+          :key="canvasKey"
           :flow="draft"
           :mobile="smBreakpoint"
+          :readonly="!editing"
           class="flex-1 min-w-0"
           :class="{ 'mb-[var(--cui-bottom-gap)] h-auto!': !smBreakpoint }"
           @node-select="onNodeSelect"
           @change="onCanvasChange"
+          @clear="confirmClearFlow"
         />
 
         <div v-if="!smBreakpoint" class="shrink-0 overflow-hidden transition-[width] duration-200 ease-in-out" :style="{ width: selectedNode ? '300px' : '0px' }">
@@ -60,47 +66,57 @@
         </div>
       </div>
 
-      <CuiFloatingButtonGroup :offset="fabRight" class="pointer-events-none items-center gap-2" :style="{ zIndex: 15 }">
-        <CuiSpeedDial :model="speedDialItems" />
-
-        <Button
-          v-if="hasManualTrigger"
-          v-tooltip.left="{ value: t('views.automation.run') }"
-          rounded
-          severity="secondary"
-          class="pointer-events-auto"
-          :disabled="isNew || hasChanges"
-          @click="onRun"
+      <CuiFloatingButtonGroup :offset="fabRight" :style="{ zIndex: 15 }">
+        <CuiEditBar
+          :open="editing"
+          :label="hasChanges ? t('components.edit_bar.unsaved') : undefined"
+          discardable
+          :done-label="t('views.automation.save')"
+          :done-disabled="!hasChanges"
+          @done="onSave"
+          @discard="discardEdit"
         >
-          <template #icon>
-            <PlayIcon class="w-5 h-5" />
-          </template>
-        </Button>
-
-        <Button
-          v-if="hasChanges"
-          v-tooltip.left="{ value: t('views.automation.save') }"
-          rounded
-          severity="success"
-          class="pointer-events-auto text-white"
-          @click="onSave"
-        >
-          <template #icon>
-            <SaveIcon class="w-5 h-5" />
-          </template>
-        </Button>
-
-        <Button
-          v-if="smBreakpoint"
-          v-tooltip.left="{ value: t('views.automation.add_step') }"
-          rounded
-          class="pointer-events-auto text-white"
-          @click="showMobilePalette = true"
-        >
-          <template #icon>
-            <PlusIcon class="w-5 h-5" />
-          </template>
-        </Button>
+          <CuiFloatingButton
+            v-if="hasManualTrigger"
+            :tooltip-props="{ value: t('views.automation.run') }"
+            :button-props="{ severity: 'secondary', disabled: isNew || hasChanges }"
+            :icon="PlayIcon"
+            :icon-props="{ width: '100%', height: '100%' }"
+            @click="onRun"
+          />
+          <CuiFloatingButton
+            tonal
+            :tooltip-props="{ value: t('views.automation.add_step') }"
+            :button-props="{ severity: 'secondary', 'aria-expanded': smBreakpoint ? showMobilePalette : paletteOpen }"
+            :icon="PlusIcon"
+            :icon-props="{ width: '100%', height: '100%' }"
+            @click="togglePalette"
+          />
+        </CuiEditBar>
+        <template v-if="!editing">
+          <CuiFloatingButton
+            :tooltip-props="{ value: t('views.automation.export_blueprint') }"
+            :button-props="{ severity: 'secondary' }"
+            :icon="ShareIcon"
+            :icon-props="{ width: '100%', height: '100%' }"
+            @click="onExportBlueprint()"
+          />
+          <CuiFloatingButton
+            v-if="hasManualTrigger"
+            :tooltip-props="{ value: t('views.automation.run') }"
+            :button-props="{ severity: 'secondary' }"
+            :icon="PlayIcon"
+            :icon-props="{ width: '100%', height: '100%' }"
+            @click="onRun"
+          />
+          <CuiFloatingButton
+            :tooltip-props="{ value: t('components.form.button.edit') }"
+            :button-props="{ severity: 'secondary' }"
+            :icon="PencilIcon"
+            :icon-props="{ width: '100%', height: '100%' }"
+            @click="editing = true"
+          />
+        </template>
       </CuiFloatingButtonGroup>
 
       <CuiBottomSheet v-model="showMobilePalette" :title="t('views.automation.add_step')">
@@ -122,13 +138,9 @@
 
 <script setup lang="ts">
 import PlayIcon from '~icons/basil/play-solid';
-import CleanIcon from '~icons/carbon/clean';
-import RedoIcon from '~icons/carbon/redo';
-import SaveIcon from '~icons/carbon/save';
 import ShareIcon from '~icons/carbon/share';
-import TrashIcon from '~icons/carbon/trash-can';
-import UndoIcon from '~icons/carbon/undo';
-import PlusIcon from '~icons/typcn/plus';
+import PencilIcon from '~icons/mdi/pencil-outline';
+import PlusIcon from '~icons/mdi/plus';
 
 import { AutomationsQuery } from '@/api/routes/automations.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
@@ -141,13 +153,24 @@ import CuiAutomationToolbar from '@/components/CuiAutomation/CuiAutomationToolba
 import { validateDraft } from '@/components/CuiAutomation/config/flowValidation.js';
 import CuiAutomationMobileNodeConfig from '@/components/CuiAutomation/mobile/CuiAutomationMobileNodeConfig.vue';
 import { getNodeDefinition } from '@/components/CuiAutomation/nodeDefinitions.js';
+import { TOPNAVBAR_HEIGHT } from '@/components/CuiTopNavbar/types.js';
 
 import type { AutomationBlueprint, AutomationFlow, AutomationNode, AutomationNodeType, CuiAutomationMobileNodeConfigProps } from '@/components/CuiAutomation/types.js';
-import type { CuiSpeedDialItem } from '@/components/CuiSpeedDial/types.js';
 
 const CuiAutomationRunsDialog = asyncComponent(() => import('@/components/CuiAutomation/CuiAutomationRunsDialog.vue'));
 
 const automationsQuery = new AutomationsQuery();
+
+const props = withDefaults(
+  defineProps<{
+    navbarWidth?: number;
+    navbarLeft?: number;
+  }>(),
+  {
+    navbarWidth: 0,
+    navbarLeft: 0,
+  },
+);
 
 const { goBack } = useBackNavigation();
 const route = useRoute();
@@ -171,9 +194,10 @@ const { mutateAsync: triggerFlow } = automationsQuery.triggerAutomationQuery();
 
 const canvasRef = useTemplateRef<InstanceType<typeof CuiAutomationCanvas>>('canvasRef');
 const showMobilePalette = ref(false);
+const paletteOpen = ref(true);
 const hasChanges = ref(false);
-const canUndo = ref(false);
-const canRedo = ref(false);
+const editing = ref(false);
+const canvasKey = ref(0);
 
 let leaveConfirmed = false;
 let validateTimer: ReturnType<typeof setTimeout> | undefined;
@@ -190,54 +214,14 @@ const selectedNode = computed((): AutomationNode | undefined => {
   return draft.value.nodes.find((n) => n.id === store.selectedNodeId);
 });
 
+const navbarOffset = computed(() => props.navbarWidth + props.navbarLeft);
+
 const fabRight = computed(() => {
   if (smBreakpoint.value || !selectedNode.value) return undefined;
   return 'calc(300px + 1.25rem + var(--safe-area-inset-right))';
 });
 
 const hasManualTrigger = computed(() => draft.value?.nodes.some((n) => n.type === 'trigger-manual') ?? false);
-
-const speedDialItems = computed<CuiSpeedDialItem[]>(() => [
-  {
-    label: t('views.automation.undo'),
-    icon: UndoIcon,
-    buttonProps: { disabled: !canUndo.value },
-    command: () => {
-      canvasRef.value?.undo();
-      markDirty();
-    },
-  },
-  {
-    label: t('views.automation.redo'),
-    icon: RedoIcon,
-    buttonProps: { disabled: !canRedo.value },
-    command: () => {
-      canvasRef.value?.redo();
-      markDirty();
-    },
-  },
-  {
-    label: t('views.automation.export_blueprint'),
-    icon: ShareIcon,
-    command: () => onExportBlueprint(),
-  },
-  {
-    label: t('views.automation.clear'),
-    icon: CleanIcon,
-    command: () => confirmClearFlow(),
-  },
-  {
-    label: t('views.automations.delete'),
-    icon: TrashIcon,
-    buttonProps: { severity: 'danger' },
-    command: () => confirmDeleteFlow(),
-  },
-]);
-
-function syncHistoryState() {
-  canUndo.value = canvasRef.value?.canUndo ?? false;
-  canRedo.value = canvasRef.value?.canRedo ?? false;
-}
 
 function loadNewDraft() {
   draft.value = {
@@ -263,9 +247,36 @@ function scheduleValidation() {
   }, 300);
 }
 
+function discardEdit() {
+  if (isNew.value) {
+    goBack('/automations');
+    return;
+  }
+  hasChanges.value = false;
+  editing.value = false;
+  store.selectedNodeId = null;
+  showMobilePalette.value = false;
+  if (flowData.value) draft.value = JSON.parse(JSON.stringify(flowData.value));
+  canvasKey.value++;
+}
+
+async function toggleEnabled() {
+  if (!draft.value) return;
+  draft.value.enabled = !draft.value.enabled;
+  if (editing.value) {
+    markDirty();
+    return;
+  }
+  try {
+    await patchFlow({ id: draft.value._id, data: { enabled: draft.value.enabled } });
+  } catch {
+    draft.value.enabled = !draft.value.enabled;
+    toast.add({ severity: 'error', detail: t('views.automation.save_failed'), life: 3000 });
+  }
+}
+
 function markDirty() {
   hasChanges.value = true;
-  syncHistoryState();
   scheduleValidation();
 }
 
@@ -344,6 +355,8 @@ async function onSave() {
     } else {
       const updated = await patchFlow({ id: draft.value._id, data: payload });
       hasChanges.value = false;
+      editing.value = false;
+      store.selectedNodeId = null;
       // merge server-generated fields (webhook/geofence secrets) back into the draft
       if (updated?.nodes && draft.value) {
         for (const serverNode of updated.nodes) {
@@ -398,6 +411,11 @@ function onNodeSelect(nodeId: string | null) {
   }
 }
 
+function togglePalette() {
+  if (smBreakpoint.value) showMobilePalette.value = !showMobilePalette.value;
+  else paletteOpen.value = !paletteOpen.value;
+}
+
 function onMobileAddNode(nodeType: AutomationNodeType) {
   showMobilePalette.value = false;
   canvasRef.value?.addNodeAtCenter(nodeType);
@@ -439,7 +457,6 @@ async function onRun() {
 
 function onExportBlueprint() {
   if (!draft.value) return;
-  onSave();
   const blueprint: AutomationBlueprint = {
     version: 2,
     name: draft.value.name,
@@ -460,6 +477,7 @@ function confirmClearFlow() {
       title: t('views.automation.clear'),
       contentText: t('views.automation.clear_confirm'),
       confirmText: t('views.automation.clear'),
+      confirmButtonProps: { severity: 'danger' },
     },
     onConfirm: async () => {
       canvasRef.value?.clearAll();
@@ -481,6 +499,7 @@ function confirmDeleteFlow() {
       title: t('views.automations.delete'),
       contentText: t('views.automations.delete_confirm'),
       confirmText: t('views.automations.delete'),
+      confirmButtonProps: { severity: 'danger' },
     },
     onConfirm: async () => {
       await removeFlow({ id });
@@ -496,6 +515,7 @@ watch(
     store.selectedNodeId = null;
     store.lastOutput = null;
     hasChanges.value = false;
+    editing.value = id === 'new';
 
     if (id === 'new') {
       loadNewDraft();
@@ -535,6 +555,7 @@ onBeforeRouteLeave((to) => {
       title: t('views.automation.unsaved_title'),
       contentText: t('views.automation.unsaved_message'),
       confirmText: t('views.automation.discard'),
+      confirmButtonProps: { severity: 'danger' },
     },
     onConfirm: async () => {
       leaveConfirmed = true;

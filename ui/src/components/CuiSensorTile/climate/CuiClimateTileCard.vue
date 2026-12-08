@@ -25,6 +25,7 @@
 </template>
 
 <script setup lang="ts">
+import { hapticTick } from '@/common/haptics.js';
 import { sensorIcon, toneColor } from '@/common/sensorDisplay.js';
 
 import CuiTileCard from '../frame/CuiTileCard.vue';
@@ -75,6 +76,10 @@ const { dragging } = usePointerDrag(cardEl, {
   onTap: () => {
     if (interactive.value) toggle();
   },
+});
+
+watch(targetText, () => {
+  if (dragging.value) hapticTick();
 });
 
 const cardValue = computed(() => {

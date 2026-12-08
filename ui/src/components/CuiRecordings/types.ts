@@ -62,6 +62,7 @@ export interface RecordingCardProps {
 export interface RecordingCardEmits {
   scrollToEvent: [timestamp: number];
   select: [];
+  startSelection: [];
   openTrace: [atMs?: number];
   segmentHover: [eventId: string | null];
 }

@@ -313,8 +313,8 @@
 
     <div
       ref="compassRef"
-      v-tooltip.left="{ value: editingLocked ? $t('views.floorplan.north_reading', { value: northAngle }) : $t('views.floorplan.north_hint') }"
-      class="floorplan-compass absolute top-3 right-3"
+      v-tooltip.right="{ value: editingLocked ? $t('views.floorplan.north_reading', { value: northAngle }) : $t('views.floorplan.north_hint') }"
+      class="floorplan-compass absolute top-3 left-5"
       :class="{ 'cursor-grab active:cursor-grabbing': !editingLocked }"
       @pointerdown.stop="startNorthDrag"
     >
@@ -327,39 +327,10 @@
       </svg>
     </div>
 
-    <div class="absolute left-5 flex flex-col gap-2 items-start" :class="mobile ? 'bottom-5' : 'bottom-3'">
-      <div class="flex flex-col overflow-hidden floorplan-controls">
-        <button v-tooltip.right="{ value: $t('views.floorplan.zoom_in') }" type="button" class="control-button" @pointerdown.stop @click.stop="zoomIn()">
-          <i-mdi:plus class="w-4 h-4" />
-        </button>
-        <button v-tooltip.right="{ value: $t('views.floorplan.zoom_out') }" type="button" class="control-button" @pointerdown.stop @click.stop="zoomOut()">
-          <i-mdi:minus class="w-4 h-4" />
-        </button>
-        <button v-tooltip.right="{ value: $t('views.floorplan.fit') }" type="button" class="control-button" @pointerdown.stop @click.stop="fit()">
-          <i-mdi:fit-to-screen-outline class="w-4 h-4" />
-        </button>
-        <button
-          v-tooltip.right="{ value: locked ? $t('views.floorplan.unlock') : $t('views.floorplan.lock') }"
-          type="button"
-          class="control-button"
-          :class="{ 'control-active': locked }"
-          @pointerdown.stop
-          @click.stop="locked = !locked"
-        >
-          <i-mdi:lock v-if="locked" class="w-4 h-4" />
-          <i-mdi:lock-open-variant-outline v-else class="w-4 h-4" />
-        </button>
-        <button
-          v-tooltip.right="{ value: $t('views.floorplan.blind_spots') }"
-          type="button"
-          class="control-button"
-          :class="{ 'control-active': showGaps }"
-          @pointerdown.stop
-          @click.stop="showGaps = !showGaps"
-        >
-          <i-mdi:eye-off-outline class="w-4 h-4" />
-        </button>
-      </div>
+    <CuiCanvasControls v-if="!readOnly" :items="historyControls" class="absolute top-3 right-3" />
+
+    <div class="absolute left-5 flex flex-col gap-2 items-start" :class="mobile ? (readOnly ? 'bottom-5' : 'bottom-20') : 'bottom-3'">
+      <CuiCanvasControls :items="viewControls" />
 
       <div class="floorplan-scale flex items-center gap-2 px-2 py-1">
         <svg :width="scaleBar.width" height="10" class="shrink-0">
@@ -376,11 +347,21 @@ import { useAllSensors } from '@camera.ui/browser';
 import { UnitSystem } from '@camera.ui/sdk';
 import { Background } from '@vue-flow/background';
 import { useVueFlow, VueFlow } from '@vue-flow/core';
+import CleanIcon from '~icons/carbon/clean';
+import RedoIcon from '~icons/carbon/redo';
+import UndoIcon from '~icons/carbon/undo';
+import BlindSpotsIcon from '~icons/mdi/eye-off-outline';
+import FitIcon from '~icons/mdi/fit-to-screen-outline';
+import LockIcon from '~icons/mdi/lock';
+import UnlockIcon from '~icons/mdi/lock-open-variant-outline';
+import ZoomOutIcon from '~icons/mdi/minus';
+import ZoomInIcon from '~icons/mdi/plus';
 
 import { detectionStyle } from '@/common/detectionLabels.js';
 import { sensorIcon, sensorReading, sensorTone } from '@/common/sensorDisplay.js';
 import { unitSystem } from '@/common/units.js';
 
+import CuiCanvasControls from '../CuiCanvasControls/CuiCanvasControls.vue';
 import {
   FLOORPLAN_CAMERA_RANGE,
   FLOORPLAN_DOT,
@@ -399,6 +380,7 @@ import {
 import { cameraActivity, connectionGeometry, lengthLabel, passageOn, roomLabel, roomOutline, sharedWall } from './utils.js';
 
 import type { ReactiveSensor } from '@camera.ui/browser';
+import type { CuiCanvasControl } from '../CuiCanvasControls/types.js';
 import type {
   CuiFloorplanCanvasEmits,
   CuiFloorplanCanvasProps,
@@ -433,6 +415,8 @@ const props = defineProps<CuiFloorplanCanvasProps>();
 
 const emit = defineEmits<CuiFloorplanCanvasEmits>();
 
+const { t } = useI18n();
+
 const wrapperRef = useTemplateRef<HTMLElement>('wrapperRef');
 const locked = ref(false);
 const showGaps = ref(false);
@@ -453,6 +437,29 @@ let dragCommitted = false;
 let tap: { target: FloorplanSelection; x: number; y: number } | null = null;
 
 const { viewport, zoomIn, zoomOut, fitBounds } = useVueFlow();
+
+const viewControls = computed<CuiCanvasControl[]>(() => [
+  { label: t('views.floorplan.zoom_in'), icon: ZoomInIcon, onClick: () => zoomIn() },
+  { label: t('views.floorplan.zoom_out'), icon: ZoomOutIcon, onClick: () => zoomOut() },
+  { label: t('views.floorplan.fit'), icon: FitIcon, onClick: fit },
+  ...(props.readOnly
+    ? []
+    : [
+        {
+          label: locked.value ? t('views.floorplan.unlock') : t('views.floorplan.lock'),
+          icon: locked.value ? LockIcon : UnlockIcon,
+          active: locked.value,
+          onClick: () => (locked.value = !locked.value),
+        },
+      ]),
+  { label: t('views.floorplan.blind_spots'), icon: BlindSpotsIcon, active: showGaps.value, onClick: () => (showGaps.value = !showGaps.value) },
+]);
+
+const historyControls = computed<CuiCanvasControl[]>(() => [
+  { label: t('views.floorplan.undo'), icon: UndoIcon, disabled: !props.canUndo, onClick: () => emit('undo') },
+  { label: t('views.floorplan.redo'), icon: RedoIcon, disabled: !props.canRedo, onClick: () => emit('redo') },
+  { label: t('views.floorplan.clear_level'), icon: CleanIcon, disabled: !props.levels.length, onClick: () => emit('clear') },
+]);
 const { mdBreakpoint } = useSharedCuiBreakpoint();
 const { sensors: liveSensors } = useAllSensors();
 
@@ -1555,33 +1562,5 @@ defineExpose({ fit, previewDrop, dropAt });
 .scale-line {
   stroke: var(--text-muted-color);
   fill: none;
-}
-
-.floorplan-controls {
-  background: var(--card-background);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-}
-
-.control-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  color: var(--text-color);
-  cursor: pointer;
-}
-
-.control-button + .control-button {
-  border-top: 1px solid var(--border-color);
-}
-
-.control-button:hover {
-  background: var(--content-background);
-}
-
-.control-active {
-  color: var(--p-primary-color);
 }
 </style>

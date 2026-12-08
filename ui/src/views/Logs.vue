@@ -52,32 +52,27 @@
       <CuiLogConsole ref="consoleRef" :options :search="searchQuery" @resize="reportSize" />
     </div>
 
-    <CuiSpeedDial :model="items" :loading="isLoading" subtle class="absolute right-3 bottom-3 z-11" />
-
-    <Button
-      class="dark-mode opacity-40 transition absolute bottom-3 right-14 z-11 text-white"
-      :class="{
-        '!opacity-20': consoleRef?.atBottom,
-        'hover:opacity-100 active:opacity-100 focus:opacity-100': !consoleRef?.atBottom,
-      }"
-      rounded
-      :loading="isLoading"
-      :disabled="consoleRef?.atBottom"
-      @click="consoleRef?.jumpToEnd()"
-    >
-      <template #icon>
-        <i-carbon:down-to-bottom class="text-white" />
-      </template>
-    </Button>
+    <CuiFloatingButtonGroup :style="{ zIndex: 11 }">
+      <CuiSpeedDial :model="items" :loading="isLoading" subtle />
+      <CuiFloatingButton
+        :tooltip-props="{ value: t('views.logs.jump_to_end') }"
+        :button-props="{ class: 'text-white', loading: isLoading, disabled: consoleRef?.atBottom }"
+        subtle
+        :icon="JumpToEndIcon"
+        :icon-props="{ width: '100%', height: '100%' }"
+        @click="consoleRef?.jumpToEnd()"
+      />
+    </CuiFloatingButtonGroup>
 
     <CuiMenu ref="menuRef" :items="sourceItems" dividers="sections" max-height="300px" />
   </div>
 </template>
 
 <script setup lang="ts">
+import JumpToEndIcon from '~icons/carbon/down-to-bottom';
 import CopyIcon from '~icons/mdi/content-copy';
 import DownloadIcon from '~icons/heroicons-solid/download';
-import TrashIcon from '~icons/lucide/trash-2';
+import TrashIcon from '~icons/mdi/delete-outline';
 import ZoomInIcon from '~icons/tabler/zoom-in';
 import ZoomOutIcon from '~icons/tabler/zoom-out';
 
@@ -291,31 +286,8 @@ const items = ref<CuiSpeedDialItem[]>([
   {
     label: t('components.form.tooltip.download'),
     icon: DownloadIcon,
-    buttonProps: {
-      severity: 'success',
-    },
     command: () => {
       downloadLog();
-    },
-  },
-  {
-    label: t('components.form.tooltip.delete'),
-    icon: TrashIcon,
-    buttonProps: {
-      severity: 'danger',
-    },
-    command: () => {
-      dialog.openTextDialog({
-        data: {
-          title: t('components.dialog.title.confirm'),
-          contentText: t('components.dialog.message.confirm_clear_log'),
-          confirmText: t('components.form.button.clear'),
-          confirmButtonProps: {
-            severity: 'danger',
-          },
-        },
-        onConfirm: clearLog,
-      });
     },
   },
   {
@@ -337,6 +309,26 @@ const items = ref<CuiSpeedDialItem[]>([
     icon: ZoomInIcon,
     command: () => {
       zoomIn();
+    },
+  },
+  {
+    label: t('components.form.tooltip.delete'),
+    icon: TrashIcon,
+    buttonProps: {
+      severity: 'danger',
+    },
+    command: () => {
+      dialog.openTextDialog({
+        data: {
+          title: t('components.dialog.title.confirm'),
+          contentText: t('components.dialog.message.confirm_clear_log'),
+          confirmText: t('components.form.button.clear'),
+          confirmButtonProps: {
+            severity: 'danger',
+          },
+        },
+        onConfirm: clearLog,
+      });
     },
   },
 ]);

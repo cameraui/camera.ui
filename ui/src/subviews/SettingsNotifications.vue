@@ -228,7 +228,7 @@
                 {{ $t('views.settings.notifications.no_devices') }}
               </div>
 
-              <CuiDataTable v-else :value="devices" striped-rows>
+              <CuiDataTable v-else ref="devicesTableRef" :value="devices" striped-rows>
                 <Column field="name" :header="$t('views.settings.notifications.col_name')">
                   <template #body="{ data }">
                     <InputText
@@ -236,6 +236,8 @@
                       class="w-full max-w-xs min-w-[150px]"
                       @update:model-value="(v) => editDevice(data.id, { name: v ?? '' })"
                       @blur="dropEmptyName(data.id)"
+                      @pointerdown="claimPress"
+                      @contextmenu.stop
                     />
                   </template>
                 </Column>
@@ -244,26 +246,20 @@
                     <Chip :label="data.pluginName" class="text-xs" />
                   </template>
                 </Column>
-                <Column field="active" :header="$t('views.settings.notifications.col_active')" style="width: 7rem">
+                <Column field="active" class="w-px">
                   <template #body="{ data }">
-                    <ToggleSwitch :model-value="deviceEdits[data.id]?.active ?? data.active" @update:model-value="(v) => editDevice(data.id, { active: v as boolean })" />
+                    <ToggleSwitch
+                      :model-value="deviceEdits[data.id]?.active ?? data.active"
+                      :aria-label="$t('views.settings.notifications.col_active')"
+                      @update:model-value="(v) => editDevice(data.id, { active: v as boolean })"
+                    />
                   </template>
                 </Column>
-                <Column field="actions" :header="''" style="width: 6rem">
+                <Column field="actions" header-class="p-0 pr-2" class="p-0 pr-2 cui-entry-cell">
                   <template #body="{ data }">
-                    <Button
-                      v-tooltip="{ value: $t('views.settings.notifications.revoke') }"
-                      severity="danger"
-                      text
-                      rounded
-                      class="cui-icon-md"
-                      :loading="revokingId === data.id"
-                      @click="onRevoke(data.id)"
-                    >
-                      <template #icon>
-                        <i-mdi:delete width="100%" height="100%" />
-                      </template>
-                    </Button>
+                    <div class="cui-entry-tools justify-end" :data-row-id="data.id">
+                      <CuiEntryMore :disabled="revokingId === data.id" @click="deviceMenu.openFrom" />
+                    </div>
                   </template>
                 </Column>
               </CuiDataTable>
@@ -289,11 +285,15 @@
 <script setup lang="ts">
 import { isEqual } from '@camera.ui/common/utils';
 import { NOTIFICATION_BELL_GROUPS } from '@shared/types';
+import TrashIcon from '~icons/mdi/delete-outline';
 
 import { NotificationsQuery } from '@/api/routes/notifications.js';
+import { entryRowId } from '@/common/entryMenu.js';
 import { bounceToCloudFrontend, getCurrentServerId, getDirectServer, isCapacitor } from '@/connection/index.js';
+import { claimPress } from '@/utils/longPress.js';
 
 import type { UpdateNotifierDevicePatch } from '@/api/routes/notifications.js';
+import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { DBNotificationSettings, SystemNotificationType } from '@shared/types';
 
 type Card = 'general' | 'bell' | 'system' | 'plugins';
@@ -331,6 +331,9 @@ const desktopEnabled = ref(true);
 const desktopLoading = ref(false);
 const revokingId = ref<string | null>(null);
 const deviceEdits = reactive<Record<string, UpdateNotifierDevicePatch>>({});
+const devicesTableRef = useTemplateRef('devicesTableRef');
+
+const deviceMenu = useEntryMenu(devicesTableRef, { selector: '.p-datatable-tbody > tr', items: deviceMenuItems });
 
 const dirty = computed(() => {
   const changed = (card: Card) => !!draft.value && !!settings.value && !isEqual(cardValue(draft.value, card), cardValue(settings.value, card));
@@ -476,6 +479,21 @@ async function onSyncDevice() {
   } finally {
     syncing.value = false;
   }
+}
+
+function deviceMenuItems(entry: HTMLElement): MenuItem[] {
+  const id = entryRowId(entry);
+  if (!id || !devices.value?.some((device) => device.id === id)) return [];
+  return [
+    {
+      key: 'revoke',
+      label: t('views.settings.notifications.revoke'),
+      icon: TrashIcon,
+      disabled: revokingId.value === id,
+      buttonProps: { severity: 'danger' },
+      onClick: () => onRevoke(id),
+    },
+  ];
 }
 
 function onRevoke(deviceId: string) {

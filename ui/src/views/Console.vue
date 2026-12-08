@@ -24,8 +24,23 @@
       </template>
 
       <template v-if="!mobileSearchActive" #left>
-        <CuiTopNavbarItem :label="$t(source === 'logs' ? 'views.console.source_logs' : 'views.console.source_connection')" @click="toggleSource" />
-        <CuiTopNavbarItem v-if="source === 'logs'" :label="$t('views.console.levels')" :menu-open="levelMenuRef?.isOpen" @click="(e) => levelMenuRef?.toggleMenu(e)" />
+        <CuiTopNavbarItem
+          type="dropdown"
+          :label="$t(source === 'logs' ? 'views.console.source_logs' : 'views.console.source_connection')"
+          :menu-open="sourceMenuRef?.isOpen"
+          @click="(e) => sourceMenuRef?.toggleMenu(e)"
+        />
+        <CuiTopNavbarItem
+          v-if="source === 'logs'"
+          :label="$t('views.console.levels')"
+          :active="selectedLevels.length < logLevels.length"
+          :menu-open="levelMenuRef?.isOpen"
+          @click="(e) => levelMenuRef?.toggleMenu(e)"
+        >
+          <template #icon>
+            <i-mdi:filter-variant class="w-4 h-4" />
+          </template>
+        </CuiTopNavbarItem>
       </template>
 
       <template v-if="!mobileSearchActive" #right>
@@ -41,22 +56,6 @@
           </InputIcon>
           <InputText v-model="filter" :placeholder="$t('components.form.placeholder.search')" class="text-xs h-8 w-40" />
         </IconField>
-
-        <CuiTopNavbarItem v-tooltip="{ value: $t('views.console.copy') }" @click="copy">
-          <template #icon>
-            <i-lucide:copy class="text-sm" />
-          </template>
-        </CuiTopNavbarItem>
-        <CuiTopNavbarItem v-tooltip="{ value: $t('views.console.export') }" @click="exportEntries">
-          <template #icon>
-            <i-lucide:download class="text-sm" />
-          </template>
-        </CuiTopNavbarItem>
-        <CuiTopNavbarItem v-tooltip="{ value: $t('views.console.clear') }" @click="clear">
-          <template #icon>
-            <i-lucide:trash-2 class="text-sm" />
-          </template>
-        </CuiTopNavbarItem>
       </template>
     </CuiTopNavbar>
 
@@ -82,22 +81,19 @@
       </div>
     </div>
 
-    <CuiFloatingButtonGroup>
-      <CuiFloatingButton
-        :tooltip-props="{ value: $t('views.console.refresh') }"
-        :button-props="{ severity: 'secondary' }"
-        :icon="RefreshIcon"
-        :icon-props="{ width: '100%', height: '100%' }"
-        @click="refresh"
-      />
+    <CuiFloatingButtonGroup class="dark-mode">
+      <CuiSpeedDial :model="menuItems" subtle />
       <CuiFloatingButton
         :tooltip-props="{ value: logging ? $t('views.console.stop_logging') : $t('views.console.start_logging') }"
         :button-props="{ class: 'text-white' }"
+        subtle
         :icon="logging ? StopIcon : RecordIcon"
         :icon-props="{ width: '100%', height: '100%' }"
         @click="toggleLogging"
       />
     </CuiFloatingButtonGroup>
+
+    <CuiMenu ref="sourceMenuRef" :items="sourceMenuItems" />
 
     <CuiMenu ref="levelMenuRef" :items="levelMenuItems" :auto-hide="false" />
   </div>
@@ -105,8 +101,11 @@
 
 <script setup lang="ts">
 import { buildExport, Logger } from '@camera.ui/logger';
+import CleanIcon from '~icons/carbon/clean';
 import RecordIcon from '~icons/carbon/recording-filled';
 import StopIcon from '~icons/carbon/stop-filled';
+import CopyIcon from '~icons/lucide/copy';
+import DownloadIcon from '~icons/lucide/download';
 import RefreshIcon from '~icons/lucide/refresh-cw';
 
 import { copyToClipboard } from '@/common/utils.js';
@@ -116,6 +115,7 @@ import { getConnection, isConnectionBooted } from '@/connection/instance.js';
 
 import type CuiMenu from '@/components/CuiMenu/CuiMenu.vue';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
+import type { CuiSpeedDialItem } from '@/components/CuiSpeedDial/types.js';
 import type { LogEntry, LogLevel } from '@camera.ui/logger';
 import type { JournalEntry } from '@camera.ui/transport';
 
@@ -157,6 +157,7 @@ const selectedLevels = ref<LogLevel[]>([...logLevels]);
 const scrollEl = ref<HTMLElement | null>(null);
 const mobileSearchActive = ref(false);
 const mobileSearchInput = useTemplateRef<{ $el: HTMLElement }>('mobileSearchInput');
+const sourceMenuRef = useTemplateRef<InstanceType<typeof CuiMenu>>('sourceMenuRef');
 const levelMenuRef = useTemplateRef<InstanceType<typeof CuiMenu>>('levelMenuRef');
 
 const recording = ref(Logger.isRecording());
@@ -174,6 +175,15 @@ let offEntries: (() => void) | undefined;
 let offFlags: (() => void) | undefined;
 let offJournal: (() => void) | undefined;
 
+const sourceMenuItems = computed<MenuItem[]>(() =>
+  (['logs', 'connection'] as const).map((key) => ({
+    key,
+    label: t(`views.console.source_${key}`),
+    active: source.value === key,
+    onClick: () => setSource(key),
+  })),
+);
+
 const levelMenuItems = computed<MenuItem[]>(() =>
   logLevels.map((level) => ({
     key: level,
@@ -185,6 +195,13 @@ const levelMenuItems = computed<MenuItem[]>(() =>
 );
 
 const logging = computed(() => recording.value && debugOn.value);
+
+const menuItems = computed<CuiSpeedDialItem[]>(() => [
+  { label: t('views.console.refresh'), icon: RefreshIcon, command: refresh },
+  { label: t('views.console.copy'), icon: CopyIcon, command: copy },
+  { label: t('views.console.export'), icon: DownloadIcon, command: exportEntries },
+  { label: t('views.console.clear'), icon: CleanIcon, command: clear },
+]);
 
 const filtered = computed<ConsoleRow[]>(() => {
   const q = filter.value.trim().toLowerCase();
@@ -214,8 +231,9 @@ function levelClass(level?: LogLevel): string {
   return 'text-color';
 }
 
-function toggleSource(): void {
-  source.value = source.value === 'logs' ? 'connection' : 'logs';
+function setSource(next: ConsoleSource): void {
+  if (source.value === next) return;
+  source.value = next;
   refresh();
 }
 

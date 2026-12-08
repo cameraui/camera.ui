@@ -101,11 +101,16 @@ export interface CuiFloorplanCanvasProps {
   selection?: FloorplanSelection | null;
   north?: number | null;
   readOnly?: boolean;
+  canUndo?: boolean;
+  canRedo?: boolean;
 }
 
 export interface CuiFloorplanCanvasEmits {
   select: [FloorplanSelection | null];
   history: [];
+  undo: [];
+  redo: [];
+  clear: [];
   'move-room': [{ id: string; x: number; y: number }];
   'resize-room': [{ id: string; width: number; height: number }];
   'move-camera': [{ id: string; x: number; y: number }];

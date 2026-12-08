@@ -1,61 +1,65 @@
 <template>
   <div class="flex flex-col h-full min-h-0">
     <DefineRow v-slot="{ item, series, nested }">
-      <div
-        class="notification-row flex gap-3 sm:gap-4 px-2 cursor-pointer select-none"
-        :class="[
-          nested ? 'py-2 items-center' : 'py-3 items-start',
-          { 'notification-row-active': !selectionMode && item.id === selected?.id && (!mdBreakpoint || sheetOpen) },
-        ]"
-        @click="onRowClick(item)"
+      <CuiSwipeRow
+        :data-notification-id="item.id"
+        :right-label="item.seenAt == null ? t('components.notification_menu.mark_read') : t('views.notifications.mark_unread')"
+        :left-label="t('components.notification_menu.delete')"
       >
         <div
-          v-if="selectionMode"
-          class="w-6 h-6 self-center rounded-full border-2 flex items-center justify-center transition-colors shrink-0"
-          :class="selectedIds.has(item.id) ? 'bg-primary border-primary' : 'border-color'"
+          class="notification-row group flex gap-3 sm:gap-4 px-2 cursor-pointer select-none"
+          :class="[
+            nested ? 'py-2 items-center' : 'py-3 items-start',
+            { 'notification-row-active': !selectionMode && item.id === selected?.id && (!mdBreakpoint || sheetOpen) },
+          ]"
+          @click="onRowClick(item, $event)"
         >
-          <i-mdi:check v-if="selectedIds.has(item.id)" class="w-4 h-4 text-white" />
-        </div>
+          <CuiSelectMark v-if="selectionMode" :selected="selectedIds.has(item.id)" class="self-center" />
 
-        <span class="hidden sm:block w-11 shrink-0 text-xs text-muted tabular-nums" :class="{ 'pt-0.5': !nested }">{{ formatTime(item.createdAt) }}</span>
+          <span class="hidden sm:block w-11 shrink-0 text-xs text-muted tabular-nums" :class="{ 'pt-0.5': !nested }">{{ formatTime(item.createdAt) }}</span>
 
-        <div
-          class="relative flex items-center justify-center w-16 aspect-video rounded-lg overflow-hidden shrink-0"
-          :class="[imageOf(item) ? 'bg-black' : tileClass(item), { 'ring-2 ring-red-500': isAlarm(item) }]"
-        >
-          <img v-if="imageOf(item)" :src="imageOf(item)" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover" />
-          <component :is="sourceOf(item).icon" v-else class="w-4.5 h-4.5" />
-          <span v-if="videoOf(item)" class="absolute right-0.5 bottom-0.5 flex items-center justify-center w-3.5 h-3.5 rounded-full bg-black/60 text-white">
-            <i-mdi:play class="w-2.5 h-2.5" />
-          </span>
-        </div>
-
-        <div class="flex-1 min-w-0">
-          <div class="flex items-center gap-1.5">
-            <span v-if="severityIcon(item)" v-tooltip.top="{ value: severityLabel(item) }" class="flex shrink-0">
-              <component :is="severityIcon(item)" class="w-4 h-4" :class="severityTextClass(item)" />
-            </span>
-            <span v-if="nested" class="text-sm truncate text-color">{{ item.subtitle || item.body || item.title }}</span>
-            <span v-else class="text-sm truncate text-color" :class="item.seenAt == null ? 'font-semibold' : 'font-medium'">{{ item.title }}</span>
-            <span v-if="hasUnread(item, series)" class="w-2 h-2 rounded-full bg-primary-500 shrink-0" />
-            <span class="ml-auto pl-2 flex items-center gap-1 shrink-0 text-xs text-muted">
-              <template v-if="!nested && showsSource(item)">
-                <span class="max-w-28 sm:max-w-48 truncate">{{ sourceOf(item).label }}</span>
-                <span class="sm:hidden">·</span>
-              </template>
-              <span class="sm:hidden tabular-nums">{{ formatTime(item.createdAt) }}</span>
+          <div
+            class="relative flex items-center justify-center w-16 aspect-video rounded-lg overflow-hidden shrink-0"
+            :class="[imageOf(item) ? 'bg-black' : tileClass(item), { 'ring-2 ring-red-500': isAlarm(item) }]"
+          >
+            <img v-if="imageOf(item)" :src="imageOf(item)" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover" />
+            <component :is="sourceOf(item).icon" v-else class="w-4.5 h-4.5" />
+            <span v-if="videoOf(item)" class="absolute right-0.5 bottom-0.5 flex items-center justify-center w-3.5 h-3.5 rounded-full bg-black/60 text-white">
+              <i-mdi:play class="w-2.5 h-2.5" />
             </span>
           </div>
-          <template v-if="!nested">
-            <p v-if="summaryOf(item)" class="text-[13px] text-muted line-clamp-2 mt-0.5">{{ summaryOf(item) }}</p>
-            <p v-if="occurrencesOf(item)" class="text-xs text-muted mt-0.5">{{ occurrencesOf(item) }}</p>
-            <span v-if="series?.length" class="inline-flex items-center gap-0.5 mt-1 text-xs font-medium text-primary cursor-pointer" @click.stop="toggleSeries(item.id)">
-              {{ t('views.notifications.series_more', { count: series.length }) }}
-              <i-mdi:chevron-down class="w-4 h-4 transition-transform duration-200" :class="{ 'rotate-180': expandedIds.has(item.id) }" />
-            </span>
-          </template>
+
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span v-if="severityIcon(item)" v-tooltip.top="{ value: severityLabel(item) }" class="flex shrink-0">
+                <component :is="severityIcon(item)" class="w-4 h-4" :class="severityTextClass(item)" />
+              </span>
+              <span v-if="nested" class="text-sm truncate text-color">{{ item.subtitle || item.body || item.title }}</span>
+              <span v-else class="text-sm truncate text-color" :class="item.seenAt == null ? 'font-semibold' : 'font-medium'">{{ item.title }}</span>
+              <span v-if="hasUnread(item, series)" class="w-2 h-2 rounded-full bg-primary-500 shrink-0" />
+              <span class="ml-auto pl-2 flex items-center gap-1 shrink-0 text-xs text-muted">
+                <template v-if="!nested && showsSource(item)">
+                  <span class="max-w-28 sm:max-w-48 truncate">{{ sourceOf(item).label }}</span>
+                  <span class="sm:hidden">·</span>
+                </template>
+                <span class="sm:hidden tabular-nums">{{ formatTime(item.createdAt) }}</span>
+              </span>
+            </div>
+            <template v-if="!nested">
+              <p v-if="summaryOf(item)" class="text-[13px] text-muted line-clamp-2 mt-0.5" data-lift-full>{{ summaryOf(item) }}</p>
+              <p v-if="occurrencesOf(item)" class="text-xs text-muted mt-0.5">{{ occurrencesOf(item) }}</p>
+              <span
+                v-if="series?.length"
+                class="inline-flex items-center gap-0.5 mt-1 text-xs font-medium text-primary cursor-pointer"
+                @click.stop="toggleSeries(item.id)"
+              >
+                {{ t('views.notifications.series_more', { count: series.length }) }}
+                <i-mdi:chevron-down class="w-4 h-4 transition-transform duration-200" :class="{ 'rotate-180': expandedIds.has(item.id) }" />
+              </span>
+            </template>
+          </div>
         </div>
-      </div>
+      </CuiSwipeRow>
     </DefineRow>
 
     <h1 v-if="!smBreakpoint" class="page-title">
@@ -204,39 +208,30 @@
     <CuiMenu ref="sourceMenuRef" :items="sourceMenuItems" :popover="menuPopover" />
     <CuiMenu ref="muteMenuRef" :items="muteMenuItems" :popover="menuPopover" />
 
-    <CuiFloatingButtonGroup v-if="items.length" :force-visible="selectionMode" :scroll-y="scrollY">
-      <template v-if="!selectionMode">
+    <CuiFloatingButtonGroup v-if="items.length || selectionMode" :force-visible="selectionMode" :scroll-y="scrollY" :list="listRef">
+      <CuiFabMenu
+        v-model:open="selectionMode"
+        :count="selectedIds.size"
+        :label="t('views.notifications.select')"
+        :close-label="t('components.form.tooltip.cancel_selection')"
+        @select-all="!allSelected && toggleSelectAll()"
+        @delete="selectedIds.size && deleteSelected()"
+      >
         <CuiFloatingButton
-          :tooltip-props="{ value: t('views.notifications.select') }"
-          :button-props="{ severity: 'secondary' }"
-          :icon="SelectIcon"
-          :icon-props="{ width: '100%', height: '100%' }"
-          @click="enterSelectionMode"
-        />
-        <CuiFloatingButton
-          v-if="unread"
-          :tooltip-props="{ value: t('components.notification_menu.mark_all_read') }"
-          :button-props="{ severity: 'secondary' }"
-          :icon="CheckAllIcon"
-          :icon-props="{ width: '100%', height: '100%' }"
-          @click="center.markSeen()"
-        />
-        <CuiFloatingButton
-          :tooltip-props="{ value: t('views.notifications.delete_all') }"
+          v-if="selectedIds.size"
+          :tooltip-props="{ value: t('views.notifications.delete_selected') }"
           :button-props="{ severity: 'danger' }"
           :icon="TrashIcon"
           :icon-props="{ width: '100%', height: '100%' }"
-          @click="deleteAll"
+          @click="deleteSelected"
         />
-      </template>
-
-      <template v-else>
         <CuiFloatingButton
-          :tooltip-props="{ value: t('components.form.tooltip.cancel_selection') }"
+          v-if="selectedIds.size"
+          :tooltip-props="{ value: t('views.notifications.mark_read_selected') }"
           :button-props="{ severity: 'secondary' }"
-          :icon="CloseIcon"
+          :icon="CheckIcon"
           :icon-props="{ width: '100%', height: '100%' }"
-          @click="exitSelectionMode"
+          @click="markSelectedRead"
         />
         <CuiFloatingButton
           :tooltip-props="{ value: allSelected ? t('views.notifications.deselect_all') : t('views.notifications.select_all') }"
@@ -245,21 +240,14 @@
           :icon-props="{ width: '100%', height: '100%' }"
           @click="toggleSelectAll"
         />
-        <CuiFloatingButton
-          :tooltip-props="{ value: t('views.notifications.mark_read_selected') }"
-          :button-props="{ severity: 'secondary', disabled: !selectedIds.size }"
-          :icon="CheckIcon"
-          :icon-props="{ width: '100%', height: '100%' }"
-          @click="markSelectedRead"
-        />
-        <CuiFloatingButton
-          :tooltip-props="{ value: t('views.notifications.delete_selected') }"
-          :button-props="{ severity: 'danger', disabled: !selectedIds.size }"
-          :icon="TrashIcon"
-          :icon-props="{ width: '100%', height: '100%' }"
-          @click="deleteSelected"
-        />
-      </template>
+      </CuiFabMenu>
+      <CuiFloatingButton
+        :tooltip-props="{ value: t('components.notification_menu.mark_all_read') }"
+        :button-props="{ class: 'text-white', disabled: !unread }"
+        :icon="CheckAllIcon"
+        :icon-props="{ width: '100%', height: '100%' }"
+        @click="center.markSeen()"
+      />
     </CuiFloatingButtonGroup>
   </div>
 </template>
@@ -270,11 +258,11 @@ import CameraIcon from '~icons/bx/cctv';
 import SelectAllIcon from '~icons/fluent/select-all-on-20-filled';
 import CheckIcon from '~icons/mdi/check';
 import CheckAllIcon from '~icons/mdi/check-all';
-import CloseIcon from '~icons/mdi/close';
+import CheckCircleIcon from '~icons/mdi/check-circle-outline';
 import TrashIcon from '~icons/mdi/delete-outline';
 import PluginIcon from '~icons/mdi/puzzle-outline';
-import SelectIcon from '~icons/tabler/dots-filled';
 
+import { isSelectClick } from '@/common/entryMenu.js';
 import CuiMenu from '@/components/CuiMenu/CuiMenu.vue';
 
 import type { MenuItem } from '@/components/CuiMenu/types.js';
@@ -298,8 +286,22 @@ const { t } = useI18n();
 const { smBreakpoint, mdBreakpoint } = useSharedCuiBreakpoint();
 const { registerScrollToTop } = useCuiTopbarSlots();
 const { openTextDialog } = useCuiDialog();
-const { sourceOf, summaryOf, occurrencesOf, showsSource, imageOf, videoOf, isAlarm, severityLabel, severityIcon, severityTextClass, tileClass, dayLabel, formatTime } =
-  useNotificationDisplay();
+const {
+  entryItems,
+  sourceOf,
+  summaryOf,
+  occurrencesOf,
+  showsSource,
+  imageOf,
+  videoOf,
+  isAlarm,
+  severityLabel,
+  severityIcon,
+  severityTextClass,
+  tileClass,
+  dayLabel,
+  formatTime,
+} = useNotificationDisplay();
 const { mutedUntil, muteLabel, muteFor, unmute } = useNotificationMute();
 const activeFilter = useLocalStorage<NotificationFilter>('cui-notifications-filter', 'all');
 const [DefineRow, ReuseRow] = createReusableTemplate<{ item: StoredNotification; series?: StoredNotification[]; nested?: boolean }>();
@@ -390,7 +392,9 @@ const groups = computed<NotificationGroup[]>(() => {
   return Array.from(byDay, ([key, dayItems]) => ({ key, label: dayLabel(dayItems[0].createdAt), rows: toRows(dayItems) }));
 });
 
-const { selectionMode, selectedIds, allSelected, enterSelectionMode, exitSelectionMode, toggleSelectAll, toggleSelection } = useCardSelection(items, (item) => item.id);
+const { selectionMode, selectedIds, allSelected, exitSelectionMode, toggleSelectAll, toggleSelection } = useCardSelection(items, (item) => item.id);
+
+const wholeListSelected = computed(() => allSelected.value && activeFilter.value === 'all' && !searchQuery.value && !activeSource.value);
 
 const { y: scrollY } = useScroll(listRef, { throttle: 100 });
 
@@ -451,7 +455,41 @@ function hasUnread(item: StoredNotification, series?: StoredNotification[]): boo
   return item.seenAt == null || !!series?.some((entry) => entry.seenAt == null);
 }
 
-function onRowClick(item: StoredNotification) {
+useEntryMenu(listRef, {
+  selector: '[data-notification-id]',
+  enabled: () => !selectionMode.value,
+  items: notificationMenuItems,
+});
+
+useSwipeActions(listRef, {
+  selector: '[data-notification-id]',
+  enabled: () => !selectionMode.value,
+  left: (entry) => withNotification(entry, deleteItem),
+  right: (entry) => withNotification(entry, toggleSeen),
+});
+
+function withNotification(entry: HTMLElement, action: (item: StoredNotification) => void) {
+  const item = items.value.find((candidate) => candidate.id === entry.dataset.notificationId);
+  if (item) action(item);
+}
+
+function notificationMenuItems(entry: HTMLElement): MenuItem[] {
+  const item = items.value.find((candidate) => candidate.id === entry.dataset.notificationId);
+  if (!item) return [];
+  const [seen, remove] = entryItems(item, { toggleSeen, remove: deleteItem });
+  return [seen, { key: 'select', label: t('components.form.button.select'), icon: CheckCircleIcon, onClick: () => selectItem(item) }, remove];
+}
+
+function selectItem(item: StoredNotification) {
+  selectionMode.value = true;
+  if (!selectedIds.value.has(item.id)) toggleSelection(item.id);
+}
+
+function onRowClick(item: StoredNotification, event: MouseEvent) {
+  if (!selectionMode.value && isSelectClick(event)) {
+    selectItem(item);
+    return;
+  }
   if (selectionMode.value) {
     toggleSelection(item.id);
     return;
@@ -489,11 +527,15 @@ function deleteItem(item: StoredNotification) {
 }
 
 function markSelectedRead() {
-  center.markSeen([...selectedIds.value]);
+  center.markSeen(wholeListSelected.value ? undefined : [...selectedIds.value]);
   exitSelectionMode();
 }
 
 function deleteSelected() {
+  if (wholeListSelected.value) {
+    deleteAll();
+    return;
+  }
   center.remove([...selectedIds.value]);
   exitSelectionMode();
 }
@@ -506,7 +548,10 @@ function deleteAll() {
       confirmText: t('components.form.tooltip.delete'),
       confirmButtonProps: { severity: 'danger' },
     },
-    onConfirm: center.clear,
+    onConfirm: () => {
+      center.clear();
+      exitSelectionMode();
+    },
   });
 }
 

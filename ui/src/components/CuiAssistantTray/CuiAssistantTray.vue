@@ -131,23 +131,10 @@
 
       <template v-else>
         <div v-if="!memory?.length" class="text-xs text-muted">{{ $t('views.assistant.memory_empty') }}</div>
-        <div v-else class="cui-assistant-options">
-          <div v-for="fact in memory" :key="fact._id" class="cui-assistant-option">
+        <div v-else ref="memoryListRef" class="cui-assistant-options">
+          <div v-for="fact in memory" :key="fact._id" class="cui-assistant-option" :data-fact-id="fact._id">
             <span class="min-w-0 flex-1 leading-snug">{{ fact.text }}</span>
-            <Button
-              v-tooltip.top="{ value: $t('views.assistant.memory_forget') }"
-              type="button"
-              severity="secondary"
-              text
-              rounded
-              class="cui-icon-md shrink-0 text-muted"
-              :loading="deleteMemoryFactMutation.isPending.value"
-              @click="deleteMemoryFactMutation.mutate(fact._id)"
-            >
-              <template #icon>
-                <i-mdi:close class="w-3 h-3" />
-              </template>
-            </Button>
+            <CuiEntryMore :disabled="forgetting(fact._id)" @click="memoryMenu.openFrom" />
           </div>
         </div>
         <Button
@@ -167,12 +154,15 @@
 </template>
 
 <script setup lang="ts">
+import TrashIcon from '~icons/mdi/delete-outline';
+
 import { AssistantQuery } from '@/api/routes/assistant.js';
 import { capabilityTags } from '@/common/assistantModels.js';
 import AssistantProfileName from '@/components/CuiDialog/templates/AssistantProfileName/AssistantProfileName.vue';
 
 import type { AssistantCapabilityTag } from '@/common/assistantModels.js';
 import type { AssistantProfileNameProps } from '@/components/CuiDialog/templates/AssistantProfileName/types.js';
+import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { AssistantModelView, DBAssistantProfile } from '@shared/types';
 import type { CuiAssistantTrayEmits, CuiAssistantTrayProps } from './types.js';
 
@@ -198,7 +188,30 @@ const { data: memory, refetch: refetchMemory } = assistantQuery.memoryQuery();
 const deleteMemoryFactMutation = assistantQuery.deleteMemoryFactMutation();
 const deleteMemoryMutation = assistantQuery.deleteMemoryMutation();
 
+const memoryListRef = useTemplateRef('memoryListRef');
+
+const memoryMenu = useEntryMenu(memoryListRef, { selector: '[data-fact-id]', items: memoryMenuItems });
+
 const activeModelId = computed(() => (props.models.some((entry) => entry._id === modelId.value) ? modelId.value : props.defaultModelId));
+
+function forgetting(factId: string): boolean {
+  return deleteMemoryFactMutation.isPending.value && deleteMemoryFactMutation.variables.value === factId;
+}
+
+function memoryMenuItems(entry: HTMLElement): MenuItem[] {
+  const factId = entry.dataset.factId;
+  if (!factId) return [];
+  return [
+    {
+      key: 'forget',
+      label: t('views.assistant.memory_forget'),
+      icon: TrashIcon,
+      disabled: forgetting(factId),
+      buttonProps: { severity: 'danger' },
+      onClick: () => deleteMemoryFactMutation.mutate(factId),
+    },
+  ];
+}
 
 function toggleGroup(id: string): void {
   disabledGroups.value = disabledGroups.value.includes(id) ? disabledGroups.value.filter((entry) => entry !== id) : [...disabledGroups.value, id];

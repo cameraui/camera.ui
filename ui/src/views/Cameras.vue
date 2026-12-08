@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col">
+  <div ref="pageRef" class="flex flex-col cui-selectable" :class="{ 'cui-selecting': selectionMode }">
     <h1 v-if="!smBreakpoint" class="page-title">
       {{ $t(`views.${String($route.name).toLowerCase()}.title`) }}
     </h1>
@@ -38,8 +38,13 @@
               striped-rows
               :pt="tablePtOptions"
               class="w-full"
-              @row-click="(e: DataTableRowClickEvent) => handleRowClick(e.data)"
+              @row-click="(e: DataTableRowClickEvent) => onRowClick(e.data, e.originalEvent)"
             >
+              <Column header="" header-class="p-2 pl-4 w-12 max-w-12 cui-select-only" class="p-2 pl-4 w-12 max-w-12 cui-select-only">
+                <template #body="{ data }">
+                  <CuiSelectMark :selected="selectedIds.has(deviceKey(data))" />
+                </template>
+              </Column>
               <Column header="" header-class="p-2 pl-4 w-5 max-w-5" class="p-2 pl-4 w-5 max-w-5">
                 <template #body="{ data }">
                   <div class="flex items-center justify-center">
@@ -49,7 +54,7 @@
               </Column>
               <Column field="name" :header="$t('views.devices.name')" header-class="p-2" class="p-2 w-full min-w-[200px] max-w-0">
                 <template #body="{ data }">
-                  <div class="font-bold text-color truncate">{{ data.name }}</div>
+                  <div class="font-bold text-color truncate" :data-device-key="deviceKey(data)">{{ data.name }}</div>
                   <div class="text-xs text-muted truncate">{{ data.manufacturer || $t('views.devices.unknown') }} · {{ data.model || $t('views.devices.unknown') }}</div>
                   <div v-if="data.errorMessage" class="text-xs text-red-500 truncate">{{ data.errorMessage }}</div>
                 </template>
@@ -62,6 +67,13 @@
               <Column field="provider" :header="$t('views.devices.provider')" header-class="p-2 pr-4 whitespace-nowrap" class="p-2 pr-4 whitespace-nowrap">
                 <template #body="{ data }">
                   <Chip :label="data.provider" class="text-xs whitespace-nowrap" />
+                </template>
+              </Column>
+              <Column header="" header-class="p-0 pr-2" class="p-0 pr-2 cui-entry-cell">
+                <template #body>
+                  <div class="cui-entry-tools cui-browse-only">
+                    <CuiEntryMore @click="entryMenu.openFrom" />
+                  </div>
                 </template>
               </Column>
             </CuiDataTable>
@@ -84,8 +96,13 @@
                   striped-rows
                   :pt="tablePtOptions"
                   class="w-full"
-                  @row-click="(e: DataTableRowClickEvent) => handleRowClick(e.data)"
+                  @row-click="(e: DataTableRowClickEvent) => onRowClick(e.data, e.originalEvent)"
                 >
+                  <Column header="" header-class="p-2 pl-4 w-12 max-w-12 cui-select-only" class="p-2 pl-4 w-12 max-w-12 cui-select-only">
+                    <template #body="{ data }">
+                      <CuiSelectMark :selected="selectedIds.has(deviceKey(data))" />
+                    </template>
+                  </Column>
                   <Column header="" header-class="p-2 pl-4 w-5 max-w-5" class="p-2 pl-4 w-5 max-w-5">
                     <template #body="{ data }">
                       <div class="flex items-center justify-center">
@@ -95,7 +112,7 @@
                   </Column>
                   <Column field="name" :header="$t('views.devices.name')" header-class="p-2" class="p-2 w-full min-w-[200px] max-w-0">
                     <template #body="{ data }">
-                      <div :class="['font-bold text-color truncate', getRowClass(data)]">{{ data.name }}</div>
+                      <div :class="['font-bold text-color truncate', getRowClass(data)]" :data-device-key="deviceKey(data)">{{ data.name }}</div>
                       <div :class="['text-xs text-muted truncate', getRowClass(data)]">
                         {{ data.manufacturer || $t('views.devices.unknown') }} · {{ data.model || $t('views.devices.unknown') }}
                       </div>
@@ -111,34 +128,10 @@
                       <Chip :label="data.provider" :class="['text-xs whitespace-nowrap', getRowClass(data)]" />
                     </template>
                   </Column>
-                  <Column header="" header-class="p-2 pr-4 w-12" class="p-2 pr-4 w-12">
-                    <template #body="{ data }">
-                      <div class="flex items-center justify-center">
-                        <Button
-                          v-if="!isDeviceHidden(data)"
-                          v-tooltip.left="{ value: $t('views.devices.hide') }"
-                          severity="secondary"
-                          text
-                          rounded
-                          class="cui-icon-md"
-                          @click="(e) => handleHideDevice(e, data)"
-                        >
-                          <template #icon>
-                            <EyeOffIcon width="100%" height="100%" class="text-muted" />
-                          </template>
-                        </Button>
-                        <Button
-                          v-else
-                          v-tooltip.left="{ value: $t('views.devices.unhide') }"
-                          text
-                          rounded
-                          class="cui-icon-md"
-                          @click="(e) => handleUnhideDevice(e, data)"
-                        >
-                          <template #icon>
-                            <EyeIcon width="100%" height="100%" class="text-muted" />
-                          </template>
-                        </Button>
+                  <Column header="" header-class="p-0 pr-2" class="p-0 pr-2 cui-entry-cell">
+                    <template #body>
+                      <div class="cui-entry-tools cui-browse-only">
+                        <CuiEntryMore @click="entryMenu.openFrom" />
                       </div>
                     </template>
                   </Column>
@@ -166,7 +159,40 @@
       </div>
     </template>
 
-    <CuiFloatingButtonGroup v-if="hasPermission(undefined, 'admin')">
+    <CuiFloatingButtonGroup v-if="isAdmin" :force-visible="selectionMode">
+      <CuiFabMenu
+        v-if="selectionMode || addedDevices.length || discoveredDevices.length"
+        v-model:open="selectionMode"
+        :count="selectedItems.length"
+        :label="$t('views.devices.select')"
+        :close-label="$t('components.form.tooltip.cancel_selection')"
+        @select-all="!allSelected && toggleSelectAll()"
+        @delete="selectedCameras.length && confirmDeleteCameras(selectedCameras)"
+      >
+        <CuiFloatingButton
+          v-if="selectedCameras.length"
+          :tooltip-props="{ value: $t('views.devices.delete_selected') }"
+          :button-props="{ severity: 'danger', disabled: bulkBusy }"
+          :icon="TrashIcon"
+          :icon-props="{ width: '100%', height: '100%' }"
+          @click="confirmDeleteCameras(selectedCameras)"
+        />
+        <CuiFloatingButton
+          v-if="hideableSelected.length"
+          :tooltip-props="{ value: $t('views.devices.hide_selected') }"
+          :button-props="{ severity: 'secondary', disabled: bulkBusy }"
+          :icon="EyeOffIcon"
+          :icon-props="{ width: '100%', height: '100%' }"
+          @click="hideSelected"
+        />
+        <CuiFloatingButton
+          :tooltip-props="{ value: allSelected ? $t('components.form.tooltip.deselect_all') : $t('components.form.tooltip.select_all') }"
+          :button-props="{ severity: allSelected ? 'primary' : 'secondary' }"
+          :icon="SelectAllIcon"
+          :icon-props="{ width: '100%', height: '100%' }"
+          @click="toggleSelectAll"
+        />
+      </CuiFabMenu>
       <CuiFloatingButton
         :tooltip-props="{ value: $t('views.cameras.add_camera') }"
         :button-props="{ class: 'text-white' }"
@@ -179,18 +205,31 @@
 </template>
 
 <script setup lang="ts">
+import { useRecordingsDelete } from '@camera.ui/nvr';
+import SelectAllIcon from '~icons/fluent/select-all-on-20-filled';
+import CheckCircleIcon from '~icons/mdi/check-circle-outline';
+import TrashIcon from '~icons/mdi/delete-outline';
 import EyeIcon from '~icons/mdi/eye';
 import EyeOffIcon from '~icons/mdi/eye-off';
+import LinkIcon from '~icons/mdi/link-variant';
+import PencilIcon from '~icons/mdi/pencil-outline';
 import PlusIcon from '~icons/typcn/plus';
 
+import { removeCameraFn } from '@/api/routes/cameras.js';
+import { isSelectClick } from '@/common/entryMenu.js';
 import { keepUnchangedItems } from '@/common/utils.js';
 import { CAMERA_SETUP_DIALOG_SIZE } from '@/components/CuiCameraSetup/types.js';
 import AddCameraDialog from '@/components/CuiDialog/templates/AddCamera/AddCamera.vue';
 import ConfirmCameraDialog from '@/components/CuiDialog/templates/ConfirmCamera/ConfirmCamera.vue';
 import ConnectionSchemaDialog from '@/components/CuiDialog/templates/ConnectionSchema/ConnectionSchema.vue';
+import DeleteCameraDialog from '@/components/CuiDialog/templates/DeleteCamera/DeleteCamera.vue';
+import { useBulkReport } from '@/composables/useBulkReport.js';
+import { useCardSelection } from '@/composables/useCardSelection.js';
 
 import type { ConfirmCameraProps } from '@/components/CuiDialog/templates/ConfirmCamera/types.js';
 import type { ConnectionSchemaProps } from '@/components/CuiDialog/templates/ConnectionSchema/types.js';
+import type { DeleteCameraProps } from '@/components/CuiDialog/templates/DeleteCamera/types.js';
+import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { PassThrough } from '@openvue/core';
 import type { DBCamera, DeviceListItem, DeviceStatus } from '@shared/types';
 import type { DataTablePassThroughOptions, DataTableRowClickEvent } from 'openvue';
@@ -202,6 +241,9 @@ const drawer = useCuiCameraDrawer();
 const { smBreakpoint } = useSharedCuiBreakpoint();
 
 const camerasSocket = useCamerasSocket();
+const queryClient = useQueryClient();
+const reportBulk = useBulkReport('views.devices.bulk_failed');
+const { deleteCameraRecordings } = useRecordingsDelete();
 
 const tablePtOptions: PassThrough<DataTablePassThroughOptions> = {
   bodyRow: {
@@ -240,6 +282,18 @@ const showHidden = computed(() => camerasSocket.showHidden.value);
 const hiddenCount = computed(() => hiddenDevices.value.length);
 const hasDevices = computed(() => sortedDevices.value.length > 0 || hiddenCount.value > 0);
 
+const { selectionMode, selectedIds, selectedItems, allSelected, bulkBusy, exitSelectionMode, toggleSelectAll, toggleSelection } = useCardSelection(
+  () => [...addedDevices.value, ...discoveredDevices.value],
+  deviceKey,
+);
+
+const selectedCameras = computed(() => selectedItems.value.filter((device) => device.type === 'camera'));
+const hideableSelected = computed(() => selectedItems.value.filter((device) => device.type === 'discovered' && !isDeviceHidden(device)));
+
+function deviceKey(device: DeviceListItem): string {
+  return `${device.type}:${device.id}`;
+}
+
 function getStatusColor(status: DeviceStatus): string {
   switch (status) {
     case 'added':
@@ -272,6 +326,59 @@ function getStatusTooltip(status: DeviceStatus): string {
 
 function isDeviceHidden(device: DeviceListItem): boolean {
   return camerasSocket.isHidden(device);
+}
+
+const pageRef = useTemplateRef<HTMLElement>('pageRef');
+
+const entryMenu = useEntryMenu(pageRef, {
+  selector: '.p-datatable-tbody > tr',
+  enabled: () => !selectionMode.value,
+  items: deviceMenuItems,
+});
+
+function deviceMenuItems(entry: HTMLElement): MenuItem[] {
+  const key = entry.querySelector<HTMLElement>('[data-device-key]')?.dataset.deviceKey;
+  const device = [...addedDevices.value, ...discoveredDevices.value].find((item) => deviceKey(item) === key);
+  if (!device) return [];
+  const hidden = isDeviceHidden(device);
+  const camera = device.type === 'camera';
+  return [
+    { key: 'edit', label: t('components.form.button.edit'), icon: PencilIcon, hide: !camera, onClick: () => drawer.open({ cameraName: device.name }) },
+    { key: 'connect', label: t('views.devices.connect'), icon: LinkIcon, hide: camera || hidden, onClick: () => handleRowClick(device) },
+    {
+      key: 'hide',
+      label: hidden ? t('views.devices.unhide') : t('views.devices.hide'),
+      icon: hidden ? EyeIcon : EyeOffIcon,
+      hide: camera,
+      onClick: () => (hidden ? unhideDevice(device) : hideDevice(device)),
+    },
+    { key: 'select', label: t('components.form.button.select'), icon: CheckCircleIcon, onClick: () => selectDevice(device) },
+    {
+      key: 'delete',
+      label: t('components.form.button.remove'),
+      icon: TrashIcon,
+      hide: !camera,
+      buttonProps: { severity: 'danger' },
+      onClick: () => confirmDeleteCameras([device]),
+    },
+  ];
+}
+
+function selectDevice(device: DeviceListItem) {
+  selectionMode.value = true;
+  toggleSelection(deviceKey(device));
+}
+
+function onRowClick(device: DeviceListItem, event?: Event) {
+  if (!selectionMode.value && isSelectClick(event)) {
+    selectDevice(device);
+    return;
+  }
+  if (selectionMode.value) {
+    toggleSelection(deviceKey(device));
+    return;
+  }
+  handleRowClick(device);
 }
 
 async function handleRowClick(device: DeviceListItem) {
@@ -394,8 +501,7 @@ function openAddCameraDialog() {
   });
 }
 
-async function handleHideDevice(event: Event, device: DeviceListItem) {
-  event.stopPropagation();
+async function hideDevice(device: DeviceListItem) {
   try {
     const result = await camerasSocket.hideDevice(device);
     if (result.success) {
@@ -423,8 +529,7 @@ async function handleHideDevice(event: Event, device: DeviceListItem) {
   }
 }
 
-async function handleUnhideDevice(event: Event, device: DeviceListItem) {
-  event.stopPropagation();
+async function unhideDevice(device: DeviceListItem) {
   try {
     const result = await camerasSocket.unhideDevice(device.discoveredId!);
     if (result.success) {
@@ -449,6 +554,57 @@ async function handleUnhideDevice(event: Event, device: DeviceListItem) {
       detail: error,
       life: 3000,
     });
+  }
+}
+
+function confirmDeleteCameras(targets: DeviceListItem[]) {
+  dialog.openComponentDialog<DeleteCameraProps>(DeleteCameraDialog, {
+    data: {
+      title: t('components.dialog.title.confirm'),
+      confirmText: t('components.form.button.remove'),
+      confirmButtonProps: { severity: 'danger' },
+      contentProps: { count: targets.length },
+    },
+    onConfirm: async (withRecordings: boolean) => {
+      bulkBusy.value = true;
+      const failed: string[] = [];
+      try {
+        for (const device of targets) {
+          try {
+            await removeCameraFn({ cameraname: device.name });
+          } catch {
+            failed.push(device.name);
+            continue;
+          }
+          if (withRecordings && device.cameraId) {
+            deleteCameraRecordings(device.cameraId, true).catch(() => {
+              toast.add({ severity: 'error', detail: t('components.toast.camera_recordings_not_deleted'), life: 5000 });
+            });
+          }
+        }
+        await queryClient.refetchQueries({ queryKey: ['camerasList'] });
+        exitSelectionMode();
+        reportBulk(targets.length - failed.length, failed, 'views.devices.delete_selected_done');
+      } finally {
+        bulkBusy.value = false;
+      }
+    },
+  });
+}
+
+async function hideSelected() {
+  const targets = hideableSelected.value;
+  bulkBusy.value = true;
+  const failed: string[] = [];
+  try {
+    for (const device of targets) {
+      const result = await camerasSocket.hideDevice(device);
+      if (!result.success) failed.push(device.name);
+    }
+    exitSelectionMode();
+    reportBulk(targets.length - failed.length, failed, 'views.devices.hide_selected_done');
+  } finally {
+    bulkBusy.value = false;
   }
 }
 

@@ -10,6 +10,11 @@ export interface CuiPluginCardProps {
   selected?: boolean;
 }
 
+export interface CuiPluginCardEmits {
+  select: [];
+  startSelection: [];
+}
+
 export interface CuiPluginOAuthButtonProps {
   pluginName: string;
   routeTo?: string;

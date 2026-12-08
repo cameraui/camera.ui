@@ -1,41 +1,22 @@
 <template>
-  <SpeedDial :model direction="up" :transition-delay="80" :pt="{ root: { style: 'pointer-events: none' } }">
-    <template #button="{ visible, toggleCallback }">
-      <Button
-        severity="secondary"
-        rounded
-        :loading
-        class="pointer-events-auto"
-        :class="subtle && ['dark-mode transition', visible ? 'opacity-100' : 'opacity-40 hover:opacity-100 active:opacity-100 focus:opacity-100']"
-        @click="toggleCallback"
-      >
-        <template #icon>
-          <span class="flex items-center justify-center w-6 h-6">
-            <CuiDotsIcon :open="visible" />
-          </span>
-        </template>
-      </Button>
-    </template>
-    <template #item="{ item }">
-      <Button
-        v-tooltip="{ value: item.label }"
-        severity="secondary"
-        v-bind="item.buttonProps"
-        :loading
-        rounded
-        class="pointer-events-auto"
-        @click="item.command?.({ originalEvent: $event, item })"
-      >
-        <template #icon>
-          <component :is="item.icon" />
-        </template>
-      </Button>
-    </template>
-  </SpeedDial>
+  <CuiFabMenu v-model:open="open" :label="t('components.form.tooltip.more')" :loading :subtle dismissable>
+    <CuiFloatingButton
+      v-for="item in [...model].reverse()"
+      :key="item.label"
+      :tooltip-props="{ value: item.label }"
+      :button-props="{ severity: 'secondary', ...item.buttonProps, loading }"
+      :icon="item.icon"
+      :icon-props="{ width: '100%', height: '100%' }"
+      @click="item.command()"
+    />
+  </CuiFabMenu>
 </template>
 
 <script setup lang="ts">
 import type { CuiSpeedDialProps } from './types.js';
 
 defineProps<CuiSpeedDialProps>();
+const open = defineModel<boolean>('open', { default: false });
+
+const { t } = useI18n();
 </script>

@@ -46,13 +46,7 @@
         >
           <div class="absolute inset-0 bg-black/20" />
 
-          <div
-            v-if="selecting"
-            class="absolute top-1.5 left-1.5 z-2 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors"
-            :class="selected ? 'bg-primary border-primary' : 'bg-black/40 border-white/80'"
-          >
-            <i-mdi:check v-if="selected" class="w-4 h-4 text-white" />
-          </div>
+          <CuiSelectMark v-if="selecting" :selected overlay class="absolute top-1.5 left-1.5 z-2" />
 
           <template v-else>
             <Button
@@ -128,17 +122,17 @@
             </template>
           </Button>
 
-          <i-mdi:plus v-if="lgBreakpoint || selecting" class="w-6 h-6 text-white/25" />
-          <div v-else-if="!cameras.length" v-tooltip.top="{ value: $t('views.camview.no_cameras') }">
-            <Button text rounded disabled class="cui-icon-md">
+          <i-mdi:plus v-if="selecting" class="w-6 h-6 text-white/25" />
+          <div v-else-if="!availableCameras.length" v-tooltip.top="{ value: $t('views.camview.no_cameras') }">
+            <Button rounded severity="secondary" disabled class="w-11 h-11">
               <template #icon>
-                <i-mdi:plus width="100%" height="100%" />
+                <i-mdi:plus class="w-6 h-6" />
               </template>
             </Button>
           </div>
-          <Button v-else text rounded class="cui-icon-md" :aria-label="$t('views.camview.add_camera')" @click="menuRef?.toggleMenu">
+          <Button v-else rounded severity="secondary" class="w-11 h-11 shadow-md" :aria-label="$t('views.camview.add_camera')" @click="menuRef?.toggleMenu">
             <template #icon>
-              <i-mdi:plus width="100%" height="100%" />
+              <i-mdi:plus class="w-6 h-6" />
             </template>
           </Button>
         </div>
@@ -175,7 +169,6 @@ const emit = defineEmits<ViewDnDCardEmits>();
 const shown = defineModel<string>('shown');
 
 const { t } = useI18n();
-const { lgBreakpoint } = useSharedCuiBreakpoint();
 const { activityItems, pictureItems, rotateItems, followItems } = useTileOptions();
 
 const { camera, activityMode, snapshotInterval, group, rotate, follow, activity, holdGroup, selecting, mode, cameras, droppedCameras, cameraCardProps } = toRefs(props);

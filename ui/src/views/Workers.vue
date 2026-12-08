@@ -65,7 +65,7 @@
 
       <div v-if="workersEnabled">
         <span class="card-title">{{ $t('views.workers.workers') }}</span>
-        <CuiChartTable v-if="workers.length" :items="workers" :headers="workerHeaders" :chart-data="workerChartData" />
+        <CuiChartTable v-if="workers.length" :items="workers" :headers="workerHeaders" :chart-data="workerChartData" entry-menu />
         <Card v-else class="cui-card" :pt="{ root: { class: 'h-full' } }">
           <template #content>
             <div class="flex flex-col items-center justify-center gap-4 py-6">

@@ -201,7 +201,7 @@
               <div class="flex flex-col gap-6">
                 <span class="text-sm">{{ $t('views.settings.api_tokens.info') }}</span>
 
-                <CuiDataTable :value="apiTokens ?? []" data-key="id" :loading="apiTokensLoading" :pt="sessionsTablePt" striped-rows scrollable>
+                <CuiDataTable ref="tokensTableRef" :value="apiTokens ?? []" data-key="id" :loading="apiTokensLoading" :pt="sessionsTablePt" striped-rows scrollable>
                   <template #loading>
                     <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
                   </template>
@@ -212,7 +212,7 @@
 
                   <Column field="name" :header="$t('views.settings.api_tokens.name_label')" header-class="p-2 h-7 min-h-7 max-h-7" class="p-2 h-7 min-h-7 max-h-7">
                     <template #body="{ data }">
-                      <div class="flex items-center gap-3">
+                      <div class="flex items-center gap-3" :data-row-id="data.id">
                         <KeyIcon class="cui-session-icon" />
                         <div class="flex flex-col min-w-0">
                           <span class="text-sm font-semibold text-color truncate">{{ data.name }}</span>
@@ -230,21 +230,11 @@
                     </template>
                   </Column>
 
-                  <Column field="action" header-class="p-2 h-7 min-h-7 max-h-7" class="p-2 h-7 min-h-7 max-h-7 text-right">
+                  <Column field="action" header-class="p-0 pr-2" class="p-0 pr-2 cui-entry-cell">
                     <template #body="{ data }">
-                      <Button
-                        v-tooltip="{ value: $t('views.settings.api_tokens.revoke') }"
-                        severity="danger"
-                        text
-                        rounded
-                        class="cui-icon-md"
-                        :loading="revokingTokenId === data.id"
-                        @click="onRevokeApiToken(data)"
-                      >
-                        <template #icon>
-                          <i-mdi:delete-outline width="100%" height="100%" />
-                        </template>
-                      </Button>
+                      <div class="cui-entry-tools justify-end">
+                        <CuiEntryMore :disabled="revokingTokenId === data.id" @click="tokenMenu.openFrom" />
+                      </div>
                     </template>
                   </Column>
                 </CuiDataTable>
@@ -269,10 +259,10 @@
               <div class="flex flex-col gap-6">
                 <span class="text-sm">{{ $t('views.settings.connected_apps.info') }}</span>
 
-                <CuiDataTable :value="connectedApps" data-key="id" :pt="sessionsTablePt" striped-rows scrollable>
+                <CuiDataTable ref="appsTableRef" :value="connectedApps" data-key="id" :pt="sessionsTablePt" striped-rows scrollable>
                   <Column field="name" :header="$t('views.settings.connected_apps.name_label')" header-class="p-2 h-7 min-h-7 max-h-7" class="p-2 h-7 min-h-7 max-h-7">
                     <template #body="{ data }">
-                      <div class="flex items-center gap-3">
+                      <div class="flex items-center gap-3" :data-row-id="data.id">
                         <i-mdi:connection class="cui-session-icon" />
                         <div class="flex flex-col min-w-0">
                           <span class="text-sm font-semibold text-color truncate">{{ data.name || $t('views.settings.connected_apps.unnamed') }}</span>
@@ -293,21 +283,11 @@
                     </template>
                   </Column>
 
-                  <Column field="action" header-class="p-2 h-7 min-h-7 max-h-7" class="p-2 h-7 min-h-7 max-h-7 text-right">
+                  <Column field="action" header-class="p-0 pr-2" class="p-0 pr-2 cui-entry-cell">
                     <template #body="{ data }">
-                      <Button
-                        v-tooltip="{ value: $t('views.settings.connected_apps.disconnect') }"
-                        severity="danger"
-                        text
-                        rounded
-                        class="cui-icon-md"
-                        :loading="removingAppId === data.id"
-                        @click="onRemoveConnectedApp(data)"
-                      >
-                        <template #icon>
-                          <i-mdi:link-variant-off width="100%" height="100%" />
-                        </template>
-                      </Button>
+                      <div class="cui-entry-tools justify-end">
+                        <CuiEntryMore :disabled="removingAppId === data.id" @click="appMenu.openFrom" />
+                      </div>
                     </template>
                   </Column>
                 </CuiDataTable>
@@ -323,7 +303,7 @@
               <div class="flex flex-col gap-6">
                 <span class="text-sm">{{ $t('views.settings.active_sessions.info') }}</span>
 
-                <CuiDataTable :value="sessions ?? []" data-key="id" :loading="sessionsLoading" :pt="sessionsTablePt" striped-rows scrollable>
+                <CuiDataTable ref="sessionsTableRef" :value="sessions ?? []" data-key="id" :loading="sessionsLoading" :pt="sessionsTablePt" striped-rows scrollable>
                   <template #loading>
                     <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
                   </template>
@@ -334,7 +314,7 @@
 
                   <Column field="device" :header="$t('views.settings.title_device')" header-class="p-2 h-7 min-h-7 max-h-7" class="p-2 h-7 min-h-7 max-h-7">
                     <template #body="{ data }">
-                      <div class="flex items-center gap-3">
+                      <div class="flex items-center gap-3" :data-row-id="data.id">
                         <component :is="iconForKind(data.device.kind)" class="cui-session-icon" />
                         <div class="flex flex-col min-w-0">
                           <div class="flex items-center gap-2">
@@ -347,22 +327,11 @@
                     </template>
                   </Column>
 
-                  <Column field="action" header-class="p-2 h-7 min-h-7 max-h-7" class="p-2 h-7 min-h-7 max-h-7 text-right">
+                  <Column field="action" header-class="p-0 pr-2" class="p-0 pr-2 cui-entry-cell">
                     <template #body="{ data }">
-                      <Button
-                        v-if="!data.is_current && !data.managed"
-                        v-tooltip="{ value: $t('views.settings.active_sessions.revoke') }"
-                        severity="danger"
-                        text
-                        rounded
-                        class="cui-icon-md"
-                        :loading="revokingId === data.id"
-                        @click="onRevoke(data.id)"
-                      >
-                        <template #icon>
-                          <i-mdi:logout width="100%" height="100%" />
-                        </template>
-                      </Button>
+                      <div v-if="!data.is_current && !data.managed" class="cui-entry-tools justify-end">
+                        <CuiEntryMore :disabled="revokingId === data.id" @click="sessionMenu.openFrom" />
+                      </div>
                     </template>
                   </Column>
                 </CuiDataTable>
@@ -393,10 +362,14 @@ import { z } from 'zod';
 import PhoneIcon from '~icons/mdi/cellphone';
 import KeyIcon from '~icons/mdi/key-variant';
 import LaptopIcon from '~icons/mdi/laptop';
+import DisconnectIcon from '~icons/mdi/link-variant-off';
+import LogoutIcon from '~icons/mdi/logout';
 import TvIcon from '~icons/mdi/television';
+import TrashIcon from '~icons/mdi/delete-outline';
 
 import { AuthQuery } from '@/api/routes/auth.js';
 import { isHaIngress, isProxySignIn } from '@/common/base.js';
+import { entryRowId } from '@/common/entryMenu.js';
 import { formatRelativeTime, readImgUpload } from '@/common/utils.js';
 import ChangePasswordDialog from '@/components/CuiDialog/templates/ChangePassword/ChangePassword.vue';
 import ChangeUsernameDialog from '@/components/CuiDialog/templates/ChangeUsername/ChangeUsername.vue';
@@ -418,6 +391,7 @@ import type { TwoFactorBackupCodesProps } from '@/components/CuiDialog/templates
 import type { TwoFactorDisableProps } from '@/components/CuiDialog/templates/TwoFactorDisable/types.js';
 import type { TwoFactorRegenerateProps } from '@/components/CuiDialog/templates/TwoFactorRegenerate/types.js';
 import type { TwoFactorSetupProps } from '@/components/CuiDialog/templates/TwoFactorSetup/types.js';
+import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { PassThrough } from '@openvue/core';
 import type { ApiTokenInfo, ClientKind, ConnectedAppInfo } from '@shared/types';
 import type { DataTablePassThroughOptions } from 'openvue';
@@ -463,6 +437,9 @@ const isIngress = isHaIngress();
 const isProxy = isProxySignIn();
 
 const formRef = useTemplateRef<InstanceType<typeof Form>>('formRef');
+const tokensTableRef = useTemplateRef('tokensTableRef');
+const appsTableRef = useTemplateRef('appsTableRef');
+const sessionsTableRef = useTemplateRef('sessionsTableRef');
 
 const avatarSrc = ref('avatar');
 
@@ -477,6 +454,10 @@ const removingAppId = ref<string | null>(null);
 const biometryAvailable = ref(false);
 const biometricEnabled = ref(false);
 const biometricToggling = ref(false);
+
+const tokenMenu = useEntryMenu(tokensTableRef, { selector: '.p-datatable-tbody > tr', items: tokenMenuItems });
+const appMenu = useEntryMenu(appsTableRef, { selector: '.p-datatable-tbody > tr', items: appMenuItems });
+const sessionMenu = useEntryMenu(sessionsTableRef, { selector: '.p-datatable-tbody > tr', items: sessionMenuItems });
 
 const biometricCardVisible = computed(() => isCapacitor && biometryAvailable.value && !firststeps.value);
 const apiTokensVisible = computed(() => !isIngress || user.value?.role === 'master');
@@ -500,6 +481,51 @@ const otpauthUri = computed(() => {
   const label = encodeURIComponent(`camera.ui:${user.value.username}`);
   return `otpauth://totp/${label}?secret=${setupData.value.secret}&issuer=${issuer}`;
 });
+
+function tokenMenuItems(entry: HTMLElement): MenuItem[] {
+  const token = apiTokens.value?.find((item) => item.id === entryRowId(entry));
+  if (!token) return [];
+  return [
+    {
+      key: 'revoke',
+      label: t('views.settings.api_tokens.revoke'),
+      icon: TrashIcon,
+      disabled: revokingTokenId.value === token.id,
+      buttonProps: { severity: 'danger' },
+      onClick: () => onRevokeApiToken(token),
+    },
+  ];
+}
+
+function appMenuItems(entry: HTMLElement): MenuItem[] {
+  const app = connectedApps.value?.find((item) => item.id === entryRowId(entry));
+  if (!app) return [];
+  return [
+    {
+      key: 'disconnect',
+      label: t('views.settings.connected_apps.disconnect'),
+      icon: DisconnectIcon,
+      disabled: removingAppId.value === app.id,
+      buttonProps: { severity: 'danger' },
+      onClick: () => onRemoveConnectedApp(app),
+    },
+  ];
+}
+
+function sessionMenuItems(entry: HTMLElement): MenuItem[] {
+  const session = sessions.value?.find((item) => item.id === entryRowId(entry));
+  if (!session || session.is_current || session.managed) return [];
+  return [
+    {
+      key: 'revoke',
+      label: t('views.settings.active_sessions.revoke'),
+      icon: LogoutIcon,
+      disabled: revokingId.value === session.id,
+      buttonProps: { severity: 'danger' },
+      onClick: () => onRevoke(session.id),
+    },
+  ];
+}
 
 function iconForKind(kind: ClientKind) {
   if (kind === 'tv') return TvIcon;

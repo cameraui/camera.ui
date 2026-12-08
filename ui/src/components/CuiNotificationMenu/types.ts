@@ -7,8 +7,6 @@ export interface CuiNotificationItemProps {
 
 export interface CuiNotificationItemEmits {
   open: [notification: StoredNotification];
-  markSeen: [notification: StoredNotification];
-  remove: [notification: StoredNotification];
 }
 
 export type NotificationDetailEvents = {
@@ -16,5 +14,3 @@ export type NotificationDetailEvents = {
   toggleSeen: (notification: StoredNotification) => void;
   remove: (notification: StoredNotification) => void;
 };
-
-export const NotificationSwipeKey: InjectionKey<Ref<string | undefined>> = Symbol('NotificationSwipe');

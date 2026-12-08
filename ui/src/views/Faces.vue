@@ -14,6 +14,23 @@
       </Button>
     </CuiTopbarSlot>
 
+    <CuiTopbarSlot v-if="faceStore.knownFaces.value.length" position="right">
+      <Button
+        v-tooltip.bottom="$t('views.faces.rescan_events')"
+        severity="secondary"
+        class="cui-button p-2 text-color"
+        text
+        rounded
+        :aria-label="$t('views.faces.rescan_events')"
+        :loading="rescanning"
+        @click="rescanFaces"
+      >
+        <template #icon>
+          <RescanIcon width="100%" height="100%" />
+        </template>
+      </Button>
+    </CuiTopbarSlot>
+
     <template v-if="faceStore.isLoading.value">
       <section ref="knownSkeletonRef" class="mb-6 p-px">
         <Skeleton height="16px" width="140px" class="mb-3" />
@@ -48,11 +65,9 @@
 
       <template v-else>
         <section class="mb-6 p-px">
-          <div class="flex items-center justify-between mb-3">
-            <span class="flex items-center gap-2">
-              <span class="card-title m-0!">{{ $t('views.faces.known_faces') }}</span>
-              <Badge size="small" class="rounded-full px-1.5" :value="String(faceStore.knownFaces.value.length)" />
-            </span>
+          <div class="flex items-center gap-2 mb-3">
+            <span class="card-title m-0!">{{ $t('views.faces.known_faces') }}</span>
+            <Badge size="small" class="rounded-full px-1.5" :value="String(faceStore.knownFaces.value.length)" />
           </div>
 
           <div v-if="faceStore.knownFaces.value.length" ref="knownContainerRef" class="relative min-w-0">
@@ -64,6 +79,7 @@
                   class="shrink-0 h-auto!"
                   :style="{ width: `${KNOWN_CARD_WIDTH}px` }"
                   variant="known"
+                  :data-person="face.name"
                   :thumbnail="thumbnailToUrl(face.thumbnail)"
                   :name="face.name"
                   :image-count="face.imageCount"
@@ -120,15 +136,13 @@
                         'pb-5': i === clustered.clusters.length - 1,
                       }"
                     >
-                      <span class="flex items-center gap-3 w-full">
+                      <span class="group flex items-center gap-3 w-full" :data-cluster-id="cluster.clusterId">
                         <div v-if="selectionMode" class="shrink-0" @click.stop="toggleGroupSelection(cluster.faces)">
-                          <div
-                            class="w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors cursor-pointer"
-                            :class="groupSelectionState(cluster.faces) === 'none' ? 'border-surface-400 dark:border-surface-500' : 'bg-primary border-primary'"
-                          >
-                            <i-mdi:check v-if="groupSelectionState(cluster.faces) === 'all'" class="w-4 h-4 text-white" />
-                            <i-mdi:minus v-else-if="groupSelectionState(cluster.faces) === 'some'" class="w-4 h-4 text-white" />
-                          </div>
+                          <CuiSelectMark
+                            :selected="groupSelectionState(cluster.faces) === 'all'"
+                            :partial="groupSelectionState(cluster.faces) === 'some'"
+                            class="cursor-pointer"
+                          />
                         </div>
                         <div class="relative shrink-0">
                           <div class="w-10 h-10 rounded-full overflow-hidden bg-surface-100 dark:bg-surface-800">
@@ -148,23 +162,8 @@
                             {{ $t('views.faces.to_check', { count: marks.count }) }}
                           </span>
                         </span>
-                        <span class="ml-auto flex items-center gap-1 mr-2" @click.stop>
-                          <Button
-                            v-tooltip.top="$t('views.faces.assign_cluster')"
-                            severity="secondary"
-                            text
-                            rounded
-                            class="cui-icon-lg"
-                            @click="onAssignCluster(cluster, '__new__')"
-                          >
-                            <template #icon><i-mdi:account-plus class="w-4 h-4" /></template>
-                          </Button>
-                          <Button v-tooltip.top="$t('views.faces.ignore_cluster')" severity="secondary" text rounded class="cui-icon-lg" @click="ignoreCluster(cluster)">
-                            <template #icon><i-mdi:eye-off class="w-4 h-4" /></template>
-                          </Button>
-                          <Button v-tooltip.top="$t('views.faces.discard')" severity="danger" text rounded class="cui-icon-lg" @click="skipCluster(cluster)">
-                            <template #icon><i-mdi:delete width="100%" height="100%" /></template>
-                          </Button>
+                        <span v-if="!selectionMode" class="ml-auto mr-2 cui-entry-tools" @click.stop>
+                          <CuiEntryMore @click="entryMenu.openFrom" />
                         </span>
                       </span>
                     </AccordionHeader>
@@ -186,6 +185,7 @@
                         <CuiFaceCard
                           v-for="face in cluster.faces"
                           :key="face.id"
+                          :data-face="face.id"
                           variant="unknown"
                           show-remove
                           :thumbnail="thumbnailToUrl(face.thumbnail)"
@@ -213,15 +213,13 @@
                 <Accordion @update:value="rememberOpened">
                   <AccordionPanel value="__ungrouped__" class="border-b-0">
                     <AccordionHeader class="px-0 pt-0 pb-5">
-                      <span class="flex items-center gap-3 w-full">
+                      <span class="group flex items-center gap-3 w-full" :data-cluster-id="UNGROUPED">
                         <div v-if="selectionMode" class="shrink-0" @click.stop="toggleGroupSelection(clustered.ungrouped)">
-                          <div
-                            class="w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors cursor-pointer"
-                            :class="groupSelectionState(clustered.ungrouped) === 'none' ? 'border-surface-400 dark:border-surface-500' : 'bg-primary border-primary'"
-                          >
-                            <i-mdi:check v-if="groupSelectionState(clustered.ungrouped) === 'all'" class="w-4 h-4 text-white" />
-                            <i-mdi:minus v-else-if="groupSelectionState(clustered.ungrouped) === 'some'" class="w-4 h-4 text-white" />
-                          </div>
+                          <CuiSelectMark
+                            :selected="groupSelectionState(clustered.ungrouped) === 'all'"
+                            :partial="groupSelectionState(clustered.ungrouped) === 'some'"
+                            class="cursor-pointer"
+                          />
                         </div>
                         <div class="relative shrink-0">
                           <div class="w-10 h-10 rounded-full overflow-hidden bg-surface-100 dark:bg-surface-800 flex items-center justify-center">
@@ -245,10 +243,8 @@
                           </span>
                           <span class="text-muted text-sm font-normal">{{ $t('views.faces.ungrouped_hint') }}</span>
                         </span>
-                        <span class="ml-auto flex items-center gap-1 mr-2" @click.stop>
-                          <Button v-tooltip.top="$t('views.faces.discard')" severity="danger" text rounded class="cui-icon-lg" @click="clearUngrouped">
-                            <template #icon><i-mdi:delete width="100%" height="100%" /></template>
-                          </Button>
+                        <span v-if="!selectionMode" class="ml-auto mr-2 cui-entry-tools" @click.stop>
+                          <CuiEntryMore @click="entryMenu.openFrom" />
                         </span>
                       </span>
                     </AccordionHeader>
@@ -261,6 +257,7 @@
                         <CuiFaceCard
                           v-for="face in clustered.ungrouped"
                           :key="face.id"
+                          :data-face="face.id"
                           variant="unknown"
                           :thumbnail="thumbnailToUrl(face.thumbnail)"
                           :timestamp="face.timestamp"
@@ -308,6 +305,7 @@
                         <CuiFaceCard
                           v-for="face in faceStore.ignoredFaces.value"
                           :key="face.id"
+                          :data-face="face.id"
                           variant="ignored"
                           :thumbnail="thumbnailToUrl(face.thumbnail)"
                           :timestamp="face.timestamp"
@@ -359,39 +357,46 @@
     </CuiFloatingButtonGroup>
 
     <CuiFloatingButtonGroup :force-visible="selectionMode">
-      <template v-if="!selectionMode">
+      <CuiFabMenu
+        v-if="selectionMode || allUnknownFaces.length"
+        v-model:open="selectionMode"
+        :count="selectedIds.size"
+        :label="$t('views.faces.select')"
+        :close-label="$t('components.form.tooltip.cancel_selection')"
+        @select-all="!allSelected && toggleSelectAll()"
+        @delete="selectedIds.size && bulkDiscard()"
+      >
         <CuiFloatingButton
-          v-if="allUnknownFaces.length"
-          :tooltip-props="{ value: $t('views.faces.select') }"
-          :button-props="{ severity: 'secondary' }"
-          :icon="SelectIcon"
+          v-if="selectedIds.size"
+          :tooltip-props="{ value: $t('views.faces.discard') }"
+          :button-props="{ severity: 'danger', disabled: bulkBusy }"
+          :icon="TrashIcon"
           :icon-props="{ width: '100%', height: '100%' }"
-          @click="enterSelectionMode"
+          @click="bulkDiscard"
         />
         <CuiFloatingButton
-          v-if="faceStore.knownFaces.value.length"
-          :tooltip-props="{ value: $t('views.faces.rescan_events') }"
-          :button-props="{ severity: 'secondary', disabled: rescanning }"
-          :icon="rescanning ? SpinnerIcon : RescanIcon"
+          v-if="selectedIds.size"
+          :tooltip-props="{ value: $t('views.faces.ignore') }"
+          :button-props="{ severity: 'secondary', disabled: bulkBusy }"
+          :icon="IgnoreIcon"
           :icon-props="{ width: '100%', height: '100%' }"
-          @click="rescanFaces"
+          @click="bulkIgnore"
         />
         <CuiFloatingButton
-          :tooltip-props="{ value: $t('views.faces.add_face') }"
-          :button-props="{ class: 'text-white' }"
-          :icon="PlusIcon"
-          :icon-props="{ width: '30px', height: '30px' }"
-          @click="openUploadDialog"
-        />
-      </template>
-
-      <template v-else>
-        <CuiFloatingButton
-          :tooltip-props="{ value: $t('components.form.tooltip.cancel_selection') }"
-          :button-props="{ severity: 'secondary' }"
-          :icon="CloseIcon"
+          v-if="selectedClusteredIds.length"
+          :tooltip-props="{ value: $t('views.faces.remove_from_cluster') }"
+          :button-props="{ severity: 'secondary', disabled: bulkBusy }"
+          :icon="RemoveIcon"
           :icon-props="{ width: '100%', height: '100%' }"
-          @click="exitSelectionMode"
+          @click="bulkRemoveFromGroup"
+        />
+        <CuiFloatingButton
+          v-if="selectedIds.size"
+          :tooltip-props="{ value: $t('views.faces.assign') }"
+          :button-props="{ severity: 'secondary', disabled: bulkBusy }"
+          :icon="AssignIcon"
+          :icon-props="{ width: '100%', height: '100%' }"
+          @click="promptAssignSelected"
         />
         <CuiFloatingButton
           :tooltip-props="{ value: allSelected ? $t('components.form.tooltip.deselect_all') : $t('components.form.tooltip.select_all') }"
@@ -400,35 +405,14 @@
           :icon-props="{ width: '100%', height: '100%' }"
           @click="toggleSelectAll"
         />
-        <CuiFloatingButton
-          :tooltip-props="{ value: $t('views.faces.assign') }"
-          :button-props="{ severity: 'secondary', disabled: !selectedIds.size || bulkBusy }"
-          :icon="AssignIcon"
-          :icon-props="{ width: '100%', height: '100%' }"
-          @click="promptAssignSelected"
-        />
-        <CuiFloatingButton
-          :tooltip-props="{ value: $t('views.faces.remove_from_cluster') }"
-          :button-props="{ severity: 'secondary', disabled: !selectedClusteredIds.length || bulkBusy }"
-          :icon="RemoveIcon"
-          :icon-props="{ width: '100%', height: '100%' }"
-          @click="bulkRemoveFromGroup"
-        />
-        <CuiFloatingButton
-          :tooltip-props="{ value: $t('views.faces.ignore') }"
-          :button-props="{ severity: 'secondary', disabled: !selectedIds.size || bulkBusy }"
-          :icon="IgnoreIcon"
-          :icon-props="{ width: '100%', height: '100%' }"
-          @click="bulkIgnore"
-        />
-        <CuiFloatingButton
-          :tooltip-props="{ value: $t('views.faces.discard') }"
-          :button-props="{ severity: 'danger', disabled: !selectedIds.size || bulkBusy }"
-          :icon="TrashIcon"
-          :icon-props="{ width: '100%', height: '100%' }"
-          @click="bulkDiscard"
-        />
-      </template>
+      </CuiFabMenu>
+      <CuiFloatingButton
+        :tooltip-props="{ value: $t('views.faces.add_face') }"
+        :button-props="{ class: 'text-white' }"
+        :icon="PlusIcon"
+        :icon-props="{ width: '30px', height: '30px' }"
+        @click="openUploadDialog"
+      />
     </CuiFloatingButtonGroup>
   </div>
 </template>
@@ -437,13 +421,14 @@
 import { thumbnailToUrl, useFaceStore, useFacesReindex } from '@camera.ui/nvr';
 import SelectAllIcon from '~icons/fluent/select-all-on-20-filled';
 import AssignIcon from '~icons/mdi/account-plus';
-import CloseIcon from '~icons/mdi/close';
+import CheckCircleIcon from '~icons/mdi/check-circle-outline';
 import ReindexIcon from '~icons/mdi/database-refresh-outline';
 import TrashIcon from '~icons/mdi/delete-outline';
+import RestoreIcon from '~icons/mdi/eye';
 import IgnoreIcon from '~icons/mdi/eye-off';
+import OpenIcon from '~icons/mdi/open-in-new';
 import RescanIcon from '~icons/mdi/refresh';
 import SpinnerIcon from '~icons/svg-spinners/ring-resize';
-import SelectIcon from '~icons/tabler/dots-filled';
 import RemoveIcon from '~icons/tabler/minus';
 import PlusIcon from '~icons/typcn/plus';
 
@@ -455,6 +440,7 @@ import FaceUploadDialog from '@/components/CuiDialog/templates/FaceUpload/FaceUp
 import { useCardSelection } from '@/composables/useCardSelection.js';
 
 import type { FaceDetailFaceImage } from '@/components/CuiDialog/templates/FaceDetail/types.js';
+import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { FaceImageData, FaceProfile, IgnoredFace, UnknownFace } from '@camera.ui/nvr';
 
 const { goBack } = useBackNavigation();
@@ -483,6 +469,8 @@ const {
   scrollToStart: scrollKnownToStart,
 } = useBleedScroll(knownContainerRef, knownRowRef);
 const reindexAnchorRef = useTemplateRef<HTMLElement>('reindexAnchorRef');
+
+const UNGROUPED = '__ungrouped__';
 const { left: reindexAnchorLeft } = useElementBounding(reindexAnchorRef);
 const rescanning = ref(false);
 const layoutReady = ref(false);
@@ -494,7 +482,7 @@ const allUnknownFaces = computed(() => [...clustered.value.clusters.flatMap((clu
 const clusterPanels = computed(() => clustered.value.clusters.map((cluster) => ({ cluster, marks: countUnassignedMarks(cluster.faces) })));
 const ungroupedMarks = computed(() => countUnassignedMarks(clustered.value.ungrouped));
 
-const { selectionMode, selectedIds, selectedItems, allSelected, bulkBusy, enterSelectionMode, exitSelectionMode, toggleSelectAll, toggleSelection } = useCardSelection(
+const { selectionMode, selectedIds, selectedItems, allSelected, bulkBusy, exitSelectionMode, toggleSelectAll, toggleSelection } = useCardSelection(
   allUnknownFaces,
   (face) => face.id,
 );
@@ -525,6 +513,95 @@ function groupSelectionState(faces: UnknownFace[]): 'none' | 'some' | 'all' {
 function rememberOpened(value: string | string[] | null | undefined): void {
   if (!value) return;
   for (const panel of Array.isArray(value) ? value : [value]) openedPanels.value.add(panel);
+}
+
+const entryMenu = useEntryMenu(reindexAnchorRef, {
+  selector: '[data-cluster-id]',
+  enabled: () => !selectionMode.value,
+  items: clusterMenuItems,
+});
+
+useEntryMenu(reindexAnchorRef, {
+  selector: '[data-face], [data-person]',
+  enabled: () => !selectionMode.value,
+  items: faceMenuItems,
+});
+
+function faceMenuItems(entry: HTMLElement): MenuItem[] {
+  const { person, face: id } = entry.dataset;
+  if (person) {
+    const known = faceStore.knownFaces.value.find((face) => face.name === person);
+    if (!known) return [];
+    return [
+      { key: 'open', label: t('views.faces.open_person'), icon: OpenIcon, onClick: () => openKnownFaceDetail(known) },
+      { key: 'delete', label: t('views.faces.delete_person'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => confirmDeletePerson(known) },
+    ];
+  }
+  const ignored = faceStore.ignoredFaces.value.find((face) => face.id === id);
+  if (ignored) {
+    return [
+      { key: 'restore', label: t('views.faces.restore'), icon: RestoreIcon, onClick: () => restoreFace(ignored) },
+      { key: 'discard', label: t('views.faces.discard'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => discardIgnoredFace(ignored) },
+    ];
+  }
+  const cluster = clustered.value.clusters.find((item) => item.faces.some((face) => face.id === id));
+  const face = (cluster?.faces ?? clustered.value.ungrouped).find((item) => item.id === id);
+  if (!face) return [];
+  return [
+    { key: 'assign', label: t('views.faces.assign'), icon: AssignIcon, onClick: () => promptAssignSingle(face) },
+    { key: 'remove', label: t('views.faces.remove_from_cluster'), icon: RemoveIcon, hide: !cluster, onClick: () => removeFromCluster(face) },
+    { key: 'ignore', label: t('views.faces.ignore'), icon: IgnoreIcon, onClick: () => ignoreFace(face) },
+    { key: 'select', label: t('components.form.button.select'), icon: CheckCircleIcon, onClick: () => selectFace(face) },
+    { key: 'discard', label: t('views.faces.discard'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => discardFace(face) },
+  ];
+}
+
+function selectFace(face: UnknownFace) {
+  selectionMode.value = true;
+  if (!selectedIds.value.has(face.id)) toggleSelection(face.id);
+}
+
+function confirmDeletePerson(face: FaceProfile) {
+  dialog.openTextDialog({
+    data: {
+      title: t('views.faces.delete_person'),
+      contentText: t('views.faces.delete_person_message', { name: face.name }),
+      confirmText: t('views.faces.delete_person'),
+      confirmButtonProps: { severity: 'danger' },
+    },
+    onConfirm: async () => {
+      try {
+        await faceStore.deleteFace(face.name);
+        toast.add({ severity: 'success', detail: t('views.faces.person_deleted'), life: 3000 });
+        await faceStore.refresh(true);
+      } catch (err) {
+        toast.add({ severity: 'error', detail: err, life: 3000 });
+      }
+    },
+  });
+}
+
+function clusterMenuItems(entry: HTMLElement): MenuItem[] {
+  const id = entry.dataset.clusterId;
+  if (id === UNGROUPED) {
+    return [
+      { key: 'select', label: t('components.form.button.select'), icon: CheckCircleIcon, onClick: () => selectGroup(clustered.value.ungrouped) },
+      { key: 'discard', label: t('views.faces.discard'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => clearUngrouped() },
+    ];
+  }
+  const cluster = clustered.value.clusters.find((item) => item.clusterId === id);
+  if (!cluster) return [];
+  return [
+    { key: 'assign', label: t('views.faces.assign_cluster'), icon: AssignIcon, onClick: () => onAssignCluster(cluster, '__new__') },
+    { key: 'ignore', label: t('views.faces.ignore_cluster'), icon: IgnoreIcon, onClick: () => ignoreCluster(cluster) },
+    { key: 'select', label: t('components.form.button.select'), icon: CheckCircleIcon, onClick: () => selectGroup(cluster.faces) },
+    { key: 'discard', label: t('views.faces.discard'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => skipCluster(cluster) },
+  ];
+}
+
+function selectGroup(faces: UnknownFace[]) {
+  selectionMode.value = true;
+  if (groupSelectionState(faces) !== 'all') toggleGroupSelection(faces);
 }
 
 function toggleGroupSelection(faces: UnknownFace[]) {

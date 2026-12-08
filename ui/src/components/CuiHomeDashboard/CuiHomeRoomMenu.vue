@@ -2,7 +2,9 @@
   <Button
     severity="secondary"
     rounded
-    class="home-room-menu shadow-lg m-1"
+    :text="inBar"
+    class="home-room-menu"
+    :class="inBar ? 'home-room-menu--bar text-color' : 'shadow-lg m-1'"
     aria-haspopup="menu"
     :aria-label="t('views.home_dashboard.room_switch', { name: current })"
     @click="menuRef?.toggleMenu($event)"
@@ -23,6 +25,7 @@
 <script setup lang="ts">
 import PencilIcon from '~icons/mdi/pencil-outline';
 
+import { FAB_BAR_KEY } from '../CuiFloatingButton/types.js';
 import CuiHomeRoomList from './CuiHomeRoomList.vue';
 import { isRoomPage } from './pages.js';
 
@@ -34,6 +37,8 @@ const emit = defineEmits<CuiHomeRoomListEmits>();
 const page = defineModel<string>('page', { required: true });
 
 const { t } = useI18n();
+
+const inBar = inject(FAB_BAR_KEY, ref(false));
 
 const menuRef = useTemplateRef('menuRef');
 const arranging = ref(false);
@@ -56,9 +61,12 @@ const items = computed<MenuItem[]>(() => [
 
 <style scoped>
 .home-room-menu {
-  /* clear of the button column on the right */
   max-width: calc(100vw - 7rem);
   font-weight: 600;
+}
+
+.home-room-menu--bar {
+  max-width: 100%;
 }
 
 .home-room-menu__chevron {

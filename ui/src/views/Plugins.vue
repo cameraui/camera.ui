@@ -25,12 +25,6 @@
       </IconField>
 
       <template v-if="hasPermission(undefined, 'admin')">
-        <Button v-tooltip.left="{ value: t('views.plugins.settings') }" severity="secondary" outlined class="cui-button shrink-0" @click="menuRef?.toggleMenu($event)">
-          <template #icon>
-            <i-carbon:settings class="w-4.5 h-4.5" />
-          </template>
-        </Button>
-
         <Button
           v-tooltip.left="{ value: t('views.plugins.install_from_file') }"
           severity="secondary"
@@ -55,6 +49,27 @@
         >
           <template #icon>
             <UpdateIcon class="w-4.5 h-4.5" />
+          </template>
+        </Button>
+      </template>
+
+      <Button
+        v-if="plugins?.result.length"
+        v-tooltip.left="{ value: viewMode === 'cards' ? t('views.plugins.view_table') : t('views.plugins.view_cards') }"
+        severity="secondary"
+        outlined
+        class="cui-button shrink-0"
+        @click="toggleViewMode"
+      >
+        <template #icon>
+          <component :is="viewMode === 'cards' ? TableIcon : GridIcon" class="w-4.5 h-4.5" />
+        </template>
+      </Button>
+
+      <template v-if="hasPermission(undefined, 'admin')">
+        <Button v-tooltip.left="{ value: t('views.plugins.settings') }" severity="secondary" outlined class="cui-button shrink-0" @click="menuRef?.toggleMenu($event)">
+          <template #icon>
+            <i-carbon:settings class="w-4.5 h-4.5" />
           </template>
         </Button>
 
@@ -93,12 +108,24 @@
         </template>
       </CuiEmptyState>
 
-      <Card v-else-if="viewMode === 'table'" key="table" class="cui-card h-auto! self-start">
+      <Card
+        v-else-if="viewMode === 'table'"
+        key="table"
+        class="cui-card h-auto! self-start cui-selectable"
+        :class="{ 'cui-selecting': selectionMode }"
+        @click.capture="onTableClick"
+      >
         <template #content>
-          <CuiDataTable :value="filteredPlugins" paginator striped-rows class="w-full">
-            <Column v-if="selectionMode" header="" header-class="p-2 pl-4 w-8 max-w-8" class="p-2 pl-4 w-8 max-w-8">
+          <CuiDataTable
+            :value="filteredPlugins"
+            paginator
+            striped-rows
+            class="w-full"
+            @row-click="(e: DataTableRowClickEvent) => onRowClick(e.data.pluginName, e.originalEvent)"
+          >
+            <Column header="" header-class="p-2 pl-4 w-12 max-w-12 cui-select-only" class="p-2 pl-4 w-12 max-w-12 cui-select-only">
               <template #body="{ data }">
-                <Checkbox :model-value="selectedIds.has(data.pluginName)" binary size="small" @update:model-value="toggleSelection(data.pluginName)" />
+                <CuiSelectMark :selected="selectedIds.has(data.pluginName)" />
               </template>
             </Column>
 
@@ -112,7 +139,7 @@
 
             <Column field="displayName" :header="t('views.plugins.plugin')" header-class="p-2 min-w-48" class="p-2 min-w-48">
               <template #body="{ data }">
-                <RouterLink :to="`/plugins/${data.pluginName}`" class="flex flex-col min-w-0">
+                <RouterLink :to="`/plugins/${data.pluginName}`" :data-plugin="data.pluginName" class="flex flex-col min-w-0">
                   <div class="flex items-center gap-3 min-w-0">
                     <span class="font-bold text-color text-sm truncate">{{ data.displayName || data.pluginName }}</span>
                     <i-icon-park-solid:up-c
@@ -135,9 +162,9 @@
               </template>
             </Column>
 
-            <Column header-class="p-2 w-32" class="p-2 w-32">
+            <Column header-class="p-0 pr-2" class="p-0 pr-2 cui-entry-cell">
               <template #body="{ data }">
-                <CuiPluginTableActions :plugin="data" />
+                <CuiPluginTableActions :plugin="data" :selection-mode @start-selection="selectPlugin(data.pluginName)" />
               </template>
             </Column>
           </CuiDataTable>
@@ -159,43 +186,52 @@
           :selection-mode="selectionMode"
           :selected="selectedIds.has(plugin.pluginName)"
           @select="toggleSelection(plugin.pluginName)"
+          @start-selection="selectPlugin(plugin.pluginName)"
         />
       </div>
     </Transition>
 
-    <CuiFloatingButtonGroup v-if="hasPermission(undefined, 'admin')" :force-visible="selectionMode">
-      <template v-if="!selectionMode">
+    <CuiFloatingButtonGroup :force-visible="selectionMode">
+      <CuiFabMenu
+        v-if="hasPermission(undefined, 'admin') && (selectionMode || filteredPlugins.length)"
+        v-model:open="selectionMode"
+        :count="selectedIds.size"
+        :label="t('views.plugins.select')"
+        :close-label="$t('components.form.tooltip.cancel_selection')"
+        @select-all="!allSelected && toggleSelectAll()"
+        @delete="selectedIds.size && !bulkBusy && !updatesRunActive && bulkUninstallSelected()"
+      >
         <CuiFloatingButton
-          v-if="filteredPlugins.length"
-          :tooltip-props="{ value: t('views.plugins.select') }"
-          :button-props="{ severity: 'secondary' }"
-          :icon="SelectIcon"
+          v-if="selectedIds.size"
+          :tooltip-props="{ value: t('views.plugins.uninstall_selected') }"
+          :button-props="{ severity: 'danger', disabled: bulkBusy || updatesRunActive }"
+          :icon="TrashIcon"
           :icon-props="{ width: '100%', height: '100%' }"
-          @click="enterSelectionMode"
+          @click="bulkUninstallSelected"
         />
         <CuiFloatingButton
-          :tooltip-props="{ value: viewMode === 'cards' ? t('views.plugins.view_table') : t('views.plugins.view_cards') }"
-          :button-props="{ severity: 'secondary' }"
-          :icon="viewMode === 'cards' ? TableIcon : GridIcon"
+          v-if="selectedIds.size"
+          :tooltip-props="{ value: t('views.plugins.disable_selected') }"
+          :button-props="{ severity: 'secondary', disabled: bulkBusy || updatesRunActive }"
+          :icon="StopIcon"
           :icon-props="{ width: '100%', height: '100%' }"
-          @click="toggleViewMode"
+          @click="bulkDisableSelected"
         />
         <CuiFloatingButton
-          :tooltip-props="{ value: $t('views.plugins.search_plugins') }"
-          :button-props="{ class: 'text-white' }"
-          :icon="PlusIcon"
-          :icon-props="{ width: '30px', height: '30px' }"
-          @click="openPluginDialog"
-        />
-      </template>
-
-      <template v-else>
-        <CuiFloatingButton
-          :tooltip-props="{ value: $t('components.form.tooltip.cancel_selection') }"
-          :button-props="{ severity: 'secondary' }"
-          :icon="CloseIcon"
+          v-if="selectedIds.size"
+          :tooltip-props="{ value: t('views.plugins.enable_selected') }"
+          :button-props="{ severity: 'secondary', disabled: bulkBusy || updatesRunActive }"
+          :icon="PlayIcon"
           :icon-props="{ width: '100%', height: '100%' }"
-          @click="exitSelectionMode"
+          @click="bulkEnableSelected"
+        />
+        <CuiFloatingButton
+          v-if="selectedWithUpdates.length"
+          :tooltip-props="{ value: t('views.plugins.update_selected') }"
+          :button-props="{ severity: 'secondary', disabled: bulkBusy || updatesRunActive }"
+          :icon="UpdateIcon"
+          :icon-props="{ width: '100%', height: '100%' }"
+          @click="bulkUpdateSelected"
         />
         <CuiFloatingButton
           :tooltip-props="{ value: allSelected ? $t('components.form.tooltip.deselect_all') : $t('components.form.tooltip.select_all') }"
@@ -204,35 +240,15 @@
           :icon-props="{ width: '100%', height: '100%' }"
           @click="toggleSelectAll"
         />
-        <CuiFloatingButton
-          :tooltip-props="{ value: t('views.plugins.update_selected') }"
-          :button-props="{ severity: 'secondary', disabled: !selectedWithUpdates.length || bulkBusy || updatesRunActive }"
-          :icon="UpdateIcon"
-          :icon-props="{ width: '100%', height: '100%' }"
-          @click="bulkUpdateSelected"
-        />
-        <CuiFloatingButton
-          :tooltip-props="{ value: t('views.plugins.enable_selected') }"
-          :button-props="{ severity: 'secondary', disabled: !selectedIds.size || bulkBusy || updatesRunActive }"
-          :icon="PlayIcon"
-          :icon-props="{ width: '100%', height: '100%' }"
-          @click="bulkEnableSelected"
-        />
-        <CuiFloatingButton
-          :tooltip-props="{ value: t('views.plugins.disable_selected') }"
-          :button-props="{ severity: 'secondary', disabled: !selectedIds.size || bulkBusy || updatesRunActive }"
-          :icon="StopIcon"
-          :icon-props="{ width: '100%', height: '100%' }"
-          @click="bulkDisableSelected"
-        />
-        <CuiFloatingButton
-          :tooltip-props="{ value: t('views.plugins.uninstall_selected') }"
-          :button-props="{ severity: 'danger', disabled: !selectedIds.size || bulkBusy || updatesRunActive }"
-          :icon="TrashIcon"
-          :icon-props="{ width: '100%', height: '100%' }"
-          @click="bulkUninstallSelected"
-        />
-      </template>
+      </CuiFabMenu>
+      <CuiFloatingButton
+        v-if="hasPermission(undefined, 'admin')"
+        :tooltip-props="{ value: $t('views.plugins.search_plugins') }"
+        :button-props="{ class: 'text-white' }"
+        :icon="PlusIcon"
+        :icon-props="{ width: '30px', height: '30px' }"
+        @click="openPluginDialog"
+      />
     </CuiFloatingButtonGroup>
   </div>
 </template>
@@ -241,20 +257,21 @@
 import StopIcon from '~icons/carbon/stop-filled';
 import SelectAllIcon from '~icons/fluent/select-all-on-20-filled';
 import UpdateIcon from '~icons/material-symbols/deployed-code-update';
-import CloseIcon from '~icons/mdi/close';
 import TrashIcon from '~icons/mdi/delete-outline';
 import GridIcon from '~icons/mingcute/grid-fill';
 import TableIcon from '~icons/mingcute/table-2-line';
 import PlayIcon from '~icons/solar/play-bold';
-import SelectIcon from '~icons/tabler/dots-filled';
 import PlusIcon from '~icons/typcn/plus';
 
 import type { CameraUiPlugin, IConfig, INpmPluginState } from '@shared/types';
+import type { DataTableRowClickEvent } from 'openvue';
 
 import { ConfigQuery } from '@/api/routes/config.js';
 import { bulkDisablePluginsFn, bulkEnablePluginsFn, bulkInstallPluginsFn, bulkUninstallPluginsFn, getPluginUpdateFn, PluginsQuery } from '@/api/routes/plugins.js';
+import { isSelectClick } from '@/common/entryMenu.js';
 import PluginSearchDialog from '@/components/CuiDialog/templates/PluginSearch/PluginSearch.vue';
 import { PLUGIN_CARD_SIZE } from '@/components/CuiPluginCard/types.js';
+import { useBulkReport } from '@/composables/useBulkReport.js';
 import { useCardSelection } from '@/composables/useCardSelection.js';
 import { usePluginUpdates } from '@/composables/usePluginUpdates.js';
 
@@ -265,6 +282,7 @@ const { goBack } = useBackNavigation();
 const dialog = useCuiDialog();
 const toast = useCuiToast();
 const { t } = useI18n();
+const reportBulk = useBulkReport('views.plugins.bulk_failed');
 const { smBreakpoint } = useSharedCuiBreakpoint();
 const { width: windowWidth, height: windowHeight } = useSharedWindowSize();
 const { startUpdate } = usePluginUpdates();
@@ -285,7 +303,7 @@ const searchQuery = ref('');
 const updates = ref<Record<string, INpmPluginState | undefined>>({});
 const updateAllRunning = ref(false);
 
-const { selectionMode, selectedIds, selectedItems, allSelected, bulkBusy, enterSelectionMode, exitSelectionMode, toggleSelectAll, toggleSelection } = useCardSelection(
+const { selectionMode, selectedIds, selectedItems, allSelected, bulkBusy, exitSelectionMode, toggleSelectAll, toggleSelection } = useCardSelection(
   () => filteredPlugins.value,
   (plugin) => plugin.pluginName,
 );
@@ -336,6 +354,24 @@ onFileChosen((files) => {
   const file = files?.[0];
   if (file) installLocalPlugin({ file });
 });
+
+function onTableClick(event: MouseEvent) {
+  const link = (event.target as HTMLElement).closest<HTMLElement>('a[data-plugin]');
+  if (!link || !(selectionMode.value || isSelectClick(event))) return;
+  event.preventDefault();
+  event.stopPropagation();
+  onRowClick(link.dataset.plugin!, event);
+}
+
+function onRowClick(pluginName: string, event?: Event) {
+  if (selectionMode.value) toggleSelection(pluginName);
+  else if (isSelectClick(event)) selectPlugin(pluginName);
+}
+
+function selectPlugin(name: string) {
+  selectionMode.value = true;
+  if (!selectedIds.value.has(name)) toggleSelection(name);
+}
 
 function toggleViewMode() {
   uiSettings.value.plugins.view = viewMode.value === 'cards' ? 'table' : 'cards';
@@ -413,15 +449,6 @@ async function handleUpdateAll() {
   }
   if (done) {
     toast.add({ severity: 'success', detail: t('views.plugins.update_all_done', { count: done }), life: 5000 });
-  }
-}
-
-function reportBulk(done: number, failed: string[], doneKey: string): void {
-  if (failed.length) {
-    toast.add({ severity: 'error', summary: t('views.plugins.bulk_failed', { count: failed.length }), detail: failed.join(', '), life: 8000 });
-  }
-  if (done) {
-    toast.add({ severity: 'success', detail: t(doneKey, { count: done }), life: 5000 });
   }
 }
 

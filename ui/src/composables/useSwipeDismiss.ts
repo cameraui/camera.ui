@@ -1,3 +1,5 @@
+import { hapticImpact } from '@/common/haptics.js';
+
 import type { CSSProperties, MaybeRefOrGetter } from 'vue';
 
 const DECIDE_PX = 10;
@@ -6,6 +8,8 @@ const FLICK_PX = 40;
 // px per ms
 const FLICK_SPEED = 0.6;
 const SETTLE_MS = 200;
+const CORNER_PX = 20;
+const DIM = 0.5;
 const INTERACTIVE = 'button, a, input, select, textarea, [role="button"], [role="slider"]';
 
 export interface SwipeDismissOptions {
@@ -13,7 +17,7 @@ export interface SwipeDismissOptions {
   onDismiss: () => void;
 }
 
-export function useSwipeDismiss(target: MaybeRefOrGetter<HTMLElement | null | undefined>, { enabled, onDismiss }: SwipeDismissOptions) {
+export function useSwipeDismiss(gestureArea: MaybeRefOrGetter<HTMLElement | null | undefined>, { enabled, onDismiss }: SwipeDismissOptions) {
   const offset = ref(0);
   const dragging = ref(false);
   const settling = ref(false);
@@ -21,17 +25,23 @@ export function useSwipeDismiss(target: MaybeRefOrGetter<HTMLElement | null | un
   let start: { x: number; y: number } | undefined;
   let last = { y: 0, time: 0 };
   let speed = 0;
+  let armed = false;
   let settleTimer: ReturnType<typeof setTimeout> | undefined;
 
   const style = computed<CSSProperties | undefined>(() => {
     if (!dragging.value && !settling.value && offset.value === 0) return undefined;
     const shrink = Math.min(offset.value / 600, 1) * 0.15;
+    const dim = Math.min(offset.value / 400, 1) * DIM;
     return {
       position: 'relative',
       zIndex: 20,
+      overflow: 'hidden',
+      background: 'var(--ground-background)',
+      borderRadius: `${Math.min(offset.value / 4, CORNER_PX)}px`,
+      boxShadow: `0 0 0 100vmax rgb(0 0 0 / ${dim})`,
       transform: `translateY(${offset.value}px) scale(${1 - shrink})`,
       transformOrigin: 'top center',
-      transition: dragging.value ? 'none' : `transform ${SETTLE_MS}ms ease`,
+      transition: dragging.value ? 'none' : ['transform', 'border-radius', 'box-shadow'].map((property) => `${property} ${SETTLE_MS}ms ease`).join(', '),
     };
   });
 
@@ -47,7 +57,7 @@ export function useSwipeDismiss(target: MaybeRefOrGetter<HTMLElement | null | un
   }
 
   useEventListener(
-    target,
+    gestureArea,
     'touchstart',
     (event: TouchEvent) => {
       const touch = event.touches[0];
@@ -62,7 +72,7 @@ export function useSwipeDismiss(target: MaybeRefOrGetter<HTMLElement | null | un
   );
 
   useEventListener(
-    target,
+    gestureArea,
     'touchmove',
     (event: TouchEvent) => {
       const touch = event.touches[0];
@@ -84,16 +94,21 @@ export function useSwipeDismiss(target: MaybeRefOrGetter<HTMLElement | null | un
         clearTimeout(settleTimer);
         settling.value = false;
         dragging.value = true;
+        armed = false;
       }
 
       speed = (touch.clientY - last.y) / Math.max(1, event.timeStamp - last.time);
       last = { y: touch.clientY, time: event.timeStamp };
       offset.value = Math.max(0, dy);
+      const past = offset.value > DISMISS_PX;
+      if (past === armed) return;
+      armed = past;
+      hapticImpact();
     },
     { passive: true },
   );
 
-  useEventListener(target, ['touchend', 'touchcancel'], () => {
+  useEventListener(gestureArea, ['touchend', 'touchcancel'], () => {
     start = undefined;
     if (!dragging.value) return;
     const dismissed = offset.value > DISMISS_PX || (offset.value > FLICK_PX && speed > FLICK_SPEED);

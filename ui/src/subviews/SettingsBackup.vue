@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div ref="pageRef">
     <div class="flex flex-col w-full gap-6">
       <div>
         <span class="card-title">{{ $t('views.settings.create_backup') }}</span>
@@ -146,41 +146,18 @@
               <div v-if="missingPlugins.length" class="flex flex-col gap-2">
                 <span class="text-sm font-semibold border-b-[1px] border-color pb-2">{{ $t('views.settings.restore_missing_plugins') }}</span>
 
-                <div v-for="plugin in missingPlugins" :key="plugin.name" class="flex items-center gap-3 py-1 min-w-0">
+                <div
+                  v-for="plugin in missingPlugins"
+                  :key="plugin.name"
+                  class="flex items-center gap-3 py-1 -mx-2 px-2 rounded-lg min-w-0"
+                  :data-missing-plugin="plugin.name"
+                >
                   <div class="flex flex-col min-w-0">
                     <span class="text-sm truncate">{{ plugin.name }}@{{ plugin.version }}</span>
                     <span v-if="plugin.error" class="text-xs text-muted truncate select-text">{{ plugin.error }}</span>
                   </div>
 
-                  <div class="flex gap-1 ml-auto shrink-0">
-                    <Button
-                      v-tooltip.top="{ value: $t('components.form.button.retry') }"
-                      text
-                      rounded
-                      severity="secondary"
-                      class="cui-icon-md"
-                      :loading="pluginBusy === plugin.name"
-                      :disabled="!!pluginBusy"
-                      @click="retryPlugin(plugin.name)"
-                    >
-                      <template #icon>
-                        <i-mdi:refresh width="100%" height="100%" />
-                      </template>
-                    </Button>
-                    <Button
-                      v-tooltip.top="{ value: $t('components.form.button.discard') }"
-                      text
-                      rounded
-                      severity="danger"
-                      class="cui-icon-md"
-                      :disabled="!!pluginBusy"
-                      @click="discardPlugin(plugin.name)"
-                    >
-                      <template #icon>
-                        <i-mdi:trash-can-outline width="100%" height="100%" />
-                      </template>
-                    </Button>
-                  </div>
+                  <CuiEntryMore class="ml-auto shrink-0" :disabled="!!pluginBusy" @click="entryMenu.openFrom" />
                 </div>
               </div>
 
@@ -263,7 +240,7 @@
                     />
                   </div>
 
-                  <div class="flex flex-col field-gap">
+                  <div class="flex flex-col field-gap" :class="{ 'sm:col-span-2': schedulerForm.interval === 'daily' }">
                     <label for="backupRetention" class="cui-label">{{ $t('views.settings.backup_retention') }}</label>
                     <CuiNumberStepper v-model="schedulerForm.retention" input-id="backupRetention" :min="1" :max="60" :use-grouping="false" :disabled="schedulerSaving" />
                     <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.backup_retention_hint') }}</Message>
@@ -301,52 +278,18 @@
               <div v-if="scheduledBackups.length" class="flex flex-col gap-2">
                 <span class="text-sm font-semibold border-b-[1px] border-color pb-2">{{ $t('views.settings.backup_existing') }}</span>
 
-                <div v-for="backup in scheduledBackups" :key="backup.filename" class="flex items-center gap-3 py-1 min-w-0">
+                <div
+                  v-for="backup in scheduledBackups"
+                  :key="backup.filename"
+                  class="flex items-center gap-3 py-1 -mx-2 px-2 rounded-lg min-w-0"
+                  :data-backup="backup.filename"
+                >
                   <div class="flex flex-col min-w-0">
                     <span class="text-sm truncate">{{ backup.filename }}</span>
                     <span class="text-xs text-muted">{{ backupDetails(backup) }}</span>
                   </div>
 
-                  <div class="flex gap-1 ml-auto shrink-0">
-                    <Button
-                      v-tooltip.top="{ value: $t('components.form.button.restore') }"
-                      text
-                      rounded
-                      severity="secondary"
-                      class="cui-icon-md"
-                      :disabled="isRestoreActive"
-                      @click="backupRestore.stageScheduled(backup.filename)"
-                    >
-                      <template #icon>
-                        <i-mdi:backup-restore width="100%" height="100%" />
-                      </template>
-                    </Button>
-                    <Button
-                      v-tooltip.top="{ value: $t('components.form.button.download') }"
-                      text
-                      rounded
-                      severity="secondary"
-                      class="cui-icon-md"
-                      :disabled="downloadingBackup === backup.filename"
-                      @click="downloadScheduled(backup)"
-                    >
-                      <template #icon>
-                        <i-mdi:download width="100%" height="100%" />
-                      </template>
-                    </Button>
-                    <Button
-                      v-tooltip.top="{ value: $t('components.form.button.remove') }"
-                      text
-                      rounded
-                      severity="danger"
-                      class="cui-icon-md"
-                      @click="confirmDeleteScheduled(backup)"
-                    >
-                      <template #icon>
-                        <i-mdi:trash-can-outline width="100%" height="100%" />
-                      </template>
-                    </Button>
-                  </div>
+                  <CuiEntryMore class="ml-auto shrink-0" @click="entryMenu.openFrom" />
                 </div>
               </div>
             </div>
@@ -359,6 +302,10 @@
 
 <script setup lang="ts">
 import { isEqual } from '@camera.ui/common/utils';
+import RestoreIcon from '~icons/mdi/backup-restore';
+import TrashIcon from '~icons/mdi/delete-outline';
+import DownloadIcon from '~icons/mdi/download';
+import RetryIcon from '~icons/mdi/refresh';
 
 import {
   backupDownloadSourceFn,
@@ -382,6 +329,7 @@ import {
 import { extractErrorMessage, formatBytes, formatRelativeTime } from '@/common/utils.js';
 import { readThemeStorage } from '@/stores/theme.js';
 
+import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type CuiUploadFiles from '@/components/CuiUploadFIles/CuiUploadFiles.vue';
 import type {
   BackupJob,
@@ -409,6 +357,9 @@ const { beginServerRestart } = useServerRestart();
 const serverChannel = useSocket('/server');
 
 const filesRef = useTemplateRef<InstanceType<typeof CuiUploadFiles>>('filesRef');
+const pageRef = useTemplateRef('pageRef');
+
+const entryMenu = useEntryMenu(pageRef, { selector: '[data-backup], [data-missing-plugin]', items: entryMenuItems });
 const uploadedFiles = shallowRef<File[]>([]);
 const isLoading = ref(false);
 const schedulerLoading = ref(true);
@@ -655,6 +606,42 @@ async function discardStaged(): Promise<void> {
   await loadRestore();
 }
 
+function entryMenuItems(entry: HTMLElement): MenuItem[] {
+  const { backup: filename, missingPlugin } = entry.dataset;
+  const backup = scheduledBackups.value.find((item) => item.filename === filename);
+  if (backup) {
+    return [
+      {
+        key: 'restore',
+        label: t('components.form.button.restore'),
+        icon: RestoreIcon,
+        disabled: isRestoreActive.value,
+        onClick: () => backupRestore.stageScheduled(backup.filename),
+      },
+      {
+        key: 'download',
+        label: t('components.form.button.download'),
+        icon: DownloadIcon,
+        loading: downloadingBackup.value === backup.filename,
+        onClick: () => downloadScheduled(backup),
+      },
+      { key: 'remove', label: t('components.form.button.remove'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => confirmDeleteScheduled(backup) },
+    ];
+  }
+  if (!missingPlugin || !missingPlugins.value.some((plugin) => plugin.name === missingPlugin)) return [];
+  return [
+    { key: 'retry', label: t('components.form.button.retry'), icon: RetryIcon, disabled: !!pluginBusy.value, onClick: () => retryPlugin(missingPlugin) },
+    {
+      key: 'discard',
+      label: t('components.form.button.discard'),
+      icon: TrashIcon,
+      disabled: !!pluginBusy.value,
+      buttonProps: { severity: 'danger' },
+      onClick: () => discardPlugin(missingPlugin),
+    },
+  ];
+}
+
 async function retryPlugin(name: string): Promise<void> {
   pluginBusy.value = name;
   try {
@@ -810,6 +797,7 @@ function confirmDeleteScheduled(backup: ScheduledBackupEntry): void {
       title: t('components.dialog.title.confirm'),
       contentText: t('components.dialog.message.confirm_delete_backup', { filename: backup.filename }),
       confirmText: t('components.form.button.remove'),
+      confirmButtonProps: { severity: 'danger' },
     },
     onConfirm: async () => {
       try {

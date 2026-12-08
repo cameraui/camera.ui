@@ -20,12 +20,14 @@ import AppRoot from '@/App.vue';
 import { isEmbedded, isProxySignIn } from '@/common/base.js';
 import { installCertTrustBridge } from '@/common/certTrustService.js';
 import { attemptChunkReload, markLoadStable } from '@/common/chunkReload.js';
+import { installSwitchHaptics } from '@/common/haptics.js';
 import { initHostSync, reportHostRoute } from '@/common/hostSync.js';
 import { logLastReload, noteReload } from '@/common/reloadReason.js';
 import { bootApp, consumeAuthParam, consumeEmbedSession, isCapacitor } from '@/connection/index.js';
 import { instanceOverride } from '@/connection/instance.js';
 import { registerEcosystemPlugins } from '@/plugins/cameraui.js';
 import { registerCapacitor } from '@/plugins/capacitor/index.js';
+import { installContextMenuGate } from '@/plugins/contextMenu.js';
 import { installDecimalInput } from '@/plugins/decimalInput.js';
 import { installHoverGate } from '@/plugins/hover.js';
 import { registerUiPlugins } from '@/plugins/index.js';
@@ -56,7 +58,9 @@ app.config.errorHandler = (err, _instance, info) => vueLog.error(`[${info}]`, er
 
 registerUiPlugins(app);
 installHoverGate();
+installContextMenuGate();
 installDecimalInput();
+installSwitchHaptics();
 installValidationMessages();
 bridgeConnectionToQueryOnline(connection);
 registerEcosystemPlugins(app, connection);

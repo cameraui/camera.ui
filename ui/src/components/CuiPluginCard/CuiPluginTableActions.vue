@@ -1,5 +1,5 @@
 <template>
-  <div class="flex items-center justify-end gap-1">
+  <div ref="rootRef" class="flex items-center justify-end gap-1">
     <Button
       v-if="pluginUpdate?.updateAvailable || updating"
       v-tooltip.top="{
@@ -18,42 +18,32 @@
       </template>
     </Button>
 
-    <Button v-tooltip.top="{ value: $t('components.form.tooltip.console') }" severity="secondary" text rounded class="cui-icon-md" @click="openDialog('console')">
-      <template #icon>
-        <i-icon-park-outline:terminal width="100%" height="100%" />
-      </template>
-    </Button>
-
-    <Button severity="secondary" text rounded class="cui-icon-md" :disabled="isLoading" @click="toggleMenu">
-      <template #icon>
-        <i-mdi:dots-vertical width="100%" height="100%" />
-      </template>
-    </Button>
-
-    <CuiMenu v-if="overlays.menu" ref="menuRef" :items></CuiMenu>
+    <CuiEntryMore :disabled="isLoading" @click="entryMenu.openFrom" />
   </div>
 </template>
 
 <script setup lang="ts">
 import UpdateIcon from '~icons/material-symbols/deployed-code-update';
 
-import CuiMenu from '@/components/CuiMenu/CuiMenu.vue';
 import { usePluginActions } from './usePluginActions.js';
 
 import type { CameraUiPlugin } from '@shared/types';
 
-const props = defineProps<{ plugin: CameraUiPlugin }>();
+const props = defineProps<{ plugin: CameraUiPlugin; selectionMode?: boolean }>();
+
+const emit = defineEmits<{ startSelection: [] }>();
 
 const { plugin } = toRefs(props);
 
-const { pluginUpdate, queued, updating, isLoading, items, openDialog, handleInlineUpdate } = usePluginActions(plugin);
-const { mounted: overlays, toggleOverlay } = useLazyOverlays<'menu'>();
+const { pluginUpdate, queued, updating, isLoading, items, handleInlineUpdate } = usePluginActions(plugin, () => emit('startSelection'));
 
-const menuRef = useTemplateRef<InstanceType<typeof CuiMenu>>('menuRef');
+const rootRef = useTemplateRef<HTMLElement>('rootRef');
+const rowRef = computed(() => rootRef.value?.closest('tr') ?? undefined);
 
-function toggleMenu(event: MouseEvent): Promise<void> {
-  return toggleOverlay('menu', () => menuRef.value?.toggleMenu(event));
-}
+const entryMenu = useEntryMenu(rowRef, {
+  enabled: () => !props.selectionMode,
+  items: () => items.value,
+});
 </script>
 
 <style scoped></style>

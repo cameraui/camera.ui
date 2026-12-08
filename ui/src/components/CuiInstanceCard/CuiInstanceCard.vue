@@ -11,13 +11,7 @@
       <div class="flex flex-col gap-2">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
-            <div
-              v-if="selectionMode"
-              class="w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors shrink-0"
-              :class="selected ? 'bg-primary border-primary' : 'border-color'"
-            >
-              <i-mdi:check v-if="selected" class="w-4 h-4 text-white" />
-            </div>
+            <CuiSelectMark v-if="selectionMode" :selected />
             <Button v-else severity="secondary" text rounded class="cui-icon-sm shrink-0 !ml-[calc(-0.25rem*2)]" @click.stop="emit('toggle-favorite')">
               <template #icon>
                 <i-solar:star-bold v-if="instance.favorite" class="w-4 h-4 text-yellow-500" />
@@ -31,24 +25,7 @@
             <Tag v-if="instance.status === 'offline'" severity="danger" :value="$t('views.instances.offline')" class="text-xs" />
             <Tag v-else-if="instance.status === 'blocked'" severity="warn" :value="$t('views.instances.blocked')" class="text-xs" />
             <Tag v-if="instance.active" severity="success" :value="$t('views.instances.active')" />
-            <Button v-if="!selectionMode" severity="secondary" text rounded class="cui-icon-sm" @click.stop="emit('open-menu', $event)">
-              <template #icon>
-                <div class="relative w-5 h-5">
-                  <div
-                    class="absolute top-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full transform transition-all duration-100 origin-center bg-current"
-                    :class="{ 'w-3.5 h-[2px] rotate-45 top-1/2 -translate-y-1/2 rounded-none': menuOpen }"
-                  />
-                  <div
-                    class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1 h-1 rounded-full transition-all duration-100 bg-current"
-                    :class="{ 'opacity-0 scale-0': menuOpen }"
-                  />
-                  <div
-                    class="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full transform transition-all duration-100 origin-center bg-current"
-                    :class="{ 'w-3.5 h-[2px] -rotate-45 bottom-1/2 translate-y-1/2 rounded-none': menuOpen }"
-                  />
-                </div>
-              </template>
-            </Button>
+            <CuiEntryMore v-if="!selectionMode" class="-mr-2" @click="emit('open-menu', $event)" />
           </div>
         </div>
 

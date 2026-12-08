@@ -427,6 +427,7 @@ defineExpose({
   streamHasIntercom: computed(() => activeCard.value?.streamHasIntercom ?? false),
   micButtonDisabled: computed(() => activeCard.value?.micButtonDisabled ?? true),
   isFullscreen: computed(() => activeCard.value?.isFullscreen ?? false),
+  swipeBackEnabled: computed(() => activeCard.value?.swipeBackEnabled ?? false),
   timelineState: computed(() => activeCard.value?.timelineState),
   timelineTarget,
   timelineScroll,

@@ -1,7 +1,7 @@
 <template>
   <div
     ref="canvasRef"
-    class="h-full w-full border-left-color border-bottom-color border-right-color rounded-b-xl overflow-hidden"
+    class="relative h-full w-full border-left-color border-bottom-color border-right-color rounded-b-xl overflow-hidden"
     :class="{
       'rounded-none! border-0!': smBreakpoint,
     }"
@@ -20,6 +20,9 @@
       :snap-to-grid="true"
       :snap-grid="[16, 16]"
       :is-valid-connection="isValidConnection"
+      :nodes-draggable="!readonly"
+      :nodes-connectable="!readonly"
+      :elements-selectable="!readonly"
       class="automation-canvas"
       @node-click="onNodeClick"
       @pane-click="onPaneClick"
@@ -27,23 +30,32 @@
       @nodes-change="onNodesChange"
     >
       <Background :gap="16" />
-      <Controls class="automation-controls" :class="{ 'automation-controls--mobile': mobile }" />
 
-      <template v-if="!nodes.length" #default>
-        <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <span class="text-muted text-sm">{{ mobile ? t('views.automation.no_nodes_mobile') : t('views.automation.no_nodes') }}</span>
-        </div>
-      </template>
+      <div v-if="!nodes.length" class="absolute inset-0 flex items-center justify-center pointer-events-none">
+        <span class="text-muted text-sm">{{ mobile ? t('views.automation.no_nodes_mobile') : t('views.automation.no_nodes') }}</span>
+      </div>
     </VueFlow>
+
+    <CuiCanvasControls v-if="!readonly" :items="historyControls" class="absolute top-3 right-3" />
+
+    <CuiCanvasControls :items="viewControls" class="absolute left-5" :class="mobile ? 'bottom-20' : 'bottom-3'" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { Background } from '@vue-flow/background';
-import { Controls } from '@vue-flow/controls';
 import { useVueFlow, VueFlow } from '@vue-flow/core';
+import CleanIcon from '~icons/carbon/clean';
+import RedoIcon from '~icons/carbon/redo';
+import UndoIcon from '~icons/carbon/undo';
+import FitIcon from '~icons/mdi/fit-to-screen-outline';
+import LockIcon from '~icons/mdi/lock';
+import UnlockIcon from '~icons/mdi/lock-open-variant-outline';
+import ZoomOutIcon from '~icons/mdi/minus';
+import ZoomInIcon from '~icons/mdi/plus';
 
 import { randomLetter } from '@/common/utils.js';
+import CuiCanvasControls from '../CuiCanvasControls/CuiCanvasControls.vue';
 import { caseHandleId } from './caseHandle.js';
 import DeletableEdge from './edges/DeletableEdge.vue';
 import { copyToFlowClipboard, readFlowClipboard } from './flowClipboard.js';
@@ -56,6 +68,7 @@ import { useFlowHistory } from './useFlowHistory.js';
 import { inheritFieldsFromSource, initNodeData } from './utils.js';
 
 import type { Connection, NodeChange, NodeMouseEvent, XYPosition } from '@vue-flow/core';
+import type { CuiCanvasControl } from '../CuiCanvasControls/types.js';
 import type { AutomationEdge, AutomationNode, AutomationNodeData, AutomationNodeType, CuiAutomationCanvasEmits, CuiAutomationCanvasProps } from './types.js';
 import type { FlowSnapshot } from './useFlowHistory.js';
 
@@ -67,8 +80,22 @@ const emit = defineEmits<CuiAutomationCanvasEmits>();
 
 const { t } = useI18n();
 const { smBreakpoint } = useSharedCuiBreakpoint();
-const { screenToFlowCoordinate, getViewport, dimensions, getSelectedNodes, removeSelectedElements } = useVueFlow();
+const {
+  screenToFlowCoordinate,
+  getViewport,
+  dimensions,
+  getSelectedNodes,
+  removeSelectedElements,
+  zoomIn,
+  zoomOut,
+  fitView,
+  nodesDraggable,
+  nodesConnectable,
+  elementsSelectable,
+  setInteractive,
+} = useVueFlow();
 const history = useFlowHistory();
+const { canUndo, canRedo } = history;
 
 const nodeTypes: Record<string, any> = {
   'trigger-detection': markRaw(TriggerNode),
@@ -105,6 +132,26 @@ const edgeTypes: Record<string, any> = {
 const nodes = ref([...props.flow.nodes]) as Ref<AutomationNode[]>;
 const edges = ref([...props.flow.edges]) as Ref<AutomationEdge[]>;
 
+const interactive = computed(() => nodesDraggable.value || nodesConnectable.value || elementsSelectable.value);
+
+const viewControls = computed<CuiCanvasControl[]>(() => [
+  { label: t('components.form.tooltip.zoom_in'), icon: ZoomInIcon, onClick: () => zoomIn() },
+  { label: t('components.form.tooltip.zoom_out'), icon: ZoomOutIcon, onClick: () => zoomOut() },
+  { label: t('views.automation.fit'), icon: FitIcon, onClick: () => fitView() },
+  {
+    label: interactive.value ? t('views.automation.lock') : t('views.automation.unlock'),
+    icon: interactive.value ? UnlockIcon : LockIcon,
+    active: !interactive.value,
+    onClick: () => setInteractive(!interactive.value),
+  },
+]);
+
+const historyControls = computed<CuiCanvasControl[]>(() => [
+  { label: t('views.automation.undo'), icon: UndoIcon, disabled: !canUndo.value, onClick: undoFlow },
+  { label: t('views.automation.redo'), icon: RedoIcon, disabled: !canRedo.value, onClick: redoFlow },
+  { label: t('views.automation.clear'), icon: CleanIcon, disabled: !nodes.value.length, onClick: () => emit('clear') },
+]);
+
 let pointer: XYPosition | null = null;
 
 function pushHistory() {
@@ -132,7 +179,7 @@ function redoFlow() {
 }
 
 function onNodeClick(event: NodeMouseEvent) {
-  emit('node-select', event.node.id);
+  if (!props.readonly) emit('node-select', event.node.id);
 }
 
 function onPaneClick() {
@@ -416,10 +463,6 @@ defineExpose({
   getNodes,
   getEdges,
   updateNodeData,
-  undo: undoFlow,
-  redo: redoFlow,
-  canUndo: history.canUndo,
-  canRedo: history.canRedo,
 });
 </script>
 
@@ -427,7 +470,6 @@ defineExpose({
 @import '@vue-flow/core/dist/style.css';
 @import '@vue-flow/core/dist/theme-default.css';
 @import '@vue-flow/minimap/dist/style.css';
-@import '@vue-flow/controls/dist/style.css';
 
 .automation-canvas {
   --vf-node-bg: var(--card-background);
@@ -439,29 +481,5 @@ defineExpose({
 
 .automation-canvas .vue-flow__minimap-mask {
   fill: var(--mask-background);
-}
-
-.automation-canvas .vue-flow__panel.automation-controls {
-  margin: 0;
-  left: 1.25rem;
-  bottom: 0.75rem;
-}
-
-.automation-canvas .vue-flow__panel.automation-controls--mobile {
-  bottom: 1.25rem;
-}
-
-.automation-canvas .vue-flow__controls-button {
-  background: var(--card-background);
-  border: 1px solid var(--border-color);
-  color: var(--text-color);
-  fill: var(--text-color);
-}
-
-.automation-canvas .vue-flow__controls-button:hover {
-  background: var(--card-background);
-  border-color: var(--border-color-inner);
-  color: var(--text-color);
-  fill: var(--text-color);
 }
 </style>

@@ -112,6 +112,7 @@ const isContentReady = ref(false);
 const qualityRole = ref<StreamingRole>();
 const isDownloading = ref(false);
 
+useTimelineEntryMenu(cuiTimelineRef);
 const find = useFindObject({ searchable: () => Boolean(camera.value?.assignments?.object) });
 const { segment: timelineSegment, views: timelineViews, keys: findKeys, count: findCount } = find;
 

@@ -1,14 +1,8 @@
 <template>
-  <Card class="cui-card cursor-pointer select-none" @click="$emit('click')">
+  <Card class="cui-card group cursor-pointer select-none" @click="$emit('click', $event)">
     <template #content>
       <div class="flex items-center gap-3">
-        <div
-          v-if="selectionMode"
-          class="w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors shrink-0"
-          :class="selected ? 'bg-primary border-primary' : 'border-color'"
-        >
-          <i-mdi:check v-if="selected" class="w-4 h-4 text-white" />
-        </div>
+        <CuiSelectMark v-if="selectionMode" :selected />
 
         <div class="flex items-center justify-center w-10 h-10 rounded-lg shrink-0" :style="{ backgroundColor: `${triggerColor}20`, color: triggerColor }">
           <component :is="triggerIcon" class="w-5 h-5" />
@@ -26,7 +20,12 @@
           </div>
         </div>
 
-        <ToggleSwitch v-if="!selectionMode" :model-value="flow.enabled" class="shrink-0" @click.stop @update:model-value="$emit('toggle', $event)" />
+        <template v-if="!selectionMode">
+          <span class="cui-entry-tools -my-2">
+            <CuiEntryMore @click="$emit('more', $event)" />
+          </span>
+          <ToggleSwitch :model-value="flow.enabled" class="shrink-0" @click.stop @update:model-value="$emit('toggle', $event)" />
+        </template>
       </div>
     </template>
   </Card>

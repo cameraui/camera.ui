@@ -1,9 +1,11 @@
 <template>
   <div
+    ref="rootRef"
     class="relative"
     :style="{
       height: `${PLUGIN_CARD_SIZE.HEIGHT}px`,
     }"
+    @click.capture="onSelectClick"
   >
     <div v-if="selectionMode" class="absolute inset-0 z-4 cursor-pointer" @click="$emit('select')"></div>
 
@@ -11,13 +13,7 @@
       <template #content>
         <div class="flex flex-col h-full">
           <div class="flex items-center w-full gap-4">
-            <div
-              v-if="selectionMode"
-              class="w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors shrink-0"
-              :class="selected ? 'bg-primary border-primary' : 'border-color'"
-            >
-              <i-mdi:check v-if="selected" class="w-4 h-4 text-white" />
-            </div>
+            <CuiSelectMark v-if="selectionMode" :selected />
             <div class="w-16 h-16 relative rounded-full flex-shrink-0 border-2 border-color">
               <Badge class="absolute right-0 bottom-0 min-w-6 w-6 h-6 rounded-full card-background overflow-hidden p-0 border-4 z-1">
                 <template #default>
@@ -131,46 +127,10 @@
             </template>
           </Button>
 
-          <Button
-            v-tooltip.top="{ value: pluginUpdate?.updateAvailable ? $t('components.form.tooltip.update_available') : '' }"
-            severity="secondary"
-            text
-            rounded
-            class="cui-icon-md"
-            :disabled="isLoading"
-            @click="toggleMenu"
-          >
-            <template #icon>
-              <div class="relative w-6 h-6">
-                <div
-                  class="absolute top-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full transform transition-all duration-100 origin-center bg-current"
-                  :class="{
-                    'w-4 h-[2px] rotate-45 top-1/2 -translate-y-1/2 rounded-none': menuRef?.isOpen,
-                    'bg-primary-500': pluginUpdate?.updateAvailable,
-                  }"
-                />
-                <div
-                  class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1 h-1 rounded-full transition-all duration-100 bg-current"
-                  :class="{
-                    'opacity-0 scale-0': menuRef?.isOpen,
-                    'bg-primary-500': pluginUpdate?.updateAvailable,
-                  }"
-                />
-                <div
-                  class="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full transform transition-all duration-100 origin-center bg-current"
-                  :class="{
-                    'w-4 h-[2px] -rotate-45 bottom-1/2 translate-y-1/2 rounded-none': menuRef?.isOpen,
-                    'bg-primary-500': pluginUpdate?.updateAvailable,
-                  }"
-                />
-              </div>
-            </template>
-          </Button>
+          <CuiEntryMore :disabled="isLoading" @click="entryMenu.openFrom" />
         </div>
       </template>
     </Card>
-
-    <CuiMenu v-if="overlays.menu" ref="menuRef" :items></CuiMenu>
   </div>
 </template>
 
@@ -179,31 +139,37 @@ import { hasInterface, PluginInterface } from '@camera.ui/sdk';
 import UpdateIcon from '~icons/material-symbols/deployed-code-update';
 import RestartIcon from '~icons/iconamoon/restart-bold';
 
-import CuiMenu from '@/components/CuiMenu/CuiMenu.vue';
 import { PluginsQuery } from '@/api/routes/plugins.js';
+import { isSelectClick } from '@/common/entryMenu.js';
 import CuiPluginOAuthButton from './CuiPluginOAuthButton.vue';
 import { PLUGIN_CARD_SIZE } from './types.js';
 import { usePluginActions } from './usePluginActions.js';
 
-import type { CuiPluginCardProps } from './types.js';
+import type { CuiPluginCardEmits, CuiPluginCardProps } from './types.js';
 
 const pluginsQuery = new PluginsQuery();
 
 const props = defineProps<CuiPluginCardProps>();
 
-defineEmits<{ select: [] }>();
+const emit = defineEmits<CuiPluginCardEmits>();
 
 const { t } = useI18n();
 const { statusWithPlacement } = usePlacementLabel();
 
 const { plugin } = toRefs(props);
 
-const { pluginsSocket, pluginUpdate, state, queued, updating, isLoading, items, togglePlugin, openDialog, handleInlineUpdate } = usePluginActions(plugin);
-const { mounted: overlays, toggleOverlay } = useLazyOverlays<'menu'>();
+const { pluginsSocket, pluginUpdate, state, queued, updating, isLoading, items, togglePlugin, openDialog, handleInlineUpdate } = usePluginActions(plugin, () =>
+  emit('startSelection'),
+);
 
 const { data: pluginLogo } = pluginsQuery.getPluginLogoQuery(plugin.value.pluginName);
 
-const menuRef = useTemplateRef<InstanceType<typeof CuiMenu>>('menuRef');
+const rootRef = useTemplateRef<HTMLElement>('rootRef');
+
+const entryMenu = useEntryMenu(rootRef, {
+  enabled: () => !props.selectionMode,
+  items: () => items.value,
+});
 
 const isNvr = plugin.value.contract && hasInterface(plugin.value.contract, PluginInterface.NVR);
 const isOAuthCapable = plugin.value.contract && hasInterface(plugin.value.contract, PluginInterface.OAuthCapable);
@@ -235,8 +201,11 @@ const compatWarnings = computed<string[]>(() => {
 
 const statusTooltip = computed(() => statusWithPlacement(t(`components.plugin_card.status_${pluginsSocket.status.value}`), pluginsSocket.placement.value));
 
-function toggleMenu(event: MouseEvent): Promise<void> {
-  return toggleOverlay('menu', () => menuRef.value?.toggleMenu(event));
+function onSelectClick(event: MouseEvent): void {
+  if (props.selectionMode || !isSelectClick(event)) return;
+  event.preventDefault();
+  event.stopPropagation();
+  emit('startSelection');
 }
 </script>
 

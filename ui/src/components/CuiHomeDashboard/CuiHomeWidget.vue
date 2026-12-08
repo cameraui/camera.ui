@@ -14,7 +14,7 @@
       :activity
       :editing
     />
-    <CuiSensorTile v-else-if="entry.kind === 'sensor'" :sensor="entry.sensor" :size="tileSizeFor(size)" :disabled />
+    <CuiSensorTile v-else-if="entry.kind === 'sensor'" ref="sensorTileRef" :sensor="entry.sensor" :size="tileSizeFor(size)" :disabled />
     <CuiHomeNotes v-else-if="entry.kind === 'notes'" :tiles="entry.content.tiles" :batteries="entry.content.batteries" :room="entry.room" />
     <CuiHomeLights
       v-else-if="entry.kind === 'lights'"
@@ -124,6 +124,10 @@
 </template>
 
 <script setup lang="ts">
+import HistoryIcon from '~icons/mdi/history';
+import DetailsIcon from '~icons/mdi/tune-variant';
+
+import { liveHistoryTarget, useSensorHistoryDialog } from '@/components/CuiDialog/templates/SensorHistory/useSensorHistoryDialog.js';
 import CuiSensorTile from '@/components/CuiSensorTile/CuiSensorTile.vue';
 
 import { HOME_ACTION_MINUTES } from './actions.js';
@@ -144,6 +148,7 @@ import CuiHomeScene from './CuiHomeScene.vue';
 import CuiHomeScopeOptions from './CuiHomeScopeOptions.vue';
 import { nearestSize, tileSizeFor } from './layout.js';
 
+import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { DBCamera } from '@shared/types';
 import type { CuiHomeWidgetEmits, CuiHomeWidgetProps } from './types.js';
 
@@ -158,6 +163,27 @@ const disabled = !canControlSensors();
 
 const current = computed(() => nearestSize(props.sizes, props.size));
 const next = computed(() => props.sizes[(props.sizes.indexOf(current.value) + 1) % props.sizes.length]);
+
+const sensorTileRef = useTemplateRef<InstanceType<typeof CuiSensorTile>>('sensorTileRef');
+const sensorTileEl = computed(() => sensorTileRef.value?.$el as HTMLElement | undefined);
+const openSensorHistory = useSensorHistoryDialog();
+
+useEntryMenu(sensorTileEl, { longPress: false, enabled: () => !props.editing, items: sensorMenuItems });
+
+function sensorMenuItems(entry: HTMLElement): MenuItem[] {
+  if (props.entry.kind !== 'sensor') return [];
+  const { sensor } = props.entry;
+  return [
+    {
+      key: 'details',
+      label: t('components.sensor_tile.details'),
+      icon: DetailsIcon,
+      hide: tileSizeFor(props.size) === 'large',
+      onClick: () => sensorTileRef.value?.expand(new MouseEvent('click'), entry),
+    },
+    { key: 'history', label: t('views.sensors.history'), icon: HistoryIcon, onClick: () => openSensorHistory(liveHistoryTarget(sensor)) },
+  ];
+}
 </script>
 
 <style scoped>

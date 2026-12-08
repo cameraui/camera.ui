@@ -1,7 +1,9 @@
 import { PLUGIN_STATUS } from '@shared/types';
+import ConsoleIcon from '~icons/icon-park-outline/terminal';
 import StopIcon from '~icons/carbon/stop-filled';
 import RestartIcon from '~icons/iconamoon/restart-bold';
-import TrashIcon from '~icons/iconamoon/trash-fill';
+import SelectIcon from '~icons/mdi/check-circle-outline';
+import TrashIcon from '~icons/mdi/delete-outline';
 import UpdateIcon from '~icons/material-symbols/deployed-code-update';
 import SettingsIcon from '~icons/mdi/cog';
 import PlayIcon from '~icons/solar/play-bold';
@@ -22,7 +24,7 @@ const PluginConsoleDialog = asyncComponent(() => import('@/components/CuiDialog/
 const PluginUpdateProgressDialog = asyncComponent(() => import('@/components/CuiDialog/templates/PluginUpdateProgress/PluginUpdateProgress.vue'));
 const VersionsHandlerDialog = asyncComponent(() => import('@/components/CuiDialog/templates/VersionsHandler/VersionsHandler.vue'));
 
-export function usePluginActions(plugin: Ref<CameraUiPlugin>) {
+export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => void) {
   const pluginsQuery = new PluginsQuery();
 
   const route = useRoute();
@@ -103,6 +105,11 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>) {
         to: `/plugins/${plugin.value.pluginName}`,
       },
       {
+        label: t('components.form.tooltip.console'),
+        icon: ConsoleIcon,
+        onClick: () => openDialog('console'),
+      },
+      {
         label: t('components.plugin_card.select_version'),
         icon: VersionsIcon,
         hide: plugin.value.private,
@@ -138,6 +145,12 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>) {
         onClick: () => {
           openDialog('restart');
         },
+      },
+      {
+        label: t('components.form.button.select'),
+        icon: SelectIcon,
+        hide: !onSelect,
+        onClick: () => onSelect?.(),
       },
       {
         label: t('components.plugin_card.uninstall'),

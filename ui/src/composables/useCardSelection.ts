@@ -9,6 +9,10 @@ export function useCardSelection<T>(items: MaybeRefOrGetter<T[]>, getId: (item: 
     return list.length > 0 && list.every((item) => selectedIds.value.has(getId(item)));
   });
 
+  watch(selectionMode, (on) => {
+    if (!on) selectedIds.value = new Set();
+  });
+
   function enterSelectionMode() {
     selectionMode.value = true;
   }

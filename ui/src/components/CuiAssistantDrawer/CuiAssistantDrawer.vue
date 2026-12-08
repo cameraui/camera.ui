@@ -88,29 +88,18 @@
           </div>
           <div v-else-if="!threads?.length" class="px-4 py-8 text-center text-sm text-muted">{{ $t('views.assistant.no_conversations') }}</div>
           <template v-else>
-            <div class="flex-1 min-h-0 overflow-y-auto">
+            <div ref="threadListRef" class="flex-1 min-h-0 overflow-y-auto">
               <div
                 v-for="thread in threads"
                 :key="thread.id"
                 class="cui-assistant-drawer-thread group flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left"
                 :class="{ 'cui-assistant-drawer-thread-active': thread.id === drawer.threadId.value }"
+                :data-thread-id="thread.id"
                 @click="selectThread(thread.id)"
               >
                 <span class="min-w-0 flex-1 truncate text-[13.5px] text-color">{{ thread.title }}</span>
                 <span class="shrink-0 text-xs text-muted">{{ formatDate(thread.updatedAt) }}</span>
-                <Button
-                  v-tooltip.left="{ value: $t('views.assistant.delete_conversation') }"
-                  type="button"
-                  severity="secondary"
-                  text
-                  rounded
-                  class="cui-icon-sm shrink-0"
-                  @click.stop="removeThread(thread.id)"
-                >
-                  <template #icon>
-                    <i-mdi:delete-outline width="100%" height="100%" />
-                  </template>
-                </Button>
+                <CuiEntryMore @click="threadMenu.openFrom" />
               </div>
             </div>
             <div class="shrink-0 border-t border-color px-4 py-3">
@@ -163,6 +152,8 @@ const { user } = storeToRefs(authStore);
 
 const { data: info } = assistantQuery.getAssistantInfoQuery();
 const { data: threads, isLoading: threadsLoading } = assistantQuery.listThreadsQuery();
+const threadListRef = useTemplateRef<HTMLElement>('threadListRef');
+const threadMenu = useAssistantThreadMenu(threadListRef, { threads: () => threads.value ?? [], remove: removeThread });
 const deleteThreadMutation = assistantQuery.deleteThreadMutation();
 const deleteAllMutation = assistantQuery.deleteAllThreadsMutation();
 

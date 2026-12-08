@@ -263,12 +263,13 @@
 <script setup lang="ts">
 import { AssistantQuery, branchAssistantThread, getAssistantThread, replaceAssistantThreadMessages } from '@/api/routes/assistant.js';
 import { defaultModel, enabledModels } from '@/common/assistantModels.js';
+import { hapticImpact } from '@/common/haptics.js';
 import { isContinueMark } from '@/components/CuiAssistantMessage/types.js';
 import { BUILTIN_TOOL_GROUPS, KEYBOARD_EASING, KEYBOARD_GAP, KEYBOARD_MS, PENDING_ANSWER } from './types.js';
 
 import type CuiAssistantComposer from '@/components/CuiAssistantComposer/CuiAssistantComposer.vue';
-import type { AssistantStop } from '@/components/CuiAssistantMessage/types.js';
 import type { ComposerSubmission } from '@/components/CuiAssistantComposer/types.js';
+import type { AssistantStop } from '@/components/CuiAssistantMessage/types.js';
 import type { AssistantTrayPanel } from '@/components/CuiAssistantTray/types.js';
 import type { AssistantUsageEvent, DBAssistantThread } from '@shared/types';
 import type { ContentPart, UIMessage } from '@tanstack/ai';
@@ -326,7 +327,7 @@ const chat = useAssistantChat({
   instructions,
   modelId,
   approvalTools: props.approvalTools,
-  onFinish: () => emit('finished'),
+  onFinish: onChatFinish,
   onError: onChatError,
 });
 
@@ -337,7 +338,8 @@ const models = computed(() => enabledModels(info.value?.settings.models ?? []));
 const defaultEntry = computed(() => (info.value ? defaultModel(info.value.settings) : undefined));
 const activeModel = computed(() => models.value.find((entry) => entry._id === modelId.value) ?? defaultEntry.value);
 const visionMissing = computed(() => (activeModel.value?.capabilities?.vision === false ? activeModel.value.name : undefined));
-const waiting = computed(() => chat.busy.value && !chat.approvals.value.length && !chat.questions.value.length && !chat.pausedElsewhere.value);
+const pendingInput = computed(() => chat.approvals.value.length + chat.questions.value.length);
+const waiting = computed(() => chat.busy.value && !pendingInput.value && !chat.pausedElsewhere.value);
 const pendingAnswer = computed(() => waiting.value && chat.messages.value.at(-1)?.role !== 'assistant');
 
 const rows = computed<ConversationRow[]>(() => {
@@ -541,6 +543,7 @@ async function branchAt(index: number): Promise<void> {
 }
 
 async function send(submission: ComposerSubmission): Promise<void> {
+  hapticImpact();
   pinnedToBottom.value = true;
   if (!submission.attachments.length) {
     await chat.sendMessage(submission.text);
@@ -551,6 +554,11 @@ async function send(submission: ComposerSubmission): Promise<void> {
     content.push({ type: item.kind, source: { type: 'data', value: item.data, mimeType: item.mimeType } });
   }
   await chat.sendMessage({ content });
+}
+
+function onChatFinish(): void {
+  if (!chat.stopped.value && !pendingInput.value) hapticImpact();
+  emit('finished');
 }
 
 function onChatError(error: Error): void {
@@ -584,15 +592,13 @@ watch(
   },
 );
 
-watch(
-  () => chat.approvals.value.length + chat.questions.value.length,
-  async (pending, before) => {
-    if (pending <= before) return;
-    pinnedToBottom.value = true;
-    await nextTick();
-    scrollToBottom();
-  },
-);
+watch(pendingInput, async (pending, before) => {
+  if (pending <= before) return;
+  hapticImpact('medium');
+  pinnedToBottom.value = true;
+  await nextTick();
+  scrollToBottom();
+});
 
 watch(welcome, async (isWelcome) => {
   if (!isWelcome) welcomeRest = undefined;

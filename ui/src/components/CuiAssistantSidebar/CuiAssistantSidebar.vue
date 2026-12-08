@@ -51,7 +51,7 @@
         {{ search ? $t('views.assistant.no_matches') : $t('views.assistant.no_conversations') }}
       </div>
 
-      <div v-else class="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-3">
+      <div v-else ref="listRef" class="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-3">
         <template v-for="group in groups" :key="group.key">
           <span class="cui-assistant-group px-2 pt-3.5 pb-1 text-[11.5px] font-medium text-muted">{{ $t(`views.assistant.group_${group.key}`) }}</span>
           <div
@@ -59,22 +59,11 @@
             :key="thread.id"
             class="cui-assistant-item group relative flex items-center gap-2 rounded-lg py-1.5 pl-3 pr-2 text-[13.5px] cursor-pointer select-none"
             :class="{ active: thread.id === activeId }"
+            :data-thread-id="thread.id"
             @click="emit('select', thread.id)"
           >
             <span class="min-w-0 flex-1 truncate">{{ thread.title }}</span>
-            <Button
-              v-tooltip.left="{ value: $t('views.assistant.delete_conversation') }"
-              type="button"
-              severity="secondary"
-              text
-              rounded
-              class="cui-assistant-item-delete cui-icon-sm shrink-0 opacity-0 group-hover:opacity-100 focus:opacity-100"
-              @click.stop="emit('delete', thread.id)"
-            >
-              <template #icon>
-                <i-mdi:delete-outline width="100%" height="100%" />
-              </template>
-            </Button>
+            <CuiEntryMore @click="menu.openFrom" />
           </div>
         </template>
       </div>
@@ -110,7 +99,10 @@ const emit = defineEmits<CuiAssistantSidebarEmits>();
 const { topbarOffset } = useSharedCuiStates();
 
 const sidebarRef = useTemplateRef<HTMLElement>('sidebarRef');
+const listRef = useTemplateRef<HTMLElement>('listRef');
 const search = ref('');
+
+const menu = useAssistantThreadMenu(listRef, { threads: () => props.threads, remove: (threadId) => emit('delete', threadId) });
 
 const sidebarWidth = computed(() => (props.isOpen ? ASSISTANT_SIDEBAR_WIDTH : 0));
 
@@ -207,10 +199,6 @@ onClickOutside(sidebarRef, (event) => {
   width: 2px;
   border-radius: 9999px;
   background: var(--p-primary-color);
-}
-
-.cui-assistant-item-delete:hover {
-  color: var(--text-danger-color);
 }
 
 .cui-assistant-sidebar-foot {

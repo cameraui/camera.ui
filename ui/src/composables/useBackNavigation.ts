@@ -20,5 +20,11 @@ export function useBackNavigation() {
     else router.push(fallback);
   }
 
-  return { previousPath, goBack };
+  function leaveCamera(): void {
+    const previous = previousPath();
+    if (previous && !previous.startsWith('/cameras/')) router.back();
+    else router.push('/home');
+  }
+
+  return { previousPath, goBack, leaveCamera };
 }

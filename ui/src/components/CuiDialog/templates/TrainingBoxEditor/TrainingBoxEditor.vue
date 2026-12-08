@@ -307,7 +307,7 @@
 
 <script setup lang="ts">
 import VueZoomable from 'vue-zoomable';
-import TrashIcon from '~icons/mdi/trash-can-outline';
+import TrashIcon from '~icons/mdi/delete-outline';
 
 import { detectionStyle } from '@/common/detectionLabels';
 import { formatRelativeTime, randomLetter } from '@/common/utils.js';

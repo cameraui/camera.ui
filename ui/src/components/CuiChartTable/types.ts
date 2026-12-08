@@ -77,6 +77,7 @@ export interface CuiChartTableProps {
   chartData?: Record<string, ChartData<'bar'>>;
   emptyMessage?: string;
   groupBy?: string;
+  entryMenu?: boolean;
 }
 
 export const isHeaderCategory = (header: TableHeader): header is TableHeaderCategory => {

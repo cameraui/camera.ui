@@ -2,6 +2,7 @@ import { createCameraUiPlugin } from '@camera.ui/browser';
 import { createNvrPlugin } from '@camera.ui/nvr';
 
 import { getIceServers } from '@/api/routes/remote.js';
+import { hapticImpact, hapticTick } from '@/common/haptics.js';
 import { getConnection, getWorkerBridge, workerRegistry } from '@/connection/instance.js';
 
 import type { Connection } from '@/connection/types.js';
@@ -46,6 +47,8 @@ export function registerEcosystemPlugins(app: App, connection: Connection): void
       wsTransport: connection.ws,
       workerBridge: getWorkerBridge(),
       workerRegistry,
+      onScrubTick: hapticTick,
+      onJump: hapticImpact,
     }),
   );
 }

@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-4">
-    <span class="text-wrap">{{ $t('components.dialog.message.confirm_remove') }}</span>
+    <span class="text-wrap">{{ count > 1 ? $t('components.dialog.message.confirm_remove_cameras', { count }) : $t('components.dialog.message.confirm_remove') }}</span>
     <CuiToggleRow
       v-if="isAvailable"
       :label="$t('components.dialog.message.remove_camera_recordings')"
@@ -15,7 +15,10 @@
 <script setup lang="ts">
 import { useRecordingsDelete } from '@camera.ui/nvr';
 
+import type { DeleteCameraProps } from './types.js';
 import type { CustomDialogComponent } from '@/composables/useCuiDialog.js';
+
+withDefaults(defineProps<DeleteCameraProps>(), { count: 1 });
 
 const { isAvailable } = useRecordingsDelete();
 

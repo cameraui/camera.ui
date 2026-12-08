@@ -43,9 +43,9 @@ const sheetRef = useTemplateRef<InstanceType<typeof CuiSensorTileSheet>>('sheetR
 
 const tiles = computed(() => SENSOR_TILES[props.sensor.type]);
 
-function expand(event: Event) {
+function expand(event: Event, target?: EventTarget | null) {
   if (props.expandInPlace) expanded.value = true;
-  else sheetRef.value?.open(event);
+  else sheetRef.value?.open(event, target);
 }
 
 provide(TILE_EXPAND, expand);
@@ -53,6 +53,8 @@ provide(
   TILE_WAIT,
   useTileWait(() => props.sensor),
 );
+
+defineExpose({ expand });
 </script>
 
 <style scoped>

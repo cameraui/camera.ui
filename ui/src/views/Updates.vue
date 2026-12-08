@@ -1,37 +1,13 @@
 <template>
   <div>
-    <div v-if="!smBreakpoint" class="flex items-center justify-between">
-      <h1 class="page-title">
-        {{ $t('views.updates.title') }}
-      </h1>
-      <Button
-        v-tooltip.bottom="{ value: $t('views.updates.check_now') }"
-        severity="secondary"
-        text
-        rounded
-        class="cui-icon-lg relative z-2"
-        :loading="isChecking"
-        :disabled="busy"
-        @click="updatesStore.refresh()"
-      >
-        <template #icon>
-          <i-mdi:refresh width="100%" height="100%" />
-        </template>
-      </Button>
-    </div>
+    <h1 v-if="!smBreakpoint" class="page-title">
+      {{ $t('views.updates.title') }}
+    </h1>
 
     <CuiTopbarSlot position="left">
       <Button severity="secondary" text class="cui-button p-2 text-color non-draggable-region" @click="goBack('/menu')">
         <template #icon>
           <i-weui:back-filled class="w-6 h-6" />
-        </template>
-      </Button>
-    </CuiTopbarSlot>
-
-    <CuiTopbarSlot position="right">
-      <Button severity="secondary" class="cui-button p-2 text-color" text rounded :loading="isChecking" :disabled="busy" @click="updatesStore.refresh()">
-        <template #icon>
-          <i-mdi:refresh width="100%" height="100%" />
         </template>
       </Button>
     </CuiTopbarSlot>
@@ -154,10 +130,22 @@
         </Card>
       </div>
     </div>
+
+    <CuiFloatingButtonGroup>
+      <CuiFloatingButton
+        :tooltip-props="{ value: $t('views.updates.check_now') }"
+        :button-props="{ class: 'text-white', loading: isChecking, disabled: busy }"
+        :icon="RefreshIcon"
+        :icon-props="{ width: '100%', height: '100%' }"
+        @click="updatesStore.refresh()"
+      />
+    </CuiFloatingButtonGroup>
   </div>
 </template>
 
 <script setup lang="ts">
+import RefreshIcon from '~icons/mdi/refresh';
+
 import UpdateChangelogDialog from '@/components/CuiDialog/templates/UpdateChangelog/UpdateChangelog.vue';
 
 import type { UpdateChangelogProps } from '@/components/CuiDialog/templates/UpdateChangelog/types.js';

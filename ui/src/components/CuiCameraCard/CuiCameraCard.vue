@@ -1,5 +1,5 @@
 <template>
-  <div :style="[{ viewTransitionName: morphTarget ? 'camera-morph' : undefined }, swipeBackStyle]" :data-camera-morph="morphTarget || undefined">
+  <div :style="{ viewTransitionName: morphTarget ? 'camera-morph' : undefined }" :data-camera-morph="morphTarget || undefined">
     <Card class="cui-card" :pt="cardPt">
       <template #content>
         <Button
@@ -8,7 +8,7 @@
           rounded
           text
           severity="contrast"
-          @click="goBack"
+          @click="leaveCamera"
         >
           <template #icon>
             <i-iconamoon:arrow-left-2-light class="w-6 h-6" />
@@ -954,12 +954,13 @@ import { CuiTimeline, NvrPlaybackKey, NvrPlaybackMapKey, playheadUs } from '@cam
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { castFn } from '@/api/routes/cast.js';
 import { usePrivacyActive, usePrivacyLabel, usePrivacySwitch } from '@/common/cameraPrivacy.js';
+import { hapticImpact } from '@/common/haptics.js';
 import { enterNativePip, nativePipActive, registerAutoPipCandidate, unregisterAutoPipCandidate } from '@/common/pipService.js';
 import { randomLetter } from '@/common/utils.js';
 import ShareForm from '@/components/CuiDialog/templates/ShareForm/ShareForm.vue';
 import { FindObjectKey } from '@/components/CuiFindObjectView/types.js';
-import { PLAYBACK_NOTICES } from '@/components/CuiMediaNotice/types.js';
 import { GridSearchKey } from '@/components/CuiGridSearch/types.js';
+import { PLAYBACK_NOTICES } from '@/components/CuiMediaNotice/types.js';
 import { useCameraPtz } from '@/components/CuiPTZControl/useCameraPtz.js';
 import { isCapacitor } from '@/connection/runtime.js';
 import { resolveEventIcons } from '@/utils/eventIcons.js';
@@ -996,7 +997,7 @@ const activityMode = defineModel<CuiCameraCardModels['activityMode']>('activityM
 const sourceRole = defineModel<CuiCameraCardModels['sourceRole']>('sourceRole');
 const streamingMode = defineModel<CuiCameraCardModels['streamingMode']>('streamingMode');
 
-const { previousPath } = useBackNavigation();
+const { leaveCamera } = useBackNavigation();
 const log = useLogger();
 const router = useRouter();
 const routerStore = useRouterStore();
@@ -1102,6 +1103,8 @@ const nvrMap = inject(NvrPlaybackMapKey, undefined);
 const nvrDirect = inject(NvrPlaybackKey, undefined);
 const gridSearch = inject(GridSearchKey, undefined);
 const find = inject(FindObjectKey, undefined);
+
+useTimelineEntryMenu(embeddedTimelineRef);
 const { openOnCamera, openSimilarSearch } = useSimilarSearchRoute();
 
 const isHoveredZoom = useElementHover(playerContainerRef, { delayLeave: 0 });
@@ -1166,6 +1169,7 @@ const {
 const longPress = createLongPress({
   onPress: ({ clientX, clientY }) => {
     if (!canLongPress.value) return;
+    hapticImpact('medium');
     freezeAt(clientX, clientY);
     find?.openView();
   },
@@ -1198,11 +1202,6 @@ const {
   pan: panValue,
   canDoubleTap: () => doubleClickZoom.value && !timelineState.value && !liveResting.value && !liveBlocked.value,
   onDoubleTap: toggleZoomAt,
-});
-
-const { style: swipeBackStyle } = useSwipeDismiss(playerContainerRef, {
-  enabled: () => swipeBackEnabled.value,
-  onDismiss: goBack,
 });
 
 const cameraName = computed(() => (typeof cameraInfo.value === 'string' ? cameraInfo.value : cameraInfo.value.name));
@@ -1407,11 +1406,12 @@ const liveResting = computed(() => inStandby.value && !nvrPlaybackVisible.value)
 const liveStreamFailed = computed(() => !nvrPlaybackVisible.value && !liveBlocked.value && !liveResting.value && (streamStatus.value === 'error' || liveFailing.value));
 const canPickObject = computed(() => hasPermission(undefined, 'admin') && Boolean(camera.value?.assignments?.object) && !liveBlocked.value);
 const canFind = computed(() => Boolean(find?.pickable.value) && canPickObject.value && control.value);
-const canLongPress = computed(() => canFind.value && !frozen.value && !liveResting.value && !gridSearchActive.value);
+const canFreeze = computed(() => canFind.value && !frozen.value && !liveResting.value && !gridSearchActive.value);
+const canLongPress = computed(() => canFreeze.value && Boolean(find?.holdToPick));
 const findViewOpen = computed(() => find?.segment.value === 'find');
 const findUnavailable = computed(() => Boolean(find?.armed.value) && control.value && !liveBlocked.value && !camera.value?.assignments?.object);
 // a fullscreen tile shows Find in its own timeline while the page's timeline is gone
-const findArmed = computed(() => canLongPress.value && Boolean(find?.armed.value || (embeddedTimelineShown.value && findViewOpen.value)));
+const findArmed = computed(() => canFreeze.value && Boolean(find?.armed.value || (embeddedTimelineShown.value && findViewOpen.value)));
 const embeddedTimelineViews = computed(() => (find ? find.views.value.filter((view) => view !== 'find' || canFind.value) : EMBEDDED_TIMELINE_VIEWS));
 const liveRunning = computed(() => !nvrPlaybackVisible.value && !cameraStream.paused.value);
 const isSnoozed = computed(() => camera.value?.detectionSettings?.snooze === true);
@@ -1743,7 +1743,7 @@ function clearLiveFailure() {
 function onCardPointerDown(event: PointerEvent) {
   panAtPointerDown = { ...panValue.value };
   revealOnTap = event.pointerType === 'touch' && controlPossible.value && !showControl.value;
-  if (canLongPress.value) longPress.down(event);
+  if (canFreeze.value) longPress.down(event);
 }
 
 function onCardPointerMove(event: PointerEvent) {
@@ -1785,13 +1785,6 @@ function openCamera() {
 
 function toggleFullscreen() {
   cameraStream.toggleFullscreen();
-}
-
-function goBack() {
-  const previous = previousPath();
-  // from another camera it goes home, stepping back through every camera would take a tap each
-  if (previous && !previous.startsWith('/cameras/')) router.back();
-  else router.push('/home');
 }
 
 function zoomMinimapStyle(): CSSProperties | null {
@@ -2022,10 +2015,12 @@ function toggleMute(state?: boolean) {
 
 async function toggleMicrophone(state?: boolean, enableSpeaker = false) {
   if (!(state ?? !micActive.value)) {
+    hapticImpact();
     await microphone.stop();
     return;
   }
   await microphone.start(() => {
+    hapticImpact('medium');
     muted.value = !enableSpeaker || !streamHasSound.value;
   });
 }
@@ -2546,6 +2541,7 @@ defineExpose({
   streamHasIntercom,
   micButtonDisabled,
   isFullscreen: cameraStream.isFullscreen,
+  swipeBackEnabled,
   videoContainer: playerContainerRef,
   togglePlay,
   toggleSourceRole,

@@ -116,13 +116,17 @@ import {
   thumbnailToUrl,
   useEventPictures,
 } from '@camera.ui/nvr';
+import PlayIcon from '~icons/mdi/play-circle-outline';
 import SparklesIcon from '~icons/tabler/sparkles';
 
+import { cameraAspectRatio, spanProgress } from '@/common/utils.js';
 import CameraEventDialog from '@/components/CuiDialog/templates/CameraStreamEvent/CameraStreamEvent.vue';
 import { eventAnchorTime, segmentLabel } from '@/utils/eventAnchor.js';
 import { resolveEventIcons } from '@/utils/eventIcons.js';
 
 import type { CameraStreamEventProps } from '@/components/CuiDialog/templates/CameraStreamEvent/types.js';
+import type { EntryMenuPreview } from '@/components/CuiEntryMenu/types.js';
+import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { DynamicDialogInstance } from 'openvue/dynamicdialogoptions';
 import type { CameraEventProps } from './types.js';
 
@@ -146,11 +150,13 @@ let dialogInstance: DynamicDialogInstance | undefined;
 
 const { icons: eventIcons, generic: genericIcon } = resolveEventIcons();
 
-const longPress = useLongPressPreview(
-  cardRef,
-  () => startPreview(true),
-  () => stopPreview(),
-);
+const entryMenu = useEntryMenu(cardRef, {
+  enabled: () => !props.clickDisabled && Boolean(props.camera),
+  items: () => menuItems.value,
+  preview: menuPreview,
+});
+
+const menuItems = computed<MenuItem[]>(() => [{ key: 'open', label: t('components.form.button.review'), icon: PlayIcon, onClick: () => openCameraEvent() }]);
 
 const cardSegIndex = computed(() => (props.segment && props.segIndex !== undefined ? props.segIndex : undefined));
 
@@ -244,25 +250,61 @@ function formatClock(ms: number): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
 }
 
-function startPreview(immediate = false): void {
+function previewSpan(): { from: number; to: number } | undefined {
+  const to = props.segment ? props.segment.lastSeen : previewPlayableEnd(props.event);
+  return to ? { from: props.segment?.firstSeen ?? props.event.startTime, to } : undefined;
+}
+
+function playPreview(canvas: HTMLCanvasElement, span: { from: number; to: number }, immediate: boolean): void {
+  preview?.onHoverStart(
+    canvas,
+    props.event.cameraId,
+    props.event.id,
+    span.from,
+    span.to,
+    props.camera?.zones?.privacy,
+    previewFocusTrack(props.event, cardSegIndex.value),
+    {
+      immediate,
+    },
+  );
+}
+
+function startPreview(): void {
   if (!preview) return;
   if (activeImageIndex.value > 0) return;
   const canvas = previewCanvasRef.value;
   if (!canvas) return;
-  const from = props.segment?.firstSeen ?? props.event.startTime;
-  const to = props.segment ? props.segment.lastSeen : previewPlayableEnd(props.event);
-  if (!to) {
+  const span = previewSpan();
+  if (!span) {
     previewBlocked.value = true;
     return;
   }
   isPreviewActive.value = true;
-  preview.onHoverStart(canvas, props.event.cameraId, props.event.id, from, to, props.camera?.zones?.privacy, previewFocusTrack(props.event, cardSegIndex.value), {
-    immediate,
-  });
+  playPreview(canvas, span, false);
+}
+
+function menuPreview(): EntryMenuPreview | undefined {
+  stopPreview();
+  const card = {
+    poster: displayUrl.value,
+    aspect: cameraAspectRatio(props.camera),
+    title: props.cameraName ?? displayLabel.value,
+    subtitle: [displayLabel.value, formatTime.value].filter(Boolean).join(' · '),
+  };
+  const span = previewSpan();
+  if (!preview || activeImageIndex.value > 0 || !span) return card.poster ? { ...card, start: () => {}, stop: () => {} } : undefined;
+  return {
+    ...card,
+    loading: () => preview.isLoading.value,
+    progress: () => spanProgress(preview.previewTimeMs.value, span.from, span.to),
+    start: (canvas) => playPreview(canvas, span, true),
+    stop: () => preview.onHoverEnd(),
+  };
 }
 
 function handleMouseEnter(): void {
-  if (longPress.blocksMouseEnter()) return;
+  if (entryMenu.blocksMouseEnter()) return;
   startPreview();
 }
 
@@ -274,7 +316,6 @@ function handleMouseLeave(): void {
 }
 
 function openCameraEvent(): void {
-  if (longPress.consumesClick()) return;
   if (props.clickDisabled || !props.camera) return;
 
   const isNearLive = isActive.value && Date.now() - props.event.startTime < LIVE_EDGE_MS;

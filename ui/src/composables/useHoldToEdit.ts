@@ -1,4 +1,5 @@
 import { forwardMouse } from '@/common/gridstackDrag.js';
+import { hapticImpact } from '@/common/haptics.js';
 import { blockCallouts, isPressClaimed, swallowReleaseClick } from '@/utils/longPress.js';
 
 import type { MaybeRefOrGetter } from 'vue';
@@ -10,7 +11,7 @@ const OWN_PRESS = 'input, textarea, select, [contenteditable="true"], .ui-resiza
 
 export interface HoldToEditOptions {
   enabled: () => boolean;
-  onHold: () => void;
+  onHold: () => void | Promise<void>;
 }
 
 interface Press {
@@ -103,8 +104,8 @@ export function useHoldToEdit(grid: MaybeRefOrGetter<HTMLElement | null | undefi
       target.addEventListener('touchcancel', end);
     }
 
-    navigator.vibrate?.(10);
-    onHold();
+    hapticImpact('medium');
+    await onHold();
     await nextTick();
     if (released || !held.item.isConnected) return;
 

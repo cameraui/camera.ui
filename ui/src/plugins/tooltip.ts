@@ -149,6 +149,7 @@ function onScroll(event: Event): void {
 
 function show(state: TooltipState): void {
   if (state.disabled || !state.text || !state.target.isConnected) return;
+  if (state.target.closest('.cui-selecting')) return;
   elements ??= createElements();
   render(state, elements);
   if (!active) {

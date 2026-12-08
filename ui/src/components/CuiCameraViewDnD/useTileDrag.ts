@@ -10,10 +10,9 @@ export interface TileDragOptions {
   enabled: () => boolean;
   freeSpots: () => boolean;
   rows: () => number;
-  isEmpty: (index: number) => boolean;
   onArrange: (layout: Map<string, GsLayoutItem>) => void;
   onDrop: (index: number, camera: DBCamera) => void;
-  onAdd: (camera: DBCamera, frame: GsLayoutItem) => void;
+  onAdd: (frame: GsLayoutItem, camera?: DBCamera) => void;
 }
 
 interface Goal {
@@ -26,7 +25,7 @@ export function useTileDrag(grid: () => GridStack | null, options: TileDragOptio
 
   let dragged: GridStackNode | undefined;
   let start: Map<string, GsLayoutItem> | undefined;
-  let incoming: DBCamera | undefined;
+  let incoming: { camera?: DBCamera } | undefined;
   let pointer: { x: number; y: number } | undefined;
   let tick = 0;
 
@@ -35,6 +34,8 @@ export function useTileDrag(grid: () => GridStack | null, options: TileDragOptio
   onBeforeUnmount(stopIncoming);
 
   function install(gs: GridStack): void {
+    // a destroyed grid never sends the dragstop of its drag
+    dragged = start = undefined;
     const check = gs.engine.moveNodeCheck.bind(gs.engine);
     gs.engine.moveNodeCheck = (node, opts) => (node === dragged && !opts.resizing ? move(gs, node, opts) : check(node, opts));
     gs.on('dragstart', (_event, el) => lift(gs, el as GridItemHTMLElement));
@@ -65,23 +66,26 @@ export function useTileDrag(grid: () => GridStack | null, options: TileDragOptio
     if ([...placed].some(([key, frame]) => !sameFrame(frame, before.get(key)))) options.onArrange(placed);
   }
 
-  function dragIn(camera: DBCamera): void {
+  function dragIn(camera?: DBCamera): void {
     if (!options.enabled() || !grid() || dragged) return;
-    incoming = camera;
+    incoming = { camera };
     window.addEventListener('mousemove', track, { capture: true, passive: true });
+    window.addEventListener('touchmove', track, { capture: true, passive: true });
   }
 
   function dragInEnd(): void {
-    const camera = incoming;
+    const item = incoming;
     const aimed = goal.value;
     stopIncoming();
-    if (!camera || !aimed) return;
-    if (aimed.index !== undefined) options.onDrop(aimed.index, camera);
-    else options.onAdd(camera, aimed.frame);
+    if (!item || !aimed) return;
+    if (aimed.index === undefined) options.onAdd(aimed.frame, item.camera);
+    else if (item.camera) options.onDrop(aimed.index, item.camera);
   }
 
-  function track(event: MouseEvent): void {
-    pointer = { x: event.clientX, y: event.clientY };
+  function track(event: MouseEvent | TouchEvent): void {
+    const point = 'touches' in event ? event.touches[0] : event;
+    if (!point) return;
+    pointer = { x: point.clientX, y: point.clientY };
     if (!tick) tick = requestAnimationFrame(aimCamera);
   }
 
@@ -92,7 +96,7 @@ export function useTileDrag(grid: () => GridStack | null, options: TileDragOptio
     const box = gs.el.getBoundingClientRect();
     const at = { x: pointer.x - box.left, y: pointer.y - box.top, cellWidth: gs.cellWidth(), cellHeight: gs.getCellHeight(true) };
     const over = gs.engine.nodes.find((node) => insideNode(node, at));
-    if (over) return show(options.isEmpty(Number(over.id)) ? { index: Number(over.id), frame: frameOf(over) } : undefined);
+    if (over) return show(incoming?.camera ? { index: Number(over.id), frame: frameOf(over) } : undefined);
     const frame = options.freeSpots() ? addSpot(cellOf(at), [...layoutOf(gs).values()], gs.getColumn(), options.rows()) : undefined;
     show(frame && { frame });
   }
@@ -110,6 +114,7 @@ export function useTileDrag(grid: () => GridStack | null, options: TileDragOptio
     pointer = undefined;
     goal.value = undefined;
     window.removeEventListener('mousemove', track, { capture: true });
+    window.removeEventListener('touchmove', track, { capture: true });
   }
 
   function insideGrid(gs: GridStack, rect: NonNullable<GridStackMoveOpts['rect']>): GridStackMoveOpts['rect'] {

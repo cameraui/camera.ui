@@ -1,14 +1,16 @@
 <template>
   <div class="flex flex-col gap-3">
-    <CuiDataTable :value="shares" :loading="isLoading" striped-rows size="small" class="text-sm">
+    <CuiDataTable ref="tableRef" :value="shares" :loading="isLoading" striped-rows size="small" class="text-sm">
       <template #empty>
         <div class="text-center text-muted py-4">{{ $t('shares.no_shares') }}</div>
       </template>
       <Column field="label" :header="$t('shares.label')">
-        <template #body="{ data }">{{ data.label || '\u2014' }}</template>
+        <template #body="{ data }">
+          <span :data-row-id="data._id">{{ data.label || '—' }}</span>
+        </template>
       </Column>
       <Column field="sourceName" :header="$t('shares.source')">
-        <template #body="{ data }">{{ data.sourceName || '\u2014' }}</template>
+        <template #body="{ data }">{{ data.sourceName || '—' }}</template>
       </Column>
       <Column field="createdAt" :header="$t('shares.created')">
         <template #body="{ data }">{{ formatDate(data.createdAt) }}</template>
@@ -19,26 +21,10 @@
       <Column :header="$t('shares.viewers')">
         <template #body="{ data }"> {{ data.currentViewers }}{{ data.maxViewers > 0 ? ` / ${data.maxViewers}` : '' }} </template>
       </Column>
-      <Column class="w-24">
-        <template #body="{ data }">
-          <div class="flex gap-1 justify-end">
-            <CuiActionButton
-              :action-text="$t('components.form.tooltip.copied')"
-              :icon="CopyIcon"
-              icon-class="w-full h-full"
-              :button-props="{
-                severity: 'secondary',
-                text: true,
-                rounded: true,
-                class: 'cui-icon-md',
-              }"
-              @action="copy(`${SHARE_SERVICE_URL}/${data._id}`)"
-            />
-            <Button v-tooltip.top="$t('shares.revoke')" text rounded severity="danger" class="cui-icon-md" @click="onRevoke(data._id)">
-              <template #icon>
-                <DeleteIcon width="100%" height="100%" />
-              </template>
-            </Button>
+      <Column header-class="p-0 pr-2" class="p-0 pr-2 cui-entry-cell">
+        <template #body>
+          <div class="cui-entry-tools justify-end">
+            <CuiEntryMore @click="menu.openFrom" />
           </div>
         </template>
       </Column>
@@ -48,25 +34,48 @@
 
 <script setup lang="ts">
 import CopyIcon from '~icons/fluent/copy-16-filled';
-import DeleteIcon from '~icons/fluent/delete-16-filled';
+import DeleteIcon from '~icons/mdi/delete-outline';
 
 import { SharesQuery } from '@/api/routes/shares.js';
+import { entryRowId } from '@/common/entryMenu.js';
 import { SHARE_SERVICE_URL } from '@/common/constants.js';
 import { copyToClipboard as copy } from '@/common/utils.js';
 
+import type { MenuItem } from '../CuiMenu/types.js';
 import type { CuiCameraSharesProps } from './types.js';
 
 const sharesQuery = new SharesQuery();
 
 const props = defineProps<CuiCameraSharesProps>();
 
+const toast = useCuiToast();
+const { t } = useI18n();
+
 const { data: sharesData, isLoading } = sharesQuery.getSharesQuery(computed(() => props.cameraId));
 const { mutateAsync: revokeShare } = sharesQuery.revokeShareQuery();
+
+const tableRef = useTemplateRef('tableRef');
+
+const menu = useEntryMenu(tableRef, { selector: '.p-datatable-tbody > tr', items: shareMenuItems });
 
 const shares = computed(() => sharesData.value ?? []);
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleString();
+}
+
+function shareMenuItems(entry: HTMLElement): MenuItem[] {
+  const id = entryRowId(entry);
+  if (!id) return [];
+  return [
+    { key: 'copy', label: t('shares.copy_link'), icon: CopyIcon, onClick: () => copyLink(id) },
+    { key: 'revoke', label: t('shares.revoke'), icon: DeleteIcon, buttonProps: { severity: 'danger' }, onClick: () => onRevoke(id) },
+  ];
+}
+
+async function copyLink(id: string) {
+  const copied = await copy(`${SHARE_SERVICE_URL}/${id}`);
+  toast.add({ severity: copied ? 'success' : 'error', detail: t(copied ? 'components.form.tooltip.copied' : 'components.toast.copy_failed'), life: 3000 });
 }
 
 async function onRevoke(token: string) {

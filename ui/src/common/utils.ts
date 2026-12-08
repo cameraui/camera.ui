@@ -1,5 +1,7 @@
 import axios from 'axios';
 
+import type { DBCamera } from '@shared/types';
+
 export function isCancellationError(err: unknown): boolean {
   if (axios.isCancel(err)) return true;
   if (err instanceof Error) {
@@ -375,4 +377,14 @@ export function keepUnchangedItems<T extends object>(previous: T[] | undefined, 
   });
 
   return items.length === previous.length && items.every((item, index) => item === previous[index]) ? previous : items;
+}
+
+export function cameraAspectRatio(camera?: DBCamera): number {
+  const [width, height] = (camera?.interfaceSettings.aspectRatio ?? '16:9').split(':').map(Number);
+  return width && height ? width / height : 16 / 9;
+}
+
+export function spanProgress(at: number, from: number, to: number): number | undefined {
+  if (!at || to <= from) return undefined;
+  return Math.min(Math.max((at - from) / (to - from), 0), 1);
 }

@@ -34,6 +34,7 @@
       <div
         v-else-if="filteredInstances.length"
         key="content"
+        ref="gridRef"
         class="grid w-full gap-2 p-px"
         :style="{
           gridTemplateColumns: `repeat(auto-fill, minmax(${smBreakpoint ? '100%' : `${CARD_MIN_WIDTH}px`}, 1fr))`,
@@ -43,12 +44,12 @@
           v-for="instance in filteredInstances"
           :key="instance.id"
           :instance="instance"
-          :menu-open="menuRef?.isOpen && menuRef?.data?.id === instance.id"
           :selection-mode="selectionMode"
           :selected="selectedIds.has(instance.id)"
-          @click="onCardClick(instance)"
+          :data-instance-id="instance.id"
+          @click="onCardClick(instance, $event)"
           @toggle-favorite="toggleFavorite(instance.id)"
-          @open-menu="menuRef?.toggleMenu($event, undefined, instance)"
+          @open-menu="entryMenu.openFrom"
         />
       </div>
 
@@ -60,31 +61,22 @@
     </Transition>
 
     <CuiFloatingButtonGroup :force-visible="selectionMode">
-      <template v-if="!selectionMode">
+      <CuiFabMenu
+        v-if="selectionMode || allInstances.length"
+        v-model:open="selectionMode"
+        :count="selectedIds.size"
+        :label="t('views.instances.select')"
+        :close-label="t('components.form.tooltip.cancel_selection')"
+        @select-all="!allSelected && toggleSelectAll()"
+        @delete="selectedIds.size && confirmBulkRemove()"
+      >
         <CuiFloatingButton
-          v-if="allInstances.length"
-          :tooltip-props="{ value: t('views.instances.select') }"
-          :button-props="{ severity: 'secondary' }"
-          :icon="SelectIcon"
+          v-if="selectedIds.size"
+          :tooltip-props="{ value: t('views.instances.remove_selected') }"
+          :button-props="{ severity: 'danger', disabled: bulkBusy }"
+          :icon="TrashIcon"
           :icon-props="{ width: '100%', height: '100%' }"
-          @click="enterSelectionMode"
-        />
-        <CuiFloatingButton
-          :tooltip-props="{ value: $t('views.instances.add') }"
-          :button-props="{ class: 'text-white' }"
-          :icon="PlusIcon"
-          :icon-props="{ width: '30px', height: '30px' }"
-          @click="openAddDialog"
-        />
-      </template>
-
-      <template v-else>
-        <CuiFloatingButton
-          :tooltip-props="{ value: t('components.form.tooltip.cancel_selection') }"
-          :button-props="{ severity: 'secondary' }"
-          :icon="CloseIcon"
-          :icon-props="{ width: '100%', height: '100%' }"
-          @click="exitSelectionMode"
+          @click="confirmBulkRemove"
         />
         <CuiFloatingButton
           :tooltip-props="{ value: allSelected ? t('views.instances.deselect_all') : t('views.instances.select_all') }"
@@ -93,35 +85,31 @@
           :icon-props="{ width: '100%', height: '100%' }"
           @click="toggleSelectAll"
         />
-        <CuiFloatingButton
-          :tooltip-props="{ value: t('views.instances.remove_selected') }"
-          :button-props="{ severity: 'danger', disabled: !selectedIds.size || bulkBusy }"
-          :icon="TrashOutlineIcon"
-          :icon-props="{ width: '100%', height: '100%' }"
-          @click="confirmBulkRemove"
-        />
-      </template>
+      </CuiFabMenu>
+      <CuiFloatingButton
+        :tooltip-props="{ value: $t('views.instances.add') }"
+        :button-props="{ class: 'text-white' }"
+        :icon="PlusIcon"
+        :icon-props="{ width: '30px', height: '30px' }"
+        @click="openAddDialog"
+      />
     </CuiFloatingButtonGroup>
-
-    <CuiMenu ref="menuRef" :items="menuItems" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { isEqual } from '@camera.ui/common/utils';
 import SelectAllIcon from '~icons/fluent/select-all-on-20-filled';
-import TrashIcon from '~icons/iconamoon/trash-fill';
-import CloseIcon from '~icons/mdi/close';
-import TrashOutlineIcon from '~icons/mdi/delete-outline';
+import CheckCircleIcon from '~icons/mdi/check-circle-outline';
+import TrashIcon from '~icons/mdi/delete-outline';
 import EditIcon from '~icons/mdi/pencil-outline';
 import TwoFactorIcon from '~icons/mdi/two-factor-authentication';
-import SelectIcon from '~icons/tabler/dots-filled';
 import PlusIcon from '~icons/typcn/plus';
 
 import { InstancesQuery, isUntrustedCertificate } from '@/api/routes/instances.js';
+import { isSelectClick } from '@/common/entryMenu.js';
 import { useCardSelection } from '@/composables/useCardSelection.js';
 import EditInstanceDialog from '@/components/CuiDialog/templates/EditInstanceDialog/EditInstanceDialog.vue';
-import CuiMenu from '@/components/CuiMenu/CuiMenu.vue';
 
 import type { ServerStatus } from '@/api/routes/instances.js';
 import type { InstanceInfo } from '@/components/CuiInstanceCard/types.js';
@@ -154,7 +142,7 @@ const CARD_MIN_WIDTH = 280;
 const REACHABILITY_REFRESH_MS = 15_000;
 let _reachabilityAbort: AbortController | undefined;
 
-const menuRef = useTemplateRef<InstanceType<typeof CuiMenu>>('menuRef');
+const gridRef = useTemplateRef<HTMLElement>('gridRef');
 const isLoading = ref(false);
 const searchQuery = ref('');
 const browserReachable = reactive<Record<string, 'checking' | InstanceReachability>>({});
@@ -221,34 +209,39 @@ const filteredInstances = computed(() => {
   return allInstances.value.filter((i) => i.name.toLowerCase().includes(q) || i.url?.toLowerCase().includes(q));
 });
 
-const menuItems = computed<MenuItem[]>(() => [
-  {
-    label: t('views.instances.two_factor_enter_code'),
-    icon: TwoFactorIcon,
-    hide: !(menuRef.value?.data as InstanceInfo | undefined)?.pending2fa,
-    onClick: (instance: InstanceInfo) => {
-      instanceStore.complete2FALogin(instance.id, instance.name);
+const entryMenu = useEntryMenu(gridRef, {
+  selector: '[data-instance-id]',
+  enabled: () => !selectionMode.value,
+  items: instanceMenuItems,
+});
+
+function instanceMenuItems(entry: HTMLElement): MenuItem[] {
+  const instance = allInstances.value.find((item) => item.id === entry.dataset.instanceId);
+  if (!instance) return [];
+  return [
+    {
+      label: t('views.instances.two_factor_enter_code'),
+      icon: TwoFactorIcon,
+      hide: !instance.pending2fa,
+      onClick: () => instanceStore.complete2FALogin(instance.id, instance.name),
     },
-  },
-  {
-    label: t('views.settings.edit'),
-    icon: EditIcon,
-    onClick: (instance: InstanceInfo) => {
-      const entry = toInstanceEntry(instance);
-      if (entry) openEditDialog(entry);
+    {
+      label: t('views.settings.edit'),
+      icon: EditIcon,
+      onClick: () => {
+        const instanceEntry = toInstanceEntry(instance);
+        if (instanceEntry) openEditDialog(instanceEntry);
+      },
     },
-  },
-  {
-    label: t('views.settings.remove'),
-    icon: TrashIcon,
-    iconProps: { class: 'text-red-500' },
-    labelProps: { class: 'text-red-500' },
-    buttonProps: { severity: 'danger' },
-    onClick: (instance: InstanceInfo) => {
-      confirmRemove(instance.id);
-    },
-  },
-]);
+    { label: t('components.form.button.select'), icon: CheckCircleIcon, onClick: () => selectInstance(instance) },
+    { label: t('views.settings.remove'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => confirmRemove(instance.id) },
+  ];
+}
+
+function selectInstance(instance: InstanceInfo) {
+  selectionMode.value = true;
+  if (!selectedIds.value.has(instance.id)) toggleSelection(instance.id);
+}
 
 function refreshReachability(): void {
   _reachabilityAbort?.abort();
@@ -285,7 +278,7 @@ function toInstanceEntry(info: InstanceInfo): InstanceEntry | undefined {
   };
 }
 
-const { selectionMode, selectedIds, selectedItems, allSelected, bulkBusy, enterSelectionMode, exitSelectionMode, toggleSelectAll, toggleSelection } = useCardSelection(
+const { selectionMode, selectedIds, selectedItems, allSelected, bulkBusy, exitSelectionMode, toggleSelectAll, toggleSelection } = useCardSelection(
   filteredInstances,
   (instance) => instance.id,
 );
@@ -298,6 +291,7 @@ function confirmBulkRemove() {
       title: t('components.dialog.title.confirm'),
       contentText: t('views.instances.remove_selected_confirm', { count: ids.length }),
       confirmText: t('views.settings.instances.remove'),
+      confirmButtonProps: { severity: 'danger' },
       loading: isLoading,
     },
     onConfirm: async () => {
@@ -316,7 +310,11 @@ function confirmBulkRemove() {
   });
 }
 
-function onCardClick(instance: InstanceInfo) {
+function onCardClick(instance: InstanceInfo, event: MouseEvent) {
+  if (!selectionMode.value && isSelectClick(event)) {
+    selectInstance(instance);
+    return;
+  }
   if (selectionMode.value) {
     toggleSelection(instance.id);
     return;
@@ -395,6 +393,7 @@ function confirmRemove(id: string) {
       title: t('components.dialog.title.confirm'),
       contentText: t('views.settings.instances.confirm_remove'),
       confirmText: t('views.settings.instances.remove'),
+      confirmButtonProps: { severity: 'danger' },
       loading: isLoading,
     },
     onConfirm: async () => {

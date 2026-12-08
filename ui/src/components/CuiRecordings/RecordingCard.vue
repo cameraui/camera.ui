@@ -1,12 +1,5 @@
 <template>
-  <div
-    ref="rootRef"
-    class="recording-card relative group cursor-pointer"
-    @click.capture="closeForeignMenu"
-    @click="handleClick"
-    @mouseenter="handleMouseEnter"
-    @mouseleave="handleMouseLeave"
-  >
+  <div ref="rootRef" class="recording-card relative group cursor-pointer" @click="handleClick" @mouseenter="handleMouseEnter" @mouseleave="handleMouseLeave">
     <div
       class="bg-neutral-900 w-full rounded-xl overflow-hidden relative transition-shadow duration-200"
       :class="{ 'ring-2 ring-inset ring-primary/70': siblingActive }"
@@ -98,13 +91,7 @@
 
       <div ref="footerRef" class="absolute bottom-2 left-2 right-2 flex items-center justify-between gap-2 z-[3]">
         <div class="flex items-center gap-1 min-w-0">
-          <div
-            v-if="selectionMode"
-            class="w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors shrink-0"
-            :class="selected ? 'bg-primary border-primary' : 'bg-black/40 border-white/80'"
-          >
-            <i-mdi:check v-if="selected" class="w-4 h-4 text-white" />
-          </div>
+          <CuiSelectMark v-if="selectionMode" :selected overlay />
           <div v-for="type in displayTypes" :key="type" class="flex items-center justify-center w-5 h-5 rounded-lg bg-black/60 shrink-0">
             <component :is="eventIcons[type] ?? eventIcons.motion" class="w-3 h-3 text-white/80" />
           </div>
@@ -138,8 +125,6 @@
         </span>
       </div>
     </div>
-
-    <CuiMenu v-if="overlays.menu" ref="cardMenuRef" :items="cardMenuItems" />
   </div>
 </template>
 
@@ -159,19 +144,20 @@ import {
 } from '@camera.ui/nvr';
 import DeleteIcon from '~icons/mdi/delete-outline';
 import DeleteRecordingIcon from '~icons/mdi/movie-remove-outline';
+import CheckCircleIcon from '~icons/mdi/check-circle-outline';
 import AssistantIcon from '~icons/mdi/robot-outline';
 import DownloadIcon from '~icons/tabler/download';
 import TraceIcon from '~icons/tabler/list-search';
 import FaceEditIcon from '~icons/tabler/user-edit';
 
-import { closeOpenMenu } from '@/common/menuRegistry.js';
-import { extractErrorMessage, formatCardTime } from '@/common/utils.js';
+import { isSelectClick } from '@/common/entryMenu.js';
+import { cameraAspectRatio, extractErrorMessage, formatCardTime, spanProgress } from '@/common/utils.js';
 import FaceReassignDialog from '@/components/CuiDialog/templates/FaceReassign/FaceReassign.vue';
-import CuiMenu from '@/components/CuiMenu/CuiMenu.vue';
 import { eventAnchorTime, segmentLabel } from '@/utils/eventAnchor.js';
 import { resolveEventIcons } from '@/utils/eventIcons.js';
 
 import type { FaceReassignProps } from '@/components/CuiDialog/templates/FaceReassign/types.js';
+import type { EntryMenuPreview } from '@/components/CuiEntryMenu/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { FaceTarget, RecordingCardEmits, RecordingCardProps } from './types.js';
 
@@ -187,7 +173,6 @@ const eventStore = useEventStore();
 const { exportRange } = useRecordingExport();
 const { reassignEventFace } = useFaceActions();
 const dialog = useCuiDialog();
-const { mounted: overlays, toggleOverlay } = useLazyOverlays<'menu'>();
 const { pictures, state: pictureState } = useEventPictures(
   () => props.event,
   () => [
@@ -210,14 +195,13 @@ const preview = inject(EventHoverPreviewKey, undefined);
 const rootRef = useTemplateRef<HTMLElement>('rootRef');
 const previewCanvasRef = useTemplateRef('previewCanvasRef');
 const footerRef = useTemplateRef<HTMLElement>('footerRef');
-const cardMenuRef = useTemplateRef<InstanceType<typeof CuiMenu>>('cardMenuRef');
 const previewBlocked = ref(false);
 
-const longPress = useLongPressPreview(
-  rootRef,
-  () => startPreview(true),
-  () => stopPreview(),
-);
+const entryMenu = useEntryMenu(rootRef, {
+  enabled: () => !props.selectionMode,
+  items: () => cardMenuItems.value,
+  preview: menuPreview,
+});
 const isPreviewActive = ref(false);
 const isDownloading = ref(false);
 const activeImageIndexRaw = ref(0);
@@ -351,6 +335,8 @@ const faceTarget = computed<FaceTarget | undefined>(() => {
   return faces.length === 1 ? { seg, label: attributes[faces[0]].label || 'unknown', attrIndex: faces[0] } : undefined;
 });
 
+const canSelect = computed(() => isAdmin.value && props.event.state === 'ended');
+
 const cardMenuItems = computed<MenuItem[]>(() => {
   const items: MenuItem[] = [];
   if (isAdmin.value && faceTarget.value) {
@@ -375,13 +361,14 @@ const cardMenuItems = computed<MenuItem[]>(() => {
       onClick: () => handleDownload(),
     });
   }
+  if (canSelect.value) {
+    items.push({ key: 'select', label: t('components.form.button.select'), icon: CheckCircleIcon, onClick: () => emit('startSelection') });
+  }
   if (canDeleteEvent.value) {
     items.push({
       key: 'delete_event',
       label: t('views.recordings.delete_event'),
       icon: DeleteIcon,
-      iconProps: { class: 'text-red-500' },
-      labelProps: { class: 'text-red-500' },
       buttonProps: { severity: 'danger' },
       loading: deleteBusy.value,
       onClick: () => confirmDelete(t('views.recordings.delete_event_confirm'), deleteEvent),
@@ -392,8 +379,6 @@ const cardMenuItems = computed<MenuItem[]>(() => {
       key: 'delete_recording',
       label: t('views.recordings.delete_recording'),
       icon: DeleteRecordingIcon,
-      iconProps: { class: 'text-red-500' },
-      labelProps: { class: 'text-red-500' },
       buttonProps: { severity: 'danger' },
       loading: deleteBusy.value,
       onClick: () => confirmDelete(t('views.recordings.delete_recording_confirm'), deleteRecording),
@@ -401,10 +386,6 @@ const cardMenuItems = computed<MenuItem[]>(() => {
   }
   return items;
 });
-
-function closeForeignMenu(): void {
-  closeOpenMenu(cardMenuRef.value?.hide);
-}
 
 function askAssistant(): void {
   const prompt = t('views.recordings.ask_assistant_prompt', {
@@ -449,7 +430,7 @@ function formatClock(ms: number): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
 }
 
-function startPreview(immediate = false): void {
+function startPreview(): void {
   if (!preview) return;
   if (activeImageIndex.value > 0) return;
   const canvas = previewCanvasRef.value;
@@ -460,14 +441,12 @@ function startPreview(immediate = false): void {
     return;
   }
   isPreviewActive.value = true;
-  preview.onHoverStart(canvas, props.event.cameraId, props.event.id, props.event.startTime, to, props.camera?.zones?.privacy, previewFocusTrack(props.event), {
-    immediate,
-  });
+  preview.onHoverStart(canvas, props.event.cameraId, props.event.id, props.event.startTime, to, props.camera?.zones?.privacy, previewFocusTrack(props.event));
 }
 
 function handleMouseEnter(): void {
   emit('segmentHover', props.segIndex !== undefined ? props.event.id : null);
-  if (longPress.blocksMouseEnter()) return;
+  if (entryMenu.blocksMouseEnter()) return;
   startPreview();
 }
 
@@ -479,8 +458,11 @@ function handleMouseLeave(): void {
   preview.onHoverEnd();
 }
 
-function handleClick(): void {
-  if (longPress.consumesClick()) return;
+function handleClick(event: MouseEvent): void {
+  if (!props.selectionMode && canSelect.value && isSelectClick(event)) {
+    emit('startSelection');
+    return;
+  }
   if (props.selectionMode) {
     emit('select');
     return;
@@ -488,9 +470,34 @@ function handleClick(): void {
   emit('scrollToEvent', shownSegment.value?.firstSeen ?? eventAnchorTime(props.event));
 }
 
-async function openCardMenu(event: MouseEvent): Promise<void> {
+function openCardMenu(event: MouseEvent): void {
   stopPreview();
-  await toggleOverlay('menu', () => cardMenuRef.value?.toggleMenu(event));
+  entryMenu.openFrom(event);
+}
+
+function menuPreview(): EntryMenuPreview | undefined {
+  stopPreview();
+  const card = {
+    poster: displayUrl.value,
+    aspect: cameraAspectRatio(props.camera),
+    title: displayCameraName.value,
+    subtitle: [footerLabel.value, formatDateTime.value].filter(Boolean).join(' · '),
+  };
+  const from = props.event.startTime;
+  const to = previewPlayableEnd(props.event);
+  if (!preview || activeImageIndex.value > 0 || props.event.hasRecording === false || !to) {
+    return card.poster ? { ...card, start: () => {}, stop: () => {} } : undefined;
+  }
+  return {
+    ...card,
+    loading: () => preview.isLoading.value,
+    progress: () => spanProgress(preview.previewTimeMs.value, from, to),
+    start: (canvas) =>
+      preview.onHoverStart(canvas, props.event.cameraId, props.event.id, props.event.startTime, to, props.camera?.zones?.privacy, previewFocusTrack(props.event), {
+        immediate: true,
+      }),
+    stop: () => preview.onHoverEnd(),
+  };
 }
 
 function openFaceReassignDialog(): void {

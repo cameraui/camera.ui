@@ -136,7 +136,17 @@
             :style="{ '--cui-scroll-end': 'calc(var(--cui-bottom-gap) - 8px)' }"
           >
             <template #item="{ item }">
-              <EpisodeCard v-if="item.episode" :episode="item.episode" :camera-by-id="cameraById" fluid :click-disabled="selectionMode" />
+              <EpisodeCard
+                v-if="item.episode"
+                :episode="item.episode"
+                :camera-by-id="cameraById"
+                fluid
+                selectable
+                :selection-mode="selectionMode"
+                :selected="selectedIds.has(item.key)"
+                @select="toggleSelection(item.key)"
+                @start-selection="selectEvent(item.key)"
+              />
               <RecordingCard
                 v-else
                 :event="item.event"
@@ -148,6 +158,7 @@
                 :selected="selectedIds.has(item.event.id)"
                 :sibling-active="item.segIndex !== undefined && hoveredEventId === item.event.id"
                 @select="toggleSelection(item.event.id)"
+                @start-selection="selectEvent(item.event.id)"
                 @scroll-to-event="(ts: number) => openRecordingDialog(item.event, ts)"
                 @open-trace="(atMs?: number) => openTraceDialog(item.event, atMs)"
                 @segment-hover="hoveredEventId = $event"
@@ -193,6 +204,7 @@
       side="left"
       :offset="`calc(${reindexAnchorLeft}px + ${mainPaddingLeft} + 0.75rem)`"
       :scroll-y="gridScrollY"
+      :list="gridRef?.element"
       :force-visible="reindexStatus?.running"
       :hidden="sidebarOpen && sidebarIsOverlay"
       :class="{ 'transition-none!': !layoutReady }"
@@ -218,32 +230,23 @@
       </Button>
     </CuiFloatingButtonGroup>
 
-    <CuiFloatingButtonGroup v-if="availableCameras.length" :force-visible="selectionMode" :scroll-y="gridScrollY">
-      <template v-if="!selectionMode">
+    <CuiFloatingButtonGroup v-if="availableCameras.length" :force-visible="selectionMode" :scroll-y="gridScrollY" :list="gridRef?.element">
+      <CuiFabMenu
+        v-if="selectionMode || (isAdmin && selectableCards.length && !isSimilarActive)"
+        v-model:open="selectionMode"
+        :count="selectedIds.size"
+        :label="$t('views.recordings.select')"
+        :close-label="$t('components.form.tooltip.cancel_selection')"
+        @select-all="!allSelected && toggleSelectAll()"
+        @delete="selectedIds.size && confirmBulkDelete()"
+      >
         <CuiFloatingButton
-          v-if="isAdmin && listedEvents.length && !isSimilarActive"
-          :tooltip-props="{ value: $t('views.recordings.select') }"
-          :button-props="{ severity: 'secondary' }"
-          :icon="SelectIcon"
+          v-if="selectedIds.size"
+          :tooltip-props="{ value: $t('components.form.tooltip.delete_selected') }"
+          :button-props="{ severity: 'danger', disabled: bulkBusy }"
+          :icon="TrashIcon"
           :icon-props="{ width: '100%', height: '100%' }"
-          @click="enterSelectionMode"
-        />
-        <CuiFloatingButton
-          :tooltip-props="{ value: $t('views.recordings.export.title') }"
-          :button-props="{ class: 'text-white' }"
-          :icon="DownloadIcon"
-          :icon-props="{ width: '26px', height: '26px' }"
-          @click="openExportDialog"
-        />
-      </template>
-
-      <template v-else>
-        <CuiFloatingButton
-          :tooltip-props="{ value: $t('components.form.tooltip.cancel_selection') }"
-          :button-props="{ severity: 'secondary' }"
-          :icon="CloseIcon"
-          :icon-props="{ width: '100%', height: '100%' }"
-          @click="exitSelectionMode"
+          @click="confirmBulkDelete"
         />
         <CuiFloatingButton
           :tooltip-props="{ value: allSelected ? $t('components.form.tooltip.deselect_all') : $t('components.form.tooltip.select_all') }"
@@ -252,14 +255,14 @@
           :icon-props="{ width: '100%', height: '100%' }"
           @click="toggleSelectAll"
         />
-        <CuiFloatingButton
-          :tooltip-props="{ value: $t('components.form.tooltip.delete_selected') }"
-          :button-props="{ severity: 'danger', disabled: !selectedIds.size || bulkBusy }"
-          :icon="TrashIcon"
-          :icon-props="{ width: '100%', height: '100%' }"
-          @click="confirmBulkDelete"
-        />
-      </template>
+      </CuiFabMenu>
+      <CuiFloatingButton
+        :tooltip-props="{ value: $t('views.recordings.export.title') }"
+        :button-props="{ class: 'text-white' }"
+        :icon="DownloadIcon"
+        :icon-props="{ width: '100%', height: '100%' }"
+        @click="openExportDialog"
+      />
     </CuiFloatingButtonGroup>
 
     <CuiMenu
@@ -279,11 +282,9 @@
 import { isEqual } from '@camera.ui/common/utils';
 import { useClipReindex, useDetectionEvents, useEventStore, useNvrDataEpoch, useSemanticSearch, useSimilarSearch } from '@camera.ui/nvr';
 import SelectAllIcon from '~icons/fluent/select-all-on-20-filled';
-import CloseIcon from '~icons/mdi/close';
 import ReindexIcon from '~icons/mdi/database-refresh-outline';
 import TrashIcon from '~icons/mdi/delete-outline';
 import SpinnerIcon from '~icons/svg-spinners/ring-resize';
-import SelectIcon from '~icons/tabler/dots-filled';
 import DownloadIcon from '~icons/tabler/download';
 import SparklesIcon from '~icons/tabler/sparkles';
 
@@ -389,7 +390,7 @@ const TIME_RANGE_MS: Record<string, number> = {
 };
 const NON_NARROWING_FILTERS: (keyof RecordingsFilterState)[] = ['filterLogicTriggers', 'filterLogicAttributes', 'minSemanticScore'];
 
-const gridRef = useTemplateRef<{ scrollToTop: () => void; scrollY: number; loadingMore: boolean }>('gridRef');
+const gridRef = useTemplateRef<{ scrollToTop: () => void; scrollY: number; loadingMore: boolean; element: HTMLElement | null }>('gridRef');
 const viewMenuRef = useTemplateRef<InstanceType<typeof CuiMenu>>('viewMenuRef');
 const reindexAnchorRef = useTemplateRef<HTMLElement>('reindexAnchorRef');
 const serverFilter = shallowRef<GetEventsOptions>({ hasDetections: true, withRecordingInfo: true, hasRecording: true });
@@ -680,15 +681,23 @@ const gridHasMore = computed(() => {
   return hasMore.value || (episodesWanted.value && episodesHasMore.value);
 });
 
-const selectableEvents = computed(() => listedEvents.value.filter((e) => e.state === 'ended'));
+const selectableCards = computed(() => [
+  ...(episodesOnly.value ? [] : listedEvents.value.filter((e) => e.state === 'ended').map((event) => ({ key: event.id, eventIds: [event.id] }))),
+  ...episodeGridItems.value.map((item) => ({ key: item.key, eventIds: item.episode!.members.map((member) => member.eventId) })),
+]);
 
-const { selectionMode, selectedIds, allSelected, bulkBusy, enterSelectionMode, exitSelectionMode, toggleSelectAll, toggleSelection } = useCardSelection(
-  selectableEvents,
-  (event) => event.id,
+const { selectionMode, selectedIds, selectedItems, allSelected, bulkBusy, exitSelectionMode, toggleSelectAll, toggleSelection } = useCardSelection(
+  selectableCards,
+  (card) => card.key,
 );
 
+function selectEvent(id: string) {
+  selectionMode.value = true;
+  if (!selectedIds.value.has(id)) toggleSelection(id);
+}
+
 function confirmBulkDelete() {
-  const ids = [...selectedIds.value];
+  const ids = [...new Set(selectedItems.value.flatMap((card) => card.eventIds))];
   if (!ids.length || bulkBusy.value) return;
 
   dialog.openTextDialog({

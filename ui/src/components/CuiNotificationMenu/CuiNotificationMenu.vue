@@ -7,7 +7,7 @@
         <Badge v-if="notificationsEnabled && unreadCount" class="absolute min-w-[8px] w-[8px] h-[8px] right-[10px] top-[7px]"></Badge>
       </template>
     </Button>
-    <CuiPopoverSheet ref="notificationsMenuRef" :sheet="false" :width="mdBreakpoint ? 'calc(100vw - 3rem)' : '18.5rem'" :popover="menuPopover" @hide="onHide">
+    <CuiPopoverSheet ref="notificationsMenuRef" :sheet="false" :width="mdBreakpoint ? 'calc(100vw - 3rem)' : '18.5rem'" :popover="menuPopover">
       <div v-if="!settingsResolved" class="flex items-center justify-center py-8">
         <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
       </div>
@@ -64,7 +64,7 @@
               @click="clearNotifications"
             >
               <template #icon>
-                <i-lucide:trash-2 width="100%" height="100%" />
+                <i-mdi:delete-outline width="100%" height="100%" />
               </template>
             </Button>
           </div>
@@ -72,15 +72,13 @@
 
         <CuiNotificationMuted class="mb-3" />
 
-        <div class="overflow-y-auto" :style="{ maxHeight: mdBreakpoint ? '45vh' : '234px' }">
+        <div ref="listRef" class="overflow-y-auto" :style="{ maxHeight: mdBreakpoint ? '45vh' : '234px' }">
           <CuiNotificationItem
             v-for="notification in notifications"
             :key="notification.id"
             :notification
             :time="formatTimestamp(notification.createdAt)"
             @open="openDialog"
-            @mark-seen="markSeen"
-            @remove="removeNotification"
           />
         </div>
 
@@ -110,11 +108,11 @@
 <script setup lang="ts">
 import { Severity } from '@camera.ui/sdk';
 
+import { entryMenu } from '@/common/entryMenu.js';
 import { NotificationsQuery } from '@/api/routes/notifications.js';
 import CuiNotificationDetail from '@/components/CuiNotificationDetail/CuiNotificationDetail.vue';
 import CuiPopoverSheet from '@/components/CuiPopoverSheet/CuiPopoverSheet.vue';
 import CuiNotificationItem from './CuiNotificationItem.vue';
-import { NotificationSwipeKey } from './types.js';
 
 import type { CuiNotificationDetailProps } from '@/components/CuiNotificationDetail/types.js';
 import type { IpcRendererEvent } from '@/types/electron';
@@ -125,6 +123,7 @@ import type { NotificationDetailEvents } from './types.js';
 const router = useRouter();
 const dialog = useCuiDialog();
 const { t } = useI18n();
+const { entryItems } = useNotificationDisplay();
 const { isElectronApp, electron } = useElectron();
 const { mdBreakpoint } = useSharedCuiBreakpoint();
 useDesktopCastTarget();
@@ -137,7 +136,7 @@ const { data: settings, isLoading: settingsLoading } = notificationsQuery.getSet
 const { mutedUntil, muteFor, unmute } = useNotificationMute();
 
 const notificationsMenuRef = useTemplateRef<InstanceType<typeof CuiPopoverSheet>>('notificationsMenuRef');
-const swipedId = ref<string>();
+const listRef = useTemplateRef<HTMLElement>('listRef');
 const sheetOpen = ref(false);
 const sheetNotification = ref<StoredNotification>();
 const detailDialog = shallowRef<DynamicDialogInstance>();
@@ -149,11 +148,28 @@ const settingsResolved = computed(() => !settingsLoading.value || settings.value
 const detailOpen = computed(() => sheetOpen.value || !!detailDialog.value);
 const menuPopover = computed(() => ({
   appendTo: 'self',
-  dismissable: !detailOpen.value,
+  dismissable: !detailOpen.value && !entryMenu.value,
   pt: { root: { class: ['notification-menu isolate overscroll-contain non-draggable-region', { 'notification-menu--wide': mdBreakpoint.value }] } },
 }));
 
-provide(NotificationSwipeKey, swipedId);
+useSwipeActions(listRef, {
+  selector: '[data-notification-id]',
+  left: (entry) => withNotification(entry, removeNotification),
+  right: (entry) => withNotification(entry, toggleSeen),
+});
+
+useEntryMenu(listRef, {
+  selector: '[data-notification-id]',
+  items: (entry) => {
+    const notification = notifications.value.find((item) => item.id === entry.dataset.notificationId);
+    return notification ? entryItems(notification, { toggleSeen, remove: removeNotification }) : [];
+  },
+});
+
+function withNotification(entry: HTMLElement, action: (notification: StoredNotification) => void) {
+  const notification = notifications.value.find((item) => item.id === entry.dataset.notificationId);
+  if (notification) action(notification);
+}
 
 function toggleMenu(event: any) {
   notificationsMenuRef.value?.toggle(event);
@@ -161,10 +177,6 @@ function toggleMenu(event: any) {
 
 function markAllSeen() {
   notificationsSocket.markAllSeen();
-}
-
-function markSeen(notification: StoredNotification) {
-  notificationsSocket.markSeen(notification);
 }
 
 function goToAll() {
@@ -249,10 +261,6 @@ function openDialog(notification: StoredNotification) {
     },
     onSettled: () => (detailDialog.value = undefined),
   });
-}
-
-function onHide() {
-  swipedId.value = undefined;
 }
 
 function buildElectronUpdateNotification(): StoredNotification {

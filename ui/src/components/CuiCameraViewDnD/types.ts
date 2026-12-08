@@ -3,7 +3,6 @@ import type { CameraActivity } from '@/components/CuiFloorplan/utils.js';
 import type { CameraActivityMode } from '@camera.ui/sdk';
 import type { CamviewTileFrame, DBCamera, DBCamviewLayoutCamera, DBCamviewViewSize, DBHomeCameraFollow } from '@shared/types';
 
-export const SIDEBAR_WIDTH = 400;
 export const MAX_TILE_CAMERAS = 32;
 export const MAX_VIEW_TILES = 64;
 
@@ -60,32 +59,33 @@ export interface ViewDnDCardEmits {
   (e: 'fullscreen', camera: DBCamera, active: boolean): void;
 }
 
-export interface ViewDnDSidebarProps {
+export interface ViewDnDPanelProps {
   cameras: DBCamera[];
   droppedCameras: DBCamera[];
   canFill: boolean;
-  title?: string;
+  canAddPlace: boolean;
+  floating: boolean;
+  right: number;
+  top: number;
 }
 
-export interface ViewDnDSidebarEmits {
+export interface ViewDnDPanelEmits {
   (e: 'changeViewSize'): void;
+  (e: 'fitAspect'): void;
   (e: 'fill'): void;
   (e: 'clear'): void;
-  (e: 'dragStart', camera: DBCamera): void;
+  (e: 'add', camera: DBCamera): void;
+  (e: 'addPlace'): void;
+  (e: 'dragStart', camera?: DBCamera): void;
   (e: 'dragEnd'): void;
-}
-
-export interface ViewDragProps {
-  camera: DBCamera;
-  isDropped: boolean;
 }
 
 export interface CuiCameraViewDnDProps {
   cameras: DBCamera[];
   viewSize?: DBCamviewViewSize;
   cards: CardState[];
-  title?: string;
   editMode?: boolean;
+  editable?: boolean;
   rearrangeMode?: boolean;
   canFill?: boolean;
   selecting?: boolean;
@@ -108,7 +108,9 @@ export interface CuiCameraViewDnDEmits {
   (e: 'fullscreen', camera: DBCamera, active: boolean): void;
   (e: 'rearrange', cameras: DBCamviewLayoutCamera[]): void;
   (e: 'layout', frames: CamviewTileFrame[]): void;
-  (e: 'add', camera: DBCamera, frame: GsLayoutItem): void;
+  (e: 'add', camera: DBCamera, frame?: GsLayoutItem): void;
+  (e: 'addPlace', frame?: GsLayoutItem): void;
+  (e: 'edit'): void;
   (e: 'removePlace', index: number): void;
   (e: 'removeEmpty'): void;
 }
@@ -121,6 +123,7 @@ type InferDefaults<T> = {
 
 export const CUI_CAMERA_VIEW_DND_DEFAULTS: InferDefaults<CuiCameraViewDnDProps> = {
   editMode: false,
+  editable: false,
   rearrangeMode: false,
   canFill: false,
   selecting: false,

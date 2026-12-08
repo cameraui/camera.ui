@@ -580,6 +580,7 @@ function openDialog(type: 'restart' | 'reset' | 'versions') {
         data: {
           title: t('components.dialog.title.reset_server'),
           confirmText: t('components.form.button.reset'),
+          confirmButtonProps: { severity: 'danger' },
           contentText: t('components.dialog.message.confirm_reset_server'),
           loading: isLoading,
         },
@@ -699,6 +700,7 @@ function confirmDropCertificate(): void {
     data: {
       title: t('views.settings.certificate_remove_title'),
       confirmText: t('components.form.button.remove'),
+      confirmButtonProps: { severity: 'danger' },
       contentText: t('views.settings.certificate_remove_confirm'),
       loading: certificateBusy,
     },

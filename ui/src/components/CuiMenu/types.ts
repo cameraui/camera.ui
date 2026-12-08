@@ -23,6 +23,7 @@ export interface MenuItem {
   to?: string;
   toggle?: boolean;
   toggleState?: boolean;
+  keepOpen?: boolean;
   actions?: MenuItemAction[];
   iconProps?: HTMLAttributes;
   avatarProps?: CuiAvatarProps & HTMLAttributes;

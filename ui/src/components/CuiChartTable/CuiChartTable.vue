@@ -27,16 +27,28 @@
                 <th ref="endMarker" class="w-0 p-0 m-0" />
               </tr>
             </thead>
-            <tbody>
+            <tbody ref="bodyRef">
               <tr v-if="!displayItems.length" class="text-sm text-secondary">
                 <td :colspan="headers.length + 1" class="p-4 text-center text-muted">
                   {{ emptyMessage ?? $t('components.process_table.empty') }}
                 </td>
               </tr>
 
-              <tr v-for="(data, ri) in displayItems" v-else :key="ri" class="text-sm text-secondary" :class="{ 'cui-chart-row-alt': groups?.alt[ri] }">
+              <tr
+                v-for="(data, ri) in displayItems"
+                v-else
+                :key="ri"
+                class="text-sm text-secondary"
+                :class="{ 'cui-chart-row-alt': groups?.alt[ri] }"
+                :data-entry="entryMenu ? ri : undefined"
+              >
                 <template v-for="(header, hi) in headers" :key="hi">
-                  <td v-if="groupSpan(ri, header) !== 0" :rowspan="groupSpan(ri, header)" :class="header.columnProps?.class" class="p-2 h-7 min-h-7 max-h-7">
+                  <td
+                    v-if="groupSpan(ri, header) !== 0"
+                    :rowspan="groupSpan(ri, header)"
+                    :class="[header.columnProps?.class, { 'cui-entry-cell': entryMenu && isHeaderAction(header) }]"
+                    class="p-2 h-7 min-h-7 max-h-7"
+                  >
                     <div v-if="isHeaderIndicator(header)" v-bind="header.props">
                       <Badge v-tooltip="{ value: header.tooltip?.(data) }" :style="{ background: header.color?.(data) ?? 'gray' }" />
                     </div>
@@ -70,7 +82,11 @@
                     </div>
 
                     <div v-else-if="isHeaderAction(header)" v-bind="header.props" class="flex items-center justify-end gap-1">
-                      <template v-if="header.buttons?.length">
+                      <template v-if="entryMenu">
+                        <ProgressSpinner v-if="rowBusy(header, data)" class="w-6 h-6 m-0 p-1" stroke-width="6" />
+                        <CuiEntryMore v-else @click="menu.openFrom" />
+                      </template>
+                      <template v-else-if="header.buttons?.length">
                         <template v-for="(btn, bi) in header.buttons" :key="bi">
                           <Button
                             v-if="!btn.disabled?.(data)"
@@ -132,7 +148,10 @@ import { TABLE_PAGE_LINK_SIZE, TABLE_PAGINATOR_TEMPLATE } from '@/common/constan
 import { isHeaderAction, isHeaderCategory, isHeaderChart, isHeaderIndicator } from './types.js';
 
 import type { ChartData, ChartOptions } from 'chart.js';
-import type { CuiChartTableEmits, CuiChartTableProps, TableHeader, TableHeaderChart } from './types.js';
+import type { MenuItem } from '../CuiMenu/types.js';
+import type { CuiChartTableEmits, CuiChartTableProps, TableHeader, TableHeaderAction, TableHeaderChart } from './types.js';
+
+type RowAction = Pick<TableHeaderAction, 'icon' | 'action' | 'loading' | 'disabled' | 'tooltip' | 'buttonProps'>;
 
 const props = defineProps<CuiChartTableProps>();
 
@@ -146,6 +165,13 @@ const { headers, items: value, loading, chartData, paginator, pagination, totalR
 const rows = computed(() => props.rows ?? uiSettings.value.interface.tableRows);
 
 const endMarker = useTemplateRef<HTMLElement>('endMarker');
+const bodyRef = useTemplateRef<HTMLElement>('bodyRef');
+
+const menu = useEntryMenu(bodyRef, {
+  selector: 'tr[data-entry]',
+  enabled: () => !!props.entryMenu,
+  items: (entry) => rowMenu(displayItems.value[Number(entry.dataset.entry)]),
+});
 const scrollTarget = useTemplateRef<HTMLElement>('scrollTarget');
 
 const markerVisible = useElementVisibility(endMarker, {
@@ -186,6 +212,25 @@ const groups = computed(() => {
   });
   return { spans, alt };
 });
+
+function rowActions(header: TableHeader): RowAction[] {
+  return isHeaderAction(header) ? (header.buttons ?? [header]) : [];
+}
+
+function rowBusy(header: TableHeader, item: unknown): boolean {
+  return rowActions(header).some((button) => button.loading?.(item));
+}
+
+function rowMenu(item: unknown): MenuItem[] {
+  return props.headers.flatMap(rowActions).map((button, index) => ({
+    key: String(index),
+    label: button.tooltip?.(item) ?? '',
+    icon: button.icon,
+    hide: !button.action || button.disabled?.(item),
+    buttonProps: button.buttonProps?.severity === 'danger' ? { severity: 'danger' } : undefined,
+    onClick: () => button.action?.(item),
+  }));
+}
 
 function groupSpan(rowIndex: number, header: TableHeader): number | undefined {
   if (!groups.value || !isHeaderCategory(header) || header.field !== groupBy.value) return undefined;
@@ -236,7 +281,8 @@ function getChartOptions(header: TableHeaderChart, data: any): ChartOptions<'bar
 
 <style scoped>
 .cui-chart-table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
 .cui-chart-table th {
@@ -262,5 +308,14 @@ function getChartOptions(header: TableHeaderChart, data: any): ChartOptions<'bar
 .cui-chart-table:not(.cui-chart-table-grouped) tbody tr:nth-child(even),
 .cui-chart-table tbody tr.cui-chart-row-alt {
   background-color: var(--table-row-odd-background);
+}
+
+.cui-chart-table td.cui-entry-cell {
+  background: linear-gradient(var(--row-tint, transparent), var(--row-tint, transparent)), var(--p-card-background);
+}
+
+.cui-chart-table:not(.cui-chart-table-grouped) tbody tr:nth-child(even) td.cui-entry-cell,
+.cui-chart-table tbody tr.cui-chart-row-alt td.cui-entry-cell {
+  --row-tint: var(--table-row-odd-background);
 }
 </style>

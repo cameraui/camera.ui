@@ -1802,37 +1802,19 @@
             {{ $t('components.camera_options.zones_hint') }}
           </Message>
 
-          <div v-if="zoneEntries.length" class="flex flex-col gap-2">
-            <div v-for="entry in zoneEntries" :key="`${entry.kind}-${entry.index}`" class="flex items-center gap-2 p-2 rounded-lg border-color">
+          <div v-if="zoneEntries.length" ref="zoneListRef" class="flex flex-col gap-2">
+            <div
+              v-for="entry in zoneEntries"
+              :key="zoneEntryKey(entry)"
+              class="flex items-center gap-2 p-2 rounded-lg border-color"
+              :data-zone-entry="zoneEntryKey(entry)"
+            >
               <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="{ background: entry.color }" />
               <div class="flex flex-col flex-1 min-w-0">
                 <span class="text-sm font-medium truncate">{{ entry.name }}</span>
                 <span class="text-xs text-muted">{{ entry.typeLabel }}</span>
               </div>
-              <Button
-                v-tooltip.top="$t('components.zone_editor.edit_zones')"
-                text
-                rounded
-                severity="secondary"
-                class="cui-icon-sm shrink-0"
-                @click="openEditZoneEntry(entry)"
-              >
-                <template #icon>
-                  <i-mdi:pencil width="100%" height="100%" />
-                </template>
-              </Button>
-              <Button
-                v-tooltip.top="$t('components.camera_options.zone_entry_delete')"
-                text
-                rounded
-                severity="danger"
-                class="cui-icon-sm shrink-0"
-                @click="confirmDeleteZoneEntry(entry)"
-              >
-                <template #icon>
-                  <i-mdi:trash-can-outline width="100%" height="100%" />
-                </template>
-              </Button>
+              <CuiEntryMore class="shrink-0" @click="zoneMenu.openFrom" />
             </div>
           </div>
 
@@ -1977,6 +1959,8 @@
 import { useSensors } from '@camera.ui/browser';
 import { useRecordingsDelete } from '@camera.ui/nvr';
 import { BASE_AUDIO_LABELS, OBJECT_DETECTION_LABELS, PluginInterface, SensorType } from '@camera.ui/sdk';
+import TrashIcon from '~icons/mdi/delete-outline';
+import EditIcon from '~icons/mdi/pencil';
 import { ErrorMessage, Field } from 'vee-validate';
 
 import { CamerasQuery } from '@/api/routes/cameras.js';
@@ -1990,6 +1974,7 @@ import ZoneEditorDialog from '@/components/CuiDialog/templates/ZoneEditor/ZoneEd
 import { actionDurations } from '@/components/CuiHomeDashboard/actions.js';
 
 import type { AspectRatioProps } from '@/components/CuiDialog/templates/AspectRatio/types.js';
+import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { ZoneEditorProps } from '@/components/CuiDialog/templates/ZoneEditor/types.js';
 import type { VideoStreamingMode } from '@camera.ui/browser';
 import type {
@@ -2056,6 +2041,9 @@ const motionResolutions = ref<MotionResolution[]>(['low', 'medium', 'high']);
 const recordingSources = ref<RecordingSource[]>(['high', 'mid', 'low']);
 const notifySpeeds = ref<NotificationSpeed[]>(['immediate', 'balanced', 'best']);
 const privacyMinutes = ref<number>();
+const zoneListRef = useTemplateRef('zoneListRef');
+
+const zoneMenu = useEntryMenu(zoneListRef, { selector: '[data-zone-entry]', items: zoneMenuItems });
 
 const snoozeHint = computed(() =>
   pausedUntilHint(cameraForm.value.detectionSettings?.snooze ? cameraForm.value.detectionSettings.snoozeUntil : undefined, t('components.form.hint.snooze_camera')),
@@ -2363,6 +2351,26 @@ function openAspectRatioDialog() {
   });
 }
 
+function zoneEntryKey(entry: ZoneEntry): string {
+  return `${entry.kind}-${entry.index}`;
+}
+
+function zoneMenuItems(row: HTMLElement): MenuItem[] {
+  const entry = zoneEntries.value.find((item) => zoneEntryKey(item) === row.dataset.zoneEntry);
+  if (!entry) return [];
+  return [
+    { key: 'edit', label: t('components.form.button.edit'), icon: EditIcon, onClick: () => openEditZoneEntry(entry) },
+    {
+      key: 'delete',
+      label: t('components.camera_options.zone_entry_delete'),
+      icon: TrashIcon,
+      disabled: zoneEntryDeleting.value,
+      buttonProps: { severity: 'danger' },
+      onClick: () => confirmDeleteZoneEntry(entry),
+    },
+  ];
+}
+
 function openEditZoneEntry(entry: ZoneEntry) {
   dialog.openComponentDialog<ZoneEditorProps>(ZoneEditorDialog, {
     data: {
@@ -2385,6 +2393,7 @@ function confirmDeleteZoneEntry(entry: ZoneEntry) {
       title: t('components.camera_options.zone_entry_delete'),
       contentText: t('components.camera_options.zone_entry_delete_confirm'),
       confirmText: t('components.form.button.remove'),
+      confirmButtonProps: { severity: 'danger' },
       loading: zoneEntryDeleting,
     },
     onConfirm: async () => {

@@ -29,7 +29,7 @@
 
             <div>
               <span class="card-title">{{ $t('views.metrics.core') }}</span>
-              <CuiChartTable :items="coreItems" :headers="headers('core')" :chart-data="coreChartData" :empty-message="$t('views.metrics.no_core')" />
+              <CuiChartTable :items="coreItems" :headers="headers('core')" :chart-data="coreChartData" :empty-message="$t('views.metrics.no_core')" entry-menu />
             </div>
 
             <div>
@@ -43,6 +43,7 @@
                 :pagination="{ page: tablePages.plugins }"
                 :total-records="pluginItems.length"
                 :empty-message="$t('views.metrics.no_plugins')"
+                entry-menu
                 @update:page="onPage($event, 'plugins')"
               />
             </div>
@@ -64,6 +65,7 @@
                 :total-records="showStreams ? streamStats.length : frameworkerItems.length"
                 :empty-message="$t('views.metrics.no_cameras')"
                 :group-by="showStreams ? 'cameraName' : undefined"
+                :entry-menu="!showStreams"
                 @update:page="onPage($event, showStreams ? 'streams' : 'frameworker')"
               >
                 <template #actions>
@@ -214,7 +216,7 @@
                   <div v-else-if="!stats" class="text-sm text-muted text-center py-8">
                     {{ $t('views.metrics.storage_not_available') }}
                   </div>
-                  <CuiDataTable v-else :value="cameraRows" :pt="tablePtOptions" striped-rows scrollable>
+                  <CuiDataTable v-else ref="storageTableRef" :value="cameraRows" :pt="tablePtOptions" striped-rows scrollable>
                     <Column field="status" :header="''" header-class="p-2! w-5 max-w-5" class="p-2! w-5 max-w-5">
                       <template #body="{ data }">
                         <div class="flex items-center">
@@ -251,24 +253,13 @@
                         <span :class="{ 'text-muted': !data.ownLimits }">{{ data.limits }}</span>
                       </template>
                     </Column>
-                    <Column v-if="canDeleteRecordings" header="" header-class="p-2! w-10" class="p-2! w-10">
+                    <Column v-if="canDeleteRecordings" header="" header-class="p-0 pr-2" class="p-0 pr-2 cui-entry-cell">
                       <template #body="{ data }">
                         <div class="flex items-center justify-end">
                           <ProgressSpinner v-if="data.deleting" v-tooltip.left="$t('views.metrics.deleting_recordings')" class="w-6 h-6 m-0 p-1" stroke-width="6" />
-                          <span v-else v-tooltip.left="deleteRecordingsTooltip(data)" class="inline-flex">
-                            <Button
-                              text
-                              rounded
-                              severity="danger"
-                              class="cui-icon-sm"
-                              :disabled="data.recordingEnabled || data.usedBytes <= 0"
-                              @click="confirmDeleteRecordings(data)"
-                            >
-                              <template #icon>
-                                <i-mdi:trash-can-outline width="100%" height="100%" />
-                              </template>
-                            </Button>
-                          </span>
+                          <div v-else class="cui-entry-tools" :data-storage-id="data.id">
+                            <CuiEntryMore @click="storageMenu.openFrom" />
+                          </div>
                         </div>
                       </template>
                     </Column>
@@ -292,6 +283,7 @@ import { PLUGIN_STATUS, RUNTIME_STATUS } from '@shared/types';
 import { ArcElement, Chart as ChartJS, DoughnutController } from 'chart.js';
 import { Doughnut } from 'vue-chartjs';
 import RestartIcon from '~icons/ic/round-restart-alt';
+import TrashIcon from '~icons/mdi/delete-outline';
 
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { FrameWorkerQuery } from '@/api/routes/frameWorkers.js';
@@ -304,6 +296,7 @@ import { DEFAULT_PROCESS_LOAD, MAX_METRICS_DATA_POINTS } from '@/composables/soc
 
 import type { TableHeader, TableHeaderChart } from '@/components/CuiChartTable/types.js';
 import type { DeleteCameraRecordingsProps } from '@/components/CuiDialog/templates/DeleteCameraRecordings/types.js';
+import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { PaginationQuery, PlacementInfo, ProcessInfo, StreamStatsRow } from '@shared/types';
 import type { ChartData, ChartOptions } from 'chart.js';
 import type { DataTablePassThroughOptions } from 'openvue';
@@ -383,6 +376,7 @@ const tablePtOptions: DataTablePassThroughOptions = {
 };
 
 const containerRef = useTemplateRef('containerRef');
+const storageTableRef = useTemplateRef('storageTableRef');
 const storageChart = useTemplateRef<{ chart: ChartJS<'doughnut'> | null }>('storageChart');
 const currentTab = ref('overview');
 const showInference = ref(false);
@@ -392,6 +386,11 @@ const frameworkersPagination = ref<PaginationQuery>({ page: 1, pageSize: -1 });
 const pluginsPagination = ref<PaginationQuery>({ page: 1, pageSize: -1 });
 const frameWorkersRestarting = ref<string[]>([]);
 const pluginsRestarting = ref<string[]>([]);
+
+const storageMenu = useEntryMenu(storageTableRef, {
+  selector: '.p-datatable-tbody > tr',
+  items: storageMenuItems,
+});
 
 const { data: camerasData } = camerasQuery.getCamerasQuery({ page: 1, pageSize: -1 });
 const { data: plugins, isBusy: pluginsLoading } = pluginsQuery.getPluginsQuery(pluginsPagination);
@@ -514,6 +513,7 @@ const headers = computed<(type: 'system' | 'core' | 'frameworker' | 'plugins') =
         type: 'action',
         field: 'restart',
         icon: RestartIcon,
+        tooltip: () => t('components.form.button.restart'),
         columnProps: {
           class: 'text-right',
         },
@@ -806,6 +806,7 @@ function confirmReset() {
       title: t('views.metrics.reset'),
       contentText: t('views.metrics.reset_confirm'),
       confirmText: t('views.metrics.reset'),
+      confirmButtonProps: { severity: 'danger' },
       awaitConfirm: true,
     },
     onConfirm: async () => {
@@ -1099,6 +1100,22 @@ function statusFromFlags(isRecording: boolean, enabled: boolean, mode: string): 
   if (isRecording) return 'recording';
   if (!enabled) return 'off';
   return mode === 'continuous' ? 'stopped' : 'idle';
+}
+
+function storageMenuItems(entry: HTMLElement): MenuItem[] {
+  const id = entry.querySelector<HTMLElement>('[data-storage-id]')?.dataset.storageId;
+  const row = cameraRows.value.find((item) => item.id === id);
+  if (!row || !canDeleteRecordings.value || row.deleting) return [];
+  return [
+    {
+      key: 'delete',
+      label: deleteRecordingsTooltip(row),
+      icon: TrashIcon,
+      disabled: row.recordingEnabled || row.usedBytes <= 0,
+      buttonProps: { severity: 'danger' },
+      onClick: () => confirmDeleteRecordings(row),
+    },
+  ];
 }
 
 function deleteRecordingsTooltip(row: CameraStorageRow): string {

@@ -1,3 +1,5 @@
+import { hapticImpact } from './haptics.js';
+
 import type { GridStack, GridStackEngine, GridStackEngineOptions, GridStackMoveOpts, GridStackNode } from 'gridstack';
 
 export interface GridPoint {
@@ -175,5 +177,5 @@ function arm(hold: Hold, armed: boolean): void {
   if (content) content.dataset.groupLabel = hold.label;
   hold.node.el?.classList.toggle('grid-group-target', armed);
   hold.node.grid?.el.classList.toggle('grid-grouping', armed);
-  if (armed) navigator.vibrate?.(10);
+  if (armed) hapticImpact();
 }

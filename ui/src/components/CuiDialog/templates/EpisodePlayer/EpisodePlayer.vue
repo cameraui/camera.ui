@@ -203,6 +203,7 @@ import { FindObjectKey } from '@/components/CuiFindObjectView/types.js';
 import { PLAYBACK_NOTICES } from '@/components/CuiMediaNotice/types.js';
 import { SIMILAR_PANEL_WIDTH } from '@/components/CuiSimilarResults/types.js';
 import { frozenReaction } from '@/utils/frozenPicture.js';
+import { hapticImpact } from '@/common/haptics.js';
 import { createLongPress } from '@/utils/longPress.js';
 import { awaitingPicture, noticeKey, playStep, showsPosition } from './playback.js';
 
@@ -402,6 +403,7 @@ const findArmed = computed(() => canLongPress.value && find.armed.value);
 const longPress = createLongPress({
   onPress: ({ clientX, clientY }) => {
     if (!canLongPress.value) return;
+    hapticImpact('medium');
     freezeAt(clientX, clientY);
     find.openView();
   },

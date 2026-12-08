@@ -34,7 +34,7 @@
       </template>
     </CuiEmptyState>
 
-    <CuiFloatingButtonGroup v-if="!eventsUnavailable" contained :scroll-y="gridScrollY">
+    <CuiFloatingButtonGroup v-if="!eventsUnavailable" contained :scroll-y="gridScrollY" :list="gridRef?.element">
       <CuiFloatingButton
         v-if="gridSearch"
         :tooltip-props="{ value: $t('components.timeline.filter_zone_enable') }"
@@ -103,7 +103,7 @@ const ATTR_SET = new Set<string>(DETECTION_ATTRIBUTES);
 const REGION_FILL_ITEMS = 12;
 const REGION_FILL_PAGES = 5;
 
-const gridRef = useTemplateRef<{ scrollY: number }>('gridRef');
+const gridRef = useTemplateRef<{ scrollY: number; element: HTMLElement | null }>('gridRef');
 const filter = ref<CameraRecordingsFilterState>({ ...CAMERA_RECORDINGS_FILTER_DEFAULTS });
 const filterRestored = ref(false);
 

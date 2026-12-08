@@ -331,7 +331,10 @@ export const CATEGORY_COLORS: Record<AutomationNodeCategory, string> = {
 
 export interface CuiAutomationToolbarProps {
   flow: AutomationFlow;
+  editing?: boolean;
   showHistory?: boolean;
+  deletable?: boolean;
+  leftOffset?: number;
 }
 
 export interface CuiAutomationToolbarEmits {
@@ -341,6 +344,7 @@ export interface CuiAutomationToolbarEmits {
   (e: 'toggle-single-execution'): void;
   (e: 'toggle-restart-on-trigger'): void;
   (e: 'show-history'): void;
+  (e: 'delete'): void;
 }
 
 export interface CuiAutomationFlowCardProps {
@@ -350,7 +354,8 @@ export interface CuiAutomationFlowCardProps {
 }
 
 export interface CuiAutomationFlowCardEmits {
-  (e: 'click'): void;
+  (e: 'click', event: MouseEvent): void;
+  (e: 'more', event: MouseEvent): void;
   (e: 'toggle', value: boolean): void;
 }
 
@@ -372,11 +377,13 @@ export interface CuiAutomationNodeConfigEmits {
 export interface CuiAutomationCanvasProps {
   flow: AutomationFlow;
   mobile?: boolean;
+  readonly?: boolean;
 }
 
 export interface CuiAutomationCanvasEmits {
   (e: 'node-select', nodeId: string | null): void;
   (e: 'change'): void;
+  (e: 'clear'): void;
 }
 
 export interface CuiAutomationNodePaletteProps {

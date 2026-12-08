@@ -32,6 +32,8 @@
 </template>
 
 <script setup lang="ts">
+import { hapticImpact } from '@/common/haptics.js';
+
 import type { CuiHomeRoomListEmits, CuiHomeRoomListProps } from './types.js';
 
 const props = defineProps<CuiHomeRoomListProps>();
@@ -46,7 +48,7 @@ function grab(event: PointerEvent, id: string) {
   if (event.pointerType === 'mouse' && event.button !== 0) return;
   event.preventDefault();
   sorting.value = id;
-  navigator.vibrate?.(10);
+  hapticImpact();
   window.addEventListener('pointermove', follow);
   window.addEventListener('pointerup', drop);
   window.addEventListener('pointercancel', drop);

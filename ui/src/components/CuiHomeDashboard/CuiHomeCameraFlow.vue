@@ -25,6 +25,7 @@
 </template>
 
 <script setup lang="ts">
+import { hapticImpact } from '@/common/haptics.js';
 import { blockCallouts, swallowReleaseClick } from '@/utils/longPress.js';
 
 import type { CuiHomeCameraFlowEmits, CuiHomeCameraFlowProps } from './types.js';
@@ -88,7 +89,7 @@ function lift() {
   lifted.value = pending.id;
   shift.x = 0;
   shift.y = 0;
-  navigator.vibrate?.(10);
+  hapticImpact('medium');
 }
 
 function follow(event: PointerEvent) {

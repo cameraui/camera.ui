@@ -197,3 +197,20 @@
   padding-top: 0.5rem !important;
   padding-bottom: 0.5rem !important;
 }
+
+.grid-stack > .grid-stack-item.ui-draggable-armed {
+  animation: cui-armed-wiggle 0.3s ease-in-out infinite;
+}
+
+@keyframes cui-armed-wiggle {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(-0.5deg);
+  }
+  75% {
+    transform: rotate(0.5deg);
+  }
+}

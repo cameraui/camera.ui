@@ -1,3 +1,4 @@
+import { hapticImpact } from '@/common/haptics.js';
 import { claimPress } from '@/utils/longPress.js';
 
 import { clampRatio } from './range.js';
@@ -96,12 +97,19 @@ export interface TrackDragOptions {
 
 export function useTrackDrag(target: MaybeRefOrGetter<HTMLElement | null | undefined>, options: TrackDragOptions) {
   let last = 0;
+  let atEnd = false;
 
   const { dragging } = usePointerDrag(target, {
     axis: 'x',
     draggable: () => !options.disabled(),
+    onStart: () => {
+      atEnd = options.value() <= 0 || options.value() >= 1;
+    },
     onMove: (event) => {
       last = ratioAt(event);
+      const end = last === 0 || last === 1;
+      if (end && !atEnd) hapticImpact();
+      atEnd = end;
       options.onInput(last);
     },
     onEnd: () => options.onCommit(last),

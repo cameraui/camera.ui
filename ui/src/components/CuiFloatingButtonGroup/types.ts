@@ -4,6 +4,7 @@ export interface CuiFloatingButtonGroupProps {
   offset?: string;
   contained?: boolean;
   scrollY?: number;
+  list?: HTMLElement | null;
   forceVisible?: boolean;
   hidden?: boolean;
 }

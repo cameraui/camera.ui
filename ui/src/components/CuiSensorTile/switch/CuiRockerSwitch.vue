@@ -20,6 +20,7 @@
 <script setup lang="ts">
 import PowerIcon from '~icons/lucide/power';
 
+import { hapticImpact } from '@/common/haptics.js';
 import { onToggleKey } from '../keys.js';
 import { usePointerDrag } from '../usePointerDrag.js';
 
@@ -36,6 +37,7 @@ const dragTop = ref<number>();
 let startTop = 0;
 let minTop = 0;
 let maxTop = 0;
+let side = false;
 
 usePointerDrag(trackRef, {
   axis: 'y',
@@ -47,9 +49,14 @@ usePointerDrag(trackRef, {
     minTop = inset;
     maxTop = track.clientHeight - knob.offsetHeight - inset;
     startTop = knob.offsetTop;
+    side = props.on;
   },
   onMove: (_event, delta) => {
     dragTop.value = Math.min(Math.max(startTop + delta.y, minTop), maxTop);
+    const on = dragTop.value < (minTop + maxTop) / 2;
+    if (on === side) return;
+    side = on;
+    hapticImpact();
   },
   onEnd: () => {
     const wantsOn = dragTop.value! < (minTop + maxTop) / 2;

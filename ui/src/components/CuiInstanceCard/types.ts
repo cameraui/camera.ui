@@ -28,12 +28,11 @@ export interface InstanceInfo {
 
 export interface CuiInstanceCardProps {
   instance: InstanceInfo;
-  menuOpen?: boolean;
   selectionMode?: boolean;
   selected?: boolean;
 }
 
 export interface CuiInstanceCardEmits {
   (e: 'toggle-favorite'): void;
-  (e: 'open-menu', event: Event): void;
+  (e: 'open-menu', event: MouseEvent): void;
 }

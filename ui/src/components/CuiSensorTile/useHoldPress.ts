@@ -1,3 +1,4 @@
+import { hapticImpact } from '@/common/haptics.js';
 import { claimPress } from '@/utils/longPress.js';
 
 import { pressesInnerControl, SLOP_PX } from './usePointerDrag.js';
@@ -67,7 +68,7 @@ export function useHoldPress(target: MaybeRefOrGetter<HTMLElement | null | undef
       return;
     }
     drop();
-    navigator.vibrate?.(15);
+    hapticImpact('medium');
     options.onHold();
   }
 

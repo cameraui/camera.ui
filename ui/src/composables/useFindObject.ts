@@ -12,6 +12,7 @@ export interface UseFindObjectOptions {
   shown?: MaybeRefOrGetter<boolean>;
   pickable?: MaybeRefOrGetter<boolean>;
   searchable?: MaybeRefOrGetter<boolean>;
+  holdToPick?: boolean;
 }
 
 const pages: FindObjectState[] = [];
@@ -111,6 +112,7 @@ export function useFindObject(options: UseFindObjectOptions = {}): FindObjectSta
     available,
     armed,
     pickable,
+    holdToPick: options.holdToPick ?? true,
     picks,
     items,
     keys,

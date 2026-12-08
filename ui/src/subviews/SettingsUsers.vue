@@ -9,6 +9,7 @@
               <span class="text-sm">{{ $t('views.settings.registered_users_info') }}</span>
 
               <CuiDataTable
+                ref="usersTableRef"
                 :value="users?.result"
                 :paginator="pagination.page! > 1 || (users?.result && users.result.length > 15)"
                 data-key="id"
@@ -30,7 +31,7 @@
                   class="p-2 h-7 min-h-7 max-h-7 w-40 min-w-40 max-w-40"
                 >
                   <template #body="{ data }">
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-2" :data-row-id="data._id">
                       <CuiAvatar :src="data.avatar" :size="54" />
                       <div class="flex flex-col">
                         <span class="text-sm font-semibold text-color">{{ data.username }}</span>
@@ -40,33 +41,10 @@
                   </template>
                 </Column>
 
-                <Column field="action" header-class="p-2 h-7 min-h-7 max-h-7" class="p-2 h-7 min-h-7 max-h-7 text-right">
-                  <template #body="{ data }">
-                    <div>
-                      <Button severity="secondary" text rounded :loading="isLoading" class="cui-icon-md" @click="menuRef?.toggleMenu($event, undefined, data)">
-                        <template #icon>
-                          <div class="relative w-6 h-6">
-                            <div
-                              class="absolute top-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full transform transition-all duration-100 origin-center bg-current"
-                              :class="{
-                                'w-4 h-[2px] rotate-45 top-1/2 -translate-y-1/2 rounded-none': menuRef?.isOpen && menuRef?.data?._id === data._id,
-                              }"
-                            />
-                            <div
-                              class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1 h-1 rounded-full transition-all duration-100 bg-current"
-                              :class="{
-                                'opacity-0 scale-0': menuRef?.isOpen && menuRef?.data?._id === data._id,
-                              }"
-                            />
-                            <div
-                              class="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full transform transition-all duration-100 origin-center bg-current"
-                              :class="{
-                                'w-4 h-[2px] -rotate-45 bottom-1/2 translate-y-1/2 rounded-none': menuRef?.isOpen && menuRef?.data?._id === data._id,
-                              }"
-                            />
-                          </div>
-                        </template>
-                      </Button>
+                <Column field="action" header-class="p-0 pr-2" class="p-0 pr-2 cui-entry-cell">
+                  <template #body>
+                    <div class="cui-entry-tools justify-end">
+                      <CuiEntryMore :disabled="isLoading" @click="userMenu.openFrom" />
                     </div>
                   </template>
                 </Column>
@@ -87,7 +65,7 @@
             <div class="flex flex-col gap-6">
               <span class="text-sm">{{ $t('views.settings.logged_in_users_info') }}</span>
 
-              <CuiDataTable :value="sessions" :loading="sessionsLoading" :pt="tablePtOptions" striped-rows scrollable>
+              <CuiDataTable ref="sessionsTableRef" :value="sessions" :loading="sessionsLoading" :pt="tablePtOptions" striped-rows scrollable>
                 <template #loading>
                   <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
                 </template>
@@ -104,7 +82,7 @@
                 </Column>
                 <Column field="device.name" :header="$t('components.user_table.title_device')">
                   <template #body="{ data }">
-                    <span class="font-medium block max-w-[200px] truncate">{{ data.device.name }}</span>
+                    <span class="font-medium block max-w-[200px] truncate" :data-row-id="data.id">{{ data.device.name }}</span>
                   </template>
                 </Column>
                 <Column field="device.ip" :header="$t('components.user_table.title_address')">
@@ -113,22 +91,11 @@
                   </template>
                 </Column>
                 <Column field="device.kind" :header="$t('components.user_table.title_kind')" />
-                <Column field="action" class="text-right">
+                <Column field="action" header-class="p-0 pr-2" class="p-0 pr-2 cui-entry-cell">
                   <template #body="{ data }">
-                    <Button
-                      v-if="!data.is_current && !data.managed"
-                      v-tooltip="{ value: $t('views.settings.active_sessions.revoke') }"
-                      severity="danger"
-                      text
-                      rounded
-                      :loading="revokeLoading"
-                      class="cui-icon-md"
-                      @click="revokeSession({ id: data.id })"
-                    >
-                      <template #icon>
-                        <i-mdi:logout width="100%" height="100%" />
-                      </template>
-                    </Button>
+                    <div v-if="!data.is_current && !data.managed" class="cui-entry-tools justify-end">
+                      <CuiEntryMore :disabled="revokeLoading" @click="sessionMenu.openFrom" />
+                    </div>
                   </template>
                 </Column>
                 <template #empty>
@@ -140,21 +107,20 @@
         </Card>
       </div>
     </div>
-
-    <CuiMenu ref="menuRef" :items></CuiMenu>
   </div>
 </template>
 
 <script setup lang="ts">
-import TrashIcon from '~icons/mdi/delete';
+import TrashIcon from '~icons/mdi/delete-outline';
 import ResetPasswordIcon from '~icons/mdi/lock-reset';
+import LogoutIcon from '~icons/mdi/logout';
 import EditIcon from '~icons/mdi/account-edit';
 
 import { AuthQuery } from '@/api/routes/auth.js';
 import { UsersQuery } from '@/api/routes/users.js';
+import { entryRowId } from '@/common/entryMenu.js';
 import SecretCreatedDialog from '@/components/CuiDialog/templates/SecretCreated/SecretCreated.vue';
 import UserFormDialog from '@/components/CuiDialog/templates/UserForm/UserForm.vue';
-import CuiMenu from '@/components/CuiMenu/CuiMenu.vue';
 
 import type { SecretCreatedProps } from '@/components/CuiDialog/templates/SecretCreated/types.js';
 import type { UserFormProps } from '@/components/CuiDialog/templates/UserForm/types.js';
@@ -192,57 +158,57 @@ const tablePtOptions: PassThrough<DataTablePassThroughOptions> = {
   },
 };
 
-const menuRef = useTemplateRef<InstanceType<typeof CuiMenu>>('menuRef');
+const usersTableRef = useTemplateRef('usersTableRef');
+const sessionsTableRef = useTemplateRef('sessionsTableRef');
+
+const userMenu = useEntryMenu(usersTableRef, { selector: '.p-datatable-tbody > tr', items: userMenuItems });
+const sessionMenu = useEntryMenu(sessionsTableRef, { selector: '.p-datatable-tbody > tr', items: sessionMenuItems });
 
 const isLoading = computed(() => usersLoading.value || removeLoading.value);
-const menuUser = computed(() => menuRef.value?.data as DBUser | undefined);
 
 const sessions = computed(() => userSessions.value ?? []);
 const sessionsLoading = computed(() => Boolean(tokensLoading.value));
 
-const items = computed<MenuItem[]>(() => {
+function userMenuItems(entry: HTMLElement): MenuItem[] {
+  const user = users.value?.result.find((item) => item._id === entryRowId(entry));
+  if (!user) return [];
+  const master = user.role === 'master';
   return [
+    { key: 'edit', label: t('views.settings.edit'), icon: EditIcon, disabled: isLoading.value, onClick: () => openUserDialog(user) },
     {
-      label: t('views.settings.edit'),
-      icon: EditIcon,
-      buttonProps: {
-        disabled: isLoading.value,
-      },
-      onClick: (data: DBUser) => {
-        openUserDialog(data);
-      },
-    },
-    {
+      key: 'reset_password',
       label: t('views.settings.reset_password'),
       icon: ResetPasswordIcon,
-      hide: !menuUser.value || menuUser.value.role === 'master' || menuUser.value._id === authStore.user?._id,
-      buttonProps: {
-        disabled: isLoading.value,
-      },
-      onClick: (data: DBUser) => {
-        confirmPasswordReset(data);
-      },
+      hide: master || user._id === authStore.user?._id,
+      disabled: isLoading.value,
+      onClick: () => confirmPasswordReset(user),
     },
     {
+      key: 'remove',
       label: t('views.settings.remove'),
       icon: TrashIcon,
-      hide: !menuUser.value || menuUser.value.role === 'master',
-      iconProps: {
-        class: 'text-red-500',
-      },
-      labelProps: {
-        class: 'text-red-500',
-      },
-      buttonProps: {
-        disabled: isLoading.value,
-        severity: 'danger',
-      },
-      onClick: (user: DBUser) => {
-        confirmRemoveUser(user);
-      },
+      hide: master,
+      disabled: isLoading.value,
+      buttonProps: { severity: 'danger' },
+      onClick: () => confirmRemoveUser(user),
     },
   ];
-});
+}
+
+function sessionMenuItems(entry: HTMLElement): MenuItem[] {
+  const session = sessions.value.find((item) => item.id === entryRowId(entry));
+  if (!session || session.is_current || session.managed) return [];
+  return [
+    {
+      key: 'revoke',
+      label: t('views.settings.active_sessions.revoke'),
+      icon: LogoutIcon,
+      disabled: revokeLoading.value,
+      buttonProps: { severity: 'danger' },
+      onClick: () => revokeSession({ id: session.id }),
+    },
+  ];
+}
 
 function openUserDialog(user?: DBUser) {
   dialog.openComponentDialog<UserFormProps>(UserFormDialog, {
@@ -278,6 +244,7 @@ function confirmPasswordReset(user: DBUser) {
       title: t('views.settings.reset_password'),
       contentText: t('views.settings.reset_password_confirm', { name: user.username }),
       confirmText: t('views.settings.reset_password'),
+      confirmButtonProps: { severity: 'danger' },
     },
     onConfirm: async () => {
       try {

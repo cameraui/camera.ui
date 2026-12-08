@@ -20,7 +20,7 @@
           v-bind="item.iconProps"
           :class="{
             'text-primary': isExactActive || item.active,
-            'opacity-70': !item.disabled,
+            'opacity-70': !item.disabled && item.buttonProps?.severity !== 'danger',
           }"
         />
       </template>
@@ -33,7 +33,7 @@
             :class="{
               'text-primary': isExactActive || item.active,
               '!font-bold': item.avatarProps,
-              'opacity-70': !item.disabled,
+              'opacity-70': !item.disabled && item.buttonProps?.severity !== 'danger',
             }"
             >{{ item.label }}</span
           >
@@ -205,7 +205,7 @@ const rows = computed<MenuRow[]>(() => {
 });
 
 function onClickItem(item: MenuItem) {
-  if (autoHide.value) {
+  if (autoHide.value && !item.keepOpen) {
     hide();
   }
 

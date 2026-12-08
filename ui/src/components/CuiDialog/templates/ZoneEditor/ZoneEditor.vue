@@ -214,7 +214,7 @@
                   @click="removeLine"
                 >
                   <template #icon>
-                    <i-mdi:delete width="20px" height="20px" />
+                    <i-mdi:delete-outline width="20px" height="20px" />
                   </template>
                 </Button>
               </div>
@@ -465,7 +465,7 @@
                   @click="removeZone"
                 >
                   <template #icon>
-                    <i-mdi:delete width="20px" height="20px" />
+                    <i-mdi:delete-outline width="20px" height="20px" />
                   </template>
                 </Button>
 

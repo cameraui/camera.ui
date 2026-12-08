@@ -26,7 +26,7 @@
           @update:model-value="setHeader(index, 'value', $event ?? '')"
         />
         <Button text severity="danger" size="small" @click="removeHeader(index)">
-          <i-mdi:delete class="w-4 h-4" />
+          <i-mdi:delete-outline class="w-4 h-4" />
         </Button>
       </div>
       <Button severity="secondary" outlined size="small" class="self-start" :label="t('components.automation_nodes.http_add_header')" @click="addHeader" />

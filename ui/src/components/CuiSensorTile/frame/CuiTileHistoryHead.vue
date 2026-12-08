@@ -12,7 +12,7 @@
 <script setup lang="ts">
 import HistoryIcon from '~icons/mdi/history';
 
-import { useSensorHistoryDialog } from '@/components/CuiDialog/templates/SensorHistory/useSensorHistoryDialog.js';
+import { liveHistoryTarget, useSensorHistoryDialog } from '@/components/CuiDialog/templates/SensorHistory/useSensorHistoryDialog.js';
 
 import type { CuiTileHistoryHeadProps } from './types.js';
 
@@ -22,8 +22,7 @@ const { t } = useI18n();
 const openSensorHistory = useSensorHistoryDialog();
 
 function openHistory() {
-  const { sensor } = props;
-  openSensorHistory({ id: sensor.id, name: sensor.displayName.value, type: sensor.type, propertySpecs: sensor.propertySpecs.value });
+  openSensorHistory(liveHistoryTarget(props.sensor));
 }
 </script>
 

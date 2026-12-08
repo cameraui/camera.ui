@@ -330,18 +330,26 @@ watch(elementHeight, (height) => {
   }
 });
 
-watch(modelValue, (open) => {
-  if (open) {
-    stackPosition.value = register(sheetId.value, close, sheetMaxHeight.value);
-  } else {
-    unregister(sheetId.value);
-    stackPosition.value = -1;
-  }
-});
+watch(
+  modelValue,
+  (open) => {
+    if (open) {
+      stackPosition.value = register(sheetId.value, close, sheetMaxHeight.value);
+    } else {
+      unregister(sheetId.value);
+      stackPosition.value = -1;
+    }
+  },
+  { immediate: true },
+);
 
 watch(
   () => modelValue.value && !lowered.value,
-  (locked) => (locked ? lockBodyScroll() : unlockBodyScroll()),
+  (locked, was) => {
+    if (locked) lockBodyScroll();
+    else if (was) unlockBodyScroll();
+  },
+  { immediate: true },
 );
 
 watch([backdropRef, sheetRef], ([backdrop, sheet]) => restack(backdrop, sheet), { flush: 'post' });

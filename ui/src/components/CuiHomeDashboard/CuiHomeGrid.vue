@@ -34,7 +34,6 @@ import {
 } from '@/common/gridstackDrag.js';
 
 import { dragSpot, nearestSize, settleLayout, updateHomes } from './layout.js';
-import { useHoldToEdit } from './useHoldToEdit.js';
 
 import type { GridPoint } from '@/common/gridstackDrag.js';
 import type { DBHomeWidgetPosition } from '@shared/types';
