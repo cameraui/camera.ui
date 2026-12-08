@@ -315,6 +315,12 @@ export class SensorRegistry {
     }
   }
 
+  public async deletePluginSensors(pluginId: string): Promise<void> {
+    for (const record of Array.from(this.records.values())) {
+      if (record.pluginInfo.id === pluginId) await this.discardRecord(record, 'of a removed plugin');
+    }
+  }
+
   public createAdoptedSensor(pluginId: string, sensor: DiscoveredSensor, roomId?: string): DBSensor {
     const existing = this.findByNativeId(pluginId, sensor.id);
     if (existing) return existing;
@@ -1082,13 +1088,15 @@ export class SensorRegistry {
     this.syncDeviceStates(this.records.keys());
   }
 
+  private async discardRecord(record: DBSensor, reason: string): Promise<void> {
+    if (this.runtime.has(record._id)) this.disconnectSensor(record._id);
+    await this.deleteSensor(record._id).catch((error: unknown) => this.logger.warn(`Failed to delete sensor "${record.displayName ?? record.name}" ${reason}:`, error));
+  }
+
   private async sweepOrphanedRecords(): Promise<void> {
     for (const record of Array.from(this.records.values())) {
       if (!record.boundCameraId || this.dbs.camerasDB.get(record.boundCameraId)) continue;
-      if (this.runtime.has(record._id)) this.disconnectSensor(record._id);
-      await this.deleteSensor(record._id).catch((error: unknown) =>
-        this.logger.warn(`Failed to delete sensor "${record.displayName ?? record.name}" of a removed camera:`, error),
-      );
+      await this.discardRecord(record, 'of a removed camera');
     }
 
     for (const record of Array.from(this.records.values())) {
@@ -1098,9 +1106,7 @@ export class SensorRegistry {
           other !== record && other.nativeId === record.nativeId && other.pluginInfo.name === record.pluginInfo.name && this.pluginRecordExists(other.pluginInfo.id),
       );
       if (!successor) continue;
-      await this.deleteSensor(record._id).catch((error: unknown) =>
-        this.logger.warn(`Failed to delete sensor "${record.displayName ?? record.name}" left behind by a reinstall:`, error),
-      );
+      await this.discardRecord(record, 'left behind by a reinstall');
     }
 
     for (const deviceId of Array.from(this.devices.keys())) {

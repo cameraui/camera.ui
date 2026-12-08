@@ -277,6 +277,7 @@ export class PluginManager {
     }
 
     if (removeStorage) {
+      await inject('sensorRegistry').deletePluginSensors(plugin.id);
       const fullyRemoved = await PluginManager.removeSparingKeptDirs(plugin.storagePath);
       if (!fullyRemoved) {
         this.logger.log(`Kept parts of the ${plugin.pluginName} storage (${KEEP_MARKER} marker present)`);

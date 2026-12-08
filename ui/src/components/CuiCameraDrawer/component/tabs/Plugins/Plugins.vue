@@ -370,7 +370,11 @@ const availableTypes = computed<SensorType[]>(() => {
     .sort((a, b) => t(`components.camera_options.sensor_type_${a}`).localeCompare(t(`components.camera_options.sensor_type_${b}`)));
 });
 
-const sensorsForType = computed<ReactiveSensor[]>(() => allSensors.value.filter((sensor) => sensor.type === selectedType.value));
+const installedSensors = computed(() =>
+  allSensors.value.filter((sensor) => sensor.pluginId === VIRTUAL_SENSOR_OWNER_ID || !plugins.value || plugins.value.result.some((p) => p.id === sensor.pluginId)),
+);
+
+const sensorsForType = computed<ReactiveSensor[]>(() => installedSensors.value.filter((sensor) => sensor.type === selectedType.value));
 
 const originsForType = computed<SensorOrigin[]>(() => {
   const type = selectedType.value;
@@ -524,7 +528,7 @@ const filteredExtensions = computed<PluginExtension[]>(() => {
 });
 
 function typeOffered(type: SensorType): boolean {
-  if (allSensors.value.some((sensor) => sensor.type === type)) return true;
+  if (installedSensors.value.some((sensor) => sensor.type === type)) return true;
   return (cameraExtensions.value ?? []).some((p) => p.contract.provides.includes(type) && pluginProvidesTypeHere(p, type));
 }
 
