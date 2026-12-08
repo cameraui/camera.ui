@@ -16,7 +16,7 @@ import {
   patchAssistantProfileSchema,
   patchAssistantScheduleSchema,
   patchAssistantSchema,
-  renameAssistantThreadSchema,
+  patchAssistantThreadSchema,
   replaceAssistantThreadMessagesSchema,
   testAssistantSchema,
 } from '../schemas/assistant.schema.js';
@@ -202,12 +202,12 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
     url: '/threads/:threadId',
     method: 'PATCH',
     preValidation: [validJWTNeeded],
-    handler: controller.renameThread.bind(controller),
+    handler: controller.patchThread.bind(controller),
     schema: {
       tags: ['Assistant'],
-      summary: 'Rename a conversation',
+      summary: 'Rename or pin a conversation',
       params: assistantThreadParamsSchema,
-      body: renameAssistantThreadSchema,
+      body: patchAssistantThreadSchema,
     },
   });
 

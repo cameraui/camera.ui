@@ -501,6 +501,7 @@ export interface DBAssistantThreadMeta {
   messageCount: number;
   imageCount: number;
   modelId?: string;
+  pinned?: boolean;
 }
 
 export interface DBAssistantThread extends DBAssistantThreadMeta {

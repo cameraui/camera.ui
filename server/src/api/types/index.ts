@@ -22,7 +22,7 @@ import type {
   PatchAssistantInput,
   PatchAssistantProfileInput,
   PatchAssistantScheduleInput,
-  RenameAssistantThreadInput,
+  PatchAssistantThreadInput,
   ReplaceAssistantThreadMessagesInput,
   TestAssistantInput,
 } from '../schemas/assistant.schema.js';
@@ -723,9 +723,9 @@ export interface AssistantThreadRequest {
   Params: AssistantThreadParamsInput;
 }
 
-export interface AssistantThreadRenameRequest {
+export interface AssistantThreadPatchRequest {
   Params: AssistantThreadParamsInput;
-  Body: RenameAssistantThreadInput;
+  Body: PatchAssistantThreadInput;
 }
 
 export interface AssistantThreadMessagesRequest {

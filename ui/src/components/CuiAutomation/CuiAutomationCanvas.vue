@@ -38,7 +38,7 @@
 
     <CuiCanvasControls v-if="!readonly" :items="historyControls" class="absolute top-3 right-3" />
 
-    <CuiCanvasControls :items="viewControls" class="absolute left-5" :class="mobile ? 'bottom-20' : 'bottom-3'" />
+    <CuiCanvasControls :items="viewControls" class="absolute left-5" :class="controlsLifted ? 'bottom-20' : mobile ? 'bottom-5' : 'bottom-3'" />
   </div>
 </template>
 
@@ -79,7 +79,7 @@ const props = defineProps<CuiAutomationCanvasProps>();
 const emit = defineEmits<CuiAutomationCanvasEmits>();
 
 const { t } = useI18n();
-const { smBreakpoint } = useSharedCuiBreakpoint();
+const { smBreakpoint, shortBreakpoint } = useSharedCuiBreakpoint();
 const {
   screenToFlowCoordinate,
   getViewport,
@@ -145,6 +145,8 @@ const viewControls = computed<CuiCanvasControl[]>(() => [
     onClick: () => setInteractive(!interactive.value),
   },
 ]);
+
+const controlsLifted = computed(() => !props.readonly && (props.mobile || shortBreakpoint.value));
 
 const historyControls = computed<CuiCanvasControl[]>(() => [
   { label: t('views.automation.undo'), icon: UndoIcon, disabled: !canUndo.value, onClick: undoFlow },

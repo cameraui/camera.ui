@@ -164,6 +164,7 @@ export interface AssistantThreadSummary {
   updatedAt: number;
   messageCount: number;
   modelId?: string;
+  pinned: boolean;
   runId?: string;
 }
 

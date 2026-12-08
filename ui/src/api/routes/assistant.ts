@@ -61,8 +61,8 @@ export async function getAssistantThread(threadId: string, { signal }: { signal?
   return response.data;
 }
 
-export async function renameAssistantThread(threadId: string, title: string): Promise<DBAssistantThread> {
-  const response: AxiosResponse<DBAssistantThread> = await api.patch(`/assistant/threads/${encodeURIComponent(threadId)}`, { title });
+export async function patchAssistantThread(threadId: string, patch: { title?: string; pinned?: boolean }): Promise<DBAssistantThread> {
+  const response: AxiosResponse<DBAssistantThread> = await api.patch(`/assistant/threads/${encodeURIComponent(threadId)}`, patch);
   return response.data;
 }
 
@@ -226,9 +226,9 @@ export class AssistantQuery {
     });
   }
 
-  public renameThreadMutation() {
+  public patchThreadMutation() {
     return useMutation({
-      mutationFn: ({ threadId, title }: { threadId: string; title: string }) => renameAssistantThread(threadId, title),
+      mutationFn: ({ threadId, ...patch }: { threadId: string; title?: string; pinned?: boolean }) => patchAssistantThread(threadId, patch),
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['assistant', 'threads'], exact: true });
       },

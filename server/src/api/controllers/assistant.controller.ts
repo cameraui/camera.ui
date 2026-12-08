@@ -25,7 +25,7 @@ import type {
   AssistantTestRequest,
   AssistantThreadBranchRequest,
   AssistantThreadMessagesRequest,
-  AssistantThreadRenameRequest,
+  AssistantThreadPatchRequest,
   AssistantThreadRequest,
   AuthLoginRequest,
 } from '../types/index.js';
@@ -187,9 +187,9 @@ export class AssistantController {
     }
   }
 
-  public async renameThread(req: FastifyRequest<AuthLoginRequest & AssistantThreadRenameRequest>, reply: FastifyReply): Promise<FastifyReply> {
+  public async patchThread(req: FastifyRequest<AuthLoginRequest & AssistantThreadPatchRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      const thread = await this.service.renameThread(req.locals.user!._id, req.params.threadId, req.body.title);
+      const thread = await this.service.patchThread(req.locals.user!._id, req.params.threadId, req.body);
       if (!thread) return reply.code(404).send({ statusCode: 404, message: 'Thread not found' });
       return reply.code(200).send(thread);
     } catch (error: any) {

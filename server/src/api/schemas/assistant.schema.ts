@@ -93,8 +93,9 @@ export const assistantThreadParamsSchema = zod.object({
   threadId: zod.string().min(1).max(128),
 });
 
-export const renameAssistantThreadSchema = zod.object({
-  title: zod.string().trim().min(1).max(60),
+export const patchAssistantThreadSchema = zod.object({
+  title: zod.string().trim().min(1).max(60).optional(),
+  pinned: zod.boolean().optional(),
 });
 
 export const replaceAssistantThreadMessagesSchema = zod.object({ messages: zod.array(zod.unknown()).max(200) }).strict();
@@ -147,7 +148,7 @@ export type TestAssistantInput = zod.output<typeof testAssistantSchema>;
 export type AssistantModelInput = zod.output<typeof assistantModelInputSchema>;
 export type AssistantProfilesQueryInput = zod.output<typeof assistantProfilesQuerySchema>;
 export type AssistantThreadParamsInput = zod.output<typeof assistantThreadParamsSchema>;
-export type RenameAssistantThreadInput = zod.output<typeof renameAssistantThreadSchema>;
+export type PatchAssistantThreadInput = zod.output<typeof patchAssistantThreadSchema>;
 export type ReplaceAssistantThreadMessagesInput = zod.output<typeof replaceAssistantThreadMessagesSchema>;
 export type BranchAssistantThreadInput = zod.output<typeof branchAssistantThreadSchema>;
 export type CreateAssistantScheduleInput = zod.output<typeof createAssistantScheduleSchema>;

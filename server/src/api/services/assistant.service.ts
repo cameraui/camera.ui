@@ -86,8 +86,8 @@ export class AssistantService {
     return this.manager.threads.get(userId, threadId);
   }
 
-  public async renameThread(userId: string, threadId: string, title: string): Promise<DBAssistantThread | undefined> {
-    return this.manager.threads.rename(userId, threadId, title);
+  public async patchThread(userId: string, threadId: string, patch: { title?: string; pinned?: boolean }): Promise<DBAssistantThread | undefined> {
+    return this.manager.threads.update(userId, threadId, patch);
   }
 
   public async replaceThreadMessages(userId: string, threadId: string, messages: unknown[]): Promise<DBAssistantThread | undefined> {

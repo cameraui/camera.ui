@@ -89,18 +89,21 @@
           <div v-else-if="!threads?.length" class="px-4 py-8 text-center text-sm text-muted">{{ $t('views.assistant.no_conversations') }}</div>
           <template v-else>
             <div ref="threadListRef" class="flex-1 min-h-0 overflow-y-auto">
-              <div
-                v-for="thread in threads"
-                :key="thread.id"
-                class="cui-assistant-drawer-thread group flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left"
-                :class="{ 'cui-assistant-drawer-thread-active': thread.id === drawer.threadId.value }"
-                :data-thread-id="thread.id"
-                @click="selectThread(thread.id)"
-              >
-                <span class="min-w-0 flex-1 truncate text-[13.5px] text-color">{{ thread.title }}</span>
-                <span class="shrink-0 text-xs text-muted">{{ formatDate(thread.updatedAt) }}</span>
-                <CuiEntryMore @click="threadMenu.openFrom" />
-              </div>
+              <template v-for="group in threadGroups" :key="group.key">
+                <span class="block px-4 pt-3.5 pb-1 text-[11.5px] font-medium text-muted">{{ $t(`views.assistant.group_${group.key}`) }}</span>
+                <div
+                  v-for="thread in group.threads"
+                  :key="thread.id"
+                  class="cui-assistant-drawer-thread group flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left"
+                  :class="{ 'cui-assistant-drawer-thread-active': thread.id === drawer.threadId.value }"
+                  :data-thread-id="thread.id"
+                  @click="selectThread(thread.id)"
+                >
+                  <span class="min-w-0 flex-1 truncate text-[13.5px] text-color">{{ thread.title }}</span>
+                  <span class="shrink-0 text-xs text-muted">{{ formatDate(thread.updatedAt) }}</span>
+                  <CuiEntryMore @click="threadMenu.openFrom" />
+                </div>
+              </template>
             </div>
             <div class="shrink-0 border-t border-color px-4 py-3">
               <Button
@@ -136,6 +139,7 @@
 
 <script setup lang="ts">
 import { AssistantQuery, getAssistantThread } from '@/api/routes/assistant.js';
+import { groupThreads } from '@/common/assistantThreads.js';
 
 import { CUI_ASSISTANT_DRAWER_MINI_PROPS, CUI_ASSISTANT_DRAWER_PROPS } from './types.js';
 
@@ -160,6 +164,7 @@ const deleteAllMutation = assistantQuery.deleteAllThreadsMutation();
 const view = ref<'chat' | 'history'>('chat');
 const loadingThreadId = ref<string | null>(null);
 
+const threadGroups = computed(() => groupThreads(threads.value ?? []));
 const mini = computed(() => drawer.mini.value && !smBreakpoint.value);
 const drawerProps = computed(() => (mini.value ? CUI_ASSISTANT_DRAWER_MINI_PROPS : CUI_ASSISTANT_DRAWER_PROPS));
 const state = computed(() => info.value?.status.state ?? 'disabled');

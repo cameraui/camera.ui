@@ -83,12 +83,11 @@
 </template>
 
 <script setup lang="ts">
+import { groupThreads } from '@/common/assistantThreads.js';
+
 import { ASSISTANT_SIDEBAR_WIDTH } from './types.js';
 
-import type { AssistantThreadSummary } from '@shared/types';
 import type { CuiAssistantSidebarEmits, CuiAssistantSidebarProps } from './types.js';
-
-type GroupKey = 'today' | 'yesterday' | 'week' | 'month' | 'older';
 
 const props = withDefaults(defineProps<CuiAssistantSidebarProps>(), {
   loading: false,
@@ -108,26 +107,8 @@ const sidebarWidth = computed(() => (props.isOpen ? ASSISTANT_SIDEBAR_WIDTH : 0)
 
 const groups = computed(() => {
   const needle = search.value.trim().toLowerCase();
-  const filtered = props.threads.filter((thread) => !needle || thread.title.toLowerCase().includes(needle)).sort((a, b) => b.updatedAt - a.updatedAt);
-
-  const order: GroupKey[] = ['today', 'yesterday', 'week', 'month', 'older'];
-  const buckets = new Map<GroupKey, AssistantThreadSummary[]>();
-  for (const thread of filtered) {
-    const key = groupOf(thread.updatedAt);
-    buckets.set(key, [...(buckets.get(key) ?? []), thread]);
-  }
-  return order.filter((key) => buckets.has(key)).map((key) => ({ key, threads: buckets.get(key)! }));
+  return groupThreads(props.threads.filter((thread) => !needle || thread.title.toLowerCase().includes(needle)));
 });
-
-function groupOf(timestamp: number): GroupKey {
-  const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-  const days = Math.round((startOfDay(new Date()) - startOfDay(new Date(timestamp))) / 86_400_000);
-  if (days <= 0) return 'today';
-  if (days === 1) return 'yesterday';
-  if (days <= 7) return 'week';
-  if (days <= 30) return 'month';
-  return 'older';
-}
 
 onClickOutside(sidebarRef, (event) => {
   if (!props.isOpen || !props.isOverlay) return;

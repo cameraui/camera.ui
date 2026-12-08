@@ -27,7 +27,15 @@ export class AssistantThreadStore {
 
   public list(userId: string): AssistantThreadSummary[] {
     return this.metas(userId)
-      .map((meta) => ({ id: meta._id, title: meta.title, createdAt: meta.createdAt, updatedAt: meta.updatedAt, messageCount: meta.messageCount, modelId: meta.modelId }))
+      .map((meta) => ({
+        id: meta._id,
+        title: meta.title,
+        createdAt: meta.createdAt,
+        updatedAt: meta.updatedAt,
+        messageCount: meta.messageCount,
+        modelId: meta.modelId,
+        pinned: meta.pinned === true,
+      }))
       .sort((a, b) => b.updatedAt - a.updatedAt);
   }
 
@@ -165,10 +173,12 @@ export class AssistantThreadStore {
     );
   }
 
-  public async rename(userId: string, threadId: string, title: string): Promise<DBAssistantThread | undefined> {
+  public async update(userId: string, threadId: string, patch: { title?: string; pinned?: boolean }): Promise<DBAssistantThread | undefined> {
     const key = threadKey(userId, threadId);
-    const next = title.trim().slice(0, TITLE_MAX);
-    const meta = await this.dbs.commit(this.dbs.assistantThreadsDB, key, (current) => (current ? { ...current, title: next || current.title } : undefined));
+    const title = patch.title?.trim().slice(0, TITLE_MAX);
+    const meta = await this.dbs.commit(this.dbs.assistantThreadsDB, key, (current) =>
+      current ? { ...current, title: title ?? current.title, pinned: patch.pinned ?? current.pinned } : undefined,
+    );
     return meta ? this.get(userId, threadId) : undefined;
   }
 
@@ -234,7 +244,9 @@ export class AssistantThreadStore {
   }
 
   private pruneThreads(userId: string): void {
-    const metas = this.metas(userId).sort((a, b) => b.updatedAt - a.updatedAt);
+    const metas = this.metas(userId)
+      .filter((meta) => !meta.pinned)
+      .sort((a, b) => b.updatedAt - a.updatedAt);
     for (const stale of metas.slice(this.limits().threads)) this.drop(threadKey(userId, stale._id));
   }
 
