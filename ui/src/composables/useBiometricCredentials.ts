@@ -11,22 +11,32 @@ export interface StoredCredentials {
 export interface BiometryStatus {
   available: boolean;
   enrolled: boolean;
-  reason?: string;
 }
 
 export async function checkBiometryAvailable(): Promise<BiometryStatus> {
   if (!isCapacitor) return { available: false, enrolled: false };
   try {
-    const { BiometricAuth } = await import('@aparajita/capacitor-biometric-auth');
-    const result = await BiometricAuth.checkBiometry();
+    const { NativeBiometric } = await import('@capgo/capacitor-native-biometric');
+    const result = await NativeBiometric.isAvailable();
     return {
       available: result.isAvailable,
       enrolled: result.isAvailable,
-      reason: result.reason,
     };
   } catch {
     return { available: false, enrolled: false };
   }
+}
+
+export async function verifyBiometricIdentity(reason: string): Promise<void> {
+  const { BiometryType, NativeBiometric } = await import('@capgo/capacitor-native-biometric');
+  await NativeBiometric.verifyIdentity({
+    reason,
+    description: reason,
+    useFallback: true,
+    fallbackTitle: 'Use passcode',
+    maxAttempts: 5,
+    allowedBiometryTypes: [BiometryType.MULTIPLE, BiometryType.DEVICE_CREDENTIAL],
+  });
 }
 
 export async function hasStoredCredentials(serverId: string | null): Promise<boolean> {
@@ -61,14 +71,8 @@ export async function clearCredentials(serverId: string | null): Promise<void> {
 export async function unlockCredentials(serverId: string | null, reason: string): Promise<StoredCredentials | null> {
   if (!isCapacitor || !serverId) return null;
 
-  const { BiometricAuth } = await import('@aparajita/capacitor-biometric-auth');
   try {
-    await BiometricAuth.authenticate({
-      reason,
-      cancelTitle: 'Cancel',
-      allowDeviceCredential: true,
-      iosFallbackTitle: 'Use passcode',
-    });
+    await verifyBiometricIdentity(reason);
   } catch {
     return null;
   }

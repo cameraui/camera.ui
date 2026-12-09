@@ -600,6 +600,7 @@
     "useWindowScroll": true,
     "useWindowSize": true,
     "useWorkersSocket": true,
+    "verifyBiometricIdentity": true,
     "watch": true,
     "watchArray": true,
     "watchAtMost": true,

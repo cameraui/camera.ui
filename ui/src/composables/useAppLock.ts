@@ -45,17 +45,6 @@ export function useAppLock() {
   };
 }
 
-async function checkAvailability(): Promise<boolean> {
-  if (!isCapacitor) return false;
-  try {
-    const { BiometricAuth } = await import('@aparajita/capacitor-biometric-auth');
-    const result = await BiometricAuth.checkBiometry();
-    return result.isAvailable;
-  } catch {
-    return false;
-  }
-}
-
 export async function unlock(): Promise<boolean> {
   if (!isCapacitor) {
     _isLocked.value = false;
@@ -63,13 +52,7 @@ export async function unlock(): Promise<boolean> {
     return true;
   }
   try {
-    const { BiometricAuth } = await import('@aparajita/capacitor-biometric-auth');
-    await BiometricAuth.authenticate({
-      reason: 'Unlock camera.ui',
-      cancelTitle: 'Cancel',
-      allowDeviceCredential: true,
-      iosFallbackTitle: 'Use passcode',
-    });
+    await verifyBiometricIdentity('Unlock camera.ui');
     _isLocked.value = false;
     _bgTimestamp = null;
     markUnlocked();
@@ -83,7 +66,7 @@ async function initOnce(): Promise<void> {
   if (_initialised || !isCapacitor) return;
   _initialised = true;
 
-  _isAvailable.value = await checkAvailability();
+  _isAvailable.value = (await checkBiometryAvailable()).available;
 
   // biometrics gone since the lock was enabled, don't trap the user in a lock loop
   if (!_isAvailable.value) return;
