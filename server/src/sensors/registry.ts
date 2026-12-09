@@ -67,10 +67,10 @@ interface SensorRuntime {
 export class SensorRegistry {
   private readonly records = new Map<string, DBSensor>();
   private readonly devices = new Map<string, DBSensorDevice>();
-  // last device state the plugins saw per sensor, changes are announced against it
   private readonly deviceStates = new Map<string, SensorDeviceState>();
   private readonly runtime = new Map<string, SensorRuntime>();
   private readonly propertyValues = new Map<string, unknown>();
+  private readonly spanLabels = new Map<string, Set<string>>();
   private readonly coordinators = new Map<string, Promisify<DetectionCoordinatorInterface>>();
 
   private readonly pluginsService: PluginsService;
@@ -91,6 +91,7 @@ export class SensorRegistry {
     this.context = {
       logger: this.logger,
       propertyValues: this.propertyValues,
+      spanLabels: this.spanLabels,
       assignedCameraIds: (sensorId) => this.records.get(sensorId)?.assignedCameraIds ?? [],
       cameraDetectionSettings: (cameraId) => this.dbs.camerasDB.get(cameraId)?.detectionSettings.sensor,
       getCoordinator: (cameraId) => this.coordinatorFor(cameraId),
@@ -158,6 +159,7 @@ export class SensorRegistry {
     this.deviceStates.clear();
     this.runtime.clear();
     this.propertyValues.clear();
+    this.spanLabels.clear();
     this.coordinators.clear();
     this.historyLastEntry.clear();
   }

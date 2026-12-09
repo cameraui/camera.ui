@@ -16,6 +16,7 @@ import type { SensorCapabilitiesChangedEvent, SensorRefreshedState, StoredSensor
 export interface SensorContext {
   readonly logger: Logger;
   readonly propertyValues: Map<string, unknown>;
+  readonly spanLabels: Map<string, Set<string>>;
   readonly assignedCameraIds: (sensorId: string) => string[];
   readonly cameraDetectionSettings: (cameraId: string) => SensorTriggerSettings | undefined;
   readonly getCoordinator: (cameraId: string) => Promisify<DetectionCoordinatorInterface>;
@@ -41,7 +42,6 @@ export class ServerSensor implements SensorLike {
   public readonly onPropertySpecsChanged = new Observable<Readonly<Record<string, SensorPropertySpec>>>(() => new Disposable(() => {}));
 
   private readonly ctx: SensorContext;
-  private spanLabels?: Set<string>;
 
   constructor(
     public readonly data: StoredSensorData,
@@ -204,14 +204,16 @@ export class ServerSensor implements SensorLike {
     const opened = changed.detected === true;
     if ('detected' in changed) {
       entry.detected = changed.detected;
-      this.spanLabels = opened && this.type !== SensorType.Motion ? new Set() : undefined;
+      if (opened && this.type !== SensorType.Motion) this.ctx.spanLabels.set(this.id, new Set());
+      else this.ctx.spanLabels.delete(this.id);
     }
 
     // a dwell flips detected before the frame's detections arrive, so labels join the open span as they show up
-    if (this.spanLabels) {
-      const known = this.spanLabels.size;
-      for (const label of this.batchLabels(properties, opened)) this.spanLabels.add(label);
-      if (this.spanLabels.size > known) entry.labels = [...this.spanLabels].join(', ');
+    const spanLabels = this.ctx.spanLabels.get(this.id);
+    if (spanLabels) {
+      const known = spanLabels.size;
+      for (const label of this.batchLabels(properties, opened)) spanLabels.add(label);
+      if (spanLabels.size > known) entry.labels = [...spanLabels].join(', ');
     }
 
     if (Object.keys(entry).length > 0) this.ctx.appendHistory(this.id, entry);
