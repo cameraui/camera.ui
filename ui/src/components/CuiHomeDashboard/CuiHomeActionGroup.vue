@@ -1,6 +1,7 @@
 <template>
   <CuiTileWidget
     ref="widgetRef"
+    :menu="menuItems"
     class="home-actions"
     :icon="HOME_ICONS.action"
     :title="t('views.home_dashboard.actions.group')"
@@ -94,6 +95,7 @@ import CuiHomeChip from './groups/CuiHomeChip.vue';
 import CuiHomeStatusRow from './groups/CuiHomeStatusRow.vue';
 import { HOME_ICONS } from './home.js';
 
+import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { DBCamera } from '@shared/types';
 import type { CuiHomeChipProps } from './groups/status.js';
 import type { CuiHomeActionProps } from './types.js';
@@ -134,6 +136,9 @@ const narrow = computed(() => widgetRef.value?.narrow ?? false);
 const split = computed(() => width.value >= SPLIT_FROM);
 const members = computed(() => states.value.map((state) => ({ state, press: pressOf(state), look: HOME_ACTION_LOOKS[state.action], lit: isActionOn(state) })));
 const tone = computed(() => active.value[0] && HOME_ACTION_LOOKS[active.value[0].action].color);
+const menuItems = computed<MenuItem[]>(() => [
+  { key: 'resume', label: t('views.home_dashboard.actions.resume_all'), icon: PlayIcon, hide: !active.value.length, onClick: resumeAll },
+]);
 const busy = computed(() => states.value.find((state) => state.pending));
 const calm = computed(() => !active.value.length && !busy.value && !hint.value);
 const summary = computed(() => {

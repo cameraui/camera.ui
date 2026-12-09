@@ -1,6 +1,7 @@
 <template>
   <CuiTileWidget
     ref="widgetRef"
+    menu
     class="home-valves"
     :icon
     :title="name"

@@ -1,6 +1,7 @@
 <template>
   <CuiTileWidget
     ref="widgetRef"
+    menu
     class="home-openings"
     :icon="WindowIcon"
     :title="name"

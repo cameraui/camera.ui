@@ -1,5 +1,5 @@
 <template>
-  <CuiTileWidget ref="widgetRef" :icon :title="name" :state="stateText" :color :active="anyOn" :offline :hero :hero-note="heroNote" @open="listRef?.toggle($event)">
+  <CuiTileWidget ref="widgetRef" menu :icon :title="name" :state="stateText" :color :active="anyOn" :offline :hero :hero-note="heroNote" @open="listRef?.toggle($event)">
     <template v-if="!switchInBody && !disabled" #actions>
       <ToggleSwitch :model-value="anyOn" :disabled="!interactive" :aria-label="t('views.home_dashboard.groups.switches.switch')" @update:model-value="toggle" />
     </template>

@@ -1,6 +1,7 @@
 <template>
   <CuiTileWidget
     ref="widgetRef"
+    menu
     :icon
     :title="name"
     :state="stateText"

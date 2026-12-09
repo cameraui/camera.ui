@@ -7,7 +7,7 @@
     @click="onClick"
   >
     <div class="tile-widget__head">
-      <button type="button" class="tile-widget__name" aria-haspopup="dialog" @click="emit('open', $event)">
+      <button ref="nameRef" type="button" class="tile-widget__name" aria-haspopup="dialog" @click="emit('open', $event)">
         <CuiTileIcon :icon :active :badge :badge-label="badgeLabel" />
         <span class="tile-widget__text">
           <span class="tile-widget__title">{{ title }}</span>
@@ -36,6 +36,7 @@
 
 <script setup lang="ts">
 import { TILE_WAIT } from '../types.js';
+import { useTileMenu } from '../useTileMenu.js';
 import CuiTileIcon from './CuiTileIcon.vue';
 
 import type { CuiTileWidgetEmits, CuiTileWidgetProps, TileWidgetForm } from './types.js';
@@ -60,6 +61,7 @@ const TALL_FROM = 280;
 const NARROW_BELOW = 300;
 
 const rootRef = useTemplateRef<HTMLDivElement>('rootRef');
+const nameRef = useTemplateRef<HTMLButtonElement>('nameRef');
 
 const { width, height } = useElementSize(rootRef, undefined, { box: 'border-box' });
 
@@ -82,6 +84,12 @@ const showsHero = computed(() => {
 });
 const wordy = computed(() => props.heroWord || (!!props.hero && !/^[-−]?\d/.test(props.hero)));
 const fits = computed(() => form.value !== 'compact' && !(slots.extra && form.value === 'tall'));
+
+useTileMenu(
+  rootRef,
+  () => nameRef.value,
+  () => props.menu,
+);
 
 function onClick(event: MouseEvent) {
   if (!props.opens || (event.target as Element).closest('button, a, input, [role="slider"]')) return;

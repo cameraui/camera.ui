@@ -2,6 +2,7 @@
   <CuiTileCard
     v-if="row"
     ref="cardRef"
+    :menu="menuItems"
     :icon
     :title
     :state="hinting ? holdText : wide ? lineOf(state, place) : summaryOf(state)"
@@ -36,6 +37,7 @@
   <CuiTileWidget
     v-else
     ref="widgetRef"
+    :menu="menuItems"
     :icon
     :title
     :state="hinting ? holdText : lineOf(state, place)"
@@ -136,6 +138,7 @@ import { useGuardedPress } from '@/components/CuiSensorTile/useGuardedPress.js';
 import { EXTEND_MINUTES, HOME_ACTION_LOOKS, isActionOn, useActionText, useHomeActions } from './actions.js';
 import CuiHomeActionDetails from './CuiHomeActionDetails.vue';
 
+import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { ComponentPublicInstance } from 'vue';
 import type { CuiHomeActionCardProps } from './types.js';
 
@@ -197,6 +200,18 @@ const {
 });
 
 const hinting = computed(() => pillHint.value || cardHint.value || holding.value);
+const menuItems = computed<MenuItem[]>(() => {
+  const { mode, pending } = state.value;
+  return [
+    {
+      key: 'back',
+      label: say(action.value, mode === 'partial' ? 'back_all' : 'back'),
+      icon: look.value.backIcon,
+      hide: !!pending || mode === 'na' || mode === 'idle',
+      onClick: () => back(action.value),
+    },
+  ];
+});
 
 provide(TILE_EXPAND, (event) => detailsRef.value?.toggle(event));
 </script>

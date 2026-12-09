@@ -2,6 +2,7 @@
   <CuiTileCard
     v-if="row"
     ref="cardRef"
+    menu
     :icon="HOME_ICONS.lights"
     :title="name"
     :state="line"
@@ -22,6 +23,7 @@
   <CuiTileWidget
     v-else
     ref="widgetRef"
+    menu
     :icon="HOME_ICONS.lights"
     :title="name"
     :state="line"

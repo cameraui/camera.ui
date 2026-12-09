@@ -1,5 +1,6 @@
 <template>
   <div
+    ref="rootRef"
     class="cui-tile tile-card"
     :class="{
       'tile-card--compact': compact,
@@ -14,7 +15,7 @@
     <div class="tile-card__fill" :style="fillStyle(shownFill, fillColor)" />
     <div v-if="fillEnd !== undefined" class="tile-card__fill tile-card__fill--end" :style="fillStyle(fillEnd, fillEndColor)" />
 
-    <button v-if="expand" type="button" class="tile-card__icon tile-card__menu" :aria-label="t('components.sensor_tile.controls')" @click.stop="expand">
+    <button v-if="expand" ref="openerRef" type="button" class="tile-card__icon tile-card__menu" :aria-label="t('components.sensor_tile.controls')" @click.stop="expand">
       <CuiTileIcon :icon :active :badge :badge-label class="tile-card__glyph" />
     </button>
     <CuiTileIcon v-else :icon :active :badge :badge-label class="tile-card__icon tile-card__glyph" />
@@ -43,6 +44,7 @@
 
 <script setup lang="ts">
 import { TILE_EXPAND, TILE_WAIT } from '../types.js';
+import { useTileMenu } from '../useTileMenu.js';
 import { useTruncation } from '../useTruncation.js';
 import CuiTileIcon from './CuiTileIcon.vue';
 
@@ -55,6 +57,8 @@ const { t } = useI18n();
 const expand = inject(TILE_EXPAND, undefined);
 const wait = inject(TILE_WAIT, undefined);
 
+const rootRef = useTemplateRef<HTMLDivElement>('rootRef');
+const openerRef = useTemplateRef<HTMLButtonElement>('openerRef');
 const textRef = useTemplateRef<HTMLElement>('textRef');
 
 const shownFill = computed(() => props.fill ?? (props.active ? 1 : 0));
@@ -72,6 +76,12 @@ const reading = computed(() => shownValue.value || props.state || props.caption)
 const wordy = computed(() => !!reading.value && !/^[-−]?\d/.test(reading.value));
 
 const truncated = useTruncation(textRef, () => fullText.value);
+
+useTileMenu(
+  rootRef,
+  () => openerRef.value,
+  () => props.menu,
+);
 
 function fillStyle(ratio: number, color: string | undefined) {
   return { width: `${Math.round(ratio * 100)}%`, ...(color ? { '--tile-color': color } : {}) };

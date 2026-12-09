@@ -1,6 +1,7 @@
 <template>
   <CuiTileWidget
     ref="widgetRef"
+    menu
     class="home-climate"
     :icon="FireIcon"
     :title="name"

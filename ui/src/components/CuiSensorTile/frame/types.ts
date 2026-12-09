@@ -1,4 +1,5 @@
 import type { SensorHistoryEntry } from '@/api/routes/sensors.js';
+import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { ReactiveSensor } from '@camera.ui/browser';
 import type { Component } from 'vue';
 import type { TileOption } from '../types.js';
@@ -24,6 +25,8 @@ export interface CuiTileIconProps {
   badgeLabel?: string;
 }
 
+export type TileMenu = boolean | MenuItem[];
+
 export interface CuiTileCardProps {
   icon: Component;
   title: string;
@@ -42,6 +45,7 @@ export interface CuiTileCardProps {
   offline?: boolean;
   compact?: boolean;
   mini?: boolean;
+  menu?: TileMenu;
 }
 
 export interface TileScaleZone {
@@ -119,6 +123,7 @@ export interface CuiTileWidgetProps {
   heroToned?: boolean;
   extraShowsHero?: boolean;
   opens?: boolean;
+  menu?: TileMenu;
   note?: string;
 }
 
