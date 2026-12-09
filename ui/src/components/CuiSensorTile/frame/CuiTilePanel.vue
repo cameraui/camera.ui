@@ -5,7 +5,7 @@
     :class="{ 'tile-panel--offline': offline, 'tile-panel--fit': fit }"
     :style="color ? { '--tile-color': color } : undefined"
   >
-    <div ref="headerRef" class="tile-panel__header">
+    <div class="tile-panel__header">
       <CuiTileIcon :icon :active />
       <div ref="textRef" v-tooltip.top="truncated ? fullText : null" class="tile-panel__text">
         <span class="tile-panel__title">{{ title }}</span>
@@ -42,7 +42,6 @@ const wait = inject(TILE_WAIT, undefined);
 const ART_SCALE = 0.85;
 
 const panelRef = useTemplateRef<HTMLElement>('panelRef');
-const headerRef = useTemplateRef<HTMLElement>('headerRef');
 const bodyRef = useTemplateRef<HTMLElement>('bodyRef');
 const contentRef = useTemplateRef<HTMLElement>('contentRef');
 const textRef = useTemplateRef<HTMLElement>('textRef');
@@ -58,25 +57,24 @@ const fullText = computed(() => [props.title, shownState.value].filter(Boolean).
 const truncated = useTruncation(textRef, () => fullText.value);
 
 function fitContent() {
-  const panel = panelRef.value;
+  const body = bodyRef.value;
   const content = contentRef.value;
-  if (!panel || !content || !headerRef.value) return;
+  if (!body || !content) return;
 
-  const style = getComputedStyle(panel);
-  const room = panel.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - parseFloat(style.rowGap) - headerRef.value.offsetHeight;
-  const heightAt = (lean: number) => {
+  const measure = (lean: number) => {
     content.dataset.lean = String(lean);
     content.style.width = '';
     content.style.transform = '';
-    return content.offsetHeight;
+    return { height: content.offsetHeight, room: body.clientHeight };
   };
 
-  const full = heightAt(0);
-  if (full <= room) return settle(content, 0, 1);
-  const lean = heightAt(1);
-  if (lean <= room) return settle(content, 1, 1);
-  if (lean * ART_SCALE <= room) return settle(content, 1, room / lean);
-  settle(content, 2, Math.min(1, room / heightAt(2)));
+  const full = measure(0);
+  if (full.height <= full.room) return settle(content, 0, 1);
+  const lean = measure(1);
+  if (lean.height <= lean.room) return settle(content, 1, 1);
+  if (lean.height * ART_SCALE <= lean.room) return settle(content, 1, lean.room / lean.height);
+  const bare = measure(2);
+  settle(content, 2, Math.min(1, bare.room / bare.height));
 }
 
 function settle(content: HTMLElement, lean: number, scale: number) {
