@@ -7,11 +7,7 @@
     </div>
 
     <CuiTopbarSlot position="left">
-      <Button severity="secondary" text class="cui-button p-2 text-color non-draggable-region" @click="goBack('/menu')">
-        <template #icon>
-          <i-weui:back-filled class="w-6 h-6" />
-        </template>
-      </Button>
+      <CuiTopbarBack fallback="/menu" />
     </CuiTopbarSlot>
 
     <CuiTopbarSlot v-if="faceStore.knownFaces.value.length" position="right">
@@ -443,7 +439,6 @@ import type { FaceDetailFaceImage } from '@/components/CuiDialog/templates/FaceD
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { FaceImageData, FaceProfile, IgnoredFace, UnknownFace } from '@camera.ui/nvr';
 
-const { goBack } = useBackNavigation();
 const dialog = useCuiDialog();
 const toast = useCuiToast();
 const { t } = useI18n();

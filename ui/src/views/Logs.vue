@@ -1,11 +1,7 @@
 <template>
   <div class="h-full w-full dark-mode relative">
     <CuiTopbarSlot position="left">
-      <Button severity="secondary" text class="cui-button p-2 text-color non-draggable-region" @click="goBack('/menu')">
-        <template #icon>
-          <i-weui:back-filled class="w-6 h-6" />
-        </template>
-      </Button>
+      <CuiTopbarBack fallback="/menu" />
     </CuiTopbarSlot>
 
     <CuiTopNavbar :left-offset="navbarOffset" animate>
@@ -101,7 +97,6 @@ const props = withDefaults(
   },
 );
 
-const { goBack } = useBackNavigation();
 const { t } = useI18n();
 const dialog = useCuiDialog();
 const toast = useCuiToast();

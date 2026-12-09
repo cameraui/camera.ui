@@ -405,6 +405,25 @@
   animation: menu-slide-in-left 300ms cubic-bezier(0.32, 0.72, 0, 1) both !important;
 }
 
+[data-menu-direction='swipe']::view-transition-old(root),
+[data-menu-direction='swipe']::view-transition-old(cui-topbar),
+[data-menu-direction='swipe']::view-transition-new(root),
+[data-menu-direction='swipe']::view-transition-new(cui-topbar) {
+  animation: none !important;
+  mix-blend-mode: normal !important;
+}
+
+[data-menu-direction='swipe']::view-transition-old(root),
+[data-menu-direction='swipe']::view-transition-old(cui-topbar) {
+  z-index: 1;
+}
+
+.cui-swipe-settle :is(#container, .cui-topbar, .fixed) {
+  transition:
+    left 250ms ease,
+    translate 250ms ease !important;
+}
+
 @keyframes menu-slide-out-left {
   from {
     transform: translateX(0);

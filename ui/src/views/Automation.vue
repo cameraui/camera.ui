@@ -1,11 +1,7 @@
 <template>
   <div class="h-full w-full relative overflow-hidden flex flex-col">
     <CuiTopbarSlot position="left">
-      <Button severity="secondary" text class="cui-button p-2 text-color non-draggable-region" @click="goBack('/automations')">
-        <template #icon>
-          <i-weui:back-filled class="w-6 h-6" />
-        </template>
-      </Button>
+      <CuiTopbarBack fallback="/automations" />
     </CuiTopbarSlot>
 
     <template v-if="draft">

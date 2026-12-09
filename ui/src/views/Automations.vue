@@ -5,11 +5,7 @@
     </h1>
 
     <CuiTopbarSlot position="left">
-      <Button severity="secondary" text class="cui-button p-2 text-color non-draggable-region" @click="goBack('/menu')">
-        <template #icon>
-          <i-weui:back-filled class="w-6 h-6" />
-        </template>
-      </Button>
+      <CuiTopbarBack fallback="/menu" />
     </CuiTopbarSlot>
 
     <div class="flex gap-2 mb-4">
@@ -147,7 +143,6 @@ const AutomationImportDialog = asyncComponent(() => import('@/components/CuiDial
 
 const automationsQuery = new AutomationsQuery();
 
-const { goBack } = useBackNavigation();
 const router = useRouter();
 const dialog = useCuiDialog();
 const toast = useCuiToast();

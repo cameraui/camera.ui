@@ -416,6 +416,7 @@ declare module 'vue' {
     CuiToast: typeof import('./../components/CuiToast/CuiToast.vue')['default']
     CuiToggleRow: typeof import('./../components/CuiToggleRow/CuiToggleRow.vue')['default']
     CuiTopbar: typeof import('./../components/CuiTopbar/CuiTopbar.vue')['default']
+    CuiTopbarBack: typeof import('./../components/CuiTopbar/CuiTopbarBack.vue')['default']
     CuiTopbarSlot: typeof import('./../components/CuiTopbar/CuiTopbarSlot.vue')['default']
     CuiTopNavbar: typeof import('./../components/CuiTopNavbar/CuiTopNavbar.vue')['default']
     CuiTopNavbarItem: typeof import('./../components/CuiTopNavbarItem/CuiTopNavbarItem.vue')['default']

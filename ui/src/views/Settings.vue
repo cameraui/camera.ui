@@ -5,11 +5,7 @@
     </CuiTopbarSlot>
 
     <CuiTopbarSlot position="left">
-      <Button severity="secondary" text class="cui-button p-2 text-color non-draggable-region" @click="goBack(isListRoute ? '/menu' : '/settings')">
-        <template #icon>
-          <i-weui:back-filled class="w-6 h-6" />
-        </template>
-      </Button>
+      <CuiTopbarBack :fallback="isListRoute ? '/menu' : '/settings'" />
     </CuiTopbarSlot>
 
     <CuiSubNavbar v-if="!smBreakpoint" ref="subnavbarRef" class="z-4 min-w-0" />
@@ -53,7 +49,7 @@
             'pt-[calc(40px+2rem)]': !smBreakpoint,
           }"
         >
-          <CuiRouterLoading v-if="routerLoading && routeMeta.showRouterLoadingSub.value" class="w-full h-full relative overflow-x-hidden" />
+          <CuiRouterLoading v-if="loadingSubview" class="w-full h-full relative overflow-x-hidden" />
           <RouterView v-else v-slot="{ Component }">
             <component :is="Component" class="h-full" />
           </RouterView>
@@ -67,7 +63,6 @@
 import type CuiSubNavbar from '@/components/CuiSubNavbar/CuiSubNavbar.vue';
 import type { SubNavbarState } from '@/components/CuiSubNavbar/types.js';
 
-const { goBack } = useBackNavigation();
 const router = useRouter();
 const routeMeta = useRouteMeta();
 const { bus } = useCuiBus();
@@ -75,12 +70,13 @@ const { mdBreakpoint, xlBreakpoint, smBreakpoint } = useSharedCuiBreakpoint();
 const sections = useSettingsSections();
 
 const loadingStore = useRouterStore();
-const { routerLoading } = storeToRefs(loadingStore);
+const { routerLoading, routeTo } = storeToRefs(loadingStore);
 
 const subnavbarRef = useTemplateRef<InstanceType<typeof CuiSubNavbar>>('subnavbarRef');
 const containerRef = useTemplateRef('containerRef');
 
 const isListRoute = computed(() => router.currentRoute.value.path === '/settings');
+const loadingSubview = computed(() => routerLoading.value && routeMeta.showRouterLoadingSub.value && Boolean(routeTo.value?.startsWith('/settings/')));
 
 useTabSwipe(containerRef, (swipeDirection) => {
   if (isListRoute.value) return;
@@ -90,7 +86,7 @@ useTabSwipe(containerRef, (swipeDirection) => {
   const newRoute = swipeDirection === 'right' ? uiRoutes[oldRouteIndex - 1] : uiRoutes[oldRouteIndex + 1];
 
   if (newRoute) {
-    router.push({ path: newRoute.path });
+    router.replace({ path: newRoute.path });
   }
 });
 

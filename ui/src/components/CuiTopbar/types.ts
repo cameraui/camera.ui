@@ -1,4 +1,5 @@
 import type { TopbarPosition } from '@/composables/useCuiTopbarSlots.js';
+import type { RouteLocationRaw } from 'vue-router';
 
 const { isElectronApp } = useElectron();
 
@@ -15,4 +16,8 @@ export type CuiTopbarProps = {
 
 export interface CuiTopbarSlotProps {
   position: TopbarPosition;
+}
+
+export interface CuiTopbarBackProps {
+  fallback: RouteLocationRaw;
 }

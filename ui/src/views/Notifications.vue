@@ -67,11 +67,7 @@
     </h1>
 
     <CuiTopbarSlot position="left">
-      <Button severity="secondary" text class="cui-button p-2 text-color non-draggable-region" @click="goBack('/home')">
-        <template #icon>
-          <i-weui:back-filled class="w-6 h-6" />
-        </template>
-      </Button>
+      <CuiTopbarBack fallback="/home" />
     </CuiTopbarSlot>
 
     <div class="flex gap-2 mb-4">
@@ -279,7 +275,6 @@ interface NotificationGroup {
   rows: NotificationRow[];
 }
 
-const { goBack } = useBackNavigation();
 const route = useRoute();
 const router = useRouter();
 const { t } = useI18n();

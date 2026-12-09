@@ -60,11 +60,14 @@ import { runtimeBase } from '@/common/base.js';
 import { attemptChunkReload } from '@/common/chunkReload.js';
 import { dropParkedPage, holdPageAt, isPageHeld, pageScrollY, settlePage } from '@/common/pageScroll.js';
 import { noteReload } from '@/common/reloadReason.js';
+import { animateSwipeBack, takeSwipeBack } from '@/common/swipeBack.js';
 import { isAppPath, isWebUrl } from '@/common/utils.js';
 import { scrollPageToTop } from '@/composables/useCuiTopbarSlots.js';
 import { isCapacitor, isInAppSession, useConnection } from '@/connection/index.js';
 import Home from '@/views/Home.vue';
 import Login from '@/views/Login.vue';
+
+import type { SwipeBack } from '@/common/swipeBack.js';
 
 const NotFound = () => import('@/views/404.vue');
 const FirstSteps = () => import('@/views/FirstSteps.vue');
@@ -1640,12 +1643,14 @@ router.beforeResolve(async (to, from) => {
   const morph = fromInfo.group === 'main';
   if (!morph) settlePage();
 
+  let swipe: SwipeBack | undefined;
   if (fromInfo.group === 'menu' && fromInfo.depth !== undefined && toInfo.depth !== undefined) {
     if (window.innerWidth > 640) return; // desktop: no slide
     if (fromInfo.depth === toInfo.depth) return;
 
     const direction = toInfo.depth > fromInfo.depth ? 'forward' : 'back';
-    document.documentElement.dataset.menuDirection = direction;
+    if (direction === 'back') swipe = takeSwipeBack();
+    document.documentElement.dataset.menuDirection = swipe ? 'swipe' : direction;
   }
 
   const hasMenuDirection = !!document.documentElement.dataset.menuDirection;
@@ -1661,6 +1666,10 @@ router.beforeResolve(async (to, from) => {
 
   const viewTransition = startViewTransition(morph ? () => cameraMorphReady(queryClient) : undefined);
   await viewTransition.captured;
+  if (swipe) {
+    swipe.release();
+    viewTransition.ready.then(() => animateSwipeBack(swipe, viewTransition.finished));
+  }
   // iOS misplaces morph frames when the document scroll changes inside the transition
   if (morph) holdPageAt(scrollTop);
 

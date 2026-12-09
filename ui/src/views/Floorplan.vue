@@ -1,11 +1,7 @@
 <template>
   <div class="h-full w-full relative overflow-hidden flex flex-col">
     <CuiTopbarSlot position="left">
-      <Button severity="secondary" text class="cui-button p-2 text-color non-draggable-region" @click="goBack('/menu')">
-        <template #icon>
-          <i-weui:back-filled class="w-6 h-6" />
-        </template>
-      </Button>
+      <CuiTopbarBack fallback="/menu" />
     </CuiTopbarSlot>
 
     <CuiTopNavbar :left-offset="navbarOffset" animate>
@@ -263,7 +259,6 @@ const props = withDefaults(
   },
 );
 
-const { goBack } = useBackNavigation();
 const { t } = useI18n();
 const { smBreakpoint } = useSharedCuiBreakpoint();
 const dialog = useCuiDialog();

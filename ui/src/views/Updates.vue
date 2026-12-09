@@ -5,11 +5,7 @@
     </h1>
 
     <CuiTopbarSlot position="left">
-      <Button severity="secondary" text class="cui-button p-2 text-color non-draggable-region" @click="goBack('/menu')">
-        <template #icon>
-          <i-weui:back-filled class="w-6 h-6" />
-        </template>
-      </Button>
+      <CuiTopbarBack fallback="/menu" />
     </CuiTopbarSlot>
 
     <div v-if="!status" class="w-full flex items-center justify-center py-16">
@@ -151,7 +147,6 @@ import UpdateChangelogDialog from '@/components/CuiDialog/templates/UpdateChange
 import type { UpdateChangelogProps } from '@/components/CuiDialog/templates/UpdateChangelog/types.js';
 import type { UpdateItem, UpdateKind } from '@/stores/updates.js';
 
-const { goBack } = useBackNavigation();
 const { t } = useI18n();
 const dialog = useCuiDialog();
 const { smBreakpoint } = useSharedCuiBreakpoint();
