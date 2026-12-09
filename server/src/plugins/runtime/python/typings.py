@@ -11,7 +11,7 @@ from _camera_ui_tools.camera_ui_sdk import (
     SensorSourceState,
     SensorType,
 )
-from _camera_ui_tools.camera_ui_sdk.internal import PropertyChangedEvent, SensorDeviceState
+from _camera_ui_tools.camera_ui_sdk.internal import PropertyChangedEvent, SensorDeviceState, SensorUse
 
 
 class ProcessSession(TypedDict):
@@ -81,6 +81,7 @@ class StoredSensorData(TypedDict):
     nativeId: NotRequired[str]
     pluginId: str
     assignedCameraIds: list[str]
+    use: NotRequired[SensorUse]
     boundCameraId: NotRequired[str]
     roomId: NotRequired[str]
     exposed: bool
@@ -99,6 +100,7 @@ class StoredSensorData(TypedDict):
 class SensorRegistration(TypedDict):
     id: str
     assignedCameraIds: list[str]
+    use: NotRequired[SensorUse]
     active: bool
     stateSubject: NotRequired[bool]
     deviceState: SensorDeviceState
@@ -181,6 +183,12 @@ class SensorAssignmentChangedEvent(TypedDict):
     assigned: bool
 
 
+class SensorUseChangedEvent(TypedDict):
+    sensorId: str
+    pluginId: str
+    use: SensorUse
+
+
 class SensorEventMessage(TypedDict):
     type: Literal[
         "property:changed",
@@ -192,6 +200,7 @@ class SensorEventMessage(TypedDict):
         "sensor:displayName:changed",
         "sensor:capabilities:changed",
         "sensor:assignment:changed",
+        "sensor:use:changed",
         "sensor:exposed:changed",
         "sensor:device:changed",
         "sensor:specs:changed",
@@ -207,6 +216,7 @@ class SensorEventMessage(TypedDict):
         | SensorDisplayNameChangedEvent
         | SensorCapabilitiesChangedEvent
         | SensorAssignmentChangedEvent
+        | SensorUseChangedEvent
         | SensorExposedChangedEvent
         | SensorDeviceChangedEvent
         | SensorSpecsChangedEvent

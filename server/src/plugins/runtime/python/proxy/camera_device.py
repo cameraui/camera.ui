@@ -68,6 +68,7 @@ from plugins.runtime.python.proxy.sensor import (
     DETECTION_SENSOR_TYPES,
     DetectionCoordinatorRPC,
     SensorRegistryInterface,
+    apply_use,
     sensor_handler_options,
 )
 from plugins.runtime.python.remote_urls import rewrite_source_urls_for_remote
@@ -401,6 +402,7 @@ class CameraDeviceProxy(Subscribed, CameraDeviceInterface):
                 self._registration_json(sensor), plugin_id, {"assignCameraId": self.id}
             )
             sensor._setAssignedCameras(registration["assignedCameraIds"])  # pyright: ignore[reportPrivateUsage]
+            apply_use(sensor, registration.get("use"))
             sensor._applyDeviceState(registration["deviceState"])  # pyright: ignore[reportPrivateUsage]
             sensor._applyPropertySpecs(registration.get("propertySpecs", {}))  # pyright: ignore[reportPrivateUsage]
         if self._connect_wanted:
@@ -457,12 +459,16 @@ class CameraDeviceProxy(Subscribed, CameraDeviceInterface):
         await storage.register_storage()
         sensor._setStorage(storage)  # pyright: ignore[reportPrivateUsage]
 
+        # assignment and use changes arrive on the global stream, a use change can beat the reply
+        await self._sensor_manager.ensure_global_subscription()
+
         sensor_json = self._registration_json(sensor)
         registration = await self._sensor_registry_proxy.registerSensor(
             sensor_json, plugin_id, {"assignCameraId": self.id}
         )
         sensor._setAssignedCameras(registration["assignedCameraIds"])  # pyright: ignore[reportPrivateUsage]
         sensor._setAssignmentLocked()  # pyright: ignore[reportPrivateUsage]
+        apply_use(sensor, registration.get("use"))
         sensor._applyDeviceState(registration["deviceState"])  # pyright: ignore[reportPrivateUsage]
         sensor._applyPropertySpecs(registration.get("propertySpecs", {}))  # pyright: ignore[reportPrivateUsage]
 

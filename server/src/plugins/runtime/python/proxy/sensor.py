@@ -20,6 +20,7 @@ from _camera_ui_tools.camera_ui_sdk.internal import (
     SensorDeviceState,
     SensorJSON,
     SensorSourcePatch,
+    SensorUse,
     check_property_write,
     is_source_reachable,
 )
@@ -376,6 +377,13 @@ class DetectionCoordinatorRPC(Protocol):
     async def reportSensorWrite(
         self, sensor_id: str, sensor_type: SensorType, properties: dict[str, Any]
     ) -> None: ...
+
+
+def apply_use(sensor: object | None, use: SensorUse | None) -> None:
+    # plugins built on an older sdk have no use
+    set_use = getattr(sensor, "_setUse", None)
+    if use is not None and set_use is not None:
+        set_use(use)
 
 
 def sensor_handler_options(sensor: object) -> dict[str, Any]:

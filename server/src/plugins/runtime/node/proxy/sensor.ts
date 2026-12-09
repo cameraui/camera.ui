@@ -5,8 +5,8 @@ import { checkPropertyWrite, isSourceReachable, WRITE_CALL_TIMEOUT_MS, WRITE_CON
 import { NamespaceManager } from '../../../../rpc/namespaces.js';
 
 import type { Promisify, RPCClient } from '@camera.ui/rpc';
-import type { Observable, SensorDevice, SensorLike, SensorPropertySpec, SensorSourceState, SensorType } from '@camera.ui/sdk';
-import type { PropertyChangedEvent, SensorDeviceState } from '@camera.ui/sdk/internal';
+import type { Observable, Sensor, SensorDevice, SensorLike, SensorPropertySpec, SensorSourceState, SensorType } from '@camera.ui/sdk';
+import type { PropertyChangedEvent, SensorDeviceState, SensorUse } from '@camera.ui/sdk/internal';
 import type { SensorRefreshedState, StoredSensorData } from '../../../../rpc/interfaces/sensor.js';
 
 export class SensorProxy implements SensorLike {
@@ -324,6 +324,12 @@ export class SensorProxy implements SensorLike {
   private _countEvent(key: string): void {
     this._eventCounts.set(key, (this._eventCounts.get(key) ?? 0) + 1);
   }
+}
+
+export function applyUse(sensor: Sensor<any, any, any> | undefined, use: SensorUse | undefined): void {
+  if (!sensor || !use) return;
+  // plugins built on an older sdk have no use
+  sensor._setUse?.(use);
 }
 
 export function sensorHandlerOptions(sensor: object): { withoutDecorators: true; concurrency: Record<string, number> } {

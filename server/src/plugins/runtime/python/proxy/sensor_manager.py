@@ -24,13 +24,19 @@ from plugins.runtime.python.proxy.sensor import (
     DetectionCoordinatorRPC,
     SensorProxy,
     SensorRegistryInterface,
+    apply_use,
     sensor_handler_options,
 )
 
 if TYPE_CHECKING:
     from _camera_ui_tools.camera_ui_common import LoggerService
     from _camera_ui_tools.camera_ui_rpc import CloseHandler, RPCClient
-    from _camera_ui_tools.camera_ui_sdk.internal import SensorDeviceState, SensorJSON, SensorSourcePatch
+    from _camera_ui_tools.camera_ui_sdk.internal import (
+        SensorDeviceState,
+        SensorJSON,
+        SensorSourcePatch,
+        SensorUse,
+    )
     from plugins.runtime.python.storage_controller import StorageController
     from plugins.runtime.python.typings import (
         PluginInfo,
@@ -45,6 +51,7 @@ if TYPE_CHECKING:
         SensorRefreshedState,
         SensorSourceChangedEvent,
         SensorSpecsChangedEvent,
+        SensorUseChangedEvent,
         StoredSensorData,
     )
 
@@ -87,6 +94,7 @@ class SensorManagerProxy:
         self._external: dict[str, Sensor[Any, Any, Any]] = {}
         self._consumed: dict[str, SensorProxy] = {}
         self._unsent: dict[str, set[str]] = {}
+        self._uses: dict[str, SensorUse] = {}
         self._report_writes: dict[str, Callable[[str, SensorType, dict[str, Any]], Awaitable[None]]] = {}
         self._global_unsubscribe: CloseHandler | None = None
         self._event_lock = asyncio.Lock()
@@ -126,7 +134,7 @@ class SensorManagerProxy:
         if not self._consumes_something and not self._provides_adopted:
             return
 
-        await self._ensure_global_subscription()
+        await self.ensure_global_subscription()
         if not self._consumes_something:
             return
 
@@ -186,12 +194,23 @@ class SensorManagerProxy:
         return await self._registry_proxy.getSensorHistory(sensorIds, start, end)
 
     async def track_camera_sensor(self, sensor: Sensor[Any, Any, Any]) -> None:
-        await self._ensure_global_subscription()
+        await self.ensure_global_subscription()
         self._external[sensor.id] = sensor
+        apply_use(sensor, self._uses.get(sensor.id))
 
     def untrack_camera_sensor(self, sensor_id: str) -> None:
         self._external.pop(sensor_id, None)
         self._unsent.pop(sensor_id, None)
+        self._uses.pop(sensor_id, None)
+
+    async def ensure_global_subscription(self) -> None:
+        if self._global_unsubscribe is not None:
+            return
+
+        ns = NamespaceManager.sensor_registry_namespaces()
+        self._global_unsubscribe = await self._proxy.subscribe(
+            ns.sensors_subject, self._on_global_sensor_event
+        )
 
     def settle_write(self, sensor_id: str, properties: dict[str, Any], sent: bool) -> None:
         keys = self._unsent.get(sensor_id, set())
@@ -257,6 +276,7 @@ class SensorManagerProxy:
     def _unbind(self, sensor_id: str) -> Sensor[Any, Any, Any] | None:
         sensor = self._owned.pop(sensor_id, None)
         self._unsent.pop(sensor_id, None)
+        self._uses.pop(sensor_id, None)
         if sensor is None:
             return None
         cleanup = self._cleanups.pop(sensor_id, None)
@@ -272,7 +292,7 @@ class SensorManagerProxy:
 
     async def _bind(self, sensor: Sensor[Any, Any, Any], record_id: str) -> None:
         # producers need the global stream too, their detection fan-out reads assignedCameraIds
-        await self._ensure_global_subscription()
+        await self.ensure_global_subscription()
 
         plugin_id = self._plugin["id"]
         sensor._setPluginId(plugin_id)  # pyright: ignore[reportPrivateUsage]
@@ -285,6 +305,7 @@ class SensorManagerProxy:
         sensor_json = self._registration_json(sensor)
         registration = await self._registry_proxy.registerSensor(sensor_json, plugin_id)
         sensor._setAssignedCameras(registration["assignedCameraIds"])  # pyright: ignore[reportPrivateUsage]
+        apply_use(sensor, registration.get("use"))
         sensor._applyDeviceState(registration["deviceState"])  # pyright: ignore[reportPrivateUsage]
         sensor._applyPropertySpecs(registration.get("propertySpecs", {}))  # pyright: ignore[reportPrivateUsage]
 
@@ -326,6 +347,7 @@ class SensorManagerProxy:
 
         self._owned[sensor.id] = sensor
         self._cleanups[sensor.id] = cleanup
+        apply_use(sensor, self._uses.get(sensor.id))
 
         sensor._setActive(True)  # pyright: ignore[reportPrivateUsage]
 
@@ -337,6 +359,7 @@ class SensorManagerProxy:
                 self._registration_json(sensor), self._plugin["id"]
             )
             sensor._setAssignedCameras(registration["assignedCameraIds"])  # pyright: ignore[reportPrivateUsage]
+            apply_use(sensor, registration.get("use"))
             sensor._applyDeviceState(registration["deviceState"])  # pyright: ignore[reportPrivateUsage]
             sensor._applyPropertySpecs(registration.get("propertySpecs", {}))  # pyright: ignore[reportPrivateUsage]
         await self._sync_and_announce()
@@ -348,15 +371,6 @@ class SensorManagerProxy:
         if model_spec:
             sensor_json["modelSpec"] = model_spec
         return sensor_json
-
-    async def _ensure_global_subscription(self) -> None:
-        if self._global_unsubscribe is not None:
-            return
-
-        ns = NamespaceManager.sensor_registry_namespaces()
-        self._global_unsubscribe = await self._proxy.subscribe(
-            ns.sensors_subject, self._on_global_sensor_event
-        )
 
     async def _resync(self) -> None:
         await self._send_unsent()
@@ -386,6 +400,7 @@ class SensorManagerProxy:
             if own is not None:
                 if sorted(own.assignedCameraIds) != sorted(camera_ids):
                     own._setAssignedCameras(camera_ids)  # pyright: ignore[reportPrivateUsage]
+                apply_use(own, data.get("use"))
             elif not self._is_consumable(data):
                 if held is not None and not data.get("exposed", False):
                     await self._release_consumed(data["id"])
@@ -602,6 +617,16 @@ class SensorManagerProxy:
                     target._set_assigned_cameras(list(cameras))  # pyright: ignore[reportPrivateUsage]
                 else:
                     target._setAssignedCameras(list(cameras))  # pyright: ignore[reportPrivateUsage]
+
+        elif event_type == "sensor:use:changed":
+            use_changed = cast("SensorUseChangedEvent", message.get("data"))
+            if use_changed["pluginId"] != self._plugin["id"]:
+                return
+            self._uses[use_changed["sensorId"]] = use_changed["use"]
+            apply_use(
+                self._owned.get(use_changed["sensorId"]) or self._external.get(use_changed["sensorId"]),
+                use_changed["use"],
+            )
 
     def _on_sensor_state_write(
         self,

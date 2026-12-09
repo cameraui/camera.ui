@@ -30,7 +30,7 @@ import { disposeVirtualSensorHost, registerVirtualSensorHost } from './virtual.j
 import type { Logger } from '@camera.ui/common/logger';
 import type { Promisify, RPCClient } from '@camera.ui/rpc';
 import type { DeviceInfo, DiscoveredSensor, ModelSpec, PluginContract, PropertySpecOverride, SensorLike, SensorSourceState } from '@camera.ui/sdk';
-import type { SensorDeviceState, SensorJSON, SensorMembership, SensorSourcePatch } from '@camera.ui/sdk/internal';
+import type { SensorDeviceState, SensorJSON, SensorMembership, SensorSourcePatch, SensorUse } from '@camera.ui/sdk/internal';
 import type { Database } from '../api/database/index.js';
 import type { DBSensor, DBSensorDevice, DBSensorHistoryEntry } from '../api/database/types.js';
 import type { CoordinatorSensorInfo, CoordinatorSensorRole, DetectionCoordinatorInterface } from '../rpc/interfaces/detection.js';
@@ -69,6 +69,9 @@ export class SensorRegistry {
   private readonly devices = new Map<string, DBSensorDevice>();
   private readonly deviceStates = new Map<string, SensorDeviceState>();
   private readonly runtime = new Map<string, SensorRuntime>();
+  private readonly uses = new Map<string, SensorUse>();
+  private readonly useRun = randomUUID();
+  private useSeq = 0;
   private readonly propertyValues = new Map<string, unknown>();
   private readonly spanLabels = new Map<string, Set<string>>();
   private readonly coordinators = new Map<string, Promisify<DetectionCoordinatorInterface>>();
@@ -256,6 +259,7 @@ export class SensorRegistry {
     return {
       id: record._id,
       assignedCameraIds: [...record.assignedCameraIds],
+      use: this.useOf(record),
       active: true,
       stateSubject: true,
       deviceState: this.deviceStateFor(record),
@@ -487,6 +491,7 @@ export class SensorRegistry {
     record.assignedCameraIds.push(cameraId);
     this.persistRecord(sensorId, () => {});
     this.announceAssignment(record, cameraId, true);
+    this.announceUse(record);
     this.autoEnableDoorbellTrigger(record, cameraId).catch((error: unknown) => this.logger.warn('Failed to enable doorbell sensor as detection trigger:', error));
     if (this.runtime.has(sensorId)) this.enqueue(cameraId, () => this.pushSensorToCoordinator(record, cameraId));
     this.resyncOtherCameras(record, cameraId);
@@ -500,6 +505,7 @@ export class SensorRegistry {
     record.assignedCameraIds = record.assignedCameraIds.filter((id) => id !== cameraId);
     this.persistRecord(sensorId, () => {});
     this.announceAssignment(record, cameraId, false);
+    this.announceUse(record);
     this.enqueue(cameraId, () => this.removeSensorFromCoordinator(sensorId, cameraId));
     this.resyncOtherCameras(record, cameraId);
     this.settleSlots(cameraId, [], [record]);
@@ -587,6 +593,7 @@ export class SensorRegistry {
       if (record.assignedCameraIds.includes(cameraId)) {
         record.assignedCameraIds = record.assignedCameraIds.filter((id) => id !== cameraId);
         this.persistRecord(record._id, () => {});
+        this.announceUse(record);
       }
     }
   }
@@ -809,6 +816,7 @@ export class SensorRegistry {
       nativeId: record.nativeId,
       pluginId: record.pluginInfo.id,
       assignedCameraIds: [...record.assignedCameraIds],
+      use: this.uses.get(record._id),
       boundCameraId: record.boundCameraId,
       roomId: sensorRoomId(record),
       exposed: record.exposed,
@@ -1005,6 +1013,7 @@ export class SensorRegistry {
   private disconnectSensor(sensorId: string): void {
     const record = this.records.get(sensorId);
     this.runtime.delete(sensorId);
+    this.uses.delete(sensorId);
 
     // propertyValues stay as last-known state, the entity outlives the plugin
     if (record) {
@@ -1018,6 +1027,7 @@ export class SensorRegistry {
   public async syncCameraProviders(cameraId: string): Promise<void> {
     for (const record of this.records.values()) {
       if (!record.assignedCameraIds.includes(cameraId) || !this.runtime.has(record._id)) continue;
+      this.announceUse(record);
       await this.enqueue(cameraId, () => this.pushSensorToCoordinator(record, cameraId));
       this.resyncOtherCameras(record, cameraId);
     }
@@ -1175,6 +1185,26 @@ export class SensorRegistry {
     const assignments = this.dbs.camerasDB.get(cameraId)?.assignments;
     if (record.type !== SensorType.Object || isSensorInUse(assignments, record.type, record._id)) return record.type;
     return assignments?.objectAssist?.id === record.pluginInfo.id ? SensorType.ObjectAssist : record.type;
+  }
+
+  private useOf(record: DBSensor): SensorUse {
+    const used = record.assignedCameraIds.some((cameraId) => this.feedsCamera(record, cameraId));
+    const current = this.uses.get(record._id);
+    if (current?.used === used) return current;
+    const use = { used, run: this.useRun, seq: ++this.useSeq };
+    this.uses.set(record._id, use);
+    return use;
+  }
+
+  private announceUse(record: DBSensor): void {
+    if (!this.runtime.has(record._id)) return;
+    const current = this.uses.get(record._id);
+    const use = this.useOf(record);
+    if (use === current) return;
+    this.safePublish(NamespaceManager.sensorRegistryNamespaces().sensorsSubject, {
+      type: 'sensor:use:changed',
+      data: { sensorId: record._id, pluginId: record.pluginInfo.id, use },
+    });
   }
 
   private feedsCamera(record: DBSensor, cameraId: string): boolean {

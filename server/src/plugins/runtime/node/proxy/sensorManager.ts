@@ -5,12 +5,12 @@ import { NamespaceManager } from '../../../../rpc/namespaces.js';
 import { getDetectionTypes } from '../../../../sensors/types.js';
 import { limitRegistration } from './limiter.js';
 import { watchReconnect } from './reconnect.js';
-import { SensorProxy, sensorHandlerOptions } from './sensor.js';
+import { applyUse, SensorProxy, sensorHandlerOptions } from './sensor.js';
 
 import type { Logger } from '@camera.ui/common';
 import type { Promisify, RPCClient } from '@camera.ui/rpc';
 import type { AdoptedSensor, BasePlugin, ModelSpec, PluginInfo, Sensor, SensorDiscoveryProvider, SensorHistoryEntry, SensorManager, SensorType } from '@camera.ui/sdk';
-import type { SensorJSON } from '@camera.ui/sdk/internal';
+import type { SensorJSON, SensorUse } from '@camera.ui/sdk/internal';
 import type { DetectionCoordinatorInterface } from '../../../../rpc/interfaces/detection.js';
 import type {
   SensorAddedEvent,
@@ -24,6 +24,7 @@ import type {
   SensorRegistryInterface,
   SensorSourceChangedEvent,
   SensorSpecsChangedEvent,
+  SensorUseChangedEvent,
   StoredSensorData,
 } from '../../../../rpc/interfaces/sensor.js';
 import type { StorageController } from '../storageController.js';
@@ -59,6 +60,7 @@ export class SensorManagerProxy implements SensorManager {
   #external = new Map<string, Sensor<any>>();
   #consumed = new Map<string, SensorProxy>();
   #unsent = new Map<string, Set<string>>();
+  #uses = new Map<string, SensorUse>();
 
   #globalUnsubscribe?: () => void;
   #stopReconnectWatch?: () => void;
@@ -91,7 +93,7 @@ export class SensorManagerProxy implements SensorManager {
   public async init(): Promise<void> {
     if (!this.#consumesSomething && !this.#providesAdopted) return;
 
-    await this.#ensureGlobalSubscription();
+    await this._ensureGlobalSubscription();
     if (!this.#consumesSomething) return;
 
     const run = this.#eventChain.then(() => this.#configureConsumed());
@@ -144,14 +146,40 @@ export class SensorManagerProxy implements SensorManager {
 
   /** @internal */
   public async _trackCameraSensor(sensor: Sensor<any, any, any>): Promise<void> {
-    await this.#ensureGlobalSubscription();
+    await this._ensureGlobalSubscription();
     this.#external.set(sensor.id, sensor);
+    applyUse(sensor, this.#uses.get(sensor.id));
   }
 
   /** @internal */
   public _untrackCameraSensor(sensorId: string): void {
     this.#external.delete(sensorId);
     this.#unsent.delete(sensorId);
+    this.#uses.delete(sensorId);
+  }
+
+  /** @internal */
+  public async _ensureGlobalSubscription(): Promise<void> {
+    if (this.#globalUnsubscribe) return;
+
+    this.#stopReconnectWatch ??= watchReconnect(
+      this.#proxy,
+      async () => {
+        await this.#sendUnsent();
+        await this.#resync();
+      },
+      (error) => this.#logger.debug('Sensor reconnect watch ended:', error),
+      { debounce: true },
+    );
+
+    const ns = NamespaceManager.sensorRegistryNamespaces();
+    this.#globalUnsubscribe = await this.#proxy.subscribe<SensorEventMessage>(ns.sensorsSubject, (message) => {
+      this.#eventChain = this.#eventChain
+        .then(() => this.#onGlobalSensorEvent(message))
+        .catch((error: unknown) => {
+          this.#logger.warn('Sensor event handling failed:', error);
+        });
+    });
   }
 
   /** @internal */
@@ -172,6 +200,7 @@ export class SensorManagerProxy implements SensorManager {
     for (const sensor of [...this.#owned.values()]) {
       const registration = await this.#registryProxy.registerSensor(this.#registrationJson(sensor), this.#plugin.id);
       sensor._setAssignedCameras(registration.assignedCameraIds);
+      applyUse(sensor, registration.use);
       sensor._applyDeviceState(registration.deviceState);
       sensor._applyPropertySpecs(registration.propertySpecs);
     }
@@ -236,13 +265,14 @@ export class SensorManagerProxy implements SensorManager {
     this.#cleanups.delete(sensorId);
     this.#owned.delete(sensorId);
     this.#unsent.delete(sensorId);
+    this.#uses.delete(sensorId);
     sensor._cleanup();
     return sensor;
   }
 
   async #bind(sensor: Sensor<any, any, any>, recordId: string): Promise<void> {
     // producers need the global stream too, their detection fan-out reads assignedCameraIds
-    await this.#ensureGlobalSubscription();
+    await this._ensureGlobalSubscription();
 
     sensor._setPluginId(this.#plugin.id);
     sensor._setId(recordId);
@@ -254,6 +284,7 @@ export class SensorManagerProxy implements SensorManager {
     const sensorJSON = this.#registrationJson(sensor);
     const registration = await this.#registryProxy.registerSensor(sensorJSON, this.#plugin.id);
     sensor._setAssignedCameras(registration.assignedCameraIds);
+    applyUse(sensor, registration.use);
     sensor._applyDeviceState(registration.deviceState);
     sensor._applyPropertySpecs(registration.propertySpecs);
 
@@ -314,6 +345,7 @@ export class SensorManagerProxy implements SensorManager {
       unsubscribeEvents();
       await rpcCleanup();
     });
+    applyUse(sensor, this.#uses.get(sensor.id));
 
     sensor._setActive(true);
   }
@@ -336,29 +368,6 @@ export class SensorManagerProxy implements SensorManager {
     }
 
     await this.#pluginInstance?.configureSensors?.(Array.from(this.#consumed.values()));
-  }
-
-  async #ensureGlobalSubscription(): Promise<void> {
-    if (this.#globalUnsubscribe) return;
-
-    this.#stopReconnectWatch ??= watchReconnect(
-      this.#proxy,
-      async () => {
-        await this.#sendUnsent();
-        await this.#resync();
-      },
-      (error) => this.#logger.debug('Sensor reconnect watch ended:', error),
-      { debounce: true },
-    );
-
-    const ns = NamespaceManager.sensorRegistryNamespaces();
-    this.#globalUnsubscribe = await this.#proxy.subscribe<SensorEventMessage>(ns.sensorsSubject, (message) => {
-      this.#eventChain = this.#eventChain
-        .then(() => this.#onGlobalSensorEvent(message))
-        .catch((error: unknown) => {
-          this.#logger.warn('Sensor event handling failed:', error);
-        });
-    });
   }
 
   async #sendUnsent(): Promise<void> {
@@ -401,6 +410,7 @@ export class SensorManagerProxy implements SensorManager {
       const held = this.#consumed.get(data.id);
       if (own) {
         syncAssignedCameras(own, data.assignedCameraIds);
+        applyUse(own, data.use);
       } else if (!this.#isConsumable(data)) {
         if (held && !data.exposed) this.#releaseConsumed(data.id);
       } else if (!held) {
@@ -552,6 +562,13 @@ export class SensorManagerProxy implements SensorManager {
           else cameras.delete(event.cameraId);
           target._setAssignedCameras([...cameras]);
         }
+        break;
+      }
+      case 'sensor:use:changed': {
+        const event = message.data as SensorUseChangedEvent;
+        if (event.pluginId !== this.#plugin.id) break;
+        this.#uses.set(event.sensorId, event.use);
+        applyUse(this.#owned.get(event.sensorId) ?? this.#external.get(event.sensorId), event.use);
         break;
       }
     }

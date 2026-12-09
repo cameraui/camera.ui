@@ -9,7 +9,7 @@ import { getDetectionTypes } from '../../../../sensors/types.js';
 import { buildSnapshotUrl, buildTargetUrl } from '../../../../utils/camera.js';
 import { rewriteSourceUrlsForRemote } from '../remoteUrls.js';
 import { limitRegistration } from './limiter.js';
-import { sensorHandlerOptions } from './sensor.js';
+import { applyUse, sensorHandlerOptions } from './sensor.js';
 
 import type { Logger } from '@camera.ui/common';
 import type { Promisify, RPCClient } from '@camera.ui/rpc';
@@ -246,6 +246,7 @@ export class CameraDeviceProxy extends CameraDevice {
     for (const { sensor } of [...this.#ownedSensors.values()]) {
       const registration = await this.#sensorRegistryProxy.registerSensor(this.#registrationJson(sensor, true), this.#plugin.id, { assignCameraId: this.id });
       sensor._setAssignedCameras(registration.assignedCameraIds);
+      applyUse(sensor, registration.use);
       sensor._applyDeviceState(registration.deviceState);
       sensor._applyPropertySpecs(registration.propertySpecs);
     }
@@ -274,9 +275,13 @@ export class CameraDeviceProxy extends CameraDevice {
       sensorJSON.modelSpec = modelSpec;
     }
 
+    // assignment and use changes arrive on the global stream, a use change can beat the reply
+    await this.#sensorManager._ensureGlobalSubscription();
+
     const registration = await this.#sensorRegistryProxy.registerSensor(sensorJSON, this.#plugin.id, { assignCameraId: this.id });
     sensor._setAssignedCameras(registration.assignedCameraIds);
     sensor._setAssignmentLocked?.();
+    applyUse(sensor, registration.use);
     sensor._applyDeviceState(registration.deviceState);
     sensor._applyPropertySpecs(registration.propertySpecs);
 

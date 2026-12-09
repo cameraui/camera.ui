@@ -9,7 +9,7 @@ import type {
   SensorSourceState,
   SensorType,
 } from '@camera.ui/sdk';
-import type { PropertyChangedEvent, SensorDeviceState, SensorJSON, SensorSourcePatch } from '@camera.ui/sdk/internal';
+import type { PropertyChangedEvent, SensorDeviceState, SensorJSON, SensorSourcePatch, SensorUse } from '@camera.ui/sdk/internal';
 
 export interface DiscoveredSensorListItem extends DiscoveredSensor {
   pluginId: string;
@@ -42,6 +42,7 @@ export interface StoredSensorData {
   nativeId?: string;
   pluginId: string;
   assignedCameraIds: string[];
+  use?: SensorUse;
   boundCameraId?: string;
   roomId?: string;
   exposed: boolean;
@@ -69,6 +70,7 @@ export interface SensorRefreshedState {
 export interface SensorRegistration {
   id: string;
   assignedCameraIds: string[];
+  use?: SensorUse;
   active: boolean;
   stateSubject?: boolean;
   deviceState: SensorDeviceState;
@@ -177,6 +179,12 @@ export interface SensorAssignmentChangedEvent {
   assigned: boolean;
 }
 
+export interface SensorUseChangedEvent {
+  sensorId: string;
+  pluginId: string;
+  use: SensorUse;
+}
+
 export interface SensorEventMessage {
   type:
     | 'property:changed'
@@ -188,6 +196,7 @@ export interface SensorEventMessage {
     | 'sensor:displayName:changed'
     | 'sensor:capabilities:changed'
     | 'sensor:assignment:changed'
+    | 'sensor:use:changed'
     | 'sensor:exposed:changed'
     | 'sensor:device:changed'
     | 'sensor:specs:changed'
@@ -202,6 +211,7 @@ export interface SensorEventMessage {
     | SensorDisplayNameChangedEvent
     | SensorCapabilitiesChangedEvent
     | SensorAssignmentChangedEvent
+    | SensorUseChangedEvent
     | SensorExposedChangedEvent
     | SensorDeviceChangedEvent
     | SensorSpecsChangedEvent
