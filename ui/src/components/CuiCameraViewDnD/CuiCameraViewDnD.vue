@@ -450,6 +450,13 @@ function expandCameraById(cameraId: string): void {
   emit('expand', camera, true);
 }
 
+function collapseCard(): void {
+  if (fullScreenCard.value === undefined) return;
+  const camera = shownOf(fullScreenCard.value);
+  fullScreenCard.value = undefined;
+  if (camera) emit('expand', camera, false);
+}
+
 function toggleFullScreenCard(camera: DBCamera, index: number, expanded: boolean): void {
   if (!expanded) {
     collapsingCard.value = index;
@@ -631,12 +638,15 @@ watch(expandedIdx, async (idx, before) => {
   }
 });
 
+watch(
+  () => cameraCardProps.value?.expandableCard,
+  (expandable) => {
+    if (!expandable) collapseCard();
+  },
+);
+
 watch(currentMode, (mode) => {
-  if (mode !== 'normal' && fullScreenCard.value !== undefined) {
-    const camera = shownOf(fullScreenCard.value);
-    fullScreenCard.value = undefined;
-    if (camera) emit('expand', camera, false);
-  }
+  if (mode !== 'normal') collapseCard();
   if (!gsInstance) return;
   gsInstance.setStatic(mode === 'normal');
   syncDrag();

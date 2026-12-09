@@ -1767,11 +1767,11 @@ function onCardClick(event: MouseEvent) {
 
   if (findArmed.value) {
     freezeAt(event.clientX, event.clientY);
+  } else if (revealOnTap) {
+    // on touch the first tap brings up the controls, the next one opens or expands
+    controls.reveal();
   } else if (tapsForRedirect.value) {
     openCamera();
-  } else if (revealOnTap) {
-    // on touch the first tap brings up the controls, the next one expands
-    controls.reveal();
   } else if (tapsForExpand.value && !liveResting.value) {
     toggleExpand();
   }
