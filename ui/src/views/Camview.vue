@@ -221,7 +221,7 @@
       class="absolute left-0 z-11 px-2 dark-mode"
       :style="{
         bottom: controlsBottom,
-        right: sideTimeline ? `${sideWidth}px` : '0',
+        right: `${sideWidth}px`,
         transition: 'bottom 0.25s ease-out, right 0.25s ease-out',
       }"
       @mic="toggleIntercom"
@@ -541,7 +541,7 @@ const controlsBottom = computed(() => {
   return bottombarHeight.value > 0 ? '0.5rem' : 'var(--cui-bottom-gap)';
 });
 
-const sideWidth = computed(() => (timelineSpaceOccupied.value ? sideTimelineWidth.value : 0));
+const sideWidth = computed(() => (sideTimeline.value && timelineSpaceOccupied.value ? sideTimelineWidth.value : 0));
 
 const fabOffset = computed(() => (sideWidth.value ? `calc(${sideWidth.value}px + 1.25rem + var(--safe-area-inset-right))` : undefined));
 

@@ -14,7 +14,7 @@
                 :paginator="pagination.page! > 1 || (users?.result && users.result.length > 15)"
                 data-key="id"
                 :loading="isLoading"
-                :pt="tablePtOptions"
+                :pt="CUI_DATA_TABLE_PT"
                 striped-rows
                 scrollable
               >
@@ -65,7 +65,7 @@
             <div class="flex flex-col gap-6">
               <span class="text-sm">{{ $t('views.settings.logged_in_users_info') }}</span>
 
-              <CuiDataTable ref="sessionsTableRef" :value="sessions" :loading="sessionsLoading" :pt="tablePtOptions" striped-rows scrollable>
+              <CuiDataTable ref="sessionsTableRef" :value="sessions" :loading="sessionsLoading" :pt="CUI_DATA_TABLE_PT" striped-rows scrollable>
                 <template #loading>
                   <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
                 </template>
@@ -119,15 +119,14 @@ import EditIcon from '~icons/mdi/account-edit';
 import { AuthQuery } from '@/api/routes/auth.js';
 import { UsersQuery } from '@/api/routes/users.js';
 import { entryRowId } from '@/common/entryMenu.js';
+import { CUI_DATA_TABLE_PT } from '@/components/CuiDataTable/types.js';
 import SecretCreatedDialog from '@/components/CuiDialog/templates/SecretCreated/SecretCreated.vue';
 import UserFormDialog from '@/components/CuiDialog/templates/UserForm/UserForm.vue';
 
 import type { SecretCreatedProps } from '@/components/CuiDialog/templates/SecretCreated/types.js';
 import type { UserFormProps } from '@/components/CuiDialog/templates/UserForm/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
-import type { PassThrough } from '@openvue/core';
 import type { DBUser, PaginationQuery } from '@shared/types';
-import type { DataTablePassThroughOptions } from 'openvue';
 
 const authQuery = new AuthQuery();
 const usersQuery = new UsersQuery();
@@ -146,17 +145,6 @@ const { mutate: removeUser, isPending: removeLoading } = usersQuery.removeUserQu
 const { mutateAsync: resetUserPassword } = usersQuery.resetUserPasswordQuery();
 const { data: userSessions, isBusy: tokensLoading } = authQuery.listAllSessionsQuery(sessionsPagination);
 const { mutate: revokeSession, isPending: revokeLoading } = authQuery.revokeSessionQuery();
-
-const tablePtOptions: PassThrough<DataTablePassThroughOptions> = {
-  bodyRow: {
-    class: 'text-sm text-secondary',
-  },
-  column: {
-    columnTitle: {
-      class: 'text-sm',
-    },
-  },
-};
 
 const usersTableRef = useTemplateRef('usersTableRef');
 const sessionsTableRef = useTemplateRef('sessionsTableRef');

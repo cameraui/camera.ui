@@ -488,6 +488,11 @@ export interface CuiHomeDockProps {
   roomNames: Map<string, string>;
   inline: boolean;
   editing: boolean;
+  editable?: boolean;
+}
+
+export interface CuiHomeDockEmits {
+  (e: 'edit'): void;
 }
 
 export interface CuiHomeDockItemProps {

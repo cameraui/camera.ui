@@ -220,6 +220,7 @@ import { isSelectClick } from '@/common/entryMenu.js';
 import { cameraAspectRatio, keepUnchangedItems } from '@/common/utils.js';
 import CuiCameraSnapshot from '@/components/CuiCameraSnapshot/CuiCameraSnapshot.vue';
 import { CAMERA_SETUP_DIALOG_SIZE } from '@/components/CuiCameraSetup/types.js';
+import { CUI_DATA_TABLE_PT } from '@/components/CuiDataTable/types.js';
 import AddCameraDialog from '@/components/CuiDialog/templates/AddCamera/AddCamera.vue';
 import ConfirmCameraDialog from '@/components/CuiDialog/templates/ConfirmCamera/ConfirmCamera.vue';
 import ConnectionSchemaDialog from '@/components/CuiDialog/templates/ConnectionSchema/ConnectionSchema.vue';
@@ -252,14 +253,7 @@ const { deleteCameraRecordings } = useRecordingsDelete();
 const { data: cameraList } = camerasQuery.getCamerasQuery({ page: 1, pageSize: -1 });
 
 const tablePtOptions: PassThrough<DataTablePassThroughOptions> = {
-  bodyRow: {
-    class: 'text-sm text-secondary',
-  },
-  column: {
-    columnTitle: {
-      class: 'text-sm',
-    },
-  },
+  ...CUI_DATA_TABLE_PT,
   datatable: {
     class: 'z-0',
   },

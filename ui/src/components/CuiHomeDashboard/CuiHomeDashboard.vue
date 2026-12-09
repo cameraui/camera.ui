@@ -19,8 +19,10 @@
         :tiles="content.tiles"
         :room-names="roomNames"
         :editing
+        :editable="!kiosk"
         :inert="saving"
         inline
+        @edit="startEdit"
       />
 
       <div v-if="pageId === CAMERAS_PAGE" class="home__page" :class="{ 'home__page--empty': noCameras || pageEmpty }" :style="{ gap: `${gap}px` }">
@@ -145,8 +147,10 @@
         :tiles="content.tiles"
         :room-names="roomNames"
         :editing
+        :editable="!kiosk"
         :inert="saving"
         :inline="false"
+        @edit="startEdit"
       />
     </div>
 

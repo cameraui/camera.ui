@@ -201,7 +201,7 @@
               <div class="flex flex-col gap-6">
                 <span class="text-sm">{{ $t('views.settings.api_tokens.info') }}</span>
 
-                <CuiDataTable ref="tokensTableRef" :value="apiTokens ?? []" data-key="id" :loading="apiTokensLoading" :pt="sessionsTablePt" striped-rows scrollable>
+                <CuiDataTable ref="tokensTableRef" :value="apiTokens ?? []" data-key="id" :loading="apiTokensLoading" :pt="CUI_DATA_TABLE_PT" striped-rows scrollable>
                   <template #loading>
                     <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
                   </template>
@@ -259,7 +259,7 @@
               <div class="flex flex-col gap-6">
                 <span class="text-sm">{{ $t('views.settings.connected_apps.info') }}</span>
 
-                <CuiDataTable ref="appsTableRef" :value="connectedApps" data-key="id" :pt="sessionsTablePt" striped-rows scrollable>
+                <CuiDataTable ref="appsTableRef" :value="connectedApps" data-key="id" :pt="CUI_DATA_TABLE_PT" striped-rows scrollable>
                   <Column field="name" :header="$t('views.settings.connected_apps.name_label')" header-class="p-2 h-7 min-h-7 max-h-7" class="p-2 h-7 min-h-7 max-h-7">
                     <template #body="{ data }">
                       <div class="flex items-center gap-3" :data-row-id="data.id">
@@ -303,7 +303,7 @@
               <div class="flex flex-col gap-6">
                 <span class="text-sm">{{ $t('views.settings.active_sessions.info') }}</span>
 
-                <CuiDataTable ref="sessionsTableRef" :value="sessions ?? []" data-key="id" :loading="sessionsLoading" :pt="sessionsTablePt" striped-rows scrollable>
+                <CuiDataTable ref="sessionsTableRef" :value="sessions ?? []" data-key="id" :loading="sessionsLoading" :pt="CUI_DATA_TABLE_PT" striped-rows scrollable>
                   <template #loading>
                     <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
                   </template>
@@ -371,6 +371,7 @@ import { AuthQuery } from '@/api/routes/auth.js';
 import { isHaIngress, isProxySignIn } from '@/common/base.js';
 import { entryRowId } from '@/common/entryMenu.js';
 import { formatRelativeTime, readImgUpload } from '@/common/utils.js';
+import { CUI_DATA_TABLE_PT } from '@/components/CuiDataTable/types.js';
 import ChangePasswordDialog from '@/components/CuiDialog/templates/ChangePassword/ChangePassword.vue';
 import ChangeUsernameDialog from '@/components/CuiDialog/templates/ChangeUsername/ChangeUsername.vue';
 import CreateApiTokenDialog from '@/components/CuiDialog/templates/CreateApiToken/CreateApiToken.vue';
@@ -392,9 +393,7 @@ import type { TwoFactorDisableProps } from '@/components/CuiDialog/templates/Two
 import type { TwoFactorRegenerateProps } from '@/components/CuiDialog/templates/TwoFactorRegenerate/types.js';
 import type { TwoFactorSetupProps } from '@/components/CuiDialog/templates/TwoFactorSetup/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
-import type { PassThrough } from '@openvue/core';
 import type { ApiTokenInfo, ClientKind, ConnectedAppInfo } from '@shared/types';
-import type { DataTablePassThroughOptions } from 'openvue';
 
 const authQuery = new AuthQuery();
 
@@ -461,17 +460,6 @@ const sessionMenu = useEntryMenu(sessionsTableRef, { selector: '.p-datatable-tbo
 
 const biometricCardVisible = computed(() => isCapacitor && biometryAvailable.value && !firststeps.value);
 const apiTokensVisible = computed(() => !isIngress || user.value?.role === 'master');
-
-const sessionsTablePt: PassThrough<DataTablePassThroughOptions> = {
-  bodyRow: {
-    class: 'text-sm text-secondary',
-  },
-  column: {
-    columnTitle: {
-      class: 'text-sm',
-    },
-  },
-};
 
 const otherSessionsCount = computed(() => (sessions.value ?? []).filter((s) => !s.is_current && !s.managed).length);
 

@@ -274,34 +274,47 @@
                   @click="saveScheduler"
                 />
               </div>
+            </div>
+          </template>
+        </Card>
+      </div>
 
-              <div v-if="scheduledBackups.length" class="flex flex-col gap-2">
-                <span class="text-sm font-semibold">{{ $t('views.settings.backup_existing') }}</span>
+      <div>
+        <span class="card-title">{{ $t('views.settings.backup_existing') }}</span>
+        <Card class="cui-card">
+          <template #content>
+            <div v-if="schedulerLoading" class="flex w-full items-center justify-center py-6">
+              <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
+            </div>
+            <div v-else class="flex flex-col gap-6">
+              <span class="text-sm">{{ $t('views.settings.backup_existing_info') }}</span>
 
-                <CuiDataTable ref="backupsTableRef" :value="scheduledBackups" data-key="filename" striped-rows scrollable>
-                  <Column field="timestamp" :header="$t('views.settings.backup_col_created')" header-class="p-2" class="p-2">
-                    <template #body="{ data }">
-                      <div class="flex flex-col min-w-0" :data-row-id="data.filename">
-                        <span class="text-sm text-color whitespace-nowrap">{{ new Date(data.timestamp).toLocaleString() }}</span>
-                        <span class="text-xs text-muted truncate font-mono">{{ data.filename }}</span>
-                      </div>
-                    </template>
-                  </Column>
-                  <Column field="size" :header="$t('views.settings.backup_col_size')" header-class="p-2" class="p-2 text-sm whitespace-nowrap tabular-nums">
-                    <template #body="{ data }">{{ formatBytes(data.size) }}</template>
-                  </Column>
-                  <Column field="encrypted" :header="$t('views.settings.backup_col_encryption')" header-class="p-2" class="p-2 text-sm whitespace-nowrap">
-                    <template #body="{ data }">{{ encryptionLabel(data) }}</template>
-                  </Column>
-                  <Column field="actions" header-class="p-0 pr-2" class="p-0 pr-2 cui-entry-cell">
-                    <template #body>
-                      <div class="cui-entry-tools justify-end">
-                        <CuiEntryMore @click="backupMenu.openFrom" />
-                      </div>
-                    </template>
-                  </Column>
-                </CuiDataTable>
-              </div>
+              <CuiDataTable ref="backupsTableRef" :value="scheduledBackups" data-key="filename" :pt="CUI_DATA_TABLE_PT" striped-rows scrollable>
+                <Column field="timestamp" :header="$t('views.settings.backup_col_created')" header-class="p-2" class="p-2">
+                  <template #body="{ data }">
+                    <div class="flex flex-col min-w-0" :data-row-id="data.filename">
+                      <span class="text-sm text-color whitespace-nowrap">{{ new Date(data.timestamp).toLocaleString() }}</span>
+                      <span class="text-xs text-muted truncate font-mono">{{ data.filename }}</span>
+                    </div>
+                  </template>
+                </Column>
+                <Column field="size" :header="$t('views.settings.backup_col_size')" header-class="p-2" class="p-2 text-sm whitespace-nowrap tabular-nums">
+                  <template #body="{ data }">{{ formatBytes(data.size) }}</template>
+                </Column>
+                <Column field="encrypted" :header="$t('views.settings.backup_col_encryption')" header-class="p-2" class="p-2 text-sm whitespace-nowrap">
+                  <template #body="{ data }">{{ encryptionLabel(data) }}</template>
+                </Column>
+                <Column field="actions" header-class="p-0 pr-2" class="p-0 pr-2 cui-entry-cell">
+                  <template #body>
+                    <div class="cui-entry-tools justify-end">
+                      <CuiEntryMore @click="backupMenu.openFrom" />
+                    </div>
+                  </template>
+                </Column>
+                <template #empty>
+                  <span class="text-muted text-sm">{{ $t('views.settings.backup_none') }}</span>
+                </template>
+              </CuiDataTable>
             </div>
           </template>
         </Card>
@@ -338,6 +351,7 @@ import {
 } from '@/api/routes/backup.js';
 import { entryRowId } from '@/common/entryMenu.js';
 import { extractErrorMessage, formatBytes, formatRelativeTime } from '@/common/utils.js';
+import { CUI_DATA_TABLE_PT } from '@/components/CuiDataTable/types.js';
 import { readThemeStorage } from '@/stores/theme.js';
 
 import type { MenuItem } from '@/components/CuiMenu/types.js';

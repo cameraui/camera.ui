@@ -60,7 +60,9 @@
 import { SecuritySystemProperty } from '@camera.ui/sdk';
 import { HOME_DOCK_KEYS } from '@shared/types';
 
+import { hapticImpact } from '@/common/haptics.js';
 import { isSensorActive, securityColor, sensorIcon, sensorStatus, sensorToneColor, sensorTypeIcon, toneColor } from '@/common/sensorDisplay.js';
+import { blockCallouts, createLongPress } from '@/utils/longPress.js';
 
 import CuiHomeDockItem from './CuiHomeDockItem.vue';
 import CuiHomeDockPanel from './CuiHomeDockPanel.vue';
@@ -68,12 +70,15 @@ import { DOCK_CATEGORIES, HOME_ICONS, opened, unlocked } from './home.js';
 
 import type { ReactiveSensor } from '@camera.ui/browser';
 import type { DBHomeDockKey } from '@shared/types';
-import type { CuiHomeDockProps, HomeDockCategory, HomeDockItem, HomePoint } from './types.js';
+import type { CuiHomeDockEmits, CuiHomeDockProps, HomeDockCategory, HomeDockItem, HomePoint } from './types.js';
 
 const props = defineProps<CuiHomeDockProps>();
+const emit = defineEmits<CuiHomeDockEmits>();
 const order = defineModel<DBHomeDockKey[]>('order');
 
 const { t } = useI18n();
+
+const HOLD_MS = 500;
 
 const slotRef = useTemplateRef<HTMLDivElement>('slotRef');
 const listRef = useTemplateRef<HTMLElement>('listRef');
@@ -82,6 +87,37 @@ const open = ref<DBHomeDockKey>();
 const dragKey = ref<DBHomeDockKey>();
 
 let swappedWith: DBHomeDockKey | undefined;
+
+const hold = createLongPress({
+  delayMs: HOLD_MS,
+  onPress: () => {
+    blockCallouts(false);
+    hapticImpact('medium');
+    open.value = undefined;
+    emit('edit');
+  },
+});
+
+useEventListener(listRef, 'pointerdown', (event: PointerEvent) => {
+  if (!props.editable || props.editing || !(event.target as Element).closest('.home-dock-item')) return;
+  if (event.pointerType !== 'mouse') blockCallouts(true);
+  hold.down(event);
+});
+useEventListener(listRef, 'pointermove', hold.move);
+useEventListener(listRef, ['pointerup', 'pointercancel'], (event: PointerEvent) => {
+  blockCallouts(false);
+  hold.up(event);
+});
+useEventListener(
+  listRef,
+  'click',
+  (event: MouseEvent) => {
+    if (!hold.takeClick()) return;
+    event.preventDefault();
+    event.stopPropagation();
+  },
+  { capture: true },
+);
 
 const { left, width, bottom } = useElementBounding(slotRef);
 const pageLocked = useScrollLock(document.documentElement);

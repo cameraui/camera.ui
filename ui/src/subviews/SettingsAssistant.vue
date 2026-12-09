@@ -563,7 +563,7 @@
             <div class="flex flex-col gap-6">
               <span class="text-sm">{{ $t('views.settings.assistant_usage_info') }}</span>
 
-              <CuiDataTable :value="usage ?? []" data-key="key" :loading="usageLoading" :pt="usageTablePt" striped-rows scrollable>
+              <CuiDataTable :value="usage ?? []" data-key="key" :loading="usageLoading" :pt="CUI_DATA_TABLE_PT" striped-rows scrollable>
                 <template #loading>
                   <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
                 </template>
@@ -716,6 +716,7 @@ import { NVR_PLUGIN_NAME } from '@/common/constants.js';
 import { languageOptions } from '@/common/languageOptions.js';
 import { deepToRaw, randomId } from '@/common/utils.js';
 import { toolDisplayName } from '@/components/CuiAssistantToolCall/types.js';
+import { CUI_DATA_TABLE_PT } from '@/components/CuiDataTable/types.js';
 import AssistantModelDialog from '@/components/CuiDialog/templates/AssistantModel/AssistantModel.vue';
 import AssistantScheduleModel from '@/components/CuiDialog/templates/AssistantScheduleModel/AssistantScheduleModel.vue';
 
@@ -724,7 +725,6 @@ import type { AssistantModelFormProps } from '@/components/CuiDialog/templates/A
 import type { AssistantScheduleModelProps } from '@/components/CuiDialog/templates/AssistantScheduleModel/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { TextAlert } from '@camera.ui/nvr';
-import type { PassThrough } from '@openvue/core';
 import type {
   AssistantInfo,
   AssistantMaskedSettings,
@@ -736,7 +736,6 @@ import type {
   DBAssistantScheduleDelivery,
   PatchAssistantInput,
 } from '@shared/types';
-import type { DataTablePassThroughOptions } from 'openvue';
 
 type SchedulePreset = 'daily' | 'weekdays' | 'weekends' | 'weekly' | 'hourly' | 'custom';
 type ToolSource = { key: string; label: string; serverId?: string; tools: AssistantToolInfo[] };
@@ -780,11 +779,6 @@ const CARD_FIELDS = {
   external: ['mcpServers'],
 } satisfies Record<string, (keyof AssistantMaskedSettings)[]>;
 const NUMERIC_COLUMN_PT = { columnHeaderContent: { class: 'justify-end' } };
-const usageTablePt: PassThrough<DataTablePassThroughOptions> = {
-  bodyRow: { class: 'text-sm text-secondary' },
-  column: { columnTitle: { class: 'text-sm' } },
-};
-
 const assistantQuery = new AssistantQuery();
 const camerasQuery = new CamerasQuery();
 

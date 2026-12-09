@@ -4788,6 +4788,8 @@ export default {
       backup_last_run: 'Last run: {info}',
       backup_last_run_never: 'never',
       backup_existing: 'Available backups',
+      backup_none: 'No backups yet',
+      backup_existing_info: 'The archives of the scheduled backups in the destination folder. Download, restore or remove one from its menu.',
       backup_col_created: 'Created',
       backup_col_size: 'Size',
       backup_col_encryption: 'Encryption',

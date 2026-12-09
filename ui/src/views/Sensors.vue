@@ -452,6 +452,7 @@ import { asyncComponent } from '@/common/asyncComponent.js';
 import { isSelectClick } from '@/common/entryMenu.js';
 import { sensorActive, sensorIcon, sensorReading, sensorReadTone, sensorTypeIcon } from '@/common/sensorDisplay.js';
 import { keepUnchangedItems } from '@/common/utils.js';
+import { CUI_DATA_TABLE_PT } from '@/components/CuiDataTable/types.js';
 import { useSensorHistoryDialog } from '@/components/CuiDialog/templates/SensorHistory/useSensorHistoryDialog.js';
 import { sensorPreview } from '@/components/CuiSensorPreview/preview.js';
 import { useBulkReport } from '@/composables/useBulkReport.js';
@@ -549,14 +550,7 @@ const STATE_COLORS: Record<SensorState, string> = {
 const STATE_SEVERITY: SensorState[] = ['removed', 'unavailable', 'disconnected'];
 
 const tablePtOptions: PassThrough<DataTablePassThroughOptions> = {
-  bodyRow: {
-    class: 'text-sm text-secondary',
-  },
-  column: {
-    columnTitle: {
-      class: 'text-sm',
-    },
-  },
+  ...CUI_DATA_TABLE_PT,
   datatable: {
     class: 'z-0',
   },

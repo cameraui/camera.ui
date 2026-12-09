@@ -106,7 +106,6 @@ const SLOP_PX = 6;
 const EDGE_PX = 48;
 const SLIDE_MS = 200;
 const CLICK_AFTER_DROP_MS = 300;
-const PILL_FADE = 40;
 
 const pagesRef = useTemplateRef<HTMLElement>('pagesRef');
 const atStart = ref(true);
@@ -259,10 +258,7 @@ watch(page, (id) => {
   const nav = pagesRef.value;
   const pill = pillOf(id);
   if (!nav || !pill) return;
-  const start = pill.offsetLeft - PILL_FADE;
-  const end = pill.offsetLeft + pill.offsetWidth + PILL_FADE - nav.clientWidth;
-  if (start < nav.scrollLeft) nav.scrollTo({ left: start, behavior: 'smooth' });
-  else if (end > nav.scrollLeft) nav.scrollTo({ left: end, behavior: 'smooth' });
+  nav.scrollTo({ left: pill.offsetLeft + pill.offsetWidth / 2 - nav.clientWidth / 2, behavior: 'smooth' });
 });
 
 onBeforeUnmount(stop);

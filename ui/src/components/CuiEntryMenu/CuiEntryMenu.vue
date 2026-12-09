@@ -1,5 +1,5 @@
 <template>
-  <Teleport to="body">
+  <Teleport :to="topmostFullscreen ?? 'body'">
     <div
       v-if="request"
       class="cui-entry-menu fixed inset-0"
@@ -59,6 +59,8 @@
 </template>
 
 <script setup lang="ts">
+import { useTopmostFullscreenElement } from '@camera.ui/browser';
+
 import { entryMenu, visibleBox } from '@/common/entryMenu.js';
 import { closeOpenMenu, registerOpenMenu, releaseOpenMenu } from '@/common/menuRegistry.js';
 
@@ -90,6 +92,7 @@ const PEEK_HEIGHT_SHARE = 0.4;
 
 const router = useRouter();
 const { phoneBreakpoint } = useSharedCuiBreakpoint();
+const topmostFullscreen = useTopmostFullscreenElement();
 
 const request = shallowRef<EntryMenuRequest>();
 const shown = ref(false);
@@ -120,7 +123,7 @@ let closeTimer: ReturnType<typeof setTimeout> | undefined;
 
 watch(entryMenu, (next) => {
   if (!next || next === request.value) return;
-  if (!next.touch && phoneBreakpoint.value) openSheet(next);
+  if (!next.touch && phoneBreakpoint.value && !topmostFullscreen.value) openSheet(next);
   else open(next);
 });
 
@@ -484,7 +487,7 @@ function cssPx(name: string): number {
 
 function layerAbove(source: HTMLElement): number {
   let top = BASE_LAYER;
-  for (let node = source.parentElement; node; node = node.parentElement) {
+  for (let node = source.parentElement; node && node !== topmostFullscreen.value; node = node.parentElement) {
     const z = Number.parseInt(getComputedStyle(node).zIndex);
     if (z >= top) top = z + 1;
   }

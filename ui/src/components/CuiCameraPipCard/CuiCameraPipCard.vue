@@ -471,6 +471,11 @@ defineExpose({
   min-width: 96px;
 }
 
+.pip-overlay-position :deep(.cui-media-notice__icon svg) {
+  width: 24px;
+  height: 24px;
+}
+
 :deep(.dark) .pip-overlay-position {
   border-color: var(--p-surface-600);
 }

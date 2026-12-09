@@ -4816,6 +4816,8 @@ export default {
       backup_last_run: 'Letzter Lauf: {info}',
       backup_last_run_never: 'nie',
       backup_existing: 'Vorhandene Backups',
+      backup_none: 'Noch keine Backups',
+      backup_existing_info: 'Die Archive der geplanten Backups im Zielordner. Über das Menü eines Archivs lädst du es herunter, stellst es wieder her oder entfernst es.',
       backup_col_created: 'Erstellt',
       backup_col_size: 'Größe',
       backup_col_encryption: 'Verschlüsselung',
