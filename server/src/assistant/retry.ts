@@ -2,7 +2,7 @@ import { CONTEXT_OVERFLOW_CODE, EventType } from '@tanstack/ai';
 
 import { flattenToolHistory } from './history.js';
 
-import type { StreamChunk } from '@tanstack/ai';
+import type { RunErrorEvent, StreamChunk } from '@tanstack/ai';
 import type { AssistantAdapter } from './providers.js';
 
 type ChatStreamOptions = Parameters<AssistantAdapter['chatStream']>[0];
@@ -30,6 +30,8 @@ const MODEL_OUTPUT = new Set<string>([
 const MALFORMED_RETRIES = 2;
 // ollama fails the whole call when it cannot parse a tool call the model wrote, another try usually gets it right
 const MALFORMED_TOOL_CALL = /invalid character '.{1,4}' (?:looking for|after|in) |unexpected end of JSON input/;
+// gemini ends the run with this code when the model wrote a function call it cannot parse
+const MALFORMED_CALL_CODE = 'malformed_function_call';
 const RETRY_PROMPT = 'Your previous reply came back empty. Answer the user now, from the conversation and the tool results you already have.';
 const TEXT_ONLY_PROMPT =
   'Your replies came back empty and no tool is available anymore. Write the answer now as plain text from what the tools already returned, ' +
@@ -93,7 +95,7 @@ export function withMalformedCallRetry(adapter: AssistantAdapter, onRetry: () =>
       let answered = false;
       let malformed = false;
       for await (const chunk of adapter.chatStream(options) as AsyncIterable<StreamChunk>) {
-        if (chunk.type === EventType.RUN_ERROR && !answered && attempt < MALFORMED_RETRIES && MALFORMED_TOOL_CALL.test(chunk.message)) {
+        if (chunk.type === EventType.RUN_ERROR && !answered && attempt < MALFORMED_RETRIES && isMalformedCall(chunk)) {
           malformed = true;
           continue;
         }
@@ -167,4 +169,8 @@ function addUsage<T>(first: unknown, second: T): T {
 
 function isUsage(value: unknown): value is TokenUsage {
   return value !== null && typeof value === 'object' && !Array.isArray(value) && typeof (value as TokenUsage).promptTokens === 'number';
+}
+
+function isMalformedCall(chunk: RunErrorEvent): boolean {
+  return chunk.code === MALFORMED_CALL_CODE || MALFORMED_TOOL_CALL.test(chunk.message);
 }

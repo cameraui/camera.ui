@@ -261,6 +261,8 @@
 </template>
 
 <script setup lang="ts">
+import { StreamHttpError } from '@tanstack/ai-vue';
+
 import { AssistantQuery, branchAssistantThread, getAssistantThread, replaceAssistantThreadMessages } from '@/api/routes/assistant.js';
 import { defaultModel, enabledModels } from '@/common/assistantModels.js';
 import { hapticImpact } from '@/common/haptics.js';
@@ -562,7 +564,7 @@ function onChatFinish(): void {
 }
 
 function onChatError(error: Error): void {
-  if (error.message.includes('status: 409')) {
+  if (error instanceof StreamHttpError && error.status === 409) {
     reloadThread();
     return;
   }

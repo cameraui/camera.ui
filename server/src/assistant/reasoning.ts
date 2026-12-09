@@ -3,7 +3,15 @@ import type { DBAssistantReasoning } from '../api/database/types.js';
 import type { AssistantSettings } from './types.js';
 
 type Level = Exclude<DBAssistantReasoning, 'default'>;
-type AnthropicThinking = { type: 'disabled' } | { type: 'enabled'; budget_tokens: number } | { type: 'adaptive'; display: 'summarized' };
+
+interface BlockBinding {
+  prefix_mismatch_behavior: 'drop_block';
+}
+
+type AnthropicThinking =
+  | { type: 'disabled' }
+  | { type: 'enabled'; budget_tokens: number; block_binding: BlockBinding }
+  | { type: 'adaptive'; display: 'summarized'; block_binding: BlockBinding };
 
 export interface ReasoningOptions {
   reasoning?: Level;
@@ -16,6 +24,9 @@ const GEMINI_BUDGET: Record<Level, number> = { off: 0, low: 1024, high: 8192 };
 // these claude models only know a thinking budget, newer ones think adaptively
 const ANTHROPIC_BUDGET_ONLY = /^claude-(?:opus-4(?:-[015])?|sonnet-4(?:-5)?|haiku-4-5)(?:-\d{8})?$|^claude-3-/;
 const INTERLEAVED_THINKING_BETA = 'interleaved-thinking-2025-05-14';
+// compaction rewrites the history a signed thinking block was made for, the api drops the block instead of failing
+const THINKING_BINDING_BETA = 'thinking-binding-controls-2026-08-01';
+const DROP_BLOCK: BlockBinding = { prefix_mismatch_behavior: 'drop_block' };
 // for a model without a declared window
 const ASSUMED_HEADROOM_TOKENS = 16_384;
 // ollama reserves memory for the whole window up front
@@ -69,6 +80,7 @@ function anthropicFallback(model: string, level: Level): FetchWrapper {
 
     const patched: Record<string, unknown> = { ...body, thinking };
     let headers = init?.headers;
+    if (thinking.type !== 'disabled') headers = withBeta(headers, THINKING_BINDING_BETA);
     if (thinking.type === 'adaptive') patched.output_config = { ...(body.output_config as object | undefined), effort: level };
     if (thinking.type === 'enabled') {
       patched.max_tokens = Math.max(Number(body.max_tokens) || 0, thinking.budget_tokens + 1);
@@ -80,8 +92,8 @@ function anthropicFallback(model: string, level: Level): FetchWrapper {
 
 function anthropicThinking(model: string, level: Level): AnthropicThinking {
   if (level === 'off') return { type: 'disabled' };
-  if (ANTHROPIC_BUDGET_ONLY.test(model)) return { type: 'enabled', budget_tokens: ANTHROPIC_BUDGET[level] };
-  return { type: 'adaptive', display: 'summarized' };
+  if (ANTHROPIC_BUDGET_ONLY.test(model)) return { type: 'enabled', budget_tokens: ANTHROPIC_BUDGET[level], block_binding: DROP_BLOCK };
+  return { type: 'adaptive', display: 'summarized', block_binding: DROP_BLOCK };
 }
 
 function forcesOutput(body: Record<string, unknown>): boolean {

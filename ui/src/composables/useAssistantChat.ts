@@ -276,7 +276,10 @@ export function useAssistantChat(options: UseAssistantChatOptions) {
   });
 
   const approvals = computed(
-    () => (chat.interrupts.value as readonly { kind: string }[]).filter((interrupt) => interrupt.kind === 'tool-approval') as unknown as AssistantApproval[],
+    () =>
+      (chat.interrupts.value as readonly { kind: string }[]).filter(
+        (interrupt) => interrupt.kind === 'tool-approval' || interrupt.kind === 'server-tool-approval',
+      ) as unknown as AssistantApproval[],
   );
 
   const questions = computed(
