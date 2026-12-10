@@ -403,6 +403,14 @@
         />
       </CuiFabMenu>
       <CuiFloatingButton
+        v-if="!smBreakpoint && faceStore.knownFaces.value.length"
+        :tooltip-props="{ value: $t('views.faces.rescan_events') }"
+        :button-props="{ severity: 'secondary', disabled: rescanning }"
+        :icon="rescanning ? SpinnerIcon : RescanIcon"
+        :icon-props="{ width: '100%', height: '100%' }"
+        @click="rescanFaces"
+      />
+      <CuiFloatingButton
         :tooltip-props="{ value: $t('views.faces.add_face') }"
         :button-props="{ class: 'text-white' }"
         :icon="PlusIcon"
