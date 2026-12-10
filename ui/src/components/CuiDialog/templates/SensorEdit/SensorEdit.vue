@@ -61,11 +61,28 @@
     <CuiToggleRow :label="$t('views.sensors.exposed')" :hint="$t('views.sensors.exposed_hint')">
       <ToggleSwitch v-model="exposed" />
     </CuiToggleRow>
+
+    <div v-if="notifies" class="flex flex-col field-gap">
+      <label class="cui-label">{{ $t('views.sensors.notifications') }}</label>
+      <div class="flex flex-wrap gap-2">
+        <Button severity="secondary" class="cui-button-medium" :label="$t('views.sensors.notifications_settings')" @click="leaveTo('/settings/notifications#sensors')" />
+        <Button
+          severity="secondary"
+          class="cui-button-medium"
+          :label="$t('views.sensors.notifications_automation')"
+          @click="leaveTo(`/automations/new?sensor=${encodeURIComponent(sensor.id)}`)"
+        />
+      </div>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
+        {{ $t('views.sensors.notifications_hint') }}
+      </Message>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { useAllSensors } from '@camera.ui/browser';
+import { sensorMeta } from '@camera.ui/sdk';
 
 import CuiSensorTile from '@/components/CuiSensorTile/CuiSensorTile.vue';
 import { hasSensorTile } from '@/components/CuiSensorTile/tiles.js';
@@ -76,6 +93,8 @@ import CuiVirtualSensorCapabilities from '@/components/CuiVirtualSensorCapabilit
 import type { VirtualDeviceChoice } from '@/components/CuiVirtualDeviceField/types.js';
 import type { CustomDialogComponent } from '@/composables/useCuiDialog.js';
 import type { VirtualSensorType } from '@shared/types';
+import type { DynamicDialogInstance } from 'openvue/dynamicdialogoptions';
+import type { Ref } from 'vue';
 import type { SensorEditProps, SensorEditResult } from './types.js';
 
 const props = defineProps<SensorEditProps>();
@@ -88,13 +107,22 @@ const device = ref<VirtualDeviceChoice>({ deviceId: props.sensor.device?.id ?? n
 
 const { t } = useI18n();
 const toast = useCuiToast();
+const router = useRouter();
 
 const { sensors: allSensors } = useAllSensors({ sensorIds: () => [props.sensor.id] });
+
+const dialogRef = inject<Ref<DynamicDialogInstance>>('dialogRef')!;
 
 const canControl = canControlSensors();
 const lockedCameras = computed(() => props.cameraOptions.filter((camera) => props.sensor.assignedCameraIds.includes(camera.value)));
 const hasTile = computed(() => hasSensorTile(props.sensor.type));
 const liveSensor = computed(() => allSensors.value.find((sensor) => sensor.id === props.sensor.id));
+const notifies = computed(() => !!sensorMeta(String(props.sensor.type))?.notify);
+
+function leaveTo(path: string) {
+  dialogRef.value.close();
+  router.push(path);
+}
 
 defineExpose<CustomDialogComponent>({
   onConfirm: async (): Promise<SensorEditResult | null> => {

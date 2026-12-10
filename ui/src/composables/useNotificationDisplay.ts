@@ -2,6 +2,7 @@ import { Severity } from '@camera.ui/sdk';
 import { isCameraEventNotification, notificationCameraId, notificationPluginId } from '@shared/types';
 import CameraIcon from '~icons/bx/cctv';
 import AutomationIcon from '~icons/material-symbols/automation-outline';
+import SensorIcon from '~icons/material-symbols/home-iot-device-outline';
 import AlarmIcon from '~icons/mdi/alarm-light';
 import WarnIcon from '~icons/mdi/alert';
 import ErrorIcon from '~icons/mdi/alert-circle';
@@ -25,6 +26,7 @@ export function useNotificationDisplay() {
   function sourceOf(item: StoredNotification): { icon: Component; label: string } {
     const pluginId = notificationPluginId(item);
     if (item.source.kind === 'automation') return { icon: AutomationIcon, label: item.sourceName ?? t('views.notifications.source_automation') };
+    if (item.source.kind === 'sensor') return { icon: SensorIcon, label: item.sourceName ?? t('views.notifications.source_sensor') };
     if (item.source.id === 'assistant') return { icon: AssistantIcon, label: t('views.notifications.source_assistant') };
     if (pluginId) return { icon: notificationCameraId(item) ? CameraIcon : PluginIcon, label: item.sourceName ?? pluginId };
     return { icon: SystemIcon, label: t('views.notifications.source_system') };

@@ -15,6 +15,11 @@ export async function getSensorsFn({ signal, cameraId }: { signal: AbortSignal; 
   return response.data.sensors;
 }
 
+export async function getSensorFn({ id }: { id: string }): Promise<TransformedSensor> {
+  const response: AxiosResponse<TransformedSensor> = await api.get(`/sensors/${encodeURIComponent(id)}`);
+  return response.data;
+}
+
 export async function createVirtualSensorFn({ data }: { data: CreateVirtualSensorInput }): Promise<TransformedSensor> {
   const response: AxiosResponse<TransformedSensor> = await api.post('/sensors', data);
   return response.data;

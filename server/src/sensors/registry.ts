@@ -22,6 +22,7 @@ import {
   virtualSensorStartState,
 } from '../sensors/types.js';
 import { composeDeviceState, pickPrimary, sanitizeDeviceInfo } from './devices.js';
+import { SensorNotifier } from './notify.js';
 import { sensorRoomId } from './room.js';
 import { isSensorInUse, isSourceFor } from './slots.js';
 import { resolvePropertySpecs, sanitizePropertySpecs } from './specs.js';
@@ -145,6 +146,9 @@ export class SensorRegistry {
 
     await this.loadRecords();
     await this.sweepOrphanedRecords();
+
+    const notifier = new SensorNotifier();
+    this.disposables.push(() => notifier.destroy());
   }
 
   public async destroy(): Promise<void> {
@@ -830,6 +834,10 @@ export class SensorRegistry {
       requiresFrames: runtime?.requiresFrames ?? false,
       modelSpec: runtime?.modelSpec,
     };
+  }
+
+  public displayNameOf(record: DBSensor): string {
+    return this.deviceStateFor(record).displayName;
   }
 
   public coordinatorFor(cameraId: string): Promisify<DetectionCoordinatorInterface> {

@@ -913,6 +913,7 @@ export interface DBNotificationSettings {
   mutedCameras?: Record<string, number | null>;
   sources?: Record<string, boolean>;
   systemTypes?: Record<string, boolean>;
+  sensors?: Record<string, boolean>;
   bell?: NotificationBellSettings;
   quietHours?: {
     from: string;

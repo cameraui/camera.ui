@@ -1,11 +1,12 @@
 import * as zod from 'zod';
 
-export const NOTIFICATION_BELL_GROUPS = ['problems', 'cameras', 'plugins', 'system', 'automations'] as const;
+export const NOTIFICATION_BELL_GROUPS = ['problems', 'cameras', 'plugins', 'system', 'automations', 'sensors'] as const;
 
 export const notificationSettingsSchema = zod.object({
   enabled: zod.boolean(),
   sources: zod.record(zod.string(), zod.boolean()).optional(),
   systemTypes: zod.record(zod.string(), zod.boolean()).optional(),
+  sensors: zod.record(zod.string(), zod.boolean()).optional(),
   bell: zod.partialRecord(zod.enum(NOTIFICATION_BELL_GROUPS), zod.boolean()).optional(),
   quietHours: zod
     .object({
@@ -44,7 +45,7 @@ export const deviceParamsSchema = zod.object({
   id: zod.string().min(1),
 });
 
-export const NOTIFICATION_FILTERS = ['all', 'unread', 'problems', 'cameras', 'plugins', 'system', 'automations'] as const;
+export const NOTIFICATION_FILTERS = ['all', 'unread', 'problems', 'cameras', 'plugins', 'system', 'automations', 'sensors'] as const;
 
 export const notificationListQuerySchema = zod.object({
   cursor: zod.string().max(100).optional(),

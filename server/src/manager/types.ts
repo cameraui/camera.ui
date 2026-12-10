@@ -3,7 +3,7 @@ import { Severity } from '@camera.ui/sdk';
 import type { Notification, NotifierDevice } from '@camera.ui/sdk';
 import type { NotificationBellGroup, NotificationBellSettings, NotificationFilter } from '../api/schemas/notifications.schema.js';
 
-export type NotificationSourceKind = 'plugin' | 'system' | 'automation';
+export type NotificationSourceKind = 'plugin' | 'system' | 'automation' | 'sensor';
 
 export interface NotificationSource {
   id: string;
@@ -60,7 +60,7 @@ export const SYSTEM_NOTIFICATION_TYPES: readonly SystemNotificationType[] = [
 ] as const;
 
 const CAMERA_EVENT_TYPES = new Set(['detection', 'episode', 'text-alert', 'text-alert-end']);
-const BELL_SOURCE_GROUPS: readonly NotificationBellGroup[] = ['cameras', 'plugins', 'system', 'automations'];
+const BELL_SOURCE_GROUPS: readonly NotificationBellGroup[] = ['cameras', 'plugins', 'system', 'automations', 'sensors'];
 
 export function notificationCameraId(n: { data?: Record<string, unknown> }): string | undefined {
   const cameraId = n.data?.cameraId;
@@ -92,7 +92,7 @@ export function notificationBucket(n: { source: NotificationSource; data?: Recor
   if (cameraId) return `camera:${cameraId}`;
   const pluginId = notificationPluginId(n);
   if (pluginId) return `plugin:${pluginId}`;
-  if (n.source.kind === 'automation') return `automation:${n.source.id}`;
+  if (n.source.kind === 'automation' || n.source.kind === 'sensor') return `${n.source.kind}:${n.source.id}`;
   return n.source.id === 'assistant' ? 'assistant' : 'system';
 }
 
@@ -105,7 +105,7 @@ export function matchesNotificationFilter(
     case 'unread':
       return unread;
     case 'problems':
-      if (isCameraEventNotification(n)) return false;
+      if (isCameraEventNotification(n) || n.source.kind === 'sensor') return false;
       return n.severity === Severity.Warn || n.severity === Severity.Error || n.severity === Severity.Critical;
     case 'cameras':
       return !!notificationCameraId(n);
@@ -115,6 +115,8 @@ export function matchesNotificationFilter(
       return n.source.kind === 'system' && !notificationPluginId(n);
     case 'automations':
       return n.source.kind === 'automation';
+    case 'sensors':
+      return n.source.kind === 'sensor';
     default:
       return true;
   }
@@ -125,9 +127,20 @@ export function shownInBell(n: { source: NotificationSource; data?: Record<strin
   return BELL_SOURCE_GROUPS.some((group) => bell?.[group] !== false && matchesNotificationFilter(n, false, group));
 }
 
+export interface SensorNotificationSource {
+  id: string;
+  name: string;
+  type: string;
+  defaultOn: boolean;
+  address?: string;
+  room?: { id: string; name: string };
+  camera?: { id: string; name: string };
+}
+
 export interface SourcesListing {
   plugins: { id: string; name: string }[];
   system: SystemNotificationType[];
+  sensors: SensorNotificationSource[];
 }
 
 export interface NotifierDeviceWithSource extends NotifierDevice {

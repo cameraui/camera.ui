@@ -133,12 +133,14 @@
 </template>
 
 <script setup lang="ts">
+import { sensorMeta } from '@camera.ui/sdk';
 import PlayIcon from '~icons/basil/play-solid';
 import ShareIcon from '~icons/carbon/share';
 import PencilIcon from '~icons/mdi/pencil-outline';
 import PlusIcon from '~icons/mdi/plus';
 
 import { AutomationsQuery } from '@/api/routes/automations.js';
+import { getSensorFn } from '@/api/routes/sensors.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
 import { stripBlueprintSecrets } from '@/common/automationBlueprint.js';
 import { randomLetter } from '@/common/utils.js';
@@ -233,6 +235,44 @@ function loadNewDraft() {
     updatedAt: Date.now(),
   };
   store.selectedNodeId = null;
+
+  const sensorId = route.query.sensor;
+  if (typeof sensorId === 'string' && sensorId) prefillSensorFlow(sensorId);
+}
+
+async function prefillSensorFlow(sensorId: string) {
+  const sensor = await getSensorFn({ id: sensorId }).catch(() => undefined);
+  const sensorType = String(sensor?.type ?? '');
+  const state = sensorMeta(sensorType)?.notify?.states[0];
+  if (!sensor || !state || !draft.value || !isNew.value || hasChanges.value) return;
+
+  const name = sensor.displayName || sensor.name;
+  const [trigger, condition, action] = [randomLetter(12), randomLetter(12), randomLetter(12)];
+  draft.value = {
+    ...draft.value,
+    name: t('views.automation.sensor_notification', { sensor: name }),
+    nodes: [
+      { id: trigger, type: 'trigger-sensor', position: { x: 0, y: 0 }, data: { type: 'trigger-sensor', sensorId, sensorType, properties: [state.property] } },
+      {
+        id: condition,
+        type: 'condition-sensorstate',
+        position: { x: 0, y: 180 },
+        data: { type: 'condition-sensorstate', sensorId, sensorType, conditions: [{ property: state.property, expectedValue: String(state.value) }], logic: 'AND' },
+      },
+      {
+        id: action,
+        type: 'action-notification',
+        position: { x: 0, y: 360 },
+        data: { type: 'action-notification', title: name, body: '', severity: state.severity, deepLink: '', targets: [] },
+      },
+    ],
+    edges: [
+      { id: `e-${trigger}-out-${condition}`, source: trigger, target: condition },
+      { id: `e-${condition}-true-${action}`, source: condition, target: action, sourceHandle: 'true' },
+    ],
+  };
+  canvasKey.value++;
+  scheduleValidation();
 }
 
 function scheduleValidation() {

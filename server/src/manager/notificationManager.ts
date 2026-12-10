@@ -7,10 +7,11 @@ import { NotificationsService } from '../api/services/notifications.service.js';
 import { PluginsService } from '../api/services/plugins.service.js';
 import { RemoteService } from '../api/services/remote.service.js';
 import { UsersService } from '../api/services/users.service.js';
-import { inject } from '../container.js';
+import { inject, tryInject } from '../container.js';
 import { t } from '../i18n/index.js';
 import { emitInternalEvent } from '../internal-bus.js';
 import { NamespaceManager } from '../rpc/namespaces.js';
+import { sensorNotificationSources, sensorPushWanted } from '../sensors/notify.js';
 import { NotificationStore } from './notificationStore.js';
 import { burstMessages, PluginLogBursts } from './pluginLogBursts.js';
 import {
@@ -161,9 +162,17 @@ export class NotificationManager {
   public listSources(userRole: DBRoles): SourcesListing {
     const publisherPlugins = this.pluginsService.listPlugins().filter((p) => hasCapability(p.contract, PluginCapability.PublishNotifications));
     const systemTypes = isAdminRole(userRole) ? [...SYSTEM_NOTIFICATION_TYPES] : [];
+    const registry = tryInject('sensorRegistry');
     return {
       plugins: publisherPlugins.map((p) => ({ id: p.id, name: p.pluginName })),
       system: systemTypes,
+      sensors: registry
+        ? sensorNotificationSources(
+            registry.getRecords(),
+            (cameraId) => this.dbs.camerasDB.get(cameraId),
+            (record) => registry.displayNameOf(record),
+          )
+        : [],
     };
   }
 
@@ -320,6 +329,7 @@ export class NotificationManager {
       if (!settings.enabled) continue;
       if (source.kind === 'plugin' && settings.sources?.[source.id] === false) continue;
       if (source.kind === 'system' && settings.systemTypes?.[source.id] === false) continue;
+      if (source.kind === 'sensor' && !sensorPushWanted(settings, source.id, resolved.data?.sensorType)) continue;
 
       // suppression mutes push and sound, not the list entry
       recipients.push(userId);
@@ -593,16 +603,13 @@ export class NotificationManager {
     const held = flood.count - FLOOD_LIMIT;
     const pluginId = notificationPluginId(flood);
     const cameraId = notificationCameraId(flood);
-    const name =
-      flood.source.kind === 'automation'
-        ? (this.dbs.automationsDB.get(flood.source.id)?.name ?? flood.source.id)
-        : (this.pluginsService.getPluginById(pluginId ?? '')?.displayName ?? pluginId ?? flood.source.id);
+    const name = this.sourceDisplayName(flood.source, pluginId) ?? flood.source.id;
 
     this.addListOnly({
       title: t('notifications.flood_title', { source: name, count: flood.count }),
       body: held === 1 ? t('notifications.flood_held_one') : t('notifications.flood_held', { count: held }),
       severity: Severity.Warn,
-      source: flood.source.kind === 'automation' ? flood.source : { kind: 'system', id: SystemNotificationTypeId.PluginErrors },
+      source: flood.source.kind === 'automation' || flood.source.kind === 'sensor' ? flood.source : { kind: 'system', id: SystemNotificationTypeId.PluginErrors },
       data: {
         ...(pluginId && { pluginId }),
         ...(cameraId && { cameraId }),
@@ -725,8 +732,7 @@ export class NotificationManager {
     const cameraId = notificationCameraId(item);
     return {
       ...item,
-      sourceName:
-        item.source.kind === 'automation' ? this.dbs.automationsDB.get(item.source.id)?.name : pluginId && this.pluginsService.getPluginById(pluginId)?.displayName,
+      sourceName: this.sourceDisplayName(item.source, pluginId),
       cameraName: cameraId && this.dbs.camerasDB.get(cameraId)?.name,
     };
   }
@@ -752,9 +758,19 @@ export class NotificationManager {
       entry.body,
       typeof cameraName === 'string' ? cameraName : undefined,
       pluginId ? this.pluginsService.getPluginById(pluginId)?.displayName : undefined,
-      entry.source.kind === 'automation' ? this.dbs.automationsDB.get(entry.source.id)?.name : undefined,
+      this.sourceDisplayName(entry.source, pluginId),
       ...(entry.log?.messages.map((message) => message.text) ?? []),
     ];
+  }
+
+  private sourceDisplayName(source: NotificationSource, pluginId: string | undefined): string | undefined {
+    if (source.kind === 'automation') return this.dbs.automationsDB.get(source.id)?.name;
+    if (source.kind === 'sensor') {
+      const registry = tryInject('sensorRegistry');
+      const record = registry?.getRecord(source.id);
+      return record && registry?.displayNameOf(record);
+    }
+    return pluginId && this.pluginsService.getPluginById(pluginId)?.displayName;
   }
 
   private emitToUser(userId: string, event: string, payload: unknown): void {

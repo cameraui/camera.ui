@@ -16,12 +16,15 @@ import { useEventStore } from '@camera.ui/nvr';
 import InlineSvg from 'vue-inline-svg';
 
 import { CamerasQuery } from '@/api/routes/cameras.js';
+import { getSensorFn } from '@/api/routes/sensors.js';
 import { getImageUrl } from '@/common/utils.js';
+import { useSensorHistoryDialog } from '@/components/CuiDialog/templates/SensorHistory/useSensorHistoryDialog.js';
 
 import type { DBCamera } from '@shared/types';
 
 const { openEpisodePlayer } = useEpisodePlayerDialog();
 const { openCameraConsole } = useCameraConsoleDialog();
+const openSensorHistory = useSensorHistoryDialog();
 const eventStore = useEventStore();
 const route = useRoute();
 const router = useRouter();
@@ -58,6 +61,17 @@ watch(
     router.replace({ query: { ...route.query, console: undefined } });
     const camera = cams.result.find((cam) => cam._id === cameraId);
     if (camera) openCameraConsole(camera);
+  },
+  { immediate: true },
+);
+
+watch(
+  () => route.query.sensorHistory,
+  async (sensorId) => {
+    if (typeof sensorId !== 'string' || !sensorId) return;
+    router.replace({ query: { ...route.query, sensorHistory: undefined } });
+    const sensor = await getSensorFn({ id: sensorId }).catch(() => undefined);
+    if (sensor) openSensorHistory({ id: sensor.id, name: sensor.displayName || sensor.name, type: String(sensor.type), propertySpecs: sensor.propertySpecs });
   },
   { immediate: true },
 );

@@ -213,6 +213,81 @@
         </Card>
       </div>
 
+      <div v-if="showRest" ref="sensorCardRef">
+        <span class="card-title">{{ $t('views.settings.notifications.sensor_notifications') }}</span>
+        <Card class="cui-card">
+          <template #content>
+            <div class="flex flex-col gap-6">
+              <span class="text-sm">{{ $t('views.settings.notifications.sensor_notifications_info') }}</span>
+
+              <div v-if="sourcesLoading && !sources" class="flex items-center justify-center py-8">
+                <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
+              </div>
+
+              <div v-else-if="!sensorRows.length" class="text-sm text-muted text-center py-8">
+                {{ $t('views.settings.notifications.no_sensor_sources') }}
+              </div>
+
+              <template v-else>
+                <IconField v-if="sensorRows.length > uiSettings.interface.tableRows">
+                  <InputIcon>
+                    <i-carbon:search class="w-4 h-4" />
+                  </InputIcon>
+                  <InputText v-model="sensorSearch" :placeholder="$t('views.settings.notifications.sensor_search')" class="w-full" />
+                </IconField>
+
+                <CuiDataTable :value="shownSensorRows" data-key="id" striped-rows :pt="CUI_DATA_TABLE_PT">
+                  <template #empty>{{ $t('views.settings.notifications.no_sensor_matches') }}</template>
+                  <Column field="name" :header="$t('views.sensors.name')" sortable header-class="p-2 pl-4" class="p-2 pl-4 w-[40%] min-w-[180px] max-w-0">
+                    <template #body="{ data }">
+                      <div class="flex items-center gap-2 min-w-0">
+                        <component :is="sensorTypeIcon(data.type)" class="w-5 h-5 shrink-0 text-muted" />
+                        <span v-tooltip="data.name" class="font-bold text-color truncate">{{ data.name }}</span>
+                      </div>
+                    </template>
+                  </Column>
+                  <Column field="address" :header="$t('views.sensors.native_id')" sortable header-class="p-2 whitespace-nowrap" class="p-2 w-[28%] min-w-[160px] max-w-0">
+                    <template #body="{ data }">
+                      <span v-if="data.address" v-tooltip="data.address" class="text-xs text-muted truncate font-mono block">{{ data.address }}</span>
+                      <span v-else class="text-xs text-muted">—</span>
+                    </template>
+                  </Column>
+                  <Column field="typeLabel" :header="$t('views.sensors.type')" sortable header-class="p-2 whitespace-nowrap" class="p-2 whitespace-nowrap">
+                    <template #body="{ data }">
+                      <span class="text-xs text-muted whitespace-nowrap">{{ data.typeLabel }}</span>
+                    </template>
+                  </Column>
+                  <Column field="roomName" :header="$t('components.form.label.room')" sortable header-class="p-2 whitespace-nowrap" class="p-2 whitespace-nowrap">
+                    <template #body="{ data }">
+                      <Chip v-if="data.roomName" :label="data.roomName" class="text-xs whitespace-nowrap" />
+                    </template>
+                  </Column>
+                  <Column header="" header-class="p-2 pr-4" class="p-2 pr-4 w-px whitespace-nowrap">
+                    <template #body="{ data }">
+                      <span v-if="data.camera" class="text-xs text-muted whitespace-nowrap">{{
+                        $t('views.settings.notifications.sensor_via_camera', { camera: data.camera.name })
+                      }}</span>
+                      <ToggleSwitch v-else :model-value="isSensorOn(data)" :aria-label="data.name" @update:model-value="(v) => setSensor(data, v as boolean)" />
+                    </template>
+                  </Column>
+                </CuiDataTable>
+              </template>
+
+              <div class="flex">
+                <Button
+                  type="button"
+                  :loading="saving === 'sensors'"
+                  :disabled="!dirty.sensors || !!saving"
+                  class="cui-button-medium ml-auto"
+                  :label="$t('components.form.button.save')"
+                  @click="saveCard('sensors')"
+                />
+              </div>
+            </div>
+          </template>
+        </Card>
+      </div>
+
       <div v-if="showRest">
         <span class="card-title">{{ $t('views.settings.notifications.devices') }}</span>
         <Card class="cui-card">
@@ -289,23 +364,33 @@ import TrashIcon from '~icons/mdi/delete-outline';
 
 import { NotificationsQuery } from '@/api/routes/notifications.js';
 import { entryRowId } from '@/common/entryMenu.js';
+import { sensorTypeIcon } from '@/common/sensorDisplay.js';
+import { CUI_DATA_TABLE_PT } from '@/components/CuiDataTable/types.js';
 import { bounceToCloudFrontend, getCurrentServerId, getDirectServer, isCapacitor } from '@/connection/index.js';
 import { claimPress } from '@/utils/longPress.js';
 
 import type { UpdateNotifierDevicePatch } from '@/api/routes/notifications.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
-import type { DBNotificationSettings, SystemNotificationType } from '@shared/types';
+import type { DBNotificationSettings, SensorNotificationSource, SystemNotificationType } from '@shared/types';
 
-type Card = 'general' | 'bell' | 'system' | 'plugins';
+type Card = 'general' | 'bell' | 'system' | 'plugins' | 'sensors';
 type SwitchField = 'bell' | 'systemTypes' | 'sources';
 
-const CARD_FIELDS = { general: 'quietHours', bell: 'bell', system: 'systemTypes', plugins: 'sources' } as const satisfies Record<Card, keyof DBNotificationSettings>;
+const CARD_FIELDS = {
+  general: 'quietHours',
+  bell: 'bell',
+  system: 'systemTypes',
+  plugins: 'sources',
+  sensors: 'sensors',
+} as const satisfies Record<Card, keyof DBNotificationSettings>;
 
 const notificationsQuery = new NotificationsQuery();
 
 const { t, te } = useI18n();
 const toast = useCuiToast();
+const route = useRoute();
 const instanceStore = useInstanceStore();
+const { uiSettings } = storeToRefs(useUiStore());
 const isAdmin = hasPermission(undefined, 'admin');
 const isDirectServer = getDirectServer() !== null;
 const { registerForPush, forgetIfThisDevice, getSyncState, restoreMarker } = usePushRegistration();
@@ -332,12 +417,20 @@ const desktopLoading = ref(false);
 const revokingId = ref<string | null>(null);
 const deviceEdits = reactive<Record<string, UpdateNotifierDevicePatch>>({});
 const devicesTableRef = useTemplateRef('devicesTableRef');
+const sensorCardRef = useTemplateRef<HTMLElement>('sensorCardRef');
 
 const deviceMenu = useEntryMenu(devicesTableRef, { selector: '.p-datatable-tbody > tr', items: deviceMenuItems });
 
 const dirty = computed(() => {
   const changed = (card: Card) => !!draft.value && !!settings.value && !isEqual(cardValue(draft.value, card), cardValue(settings.value, card));
-  return { general: changed('general'), bell: changed('bell'), system: changed('system'), plugins: changed('plugins'), devices: devicePatches.value.length > 0 };
+  return {
+    general: changed('general'),
+    bell: changed('bell'),
+    system: changed('system'),
+    plugins: changed('plugins'),
+    sensors: changed('sensors'),
+    devices: devicePatches.value.length > 0,
+  };
 });
 const devicePatches = computed(() =>
   (devices.value ?? []).flatMap((device) => {
@@ -349,7 +442,20 @@ const devicePatches = computed(() =>
     return Object.keys(patch).length ? [{ deviceId: device.id, patch }] : [];
   }),
 );
+const sensorSearch = ref('');
+
 const showRest = computed(() => !!draft.value?.enabled);
+const sensorRows = computed(() =>
+  (sources.value?.sensors ?? [])
+    .map((sensor) => ({ ...sensor, typeLabel: t(`components.camera_options.sensor_type_${sensor.type}`), roomName: sensor.room?.name ?? '' }))
+    // sensors without a room come last
+    .sort((a, b) => Number(!a.roomName) - Number(!b.roomName) || a.roomName.localeCompare(b.roomName) || a.name.localeCompare(b.name)),
+);
+const shownSensorRows = computed(() => {
+  const query = sensorSearch.value.trim().toLowerCase();
+  if (!query) return sensorRows.value;
+  return sensorRows.value.filter((row) => [row.name, row.address ?? '', row.typeLabel, row.roomName].some((text) => text.toLowerCase().includes(query)));
+});
 const quietHoursFrom = computed(() => parseTime(draft.value?.quietHours?.from));
 const quietHoursTo = computed(() => parseTime(draft.value?.quietHours?.to));
 
@@ -420,6 +526,20 @@ function setSwitch(field: SwitchField, key: string, on: boolean) {
     delete switches[key];
   } else {
     switches[key] = false;
+  }
+}
+
+function isSensorOn(sensor: SensorNotificationSource): boolean {
+  return draft.value?.sensors?.[sensor.id] ?? sensor.defaultOn;
+}
+
+function setSensor(sensor: SensorNotificationSource, on: boolean) {
+  if (!draft.value) return;
+  const switches = (draft.value.sensors ??= {});
+  if (on === sensor.defaultOn) {
+    delete switches[sensor.id];
+  } else {
+    switches[sensor.id] = on;
   }
 }
 
@@ -535,6 +655,10 @@ async function saveDevices() {
 watch(settings, (saved, previous) => syncDraft(saved, previous), { immediate: true });
 
 watch(devices, () => isCapacitor && refreshDeviceSync(), { immediate: true });
+
+watch(sensorCardRef, (card) => {
+  if (card && route.hash === '#sensors') card.scrollIntoView({ block: 'start' });
+});
 
 onMounted(() => {
   if (isElectronApp) refreshDesktopEnabled();
