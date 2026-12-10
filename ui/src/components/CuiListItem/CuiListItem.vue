@@ -23,13 +23,7 @@
         @click="handleClick"
       >
         <template #default>
-          <div
-            class="relative z-10 flex items-center w-full px-3"
-            :class="{
-              'py-2': size !== 'large',
-              'py-3.5': size === 'large',
-            }"
-          >
+          <div class="relative z-10 flex items-center w-full px-3 py-2">
             <div v-if="$slots.prepend" class="flex items-center mr-3 pointer-events-auto" data-cui-slot-interactive>
               <slot name="prepend" :is-exact-active="isExactActive ?? false"></slot>
             </div>
@@ -70,7 +64,7 @@ const props = defineProps<CuiListItemProps>();
 
 const emit = defineEmits<CuiListItemEmits>();
 
-const { disabled, active, to, activeClass, buttonProps, tooltip, size, divider, radius } = toRefs(props);
+const { disabled, active, to, activeClass, buttonProps, tooltip, divider, radius } = toRefs(props);
 
 const [DefineTemplate, ReuseTemplate] = createReusableTemplate<{ isExactActive?: boolean }>();
 

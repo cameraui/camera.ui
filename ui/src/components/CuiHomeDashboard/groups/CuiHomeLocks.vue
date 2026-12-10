@@ -39,7 +39,7 @@
         <button
           v-if="hiddenKeys"
           type="button"
-          class="home-locks__more"
+          class="cui-press-dim home-locks__more"
           :class="{ 'home-locks__more--compact': form === 'compact' }"
           :aria-label="t('components.sensor_tile.more_count', { count: hiddenKeys })"
           @click="listRef?.toggle($event)"

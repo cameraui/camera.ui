@@ -40,7 +40,7 @@
         <button
           v-if="mark"
           type="button"
-          class="absolute top-1 left-1 cui-icon-sm rounded-full cursor-pointer shadow-md"
+          class="cui-press-dim absolute top-1 left-1 cui-icon-sm rounded-full cursor-pointer shadow-md"
           :class="mark.danger ? 'bg-red-500 text-white' : 'bg-amber-400 text-black'"
           v-tooltip.top="mark.text"
           :aria-label="mark.text"

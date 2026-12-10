@@ -322,7 +322,7 @@
       />
     </CuiFloatingButtonGroup>
 
-    <CuiMenu ref="bulkMenuRef" :items="bulkMenuItems" :sheet="!lgBreakpoint" dividers="sections" />
+    <CuiMenu ref="bulkMenuRef" :items="bulkMenuItems" :sheet="!lgBreakpoint" />
 
     <CuiMenu ref="controlMenuRef" :items="controlMenuItems" :sheet="!isFullscreen" :popover="{ appendTo: topmostFullscreen ?? 'body' }" />
   </div>

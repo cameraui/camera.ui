@@ -23,7 +23,7 @@
       </DefineNav>
 
       <div
-        class="relative flex flex-col flex-1 sm:flex-initial min-h-0 w-full overflow-hidden non-draggable-region bg-(--ground-background) sm:bg-(--card-background) sm:[--cui-group-background:var(--card-inner-background)] sm:rounded-2xl sm:border sm:border-(--border-color) sm:shadow-xl print:h-auto print:overflow-visible print:border-0 print:shadow-none"
+        class="relative flex flex-col flex-1 sm:flex-initial min-h-0 w-full overflow-hidden non-draggable-region bg-(--ground-background) sm:bg-(--card-background) sm:[--cui-group-background:var(--card-inner-background)] sm:rounded-3xl sm:border sm:border-(--border-color) sm:shadow-xl print:h-auto print:overflow-visible print:border-0 print:shadow-none"
       >
         <header v-if="title" class="relative flex items-center justify-center shrink-0 h-14 px-14">
           <span class="font-semibold text-lg truncate">{{ title }}</span>

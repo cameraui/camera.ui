@@ -1,8 +1,8 @@
 <template>
-  <div>
+  <div class="px-2">
     <template v-for="section in sections" :key="section.key">
       <span class="card-title">{{ $t(`views.settings.section_${section.key}`) }}</span>
-      <CuiList size="large" dividers class="!h-auto mb-4 last:mb-0">
+      <CuiList dividers class="!h-auto mb-4 last:mb-0">
         <CuiListItem v-for="route in section.routes" :key="route.path" :to="`/settings/${route.path}`">
           <template #prepend>
             <component :is="route.meta!.settingsBar!.icon.default" class="w-5 h-5 text-muted" />

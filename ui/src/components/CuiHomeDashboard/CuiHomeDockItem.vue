@@ -15,6 +15,7 @@
       :is="editing ? 'div' : 'button'"
       v-tooltip.top="{ value: compact ? item.label : '' }"
       class="home-dock-item__main"
+      :class="{ 'cui-press-dim': !editing }"
       v-bind="editing ? {} : { type: 'button', 'aria-expanded': open }"
       @click="editing || emit('select')"
     >

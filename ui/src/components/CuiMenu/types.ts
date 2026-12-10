@@ -40,7 +40,6 @@ export interface MenuItem {
 export interface CuiMenuProps {
   items: MenuItem[];
   autoHide?: boolean;
-  dividers?: 'sections' | 'all';
   popover?: PopoverProps;
   sortList?: boolean;
   maxHeight?: string | number;
@@ -60,6 +59,5 @@ export const CUI_MENU_MIN_HEIGHT = 160;
 
 export const CUI_MENU_DEFAULTS = {
   autoHide: true,
-  dividers: 'all',
   sheet: true,
 } satisfies Partial<CuiMenuProps>;

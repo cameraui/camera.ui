@@ -15,7 +15,7 @@
       <i-mdi:pin-outline v-if="pinned" class="home-profile__pin" />
     </template>
   </button>
-  <CuiMenu ref="menuRef" :items dividers="sections" max-height="60vh" />
+  <CuiMenu ref="menuRef" :items max-height="60vh" />
 </template>
 
 <script setup lang="ts">
@@ -57,6 +57,11 @@ defineExpose({ label, toggleMenu: (event: Event, target?: HTMLElement) => menuRe
 
 .home-profile:hover {
   background: var(--p-content-hover-background);
+}
+
+.home-profile:active {
+  background: var(--p-button-secondary-hover-background);
+  transition: none;
 }
 
 .home-profile:focus-visible {

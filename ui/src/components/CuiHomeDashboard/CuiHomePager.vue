@@ -17,7 +17,7 @@
         v-for="(_, index) in pages"
         :key="index"
         type="button"
-        class="home-pager__dot"
+        class="cui-press-dim home-pager__dot"
         :class="{ 'home-pager__dot--active': index === current }"
         :aria-label="t('views.home_dashboard.page_number', { number: index + 1 })"
         :aria-current="index === current ? 'true' : undefined"

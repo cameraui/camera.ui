@@ -12,7 +12,7 @@
     </template>
   </Button>
 
-  <CuiMenu ref="menuRef" :items :auto-hide="false" dividers="sections" />
+  <CuiMenu ref="menuRef" :items :auto-hide="false" />
 </template>
 
 <script setup lang="ts">

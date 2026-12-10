@@ -4,6 +4,7 @@
 @source "../../../node_modules/@camera.ui/nvr/dist";
 @custom-variant dark (&:where(.dark-mode, .dark-mode *));
 @custom-variant light (&:where(.light-mode, .light-mode *));
+@custom-variant hover (&:hover);
 @theme {
   --breakpoint-xs: 450px;
   --font-sans: InterVariable, sans-serif;

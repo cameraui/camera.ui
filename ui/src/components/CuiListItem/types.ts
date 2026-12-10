@@ -8,7 +8,6 @@ export interface CuiListItemProps {
   activeClass?: string;
   buttonProps?: CuiButtonAttrs;
   tooltip?: string;
-  size?: 'default' | 'large';
   divider?: boolean;
   radius?: 'top' | 'bottom' | 'both' | 'none';
 }

@@ -29,7 +29,7 @@
         @toggle="toggle"
       />
     </span>
-    <button v-if="labeled" type="button" class="home-cover-window__label" aria-haspopup="dialog" @click="emit('open', $event)">
+    <button v-if="labeled" type="button" class="cui-press-dim home-cover-window__label" aria-haspopup="dialog" @click="emit('open', $event)">
       <span class="home-cover-window__name">{{ name }}</span>
       <span class="home-cover-window__value" :class="{ 'home-cover-window__value--note': note }">
         {{ note ?? (percent ? `${percent} %` : t('views.home_dashboard.groups.covers.closed')) }}

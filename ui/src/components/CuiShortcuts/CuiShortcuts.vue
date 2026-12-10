@@ -38,7 +38,7 @@
       <Popover
         v-if="mountedPopovers.has(shortcut._id)"
         :ref="(el: any) => previewMenuRef(el, shortcut._id)"
-        class="shadow-lg cui-rounded-corner overflow-hidden"
+        class="shadow-lg overflow-hidden"
         :pt="{ content: { class: 'p-0' } }"
       >
         <div class="snapshot-hover-container flex items-center justify-center relative">
@@ -137,7 +137,7 @@
     <Popover
       v-if="editing && !isDragging && !isResizing"
       ref="camerasMenuRef"
-      class="shadow-lg cui-rounded-corner"
+      class="shadow-lg overflow-hidden"
       :auto-z-index="true"
       append-to="body"
       @show="camerasMenuOpen = true"
@@ -177,8 +177,13 @@
           <TabPanel value="sensors">
             <div class="shortcut-menu-sensors">
               <template v-if="availableSensorsForShortcuts.length > 0">
-                <template v-for="(sensor, index) in availableSensorsForShortcuts" :key="sensor.id">
-                  <CuiListItem :disabled="isSensorAlreadyAdded(sensor)" @click="!isSensorAlreadyAdded(sensor) && addSensor(sensor)" :button-props="{ class: 'p-0!' }">
+                <template v-for="sensor in availableSensorsForShortcuts" :key="sensor.id">
+                  <CuiListItem
+                    radius="both"
+                    :disabled="isSensorAlreadyAdded(sensor)"
+                    :button-props="{ class: 'p-0!' }"
+                    @click="!isSensorAlreadyAdded(sensor) && addSensor(sensor)"
+                  >
                     <template #prepend>
                       <div class="sensor-menu-icon">
                         <component :is="sensorTypeIcon(sensor.type)" class="w-5 h-5" />
@@ -195,7 +200,6 @@
                       <i-lucide:check class="w-4 h-4 text-green-500" />
                     </template>
                   </CuiListItem>
-                  <Divider v-if="index < availableSensorsForShortcuts.length - 1" class="!my-1" />
                 </template>
               </template>
               <div v-else class="shortcut-menu-empty">{{ $t('components.camera_options.no_sensors') }}</div>
@@ -982,7 +986,7 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   background: #000000;
-  border-radius: 4px;
+  border-radius: 0.75rem;
   overflow: hidden;
   cursor: pointer;
   transition: opacity 0.2s ease;
@@ -1063,7 +1067,7 @@ onUnmounted(() => {
   flex-direction: column;
   max-height: 200px;
   overflow-y: auto;
-  padding: 0px;
+  padding: 0 0.375rem 0.375rem;
 }
 
 .sensor-menu-icon {

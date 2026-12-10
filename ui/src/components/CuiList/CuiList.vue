@@ -1,11 +1,10 @@
 <template>
-  <Card class="cui-card" :pt="{ body: { class: 'p-0' } }" v-bind="cardProps" :class="cardClass" :style="cardStyle">
+  <Card class="cui-card cui-list" :pt="{ body: { class: 'p-0' } }" v-bind="cardProps" :class="cardClass" :style="cardStyle">
     <template #content>
       <template v-for="(child, i) in items" :key="i">
         <component
           :is="child"
           v-bind="dividers !== false ? { divider: i < items.length - 1 } : {}"
-          :size="size"
           :radius="items.length === 1 ? 'both' : i === 0 ? 'top' : i === items.length - 1 ? 'bottom' : 'none'"
         />
       </template>
@@ -18,10 +17,7 @@ import { Fragment } from 'vue';
 
 import type { CuiListProps } from './types.js';
 
-const props = withDefaults(defineProps<CuiListProps>(), {
-  card: true,
-  size: 'default',
-});
+const props = defineProps<CuiListProps>();
 
 const slots = useSlots();
 
@@ -47,3 +43,20 @@ const items = computed(() => {
   return children;
 });
 </script>
+
+<style scoped>
+.cui-list {
+  border-radius: 1.5rem;
+}
+
+.cui-list :deep(.divider) {
+  width: auto;
+  margin-inline: 3.5625rem 1.5625rem;
+  transition: opacity 0.2s;
+}
+
+.cui-list :deep(.cui-button:is(:hover, :active, :focus-visible) ~ .divider),
+.cui-list :deep(.group:has(+ .group .cui-button:is(:hover, :active, :focus-visible)) .divider) {
+  opacity: 0;
+}
+</style>

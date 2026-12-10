@@ -16,6 +16,14 @@ img:not([draggable='true']) {
   -webkit-user-drag: none;
 }
 
+.cui-press-dim:not(:disabled):active {
+  opacity: 0.6;
+}
+
+:root:not(.cui-hover) .p-button:active {
+  transition-duration: 0s;
+}
+
 html,
 body,
 #app .app {

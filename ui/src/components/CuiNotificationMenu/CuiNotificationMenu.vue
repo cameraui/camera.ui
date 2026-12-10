@@ -7,7 +7,7 @@
         <Badge v-if="notificationsEnabled && unreadCount" class="absolute min-w-[8px] w-[8px] h-[8px] right-[10px] top-[7px]"></Badge>
       </template>
     </Button>
-    <CuiPopoverSheet ref="notificationsMenuRef" :sheet="false" :width="mdBreakpoint ? 'calc(100vw - 3rem)' : '18.5rem'" :popover="menuPopover">
+    <CuiPopoverSheet ref="notificationsMenuRef" :sheet="false" :width="mdBreakpoint ? 'calc(100vw - 3rem)' : '24rem'" :popover="menuPopover">
       <div v-if="!settingsResolved" class="flex items-center justify-center py-8">
         <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
       </div>

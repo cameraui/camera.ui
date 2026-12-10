@@ -1,5 +1,5 @@
 <template>
-  <button type="button" class="home-value-cell" :class="{ 'home-value-cell--big': big }">
+  <button type="button" class="cui-press-dim home-value-cell" :class="{ 'home-value-cell--big': big }">
     <span class="home-value-cell__name">{{ name }}</span>
     <span class="home-value-cell__value">{{ value }}</span>
     <span class="home-value-cell__detail"><slot /></span>

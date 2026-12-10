@@ -163,7 +163,7 @@
       </div>
     </Popover>
 
-    <Popover ref="previewRef" class="shadow-lg cui-rounded-corner overflow-hidden" :pt="{ content: { class: 'p-0' } }">
+    <Popover ref="previewRef" class="shadow-lg overflow-hidden" :pt="{ content: { class: 'p-0' } }">
       <div class="w-[280px] flex flex-col" @pointerenter="keepPreview" @pointerleave="hidePreview">
         <div class="flex items-center justify-center">
           <CuiCameraCard

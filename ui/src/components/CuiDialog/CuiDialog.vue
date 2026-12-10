@@ -5,7 +5,8 @@
       class="p-dialog-header justify-start gap-1"
       :class="{
         'cursor-move': draggable,
-        'pt-6!': isElectronApp && (fullscreen || mdBreakpoint),
+        'pt-6!': isElectronApp && !floating,
+        'pt-3! pr-3! pl-6!': floating,
       }"
     >
       <Transition name="slide-left">
@@ -66,7 +67,8 @@
 
     <div
       :class="[
-        'p-dialog-body flex justify-center w-full overflow-y-auto px-5 py-1',
+        'p-dialog-body flex justify-center w-full overflow-y-auto py-1',
+        floating ? 'px-6' : 'px-5',
         {
           'h-full': fullscreen,
           'cursor-pointer': contentClickConfirms,
@@ -87,6 +89,7 @@
     <div
       v-if="!hideCancelButton || !hideConfirmButton"
       class="flex items-center justify-center shrink-0 w-full p-5 pb-safe-offset-5 mt-5 self-end"
+      :class="{ 'px-6': floating }"
       :style="{
         background: 'var(--border-color)',
       }"
@@ -201,6 +204,7 @@ const maxY = computed(() => {
 
 const isLoading = computed(() => Boolean(componentIsLoading.value || loading?.value || toValue(componentRef.value?.isLoading)));
 
+const floating = computed(() => !fullscreen?.value && !mdBreakpoint.value);
 const isStepper = computed(() => tabs.value !== undefined && tabs.value.length > 0);
 
 const cancelLabel = computed(() => toValue(componentRef.value?.cancelText) || cancelText?.value || t('components.form.button.close'));

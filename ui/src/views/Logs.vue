@@ -60,7 +60,7 @@
       />
     </CuiFloatingButtonGroup>
 
-    <CuiMenu ref="menuRef" :items="sourceItems" dividers="sections" max-height="300px" />
+    <CuiMenu ref="menuRef" :items="sourceItems" max-height="300px" />
   </div>
 </template>
 

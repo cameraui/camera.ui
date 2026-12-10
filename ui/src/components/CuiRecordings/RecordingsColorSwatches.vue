@@ -4,7 +4,7 @@
       v-for="color in colorOptions"
       :key="color.value"
       v-tooltip.top="{ value: color.label }"
-      class="vehicle-color"
+      class="cui-press-dim vehicle-color"
       :class="{ 'vehicle-color-active': colors.includes(color.value) }"
       :style="{ background: color.swatch }"
       :aria-label="color.label"

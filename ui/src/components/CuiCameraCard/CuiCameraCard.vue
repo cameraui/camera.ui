@@ -2607,6 +2607,11 @@ defineExpose({
   background: rgba(255, 255, 255, 0.1);
 }
 
+.more-menu-item:active:not(:disabled) {
+  background: rgba(255, 255, 255, 0.18);
+  transition: none;
+}
+
 .more-menu-item:disabled {
   opacity: 0.35;
   cursor: default;

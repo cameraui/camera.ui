@@ -8,7 +8,7 @@
       :disabled="item.disabled || item.loading"
       :button-props="item.buttonProps"
       :tooltip="item.tooltip"
-      :radius="asSheet ? 'both' : 'none'"
+      radius="both"
       :divider="item.showDivider"
       @click="onClickItem(item)"
     >
@@ -98,10 +98,10 @@
     </div>
   </DefineFooter>
 
-  <Popover ref="menuRef" class="shadow-lg cui-rounded-corner" :style="{ maxWidth: CUI_MENU_MAX_WIDTH }" v-bind="popoverProps" @show="onShow" @hide="onHide">
-    <Card class="cui-card border-0!" :pt="{ body: { class: 'p-0' } }">
+  <Popover ref="menuRef" class="shadow-lg overflow-hidden" :style="{ maxWidth: CUI_MENU_MAX_WIDTH }" v-bind="popoverProps" @show="onShow" @hide="onHide">
+    <Card class="cui-card border-0! rounded-none!" :pt="{ body: { class: 'p-0' } }">
       <template #content>
-        <div class="flex flex-col" :style="scrollStyle">
+        <div class="menu-rows flex flex-col p-1.5" :style="scrollStyle">
           <div ref="scrollRef" class="min-h-0 overflow-y-auto overscroll-contain">
             <ReuseRows />
           </div>
@@ -112,7 +112,7 @@
   </Popover>
 
   <CuiBottomSheet v-if="sheet" v-model="sheetOpen">
-    <div class="menu-sheet -mx-3 pt-2">
+    <div class="menu-rows -mx-3 pt-2">
       <ReuseRows />
       <ReuseFooter />
     </div>
@@ -130,7 +130,7 @@ import type { CuiMenuEmits, CuiMenuProps, MenuItem, MenuItemAction } from './typ
 const props = withDefaults(defineProps<CuiMenuProps>(), CUI_MENU_DEFAULTS);
 const emit = defineEmits<CuiMenuEmits>();
 
-const { items, autoHide, dividers, sortList, maxHeight } = toRefs(props);
+const { items, autoHide, sortList, maxHeight } = toRefs(props);
 
 type MenuRow = { type: 'group'; label: string } | { type: 'item'; item: MenuItem & { showDivider?: boolean } };
 
@@ -146,7 +146,7 @@ const { fitHeight, fit, keepInside, release } = usePopoverFit();
 const { phoneBreakpoint, sheetOpen } = usePhoneSheet(hide);
 
 const asSheet = computed(() => props.sheet && phoneBreakpoint.value);
-const popoverProps = computed(() => ({ ...props.popover, pt: { ...props.popover?.pt, content: { class: 'p-0! rounded-xl! overflow-hidden!' } } }));
+const popoverProps = computed(() => ({ ...props.popover, pt: { ...props.popover?.pt, content: { class: 'p-0!' } } }));
 
 const scrollStyle = computed(() => {
   const limit = typeof maxHeight.value === 'number' ? `${maxHeight.value}px` : maxHeight.value;
@@ -175,19 +175,10 @@ const baseItems = computed<MenuItem[]>(() => {
 const flatItems = computed<(MenuItem & { showDivider?: boolean })[]>(() => {
   const header = baseItems.value.filter((item) => item.position === 'header');
   const body = baseItems.value.filter((item) => !item.position);
-  const all = [...header, ...body];
-
-  if (dividers.value === 'all') {
-    return all.map((item, i) => ({ ...item, showDivider: i < all.length - 1 }));
-  }
-
-  return [...header.map((item, i) => ({ ...item, showDivider: i < header.length - 1 || body.length > 0 })), ...body];
+  return [...header.map((item, i) => ({ ...item, showDivider: i === header.length - 1 && body.length > 0 })), ...body];
 });
 
-const footerItems = computed<(MenuItem & { showDivider?: boolean })[]>(() => {
-  const footer = baseItems.value.filter((item) => item.position === 'footer');
-  return footer.map((item, i) => ({ ...item, showDivider: dividers.value === 'all' && i < footer.length - 1 }));
-});
+const footerItems = computed(() => baseItems.value.filter((item) => item.position === 'footer'));
 
 const rows = computed<MenuRow[]>(() => {
   const result: MenuRow[] = [];
@@ -277,19 +268,32 @@ defineExpose({
 </script>
 
 <style scoped>
-.menu-footer {
-  border-top: 1px solid var(--divider-color);
-}
-
-.menu-sheet :deep(.divider) {
+.menu-rows :deep(.divider) {
   inset-inline: 0;
   width: auto;
   margin-inline: 0.75rem;
   transition: opacity 0.2s;
 }
 
-.menu-sheet :deep(.cui-button:is(:hover, :active, :focus-visible) ~ .divider),
-.menu-sheet :deep(.group:has(+ .group .cui-button:is(:hover, :active, :focus-visible)) .divider) {
+.menu-footer {
+  position: relative;
+}
+
+.menu-footer::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: 0.75rem;
+  height: 1px;
+  background: var(--divider-color);
+  transition: opacity 0.2s;
+}
+
+.menu-rows :deep(.cui-button:is(:hover, :active, :focus-visible) ~ .divider),
+.menu-rows :deep(.group:has(+ .group .cui-button:is(:hover, :active, :focus-visible)) .divider),
+.menu-rows :deep(.group:has(.cui-button:is(:hover, :active, :focus-visible)) + .menu-footer::before),
+.menu-rows :deep(:has(> .group:last-child .cui-button:is(:hover, :active, :focus-visible)) + .menu-footer::before),
+.menu-rows :deep(.menu-footer:has(> .group:first-child .cui-button:is(:hover, :active, :focus-visible))::before) {
   opacity: 0;
 }
 </style>

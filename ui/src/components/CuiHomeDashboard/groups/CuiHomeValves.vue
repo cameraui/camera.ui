@@ -35,7 +35,7 @@
             v-for="option in durations"
             :key="option"
             type="button"
-            class="home-valves__choice"
+            class="cui-press-dim home-valves__choice"
             :class="{ 'home-valves__choice--selected': option === minutes }"
             :aria-pressed="option === minutes"
             :disabled="!interactive"

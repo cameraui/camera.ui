@@ -75,6 +75,10 @@ function openRoom() {
   background: color-mix(in srgb, var(--text-color) 4%, transparent);
 }
 
+.plan-room__open:active {
+  background: color-mix(in srgb, var(--text-color) 10%, transparent);
+}
+
 .plan-room__open:focus-visible {
   outline: 2px solid var(--p-primary-color);
   outline-offset: -2px;

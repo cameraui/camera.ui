@@ -109,7 +109,7 @@ onUpdated(setupDragIn);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: 1.75rem;
+  border-radius: var(--p-overlay-modal-border-radius);
   border: 1px solid var(--border-color);
   background: var(--p-content-background);
   box-shadow: 0 24px 64px rgb(0 0 0 / 0.35);
@@ -184,7 +184,7 @@ onUpdated(setupDragIn);
   gap: 0.75rem;
   width: 100%;
   padding: 0.5rem;
-  border-radius: 1.125rem;
+  border-radius: 1rem;
   background: transparent;
   text-align: left;
   cursor: pointer;
@@ -194,6 +194,10 @@ onUpdated(setupDragIn);
 
 .cui-edit-panel__row:not(:disabled):hover {
   background: var(--p-content-hover-background);
+}
+
+.cui-edit-panel__row:not(:disabled):active {
+  background: var(--p-button-secondary-hover-background);
 }
 
 .cui-edit-panel__row:disabled {

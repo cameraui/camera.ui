@@ -7,7 +7,7 @@
     @click="onClick"
   >
     <div class="tile-widget__head">
-      <button ref="nameRef" type="button" class="tile-widget__name" aria-haspopup="dialog" @click="emit('open', $event)">
+      <button ref="nameRef" type="button" class="cui-press-dim tile-widget__name" aria-haspopup="dialog" @click="emit('open', $event)">
         <CuiTileIcon :icon :active :badge :badge-label="badgeLabel" />
         <span class="tile-widget__text">
           <span class="tile-widget__title">{{ title }}</span>

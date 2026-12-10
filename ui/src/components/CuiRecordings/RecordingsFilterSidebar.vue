@@ -221,7 +221,7 @@
         <div class="sidebar-divider" />
 
         <div class="flex flex-col gap-2">
-          <button class="sidebar-section-title flex items-center justify-between w-full cursor-pointer" @click="toggleSection('sensorEvents')">
+          <button class="cui-press-dim sidebar-section-title flex items-center justify-between w-full cursor-pointer" @click="toggleSection('sensorEvents')">
             <span>{{ $t('views.recordings.sensor_events') }}</span>
             <component :is="sections.sensorEvents ? chevronUp : chevronDown" class="w-4 h-4 text-muted" />
           </button>
@@ -250,7 +250,7 @@
         </div>
 
         <div class="flex flex-col gap-2">
-          <button class="sidebar-section-title flex items-center justify-between w-full cursor-pointer" @click="toggleSection('eventTypes')">
+          <button class="cui-press-dim sidebar-section-title flex items-center justify-between w-full cursor-pointer" @click="toggleSection('eventTypes')">
             <span>{{ $t('views.recordings.event_type') }}</span>
             <component :is="sections.eventTypes ? chevronUp : chevronDown" class="w-4 h-4 text-muted" />
           </button>
@@ -282,7 +282,7 @@
         </div>
 
         <div class="flex flex-col gap-2">
-          <button class="sidebar-section-title flex items-center justify-between w-full cursor-pointer" @click="toggleSection('attributes')">
+          <button class="cui-press-dim sidebar-section-title flex items-center justify-between w-full cursor-pointer" @click="toggleSection('attributes')">
             <span>{{ $t('views.recordings.attributes') }}</span>
             <component :is="sections.attributes ? chevronUp : chevronDown" class="w-4 h-4 text-muted" />
           </button>
@@ -309,7 +309,7 @@
         <div class="sidebar-divider" />
 
         <div class="flex flex-col gap-2">
-          <button class="sidebar-section-title flex items-center justify-between w-full cursor-pointer" @click="toggleSection('vehicles')">
+          <button class="cui-press-dim sidebar-section-title flex items-center justify-between w-full cursor-pointer" @click="toggleSection('vehicles')">
             <span>{{ $t('views.recordings.vehicles') }}</span>
             <component :is="sections.vehicles ? chevronUp : chevronDown" class="w-4 h-4 text-muted" />
           </button>

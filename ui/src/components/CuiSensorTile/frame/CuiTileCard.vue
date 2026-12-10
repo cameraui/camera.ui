@@ -15,7 +15,14 @@
     <div class="tile-card__fill" :style="fillStyle(shownFill, fillColor)" />
     <div v-if="fillEnd !== undefined" class="tile-card__fill tile-card__fill--end" :style="fillStyle(fillEnd, fillEndColor)" />
 
-    <button v-if="expand" ref="openerRef" type="button" class="tile-card__icon tile-card__menu" :aria-label="t('components.sensor_tile.controls')" @click.stop="expand">
+    <button
+      v-if="expand"
+      ref="openerRef"
+      type="button"
+      class="cui-press-dim tile-card__icon tile-card__menu"
+      :aria-label="t('components.sensor_tile.controls')"
+      @click.stop="expand"
+    >
       <CuiTileIcon :icon :active :badge :badge-label class="tile-card__glyph" />
     </button>
     <CuiTileIcon v-else :icon :active :badge :badge-label class="tile-card__icon tile-card__glyph" />

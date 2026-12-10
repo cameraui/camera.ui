@@ -27,7 +27,7 @@
             type="button"
             role="radio"
             :aria-checked="mode === option"
-            class="backup-restore__mode"
+            class="cui-press-dim backup-restore__mode"
             :class="{ 'backup-restore__mode--active': mode === option }"
             @click="mode = option"
           >

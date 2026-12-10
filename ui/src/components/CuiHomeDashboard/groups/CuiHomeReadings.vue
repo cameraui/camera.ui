@@ -17,7 +17,13 @@
   >
     <template v-if="single && !narrow && values.length > 1" #side>
       <span class="home-readings__side">
-        <button v-for="value in values.slice(1, 3)" :key="value.sensor.id" type="button" class="home-readings__secondary" @click="openMember(value.sensor, $event)">
+        <button
+          v-for="value in values.slice(1, 3)"
+          :key="value.sensor.id"
+          type="button"
+          class="cui-press-dim home-readings__secondary"
+          @click="openMember(value.sensor, $event)"
+        >
           <CuiHomeReadingValue class="home-readings__secondary-value" :value short />
           <span class="home-readings__secondary-label">{{ value.caption }}</span>
         </button>
@@ -43,7 +49,7 @@
           v-for="value in values.slice(0, narrow ? 2 : 3)"
           :key="value.sensor.id"
           type="button"
-          class="home-readings__value"
+          class="cui-press-dim home-readings__value"
           @click="openMember(value.sensor, $event)"
         >
           {{ value.text }}
@@ -61,7 +67,7 @@
         :item-key="(place) => place.key"
       >
         <template #default="{ item }">
-          <button type="button" class="home-readings__row" @click="openMember(item.values[0].sensor, $event)">
+          <button type="button" class="cui-press-dim home-readings__row" @click="openMember(item.values[0].sensor, $event)">
             <span class="home-readings__name"> <span v-if="item.issue" class="home-readings__dot" :style="{ background: item.issue.color }" />{{ item.label }} </span>
             <CuiHomeReadingValue class="home-readings__first" :value="item.values[0]" />
             <CuiHomeReadingValue v-if="item.values[1]" class="home-readings__second" :value="item.values[1]" />

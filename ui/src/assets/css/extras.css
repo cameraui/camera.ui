@@ -83,7 +83,7 @@ html[dir='rtl'],
   position: fixed;
   width: var(--width);
   font-family: inherit;
-  --border-radius: var(--border-radius-xl);
+  --border-radius: var(--p-overlay-popover-border-radius);
   box-sizing: border-box;
   padding: 0;
   margin: 0;

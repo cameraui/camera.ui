@@ -20,6 +20,7 @@
       ref="bodyRef"
       :type="pressable ? 'button' : undefined"
       class="home-chip__body"
+      :class="{ 'cui-press-dim': pressable }"
       :aria-label="ariaLabel"
       @keydown="onKey"
     >

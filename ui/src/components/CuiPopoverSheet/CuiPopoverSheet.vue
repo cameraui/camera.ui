@@ -1,5 +1,5 @@
 <template>
-  <Popover ref="popoverRef" class="shadow-lg cui-rounded-corner" v-bind="popover" @show="onShow" @hide="onHide">
+  <Popover ref="popoverRef" class="shadow-lg overflow-hidden" v-bind="popover" @show="onShow" @hide="onHide">
     <div ref="scrollRef" class="popover-sheet__scroll" :style="scrollStyle">
       <slot :sheet="false" />
     </div>

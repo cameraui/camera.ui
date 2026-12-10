@@ -59,7 +59,7 @@
       <span v-for="pick in picks" :key="pick.id" class="find-bar-pick">
         <img v-if="pick.request.crop" :src="pick.request.crop" alt="" class="w-full h-full object-cover rounded-full" />
         <i-tabler:zoom-scan v-else class="w-4 h-4" />
-        <button type="button" class="find-bar-pick-remove" :aria-label="t('components.similar.remove_pick')" @click="find.remove(pick.id)">
+        <button type="button" class="cui-press-dim find-bar-pick-remove" :aria-label="t('components.similar.remove_pick')" @click="find.remove(pick.id)">
           <i-tabler:x class="w-2.5 h-2.5" />
         </button>
       </span>
@@ -68,7 +68,7 @@
 
       <div class="flex items-center gap-3 ml-auto shrink-0">
         <Slider v-if="scaled" v-model="breadth" :min="0" :max="100" :aria-label="t('components.similar.more_broad')" class="find-bar-breadth" />
-        <button type="button" class="find-bar-all" @click="showAll">
+        <button type="button" class="cui-press-dim find-bar-all" @click="showAll">
           {{ t('components.similar.show_all') }}
         </button>
         <button

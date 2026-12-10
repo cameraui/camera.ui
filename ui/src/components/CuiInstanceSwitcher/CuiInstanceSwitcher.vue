@@ -25,7 +25,6 @@
         },
       }"
       @show="onMenuShow"
-      dividers="sections"
     />
   </div>
 </template>

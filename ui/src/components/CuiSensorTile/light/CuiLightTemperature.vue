@@ -23,7 +23,7 @@
         v-for="preset in presets"
         :key="preset.name"
         type="button"
-        class="kelvin-preset"
+        class="cui-press-dim kelvin-preset"
         :class="{ 'kelvin-preset--active': isWhite(preset, kelvin) }"
         :disabled
         @click="emit('commit', preset.kelvin)"

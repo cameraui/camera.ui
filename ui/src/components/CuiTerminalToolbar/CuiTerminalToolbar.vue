@@ -35,7 +35,7 @@
       <button
         v-for="key in ALL_KEYS"
         :key="key.id"
-        class="px-2.5 py-1 rounded text-xs font-mono select-none transition-colors duration-100 border"
+        class="cui-press-dim px-2.5 py-1 rounded text-xs font-mono select-none transition-colors duration-100 border"
         :class="{
           'bg-white/20 border-white/30 text-white': visibleKeyIds.includes(key.id),
           'bg-white/5 border-white/10 text-white/30': !visibleKeyIds.includes(key.id),

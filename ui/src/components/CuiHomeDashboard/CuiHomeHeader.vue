@@ -18,13 +18,13 @@
               :data-page="tab.id"
               @pointerdown="grab($event, tab.id)"
             >
-              <button type="button" class="home-pill__name" :aria-current="tab.id === page ? 'page' : undefined" @click="open(tab.id)">
+              <button type="button" class="cui-press-dim home-pill__name" :aria-current="tab.id === page ? 'page' : undefined" @click="open(tab.id)">
                 {{ tab.name }}
               </button>
               <button
                 v-if="editing && isRoomPage(tab.id)"
                 type="button"
-                class="home-pill__eye"
+                class="cui-press-dim home-pill__eye"
                 :aria-label="t(tab.hidden ? 'views.home_dashboard.room_show' : 'views.home_dashboard.room_hide', { name: tab.name })"
                 :aria-pressed="tab.hidden"
                 @click="emit('hide', tab.id, !tab.hidden)"
@@ -344,6 +344,12 @@ onBeforeUnmount(stop);
 
 .home-header__icon:hover {
   background: var(--p-content-hover-background);
+}
+
+.home-header__icon:active,
+.home-header__arrow:active {
+  background: var(--p-button-secondary-hover-background);
+  transition: none;
 }
 
 .home-header__icon:focus-visible {

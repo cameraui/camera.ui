@@ -2,7 +2,7 @@
   <button
     v-if="sensor && open"
     type="button"
-    class="home-member-icon"
+    class="cui-press-dim home-member-icon"
     :aria-label="label ?? t('views.home_dashboard.show_sensor', { name: sensor.displayName.value })"
     @click="open(sensor, $event)"
   >

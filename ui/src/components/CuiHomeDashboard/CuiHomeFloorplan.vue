@@ -12,7 +12,7 @@
           v-for="entry in levels"
           :key="entry.id"
           type="button"
-          class="home-plan__level"
+          class="cui-press-dim home-plan__level"
           :class="{ 'home-plan__level--active': entry.id === shownLevel.id }"
           :aria-pressed="entry.id === shownLevel.id"
           @click="levelId = entry.id"

@@ -141,7 +141,7 @@
 
     <template v-if="mode === 'edit'">
       <CuiMenu ref="menuRef" :items="menuItems" />
-      <CuiMenu ref="optionsMenuRef" :items="optionsItems" :auto-hide="false" dividers="sections" />
+      <CuiMenu ref="optionsMenuRef" :items="optionsItems" :auto-hide="false" />
     </template>
   </div>
 </template>

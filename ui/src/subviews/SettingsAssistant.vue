@@ -293,7 +293,7 @@
               <div v-for="server in form.mcpServers" :key="server.id" class="cui-assistant-server overflow-hidden rounded-xl">
                 <button
                   type="button"
-                  class="flex w-full cursor-pointer items-center gap-3 p-4 text-left"
+                  class="flex w-full cursor-pointer items-center gap-3 p-4 text-left hover:bg-(--p-content-hover-background) active:bg-(--p-button-secondary-hover-background)"
                   :aria-expanded="openServers.includes(server.id)"
                   @click="toggleServer(server.id)"
                 >

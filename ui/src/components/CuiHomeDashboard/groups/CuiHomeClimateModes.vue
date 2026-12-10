@@ -4,7 +4,7 @@
       v-for="option in options"
       :key="option.value"
       type="button"
-      class="home-climate-modes__option"
+      class="cui-press-dim home-climate-modes__option"
       :class="{ 'home-climate-modes__option--icon': icons, 'home-climate-modes__option--selected': option.value === selected }"
       :aria-pressed="option.value === selected"
       :aria-label="icons ? option.label : undefined"

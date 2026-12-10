@@ -1,6 +1,10 @@
 <template>
-  <div class="cui-assistant-tool rounded-xl text-sm">
-    <button type="button" class="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left" @click="expanded = !expanded">
+  <div class="cui-assistant-tool overflow-hidden rounded-xl text-sm">
+    <button
+      type="button"
+      class="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left hover:bg-(--p-content-hover-background) active:bg-(--p-button-secondary-hover-background)"
+      @click="expanded = !expanded"
+    >
       <ProgressSpinner v-if="running" class="w-4 h-4 m-0 shrink-0" stroke-width="6" />
       <i-mdi:alert-circle-outline v-else-if="failed" class="w-4 h-4 shrink-0 text-danger" />
       <i-mdi:shield-alert-outline v-else-if="awaitingApproval" class="w-4 h-4 shrink-0 text-warning" />
@@ -17,7 +21,13 @@
     </button>
 
     <div v-if="inlineAttachments && images.length" class="flex flex-wrap gap-2 px-3 pb-2">
-      <button v-for="image in images" :key="image.src" type="button" class="cui-assistant-thumb cursor-pointer overflow-hidden rounded-lg" @click="openImage(image)">
+      <button
+        v-for="image in images"
+        :key="image.src"
+        type="button"
+        class="cui-press-dim cui-assistant-thumb cursor-pointer overflow-hidden rounded-lg"
+        @click="openImage(image)"
+      >
         <img :src="image.src" :alt="image.alt" class="h-24 w-auto object-cover" loading="lazy" />
       </button>
     </div>

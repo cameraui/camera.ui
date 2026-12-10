@@ -55,7 +55,7 @@
     </div>
   </Teleport>
 
-  <CuiMenu ref="sheetRef" :items="sheetItems" dividers="sections" />
+  <CuiMenu ref="sheetRef" :items="sheetItems" />
 </template>
 
 <script setup lang="ts">
@@ -616,7 +616,7 @@ function clamp(value: number, min: number, max: number): number {
   overscroll-behavior: contain;
   touch-action: pan-y;
   padding: 0.375rem;
-  border-radius: 0.875rem;
+  border-radius: var(--p-overlay-popover-border-radius);
   border: 1px solid var(--border-color);
   background: var(--p-card-background);
   color: var(--p-text-color);
@@ -655,7 +655,7 @@ function clamp(value: number, min: number, max: number): number {
   min-height: 2.75rem;
   padding: 0 0.75rem;
   border: 0;
-  border-radius: 0.625rem;
+  border-radius: 0.75rem;
   background: transparent;
   color: inherit;
   font: inherit;
@@ -666,8 +666,12 @@ function clamp(value: number, min: number, max: number): number {
 
 .cui-entry-menu__item:hover:not(:disabled),
 .cui-entry-menu__item:focus-visible {
-  background: var(--p-content-hover-background, rgb(128 128 128 / 0.12));
+  background: var(--p-button-text-contrast-hover-background);
   outline: none;
+}
+
+.cui-entry-menu__item:active:not(:disabled) {
+  background: var(--p-button-text-contrast-active-background);
 }
 
 .cui-entry-menu__item:disabled {

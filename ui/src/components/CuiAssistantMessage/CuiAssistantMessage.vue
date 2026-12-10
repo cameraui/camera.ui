@@ -142,7 +142,7 @@
             v-for="image in results.images"
             :key="image.src"
             type="button"
-            class="cui-assistant-thumb cursor-pointer overflow-hidden rounded-lg"
+            class="cui-press-dim cui-assistant-thumb cursor-pointer overflow-hidden rounded-lg"
             @click="openImage(image)"
           >
             <img :src="image.src" :alt="image.alt" class="h-32 w-auto object-cover" loading="lazy" />

@@ -5,7 +5,7 @@
     </CuiHomeMemberIcon>
     <button
       type="button"
-      class="home-chip__press"
+      class="cui-press-dim home-chip__press"
       :disabled="disabled || !sensor.online.value"
       :aria-pressed="on"
       :aria-label="tailLabel ? `${label}, ${tailLabel}` : undefined"
