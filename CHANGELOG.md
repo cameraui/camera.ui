@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.6.3]
+
+### Changed
+
+- **Sheets float above the bottom edge.** Menus and panels that slide up from the bottom on phones now keep a small gap to the screen edge. In the app and with camera.ui on the Home Screen, their lower corners follow the rounded corners of the screen. Entries in these menus now light up with rounded corners.
+
+### Fixed
+
+- **Reinstalling the server version that already runs no longer shows as failed.** The Updates page showed an error with Retry after the restart, for example when Home Assistant still offered the update. With the Home Assistant integration 0.6.2, Home Assistant stops offering it once camera.ui runs the new version.
+
+- **Smaller fixes in the interface.**
+  - On a computer, the button to rescan existing events is back on the Faces page, at the bottom right
+  - In the iOS app, holding a menu entry or link no longer lets you drag it around the screen
+
 ## [2.6.2]
 
 ### Depending on your setup
