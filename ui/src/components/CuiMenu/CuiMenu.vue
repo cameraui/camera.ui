@@ -8,7 +8,7 @@
       :disabled="item.disabled || item.loading"
       :button-props="item.buttonProps"
       :tooltip="item.tooltip"
-      radius="none"
+      :radius="asSheet ? 'both' : 'none'"
       :divider="item.showDivider"
       @click="onClickItem(item)"
     >
@@ -112,7 +112,7 @@
   </Popover>
 
   <CuiBottomSheet v-if="sheet" v-model="sheetOpen">
-    <div class="-mx-3 pt-2">
+    <div class="menu-sheet -mx-3 pt-2">
       <ReuseRows />
       <ReuseFooter />
     </div>
@@ -279,5 +279,17 @@ defineExpose({
 <style scoped>
 .menu-footer {
   border-top: 1px solid var(--divider-color);
+}
+
+.menu-sheet :deep(.divider) {
+  inset-inline: 0;
+  width: auto;
+  margin-inline: 0.75rem;
+  transition: opacity 0.2s;
+}
+
+.menu-sheet :deep(.cui-button:is(:hover, :active, :focus-visible) ~ .divider),
+.menu-sheet :deep(.group:has(+ .group .cui-button:is(:hover, :active, :focus-visible)) .divider) {
+  opacity: 0;
 }
 </style>

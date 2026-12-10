@@ -11,6 +11,11 @@
   display: none;
 }
 
+a:not([draggable='true']),
+img:not([draggable='true']) {
+  -webkit-user-drag: none;
+}
+
 html,
 body,
 #app .app {
