@@ -2,6 +2,104 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.6.2]
+
+### Depending on your setup
+
+- **iOS and Android app: update the app to 1.2 through TestFlight or Google Play.** Until then the app keeps its current interface and gets no further interface updates.
+
+### Added
+
+- **Hold a widget on Home to arrange the page.** Holding a camera card or widget for a moment opens editing, and the widget follows your finger right away. Holding a category in the bar opens editing too. Controls you hold or drag, like a lock or a dimmer, keep working as before. See [Customizing Home](https://docs.cameraui.com/cameras/home-customize#editing-a-page).
+
+- **Hold a tile in Camview to edit the view.** Holding a tile for a moment opens editing, as on Home, and the tile follows your finger right away. See [Camview](https://docs.cameraui.com/cameras/camview#edit-a-view).
+
+- **Find an object in Camview from the top bar.** The new button opens the timeline on Find and stays lit while Find is open, another click ends the search and puts the timeline back as it was. Holding a tile no longer starts a search there. See [Camview](https://docs.cameraui.com/cameras/camview#find-objects-across-the-grid).
+
+- **Remove several cameras at once.** On the Cameras page the dots at the bottom right select in both lists, to remove adopted cameras or hide discovered devices. On the Sensors page they now select in both lists too. See [Adding cameras](https://docs.cameraui.com/cameras/add-camera#discover-a-camera).
+
+- **Every entry has a menu.** Hold a camera, sensor, recording, plugin, face, worker or any other entry on a phone or tablet, or right-click it on a computer, to see what you can do with it. Its dots open the same menu, on a phone from the bottom. Table rows show only their dots, always visible, the other row buttons moved into the menu. Holding a recording or episode lifts a larger preview that plays above the menu, a sensor or camera in a table shows its tile or a snapshot above its row, and an assistant conversation its last answer. Conversations can be renamed there. See [Getting around](https://docs.cameraui.com/intro/getting-started#getting-around).
+
+- **Pin conversations with the assistant.** Pin one from its menu, it stays at the top of the list and is kept when the history is full. See [Assistant](https://docs.cameraui.com/assistant/).
+
+- **Preview events on the timeline.** On a computer, hovering an event picture on the timeline plays a larger preview next to it, and an entry in the detections list plays in place. On a phone or tablet, hold one to see the preview above **Jump to event**. See [Timeline & playback](https://docs.cameraui.com/recording/timeline-playback#reviewing-footage).
+
+- **Swipe alerts in the notification list.** Swipe left to delete an alert, right to mark it read or unread. See [Notifications](https://docs.cameraui.com/notifications/#the-notification-list).
+
+- **The app answers your touch.** In the iOS and Android app you feel a short tap when you hold an entry, swipe an alert or pull the camera page down far enough, pick up a widget, flip a switch, move the sliders of sensor tiles or start talking through a camera. Scrubbing the timeline taps at every event, and so does jumping to an event or recording. The assistant taps when you send, when it waits for your answer or approval and when its answer is done.
+
+- **Pull the camera down to go back.** On a phone, dragging the player down on the camera page goes back, like the back button. See [The camera page](https://docs.cameraui.com/cameras/live-view#the-camera-page).
+
+- **Swipe back on the iPhone.** In the app and in camera.ui on the home screen, a swipe from the left edge goes back wherever the top bar shows a back arrow. See [Mobile apps](https://docs.cameraui.com/install/mobile#going-back).
+
+### Changed
+
+- **Moving widgets on Home follows your finger.** Drop a widget on another and it takes that place, in a row the ones in between move over like in a list. The same goes for a new one dragged in from the widget list, and what you see while dragging is where everything ends up. To group, hold a widget over another until it is marked, past its middle it moves on. See [Customizing Home](https://docs.cameraui.com/cameras/home-customize#editing-a-page).
+
+- **The camera list in the Camview editor works like the widget list on Home.** The plus at the bottom right opens it, on a phone it comes up from the bottom. Drag a camera onto a place or tap it, a camera dropped on a tile replaces it. **Empty place** at the top of the list takes over from the **Add place** button. The plus in an empty place picks a camera on every screen, and **Done** replaces **Save**. See [Camview](https://docs.cameraui.com/cameras/camview#edit-a-view).
+
+- **The buttons at the bottom right follow one pattern on every page.** There are at most two, the main action and the dots, and a selection turns them into one bar with the count, **Select all** and the actions that fit. A Ctrl-click (⌘-click on a Mac) starts a selection too, Esc ends it. **Check for updates** moved to the bottom right, **Rescan existing events** on the Faces page to the top bar and the table switch on the Plugins page next to the gear. See [Getting around](https://docs.cameraui.com/intro/getting-started#getting-around).
+
+- **Editing a page ends in one bar.** Home, Camview, the floor plan and automations show their tools in a bar at the bottom, with the check to finish and the cross to discard. An automation opens for viewing like the floor plan, the pencil starts editing. Creating and deleting a Camview view moved into the view menu at the top left, and the dots above the pencil select tiles without opening the editor. See [Camview](https://docs.cameraui.com/cameras/camview#edit-a-view).
+
+- **A button in the top bar shows and hides the Camview bar.** The arrow on the bar is gone. The bar starts hidden, and on a phone the floating buttons make room for it. It keeps its state in fullscreen, where the button next to the exit button shows and hides it. See [Camview](https://docs.cameraui.com/cameras/camview#control-all-cameras-at-once).
+
+- **Undo, redo and clear sit in the editor.** On the floor plan and in the automation editor they are at the top right of the canvas instead of behind the dots, and the buttons on the canvas look the same in both. The floor plan's compass moved to the top left. See [Floor plan](https://docs.cameraui.com/cameras/floor-plan#drawing).
+
+- **The floor plan opens for viewing.** Admins start drawing with the pencil at the bottom right and keep their changes with the check. The palette and the level tools only show while drawing. See [Floor plan](https://docs.cameraui.com/cameras/floor-plan#drawing).
+
+- **Player controls on a touch screen hide by themselves.** A tap brings them up, and they go a few seconds after your last touch, on camera cards, Camview tiles and in episodes. A Camview tile no longer keeps them up after you shrink it.
+
+- **On a phone, a Camview tile opens the camera page.** The first tap shows the tile's controls as before, the next one opens the camera with its timeline and zoom instead of enlarging the tile. See [Camview](https://docs.cameraui.com/cameras/camview#focus-one-camera).
+
+- **Object assist looks again while the camera keeps reporting.** When it finds nothing at first, often because the subject has barely entered the picture, it tries a few more times and uses the box it finds for zones, faces, plates and the event picture. See [Object assist](https://docs.cameraui.com/detection/ai-backends#object-assist).
+
+- **Smaller changes in the interface.**
+  - Swiping an alert in the bell works like in the list, left deletes and right marks it read or unread
+  - Episodes in the recordings can be selected and deleted together with events
+  - A right-click on a camera, sensor, action or group on Home opens its actions
+  - Confirmations that delete, remove or reset something show a red button
+  - A right-click on an empty spot no longer opens the browser's menu, text, links, pictures and fields keep it
+  - The available backups in the settings have a card of their own with a table, like the other lists there
+  - Picking a room in the bar on Home brings the rooms next to it into view
+  - The Home Assistant card with `click: ha` shows its controls on the first tap on a touch screen, like with `popup`
+  - The trace shows why a recording cannot be played with an icon and a short hint, like the camera card
+  - On a camera's own report, the trace shows what object assist found and why the camera's report stayed
+
+### Fixed
+
+- **The history of a face or object sensor shows what each detection saw.** Recognized faces and labels filled the whole range, now they fill only the time a detection ran. Short detections are wide enough to see, and object sensors list their labels too.
+
+- **Sensors of a plugin removed with its data are gone.** They stayed on the cameras before, and the camera's Plugins tab showed them under a long id. The tab no longer lists sensors of plugins that are not installed.
+
+- **An outage band on the timeline ends when the camera records again.** After a short connection drop, a band like "recording without high" could stay open up to now.
+
+- **Object assist looks where something moved.** On a camera that reports a detection without its position, object assist checked the whole picture instead of the moving part, so small or distant subjects were often missed.
+
+- **Alert zones hold on cameras with object assist.** Notifications that wait for a picture could still come from outside the alert zone after object assist had found the object. Now the box it found decides.
+
+- **A camera report without a position no longer lands in every zone.** AI descriptions placed the subject in all zones of the camera, and the assistant listed such events for any zone. They now get only the zones of the box object assist found.
+
+- **Camera reports only get the recognition that fits them.** On a camera that reports without the position, face recognition also ran on vehicle reports and could add the face of someone passing by, and classifiers ran on objects they are not meant for.
+
+- **Smaller fixes on phones.**
+  - Shrinking an enlarged Camview tile jumped back to the top of the view instead of staying where you were
+  - The back button on the camera page disappeared behind the notice of a disabled or sleeping camera
+  - Held sideways, the hint on the Training page left little room for the frames, now it scrolls away with them
+  - After swiping to another section in the settings, the back button led to the section before instead of the list
+  - Going back from a settings section showed it empty while it slid away
+- **Smaller fixes in the interface.**
+  - The select buttons in the lists showed their dots side by side, the other dots buttons stack them
+  - Moving a floor plan level up or down closed the level menu
+  - The buttons at the bottom right disappeared on pages that don't scroll, like Logs or the console, when you turned the mouse wheel or swiped over the top bar
+  - The buttons on the Logs page and in the terminal sat closer to the edge than on the other pages
+  - The console's buttons looked different from the ones on the Logs page
+  - Without a view, Camview still showed the bar at the top
+  - Selecting entries showed square boxes on some pages and round marks on others, now it is a round mark everywhere
+  - Some event pictures on the timeline showed an extra tag icon
+  - The icon of a disabled or private camera filled most of the small picture-in-picture view
+  - An opened sensor sometimes left out its last 24 hours although there was room for them
+
 ## [2.6.1]
 
 ### Depending on your setup
