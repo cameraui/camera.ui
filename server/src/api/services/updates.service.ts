@@ -705,7 +705,7 @@ export class UpdatesService {
       const stamp = (await readJson(this.stampPath())) as UpdatesStamp;
       await this.clearStamp();
 
-      const updated = ConfigService.VERSION !== stamp.previousVersion;
+      const updated = ConfigService.VERSION !== stamp.previousVersion || ConfigService.VERSION === stamp.expectedVersion;
       const serverItem = stamp.items.find((item) => item.kind === 'server');
       if (serverItem) {
         serverItem.status = updated ? 'success' : 'error';
