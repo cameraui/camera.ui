@@ -213,7 +213,8 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
         contentProps: {
           pluginName: plugin.value.pluginName,
         },
-        dialogContentClass: 'not-md:px-0 h-full md:h-[50vh]',
+        dialogContentClass: 'h-full md:h-[50vh]',
+        mobileEdgeToEdge: true,
       },
     });
   }
@@ -258,7 +259,8 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
             contentProps: {
               plugin: unref(plugin),
             },
-            dialogContentClass: 'not-md:px-0 h-full md:h-[50vh]',
+            dialogContentClass: 'h-full md:h-[50vh]',
+            mobileEdgeToEdge: true,
           },
         });
         break;

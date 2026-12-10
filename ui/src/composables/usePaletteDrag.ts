@@ -1,33 +1,33 @@
 import { hapticImpact } from '@/common/haptics.js';
 
-import type { FloorplanClientPoint, FloorplanPaletteItem } from './types.js';
+export type PaletteDragPoint = Pick<MouseEvent, 'clientX' | 'clientY'>;
 
-interface PaletteDragHandlers {
-  start: (item: FloorplanPaletteItem) => void;
-  move: (item: FloorplanPaletteItem, point: FloorplanClientPoint) => void;
-  end: (item: FloorplanPaletteItem, point: FloorplanClientPoint | null) => void;
+interface PaletteDragHandlers<T> {
+  start: (item: T) => void;
+  move?: (item: T, point: PaletteDragPoint) => void;
+  end: (item: T, point: PaletteDragPoint | null) => void;
 }
 
-interface PendingDrag {
-  item: FloorplanPaletteItem;
+interface PendingDrag<T> {
+  item: T;
   source: HTMLElement;
   pointerId: number;
   touch: boolean;
-  start: FloorplanClientPoint;
+  start: PaletteDragPoint;
   holdTimer?: ReturnType<typeof setTimeout>;
 }
 
 const HOLD_MS = 350;
 const SLOP_PX = 8;
 
-export function usePaletteDrag(handlers: PaletteDragHandlers) {
-  let pending: PendingDrag | null = null;
+export function usePaletteDrag<T>(handlers: PaletteDragHandlers<T>) {
+  let pending: PendingDrag<T> | null = null;
   let ghost: HTMLElement | null = null;
   let grab = { x: 0, y: 0 };
-  let point: FloorplanClientPoint = { clientX: 0, clientY: 0 };
+  let point: PaletteDragPoint = { clientX: 0, clientY: 0 };
   let dragged = false;
 
-  function begin(event: PointerEvent, item: FloorplanPaletteItem): void {
+  function begin(event: PointerEvent, item: T): void {
     if (pending || (event.pointerType === 'mouse' && event.button !== 0)) return;
 
     dragged = false;
@@ -61,7 +61,7 @@ export function usePaletteDrag(handlers: PaletteDragHandlers) {
 
     if (ghost) {
       place();
-      handlers.move(pending.item, point);
+      handlers.move?.(pending.item, point);
       return;
     }
 
@@ -79,7 +79,7 @@ export function usePaletteDrag(handlers: PaletteDragHandlers) {
     finish(null);
   }
 
-  function finish(at: FloorplanClientPoint | null): void {
+  function finish(at: PaletteDragPoint | null): void {
     const item = pending?.item;
     const lifted = !!ghost;
     stop();
@@ -109,7 +109,7 @@ export function usePaletteDrag(handlers: PaletteDragHandlers) {
     dragged = true;
     hapticImpact();
     handlers.start(pending.item);
-    handlers.move(pending.item, point);
+    handlers.move?.(pending.item, point);
   }
 
   function place(): void {

@@ -20,12 +20,27 @@
           <div class="flex flex-col gap-6">
             <div>
               <span class="card-title">{{ $t('views.metrics.general') }}</span>
-              <CuiChartTable :items="systemItems" :headers="headers('system')" :chart-data="systemChartData" :empty-message="$t('views.metrics.no_system')" />
+              <CuiChartTable
+                :items="systemItems"
+                :headers="headers('system')"
+                :chart-data="systemChartData"
+                :empty-message="$t('views.metrics.no_system')"
+                :menu-items="(item: ProcessInfo) => historyMenu('system', item)"
+                @row-click="(item) => openHistory('system', item)"
+              />
             </div>
 
             <div>
               <span class="card-title">{{ $t('views.metrics.core') }}</span>
-              <CuiChartTable :items="coreItems" :headers="headers('core')" :chart-data="coreChartData" :empty-message="$t('views.metrics.no_core')" entry-menu />
+              <CuiChartTable
+                :items="coreItems"
+                :headers="headers('core')"
+                :chart-data="coreChartData"
+                :empty-message="$t('views.metrics.no_core')"
+                entry-menu
+                :menu-items="(item: ProcessInfo) => historyMenu('core', item)"
+                @row-click="(item) => openHistory('core', item)"
+              />
             </div>
 
             <div>
@@ -41,6 +56,8 @@
                 :empty-message="$t('views.metrics.no_plugins')"
                 entry-menu
                 @update:page="onPage($event, 'plugins')"
+                :menu-items="(item: ProcessInfo) => historyMenu('plugins', item)"
+                @row-click="(item) => openHistory('plugins', item)"
               />
             </div>
           </div>
@@ -63,6 +80,8 @@
                 :group-by="showStreams ? 'cameraName' : undefined"
                 :entry-menu="!showStreams"
                 @update:page="onPage($event, showStreams ? 'streams' : 'frameworker')"
+                :on-row-click="showStreams ? undefined : (item: ProcessInfo) => openHistory('frameworker', item)"
+                :menu-items="showStreams ? undefined : (item: ProcessInfo) => historyMenu('frameworker', item)"
               >
                 <template #actions>
                   <div class="flex items-end gap-2">
@@ -223,18 +242,27 @@
                         </div>
                       </template>
                     </Column>
-                    <Column field="name" :header="$t('views.metrics.col_camera')" header-class="w-56 min-w-56 max-w-56" class="w-56 min-w-56 max-w-56">
+                    <Column field="name" sortable :header="$t('views.metrics.col_camera')" header-class="w-56 min-w-56 max-w-56" class="w-56 min-w-56 max-w-56">
                       <template #body="{ data }">
-                        <span class="font-bold block whitespace-normal break-all hyphens-auto" :class="data.removed ? 'text-muted' : 'text-color'">{{ data.name }}</span>
+                        <span v-if="data.removed" :data-storage-id="data.id" class="font-bold block whitespace-normal break-all hyphens-auto text-muted">{{
+                          data.name
+                        }}</span>
+                        <RouterLink
+                          v-else
+                          :to="cameraPath(data.name)"
+                          :data-storage-id="data.id"
+                          class="cui-row-link font-bold text-color block whitespace-normal break-all hyphens-auto"
+                          >{{ data.name }}</RouterLink
+                        >
                       </template>
                     </Column>
-                    <Column field="size" :header="$t('views.metrics.col_size')">
+                    <Column field="size" sortable sort-field="usedBytes" :header="$t('views.metrics.col_size')">
                       <template #body="{ data }">
                         {{ formatBytes(data.usedBytes) }}
                       </template>
                     </Column>
-                    <Column field="daysCount" :header="$t('views.metrics.col_days')" />
-                    <Column field="rate" :header="$t('views.metrics.col_rate')">
+                    <Column field="daysCount" sortable :header="$t('views.metrics.col_days')" />
+                    <Column field="rate" sortable sort-field="bandwidthMBh" :header="$t('views.metrics.col_rate')">
                       <template #body="{ data }">
                         {{ data.bandwidthMBh > 0 ? formatRate(data.bandwidthMBh) : '-' }}
                       </template>
@@ -253,7 +281,7 @@
                       <template #body="{ data }">
                         <div class="flex items-center justify-end">
                           <ProgressSpinner v-if="data.deleting" v-tooltip.left="$t('views.metrics.deleting_recordings')" class="w-6 h-6 m-0 p-1" stroke-width="6" />
-                          <div v-else class="cui-entry-tools" :data-storage-id="data.id">
+                          <div v-else class="cui-entry-tools">
                             <CuiEntryMore @click="storageMenu.openFrom" />
                           </div>
                         </div>
@@ -279,19 +307,26 @@ import { PLUGIN_STATUS, RUNTIME_STATUS } from '@shared/types';
 import { ArcElement, Chart as ChartJS, DoughnutController } from 'chart.js';
 import { Doughnut } from 'vue-chartjs';
 import RestartIcon from '~icons/ic/round-restart-alt';
+import CameraIcon from '~icons/mdi/cctv';
+import HistoryIcon from '~icons/mdi/history';
 import TrashIcon from '~icons/mdi/delete-outline';
 
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { FrameWorkerQuery } from '@/api/routes/frameWorkers.js';
 import { PluginsQuery } from '@/api/routes/plugins.js';
 import { ServerQuery } from '@/api/routes/server.js';
+import { cameraPath } from '@/common/entryMenu.js';
 import { isHeaderChart } from '@/components/CuiChartTable/types.js';
 import DeleteCameraRecordingsDialog from '@/components/CuiDialog/templates/DeleteCameraRecordings/DeleteCameraRecordings.vue';
 import BenchmarkDialog from '@/components/CuiDialog/templates/DetectionBenchmark/DetectionBenchmark.vue';
+import ProcessHistoryDialog from '@/components/CuiDialog/templates/ProcessHistory/ProcessHistory.vue';
+import { factsPreview } from '@/components/CuiEntryFacts/preview.js';
 import { DEFAULT_PROCESS_LOAD, MAX_METRICS_DATA_POINTS } from '@/composables/sockets/useMetricsSocket.js';
 
 import type { TableHeader, TableHeaderChart } from '@/components/CuiChartTable/types.js';
 import type { DeleteCameraRecordingsProps } from '@/components/CuiDialog/templates/DeleteCameraRecordings/types.js';
+import type { ProcessHistoryKind, ProcessHistoryProps } from '@/components/CuiDialog/templates/ProcessHistory/types.js';
+import type { EntryMenuPreview } from '@/components/CuiEntryMenu/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { PaginationQuery, PlacementInfo, ProcessInfo, StreamStatsRow } from '@shared/types';
 import type { ChartData, ChartOptions } from 'chart.js';
@@ -385,6 +420,8 @@ const pluginsRestarting = ref<string[]>([]);
 const storageMenu = useEntryMenu(storageTableRef, {
   selector: '.p-datatable-tbody > tr',
   items: storageMenuItems,
+  preview: storagePreview,
+  previewAbove: true,
 });
 
 const { data: camerasData } = camerasQuery.getCamerasQuery({ page: 1, pageSize: -1 });
@@ -419,6 +456,12 @@ const pluginsProcesses = metricsSocket.pluginsProcesses;
 const pluginsProcessInfos = metricsSocket.pluginsProcessInfos;
 const streamStats = metricsSocket.streamStats;
 
+const workerBadge = {
+  badge: (item: ProcessInfo) => item.worker,
+  badgeTo: (item: ProcessInfo) => (item.worker ? '/workers' : undefined),
+  badgeTooltip: (item: ProcessInfo) => (item.worker ? t('views.metrics.tip_worker', { name: item.worker }) : undefined),
+};
+
 const headers = computed<(type: 'system' | 'core' | 'frameworker' | 'plugins') => TableHeader[]>(() => {
   return (type) => {
     let headersObj: TableHeader[] = [
@@ -440,7 +483,7 @@ const headers = computed<(type: 'system' | 'core' | 'frameworker' | 'plugins') =
       },
       {
         type: 'category',
-        field: 'name',
+        field: type === 'plugins' ? (item: ProcessInfo) => pluginLabel(item.name) : 'name',
         altName: type === 'system' ? t('components.process_table.system') : undefined,
         name: t('components.process_table.title_name'),
         columnProps: {
@@ -452,8 +495,7 @@ const headers = computed<(type: 'system' | 'core' | 'frameworker' | 'plugins') =
         props: {
           class: 'font-bold text-color',
         },
-        badge: (item: ProcessInfo) => item.worker,
-        badgeTooltip: (item: ProcessInfo) => (item.worker ? t('views.metrics.tip_worker', { name: item.worker }) : undefined),
+        ...workerBadge,
       },
       {
         type: 'category',
@@ -570,8 +612,7 @@ const analysisCameraColumn = computed<TableHeader>(() => ({
     class: 'w-56 min-w-56 max-w-56',
   },
   props: { class: 'font-bold text-color' },
-  badge: (item: ProcessInfo) => item.worker,
-  badgeTooltip: (item: ProcessInfo) => (item.worker ? t('views.metrics.tip_worker', { name: item.worker }) : undefined),
+  ...workerBadge,
 }));
 
 const analysisInferenceHeaders = computed<TableHeader[]>(() => {
@@ -963,6 +1004,33 @@ function buildChartData(type: 'system' | 'core' | 'frameworker' | 'plugins', pro
   }, {});
 }
 
+function pluginLabel(pluginName: string): string {
+  return plugins.value?.result.find((plugin) => plugin.pluginName === pluginName)?.displayName || pluginName;
+}
+
+function processPath(kind: ProcessHistoryKind, name: string): string | undefined {
+  if (kind === 'plugins') return `/plugins/${name}`;
+  if (kind === 'frameworker') return cameraPath(name);
+  return undefined;
+}
+
+function historyMenu(kind: ProcessHistoryKind, item: ProcessInfo): MenuItem[] {
+  return [{ key: 'history', label: t('components.entry_menu.history'), icon: HistoryIcon, onClick: () => openHistory(kind, item) }];
+}
+
+function openHistory(kind: ProcessHistoryKind, item: ProcessInfo): void {
+  dialog.openComponentDialog<ProcessHistoryProps>(ProcessHistoryDialog, {
+    data: {
+      title: kind === 'system' ? t('components.process_table.system') : kind === 'plugins' ? pluginLabel(item.name) : item.name,
+      hideConfirmButton: true,
+      cancelText: t('components.form.button.close'),
+      goTo: processPath(kind, item.name),
+      contentProps: { kind, name: item.name },
+    },
+    dialogSize: { desktop: { width: '720px', maxWidth: '90vw', maxHeight: '90vh' } },
+  });
+}
+
 function onPage(e: { page: number; rows: number; first: number }, type: 'frameworker' | 'plugins' | 'streams') {
   tablePages.value[type] = e.page + 1;
 }
@@ -1097,15 +1165,35 @@ function statusFromFlags(isRecording: boolean, enabled: boolean, mode: string): 
   return mode === 'continuous' ? 'stopped' : 'idle';
 }
 
-function storageMenuItems(entry: HTMLElement): MenuItem[] {
+function storagePreview(entry: HTMLElement): EntryMenuPreview | undefined {
+  const row = storageRowOf(entry);
+  return (
+    row &&
+    factsPreview(row.name, [
+      { label: t('views.metrics.col_size'), value: formatBytes(row.usedBytes) },
+      { label: t('views.metrics.col_days'), value: String(row.daysCount) },
+      { label: t('views.metrics.col_rate'), value: row.bandwidthMBh > 0 ? formatRate(row.bandwidthMBh) : '' },
+      { label: t('views.metrics.col_mode'), value: row.recordingEnabled ? row.recordingMode : t('views.metrics.mode_off') },
+      { label: t('views.metrics.col_limits'), value: row.limits },
+    ])
+  );
+}
+
+function storageRowOf(entry: HTMLElement): CameraStorageRow | undefined {
   const id = entry.querySelector<HTMLElement>('[data-storage-id]')?.dataset.storageId;
-  const row = cameraRows.value.find((item) => item.id === id);
-  if (!row || !canDeleteRecordings.value || row.deleting) return [];
+  return cameraRows.value.find((item) => item.id === id);
+}
+
+function storageMenuItems(entry: HTMLElement): MenuItem[] {
+  const row = storageRowOf(entry);
+  if (!row) return [];
   return [
+    { key: 'camera', label: t('components.entry_menu.open_camera'), icon: CameraIcon, hide: row.removed, to: cameraPath(row.name) },
     {
       key: 'delete',
       label: deleteRecordingsTooltip(row),
       icon: TrashIcon,
+      hide: !canDeleteRecordings.value || row.deleting,
       disabled: row.recordingEnabled || row.usedBytes <= 0,
       buttonProps: { severity: 'danger' },
       onClick: () => confirmDeleteRecordings(row),

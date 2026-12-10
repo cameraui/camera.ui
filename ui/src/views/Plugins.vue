@@ -133,7 +133,7 @@
               </template>
             </Column>
 
-            <Column field="displayName" :header="t('views.plugins.plugin')" header-class="p-2 min-w-48" class="p-2 min-w-48">
+            <Column field="displayName" sortable :sort-field="pluginSortName" :header="t('views.plugins.plugin')" header-class="p-2 min-w-48" class="p-2 min-w-48">
               <template #body="{ data }">
                 <RouterLink :to="`/plugins/${data.pluginName}`" :data-plugin="data.pluginName" class="flex flex-col min-w-0">
                   <div class="flex items-center gap-3 min-w-0">
@@ -391,6 +391,10 @@ async function refreshAfterUpdates() {
   await pluginsQuery.queryClient.refetchQueries({ queryKey: ['pluginsList'] });
   await pluginsQuery.queryClient.refetchQueries({ queryKey: ['plugins'] });
   await loadUpdates();
+}
+
+function pluginSortName(plugin: CameraUiPlugin): string {
+  return plugin.displayName || plugin.pluginName;
 }
 
 async function runBulkUpdate(targets: CameraUiPlugin[]): Promise<{ done: number; failed: string[] }> {

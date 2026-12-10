@@ -79,7 +79,13 @@
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col">
-              <div v-for="(item, index) in section.items" :key="item.id" class="flex items-center gap-4 py-3" :class="{ 'border-t border-surface': index > 0 }">
+              <div
+                v-for="(item, index) in section.items"
+                :key="item.id"
+                class="flex items-center gap-4 py-3 cursor-pointer"
+                :class="{ 'border-t border-surface': index > 0 }"
+                @click="openItem(item)"
+              >
                 <ProgressSpinner v-if="item.status === 'updating' || item.status === 'restarting'" class="w-[22px] h-[22px] m-0 shrink-0" stroke-width="5" />
                 <i-mdi:check-circle v-else-if="item.status === 'success' || item.status === 'uptodate'" class="w-[22px] h-[22px] shrink-0 text-success" />
                 <i-mdi:alert-circle v-else-if="item.status === 'error'" class="w-[22px] h-[22px] shrink-0 text-red-500" />
@@ -99,27 +105,26 @@
                   </Message>
                 </div>
 
-                <template v-if="item.status === 'pending' || item.status === 'error'">
-                  <Button
-                    v-tooltip.top="{ value: $t('components.form.label.changelog') }"
-                    severity="secondary"
-                    text
-                    rounded
-                    class="cui-icon-md shrink-0"
-                    @click="openChangelog(item)"
-                  >
-                    <template #icon>
-                      <i-mdi:text-box-outline width="100%" height="100%" />
-                    </template>
-                  </Button>
-                  <Button
-                    severity="secondary"
-                    class="cui-button-medium shrink-0"
-                    :disabled="item.kind === 'server' ? busy : runActive || serverBusy"
-                    :label="item.status === 'error' ? $t('views.updates.retry') : $t('components.form.button.update')"
-                    @click="updatesStore.updateItem(item.id)"
-                  />
-                </template>
+                <Button
+                  v-tooltip.top="{ value: $t('components.form.label.changelog') }"
+                  severity="secondary"
+                  text
+                  rounded
+                  class="cui-icon-md shrink-0"
+                  @click.stop="openChangelog(item)"
+                >
+                  <template #icon>
+                    <i-mdi:text-box-outline width="100%" height="100%" />
+                  </template>
+                </Button>
+                <Button
+                  v-if="canUpdate(item)"
+                  severity="secondary"
+                  class="cui-button-medium shrink-0"
+                  :disabled="item.kind === 'server' ? busy : runActive || serverBusy"
+                  :label="item.status === 'error' ? $t('views.updates.retry') : $t('components.form.button.update')"
+                  @click.stop="updatesStore.updateItem(item.id)"
+                />
               </div>
             </div>
           </template>
@@ -148,6 +153,7 @@ import type { UpdateChangelogProps } from '@/components/CuiDialog/templates/Upda
 import type { UpdateItem, UpdateKind } from '@/stores/updates.js';
 
 const { t } = useI18n();
+const router = useRouter();
 const dialog = useCuiDialog();
 const { smBreakpoint } = useSharedCuiBreakpoint();
 
@@ -194,15 +200,26 @@ function blockedLabel(item: UpdateItem): string {
   return t('views.updates.blocked_desktop');
 }
 
+function canUpdate(item: UpdateItem): boolean {
+  return item.status === 'pending' || item.status === 'error';
+}
+
+function openItem(item: UpdateItem): void {
+  if (item.kind === 'server') router.push('/settings/system');
+  else if (item.kind === 'plugin') router.push(`/plugins/${item.packageName}`);
+  else router.push('/workers');
+}
+
 function openChangelog(item: UpdateItem): void {
   dialog.openComponentDialog<UpdateChangelogProps>(UpdateChangelogDialog, {
     data: {
       title: item.name,
       confirmText: t('components.form.button.update'),
+      hideConfirmButton: !canUpdate(item),
       contentProps: {
         kind: item.kind,
         name: item.packageName ?? item.name,
-        version: item.latestVersion,
+        version: item.latestVersion ?? item.installedVersion,
       },
     },
     onConfirm: () => updatesStore.updateItem(item.id),

@@ -51,6 +51,7 @@ export interface ContentBaseProps {
   dedupeKey?: string;
   headerActions?: { icon: Component; tooltip?: string; onClick: () => void; toggle?: boolean; loading?: boolean; disabled?: boolean }[];
   contentClickConfirms?: boolean;
+  mobileEdgeToEdge?: boolean;
 }
 
 export interface ContentTextProps extends ContentBaseProps {

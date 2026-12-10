@@ -210,7 +210,13 @@
                     <span class="text-muted text-sm">{{ $t('views.settings.api_tokens.empty') }}</span>
                   </template>
 
-                  <Column field="name" :header="$t('views.settings.api_tokens.name_label')" header-class="p-2 h-7 min-h-7 max-h-7" class="p-2 h-7 min-h-7 max-h-7">
+                  <Column
+                    field="name"
+                    sortable
+                    :header="$t('views.settings.api_tokens.name_label')"
+                    header-class="p-2 h-7 min-h-7 max-h-7"
+                    class="p-2 h-7 min-h-7 max-h-7"
+                  >
                     <template #body="{ data }">
                       <div class="flex items-center gap-3" :data-row-id="data.id">
                         <KeyIcon class="cui-session-icon" />
@@ -222,7 +228,13 @@
                     </template>
                   </Column>
 
-                  <Column field="last_seen_at" :header="$t('views.settings.api_tokens.last_used')" header-class="p-2 h-7 min-h-7 max-h-7" class="p-2 h-7 min-h-7 max-h-7">
+                  <Column
+                    field="last_seen_at"
+                    sortable
+                    :header="$t('views.settings.api_tokens.last_used')"
+                    header-class="p-2 h-7 min-h-7 max-h-7"
+                    class="p-2 h-7 min-h-7 max-h-7"
+                  >
                     <template #body="{ data }">
                       <span class="text-xs text-muted">
                         {{ data.last_seen_at > data.created_at ? formatRelativeTime(data.last_seen_at) : $t('views.settings.api_tokens.never') }}
@@ -260,7 +272,13 @@
                 <span class="text-sm">{{ $t('views.settings.connected_apps.info') }}</span>
 
                 <CuiDataTable ref="appsTableRef" :value="connectedApps" data-key="id" :pt="CUI_DATA_TABLE_PT" striped-rows scrollable>
-                  <Column field="name" :header="$t('views.settings.connected_apps.name_label')" header-class="p-2 h-7 min-h-7 max-h-7" class="p-2 h-7 min-h-7 max-h-7">
+                  <Column
+                    field="name"
+                    sortable
+                    :header="$t('views.settings.connected_apps.name_label')"
+                    header-class="p-2 h-7 min-h-7 max-h-7"
+                    class="p-2 h-7 min-h-7 max-h-7"
+                  >
                     <template #body="{ data }">
                       <div class="flex items-center gap-3" :data-row-id="data.id">
                         <i-mdi:connection class="cui-session-icon" />
@@ -274,6 +292,7 @@
 
                   <Column
                     field="last_used_at"
+                    sortable
                     :header="$t('views.settings.connected_apps.last_used')"
                     header-class="p-2 h-7 min-h-7 max-h-7"
                     class="p-2 h-7 min-h-7 max-h-7"

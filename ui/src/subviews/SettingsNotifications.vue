@@ -156,11 +156,31 @@
                 {{ $t('views.settings.notifications.no_system_types') }}
               </div>
 
-              <div v-else class="flex flex-col gap-2">
-                <CuiToggleRow v-for="info in sources.system" :key="info.type" :label="systemLabel(info)" :hint="info.description">
-                  <ToggleSwitch :model-value="isSwitchedOn('systemTypes', info.type)" @update:model-value="(v) => setSwitch('systemTypes', info.type, v as boolean)" />
-                </CuiToggleRow>
-              </div>
+              <CuiDataTable v-else :value="systemRows" data-key="type" striped-rows :pt="CUI_DATA_TABLE_PT">
+                <Column
+                  field="label"
+                  :header="$t('views.settings.notifications.col_name')"
+                  sortable
+                  header-class="p-2 pl-4"
+                  class="p-2 pl-4 w-full min-w-[180px] max-w-0"
+                >
+                  <template #body="{ data }">
+                    <div class="flex flex-col min-w-0">
+                      <span v-tooltip="data.label" class="font-bold text-color truncate w-fit max-w-full">{{ data.label }}</span>
+                      <span v-if="data.description" class="text-xs text-muted truncate">{{ data.description }}</span>
+                    </div>
+                  </template>
+                </Column>
+                <Column header="" header-class="p-2 pr-4" class="p-2 pr-4 w-px whitespace-nowrap">
+                  <template #body="{ data }">
+                    <ToggleSwitch
+                      :model-value="isSwitchedOn('systemTypes', data.type)"
+                      :aria-label="data.label"
+                      @update:model-value="(v) => setSwitch('systemTypes', data.type, v as boolean)"
+                    />
+                  </template>
+                </Column>
+              </CuiDataTable>
 
               <div class="flex">
                 <Button
@@ -192,11 +212,55 @@
                 {{ $t('views.settings.notifications.no_plugin_sources') }}
               </div>
 
-              <div v-else class="flex flex-col gap-2">
-                <CuiToggleRow v-for="plugin in sources.plugins" :key="plugin.id" :label="plugin.name">
-                  <ToggleSwitch :model-value="isSwitchedOn('sources', plugin.id)" @update:model-value="(v) => setSwitch('sources', plugin.id, v as boolean)" />
-                </CuiToggleRow>
-              </div>
+              <template v-else>
+                <IconField v-if="pluginRows.length > uiSettings.interface.tableRows">
+                  <InputIcon>
+                    <i-carbon:search class="w-4 h-4" />
+                  </InputIcon>
+                  <InputText v-model="pluginSearch" :placeholder="$t('views.settings.notifications.plugin_search')" class="w-full" />
+                </IconField>
+
+                <CuiDataTable ref="pluginTableRef" :value="shownPluginRows" data-key="id" striped-rows :pt="CUI_DATA_TABLE_PT">
+                  <template #empty>{{ $t('views.settings.notifications.no_plugin_matches') }}</template>
+                  <Column
+                    field="displayName"
+                    :header="$t('views.settings.notifications.col_name')"
+                    sortable
+                    header-class="p-2 pl-4"
+                    class="p-2 pl-4 w-[50%] min-w-[180px] max-w-0"
+                  >
+                    <template #body="{ data }">
+                      <RouterLink
+                        v-tooltip="data.displayName"
+                        :to="`/plugins/${data.name}`"
+                        :data-row-id="data.id"
+                        class="cui-row-link font-bold text-color truncate block w-fit max-w-full"
+                        >{{ data.displayName }}</RouterLink
+                      >
+                    </template>
+                  </Column>
+                  <Column
+                    field="name"
+                    :header="$t('views.settings.notifications.col_package')"
+                    sortable
+                    header-class="p-2 whitespace-nowrap"
+                    class="p-2 w-[50%] min-w-[160px] max-w-0"
+                  >
+                    <template #body="{ data }">
+                      <span v-tooltip="data.name" class="text-xs text-muted truncate font-mono block w-fit max-w-full">{{ data.name }}</span>
+                    </template>
+                  </Column>
+                  <Column header="" header-class="p-2 pr-4" class="p-2 pr-4 w-px whitespace-nowrap">
+                    <template #body="{ data }">
+                      <ToggleSwitch
+                        :model-value="isSwitchedOn('sources', data.id)"
+                        :aria-label="data.displayName"
+                        @update:model-value="(v) => setSwitch('sources', data.id, v as boolean)"
+                      />
+                    </template>
+                  </Column>
+                </CuiDataTable>
+              </template>
 
               <div class="flex">
                 <Button
@@ -236,19 +300,25 @@
                   <InputText v-model="sensorSearch" :placeholder="$t('views.settings.notifications.sensor_search')" class="w-full" />
                 </IconField>
 
-                <CuiDataTable :value="shownSensorRows" data-key="id" striped-rows :pt="CUI_DATA_TABLE_PT">
+                <CuiDataTable ref="sensorTableRef" :value="shownSensorRows" data-key="id" striped-rows :pt="CUI_DATA_TABLE_PT">
                   <template #empty>{{ $t('views.settings.notifications.no_sensor_matches') }}</template>
-                  <Column field="name" :header="$t('views.sensors.name')" sortable header-class="p-2 pl-4" class="p-2 pl-4 w-[40%] min-w-[180px] max-w-0">
+                  <Column
+                    field="name"
+                    :header="$t('views.settings.notifications.col_name')"
+                    sortable
+                    header-class="p-2 pl-4"
+                    class="p-2 pl-4 w-[40%] min-w-[180px] max-w-0"
+                  >
                     <template #body="{ data }">
                       <div class="flex items-center gap-2 min-w-0">
                         <component :is="sensorTypeIcon(data.type)" class="w-5 h-5 shrink-0 text-muted" />
-                        <span v-tooltip="data.name" class="font-bold text-color truncate">{{ data.name }}</span>
+                        <span v-tooltip="data.name" :data-row-id="data.id" class="font-bold text-color truncate w-fit max-w-full">{{ data.name }}</span>
                       </div>
                     </template>
                   </Column>
                   <Column field="address" :header="$t('views.sensors.native_id')" sortable header-class="p-2 whitespace-nowrap" class="p-2 w-[28%] min-w-[160px] max-w-0">
                     <template #body="{ data }">
-                      <span v-if="data.address" v-tooltip="data.address" class="text-xs text-muted truncate font-mono block">{{ data.address }}</span>
+                      <span v-if="data.address" v-tooltip="data.address" class="text-xs text-muted truncate font-mono block w-fit max-w-full">{{ data.address }}</span>
                       <span v-else class="text-xs text-muted">—</span>
                     </template>
                   </Column>
@@ -264,9 +334,9 @@
                   </Column>
                   <Column header="" header-class="p-2 pr-4" class="p-2 pr-4 w-px whitespace-nowrap">
                     <template #body="{ data }">
-                      <span v-if="data.camera" class="text-xs text-muted whitespace-nowrap">{{
+                      <RouterLink v-if="data.camera" :to="cameraPath(data.camera.name)" class="cui-row-link text-xs text-muted whitespace-nowrap">{{
                         $t('views.settings.notifications.sensor_via_camera', { camera: data.camera.name })
-                      }}</span>
+                      }}</RouterLink>
                       <ToggleSwitch v-else :model-value="isSensorOn(data)" :aria-label="data.name" @update:model-value="(v) => setSensor(data, v as boolean)" />
                     </template>
                   </Column>
@@ -303,8 +373,8 @@
                 {{ $t('views.settings.notifications.no_devices') }}
               </div>
 
-              <CuiDataTable v-else ref="devicesTableRef" :value="devices" striped-rows>
-                <Column field="name" :header="$t('views.settings.notifications.col_name')">
+              <CuiDataTable v-else ref="devicesTableRef" :value="devices" striped-rows :pt="CUI_DATA_TABLE_PT">
+                <Column field="name" sortable :header="$t('views.settings.notifications.col_name')" header-class="p-2 pl-4" class="p-2 pl-4">
                   <template #body="{ data }">
                     <InputText
                       :model-value="deviceEdits[data.id]?.name ?? data.name"
@@ -316,12 +386,18 @@
                     />
                   </template>
                 </Column>
-                <Column field="pluginName" :header="$t('views.settings.notifications.col_plugin')">
+                <Column
+                  field="pluginName"
+                  sortable
+                  :header="$t('views.settings.notifications.col_plugin')"
+                  header-class="p-2 whitespace-nowrap"
+                  class="p-2 whitespace-nowrap"
+                >
                   <template #body="{ data }">
-                    <Chip :label="data.pluginName" class="text-xs" />
+                    <CuiLinkChip :label="data.pluginName" :to="`/plugins/${data.pluginName}`" />
                   </template>
                 </Column>
-                <Column field="active" class="w-px">
+                <Column field="active" header-class="p-2" class="p-2 w-px whitespace-nowrap">
                   <template #body="{ data }">
                     <ToggleSwitch
                       :model-value="deviceEdits[data.id]?.active ?? data.active"
@@ -360,16 +436,21 @@
 <script setup lang="ts">
 import { isEqual } from '@camera.ui/common/utils';
 import { NOTIFICATION_BELL_GROUPS } from '@shared/types';
+import CameraIcon from '~icons/mdi/cctv';
 import TrashIcon from '~icons/mdi/delete-outline';
+import SensorIcon from '~icons/mdi/motion-sensor';
+import PluginIcon from '~icons/mdi/puzzle-outline';
 
 import { NotificationsQuery } from '@/api/routes/notifications.js';
-import { entryRowId } from '@/common/entryMenu.js';
+import { cameraPath, entryRowId } from '@/common/entryMenu.js';
 import { sensorTypeIcon } from '@/common/sensorDisplay.js';
 import { CUI_DATA_TABLE_PT } from '@/components/CuiDataTable/types.js';
+import { factsPreview } from '@/components/CuiEntryFacts/preview.js';
 import { bounceToCloudFrontend, getCurrentServerId, getDirectServer, isCapacitor } from '@/connection/index.js';
 import { claimPress } from '@/utils/longPress.js';
 
 import type { UpdateNotifierDevicePatch } from '@/api/routes/notifications.js';
+import type { EntryMenuPreview } from '@/components/CuiEntryMenu/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { DBNotificationSettings, SensorNotificationSource, SystemNotificationType } from '@shared/types';
 
@@ -420,6 +501,10 @@ const devicesTableRef = useTemplateRef('devicesTableRef');
 const sensorCardRef = useTemplateRef<HTMLElement>('sensorCardRef');
 
 const deviceMenu = useEntryMenu(devicesTableRef, { selector: '.p-datatable-tbody > tr', items: deviceMenuItems });
+const pluginTableRef = useTemplateRef('pluginTableRef');
+useEntryMenu(pluginTableRef, { selector: '.p-datatable-tbody > tr', items: pluginMenuItems, preview: pluginPreview, previewAbove: true });
+const sensorTableRef = useTemplateRef('sensorTableRef');
+useEntryMenu(sensorTableRef, { selector: '.p-datatable-tbody > tr', items: sensorMenuItems, preview: sensorPreview, previewAbove: true });
 
 const dirty = computed(() => {
   const changed = (card: Card) => !!draft.value && !!settings.value && !isEqual(cardValue(draft.value, card), cardValue(settings.value, card));
@@ -443,6 +528,7 @@ const devicePatches = computed(() =>
   }),
 );
 const sensorSearch = ref('');
+const pluginSearch = ref('');
 
 const showRest = computed(() => !!draft.value?.enabled);
 const sensorRows = computed(() =>
@@ -451,11 +537,10 @@ const sensorRows = computed(() =>
     // sensors without a room come last
     .sort((a, b) => Number(!a.roomName) - Number(!b.roomName) || a.roomName.localeCompare(b.roomName) || a.name.localeCompare(b.name)),
 );
-const shownSensorRows = computed(() => {
-  const query = sensorSearch.value.trim().toLowerCase();
-  if (!query) return sensorRows.value;
-  return sensorRows.value.filter((row) => [row.name, row.address ?? '', row.typeLabel, row.roomName].some((text) => text.toLowerCase().includes(query)));
-});
+const shownSensorRows = computed(() => filterRows(sensorRows.value, sensorSearch.value, (row) => [row.name, row.address, row.typeLabel, row.roomName]));
+const systemRows = computed(() => (sources.value?.system ?? []).map((info) => ({ ...info, label: systemLabel(info) })));
+const pluginRows = computed(() => [...(sources.value?.plugins ?? [])].sort((a, b) => a.displayName.localeCompare(b.displayName)));
+const shownPluginRows = computed(() => filterRows(pluginRows.value, pluginSearch.value, (row) => [row.displayName, row.name]));
 const quietHoursFrom = computed(() => parseTime(draft.value?.quietHours?.from));
 const quietHoursTo = computed(() => parseTime(draft.value?.quietHours?.to));
 
@@ -529,6 +614,12 @@ function setSwitch(field: SwitchField, key: string, on: boolean) {
   }
 }
 
+function filterRows<T>(rows: T[], search: string, texts: (row: T) => (string | undefined)[]): T[] {
+  const query = search.trim().toLowerCase();
+  if (!query) return rows;
+  return rows.filter((row) => texts(row).some((text) => text?.toLowerCase().includes(query)));
+}
+
 function isSensorOn(sensor: SensorNotificationSource): boolean {
   return draft.value?.sensors?.[sensor.id] ?? sensor.defaultOn;
 }
@@ -599,6 +690,49 @@ async function onSyncDevice() {
   } finally {
     syncing.value = false;
   }
+}
+
+function pluginRowOf(entry: HTMLElement) {
+  const id = entryRowId(entry);
+  return pluginRows.value.find((row) => row.id === id);
+}
+
+function pluginMenuItems(entry: HTMLElement): MenuItem[] {
+  const row = pluginRowOf(entry);
+  if (!row) return [];
+  return [{ key: 'plugin', label: t('components.entry_menu.open_plugin'), icon: PluginIcon, to: `/plugins/${row.name}` }];
+}
+
+function pluginPreview(entry: HTMLElement): EntryMenuPreview | undefined {
+  const row = pluginRowOf(entry);
+  return row && factsPreview(row.displayName, [{ label: t('views.settings.notifications.col_package'), value: row.name }]);
+}
+
+function sensorRowOf(entry: HTMLElement) {
+  const id = entryRowId(entry);
+  return sensorRows.value.find((row) => row.id === id);
+}
+
+function sensorMenuItems(entry: HTMLElement): MenuItem[] {
+  const row = sensorRowOf(entry);
+  if (!row) return [];
+  return [
+    { key: 'sensors', label: t('components.entry_menu.open_sensors'), icon: SensorIcon, to: '/sensors' },
+    { key: 'camera', label: t('components.entry_menu.open_camera'), icon: CameraIcon, hide: !row.camera, to: row.camera && cameraPath(row.camera.name) },
+  ];
+}
+
+function sensorPreview(entry: HTMLElement): EntryMenuPreview | undefined {
+  const row = sensorRowOf(entry);
+  return (
+    row &&
+    factsPreview(row.name, [
+      { label: t('views.sensors.native_id'), value: row.address ?? '' },
+      { label: t('views.sensors.type'), value: row.typeLabel },
+      { label: t('components.form.label.room'), value: row.roomName },
+      { label: t('components.entry_menu.camera'), value: row.camera?.name ?? '' },
+    ])
+  );
 }
 
 function deviceMenuItems(entry: HTMLElement): MenuItem[] {

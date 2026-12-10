@@ -570,20 +570,28 @@
                 <template #empty>
                   <span class="text-sm text-muted">{{ $t('views.settings.assistant_usage_empty') }}</span>
                 </template>
-                <Column field="month" :header="$t('views.settings.assistant_usage_month')" header-class="p-2" class="p-2 tabular-nums" />
-                <Column field="username" :header="$t('views.settings.assistant_usage_user')" header-class="p-2" class="p-2">
+                <Column field="month" sortable :header="$t('views.settings.assistant_usage_month')" header-class="p-2" class="p-2 tabular-nums" />
+                <Column field="userLabel" sortable :header="$t('views.settings.assistant_usage_user')" header-class="p-2" class="p-2">
                   <template #body="{ data }">
-                    <span class="truncate">{{ data.pluginName ?? data.username ?? data.userId }}</span>
+                    <span class="truncate">{{ data.userLabel }}</span>
                   </template>
                 </Column>
-                <Column field="model" :header="$t('views.settings.assistant_usage_model')" header-class="p-2" class="p-2">
+                <Column field="modelLabel" sortable :header="$t('views.settings.assistant_usage_model')" header-class="p-2" class="p-2">
                   <template #body="{ data }">
-                    <span class="truncate">{{ usageModelLabel(data) }}</span>
+                    <span class="truncate">{{ data.modelLabel }}</span>
                   </template>
                 </Column>
-                <Column field="runs" :header="$t('views.settings.assistant_usage_runs')" header-class="p-2" class="p-2 text-right tabular-nums" :pt="NUMERIC_COLUMN_PT" />
+                <Column
+                  field="runs"
+                  sortable
+                  :header="$t('views.settings.assistant_usage_runs')"
+                  header-class="p-2"
+                  class="p-2 text-right tabular-nums"
+                  :pt="NUMERIC_COLUMN_PT"
+                />
                 <Column
                   field="promptTokens"
+                  sortable
                   :header="$t('views.settings.assistant_usage_in')"
                   header-class="p-2"
                   class="p-2 text-right tabular-nums"
@@ -593,6 +601,7 @@
                 </Column>
                 <Column
                   field="completionTokens"
+                  sortable
                   :header="$t('views.settings.assistant_usage_out')"
                   header-class="p-2"
                   class="p-2 text-right tabular-nums"
@@ -602,6 +611,7 @@
                 </Column>
                 <Column
                   field="costUsd"
+                  sortable
                   :header="$t('views.settings.assistant_usage_cost')"
                   header-class="p-2"
                   class="p-2 text-right tabular-nums"
@@ -857,7 +867,14 @@ const toolSources = computed(() => {
   return Array.from(groups.values());
 });
 
-const usage = computed(() => usageRows.value?.map((row) => ({ ...row, key: `${row.userId}-${row.month}-${row.provider}-${row.model}` })));
+const usage = computed(() =>
+  usageRows.value?.map((row) => ({
+    ...row,
+    key: `${row.userId}-${row.month}-${row.provider}-${row.model}`,
+    userLabel: row.pluginName ?? row.username ?? row.userId,
+    modelLabel: usageModelLabel(row),
+  })),
+);
 const cameraNames = computed(() => new Map((cameras.value?.result ?? []).map((camera) => [camera._id, camera.name])));
 
 const status = computed(() => info.value?.status);

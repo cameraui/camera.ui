@@ -5,6 +5,8 @@ import { audioLabelKey, detectionLabelKey } from '@/common/eventLabels.js';
 import type { DBAutomation } from '@shared/types';
 import type { Edge, Node } from '@vue-flow/core';
 
+import type { PaletteDragPoint } from '@/composables/usePaletteDrag.js';
+
 export type AutomationNodeCategory = 'trigger' | 'condition' | 'action' | 'utility';
 
 export type TriggerNodeType =
@@ -392,6 +394,8 @@ export interface CuiAutomationNodePaletteProps {
 
 export interface CuiAutomationNodePaletteEmits {
   (e: 'node-click', type: AutomationNodeType): void;
+  (e: 'drag-start', type: AutomationNodeType): void;
+  (e: 'drag-end', type: AutomationNodeType, point: PaletteDragPoint | null): void;
 }
 
 export const CUI_AUTOMATION_NODE_PALETTE_DEFAULTS: { mode: 'drag' | 'click' } = {

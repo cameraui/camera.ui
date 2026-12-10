@@ -72,6 +72,7 @@
         {
           'h-full': fullscreen,
           'cursor-pointer': contentClickConfirms,
+          'cui-dialog-edge not-md:px-0': mobileEdgeToEdge,
         },
         dialogContentClass,
       ]"
@@ -89,7 +90,7 @@
     <div
       v-if="!hideCancelButton || !hideConfirmButton"
       class="flex items-center justify-center shrink-0 w-full p-5 pb-safe-offset-5 mt-5 self-end"
-      :class="{ 'px-6': floating }"
+      :class="{ 'px-6': floating, 'not-md:mt-0': mobileEdgeToEdge }"
       :style="{
         background: 'var(--border-color)',
       }"
@@ -149,6 +150,7 @@ const {
   markdown: md,
   headerActions,
   contentClickConfirms,
+  mobileEdgeToEdge,
 } = props;
 provide('dialogRefProps', props);
 

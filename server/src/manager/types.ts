@@ -138,7 +138,7 @@ export interface SensorNotificationSource {
 }
 
 export interface SourcesListing {
-  plugins: { id: string; name: string }[];
+  plugins: { id: string; name: string; displayName: string }[];
   system: SystemNotificationType[];
   sensors: SensorNotificationSource[];
 }

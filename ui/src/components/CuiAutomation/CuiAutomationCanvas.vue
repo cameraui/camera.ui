@@ -68,6 +68,7 @@ import { useFlowHistory } from './useFlowHistory.js';
 import { inheritFieldsFromSource, initNodeData } from './utils.js';
 
 import type { Connection, NodeChange, NodeMouseEvent, XYPosition } from '@vue-flow/core';
+import type { PaletteDragPoint } from '@/composables/usePaletteDrag.js';
 import type { CuiCanvasControl } from '../CuiCanvasControls/types.js';
 import type { AutomationEdge, AutomationNode, AutomationNodeData, AutomationNodeType, CuiAutomationCanvasEmits, CuiAutomationCanvasProps } from './types.js';
 import type { FlowSnapshot } from './useFlowHistory.js';
@@ -80,6 +81,7 @@ const emit = defineEmits<CuiAutomationCanvasEmits>();
 
 const { t } = useI18n();
 const { smBreakpoint, shortBreakpoint } = useSharedCuiBreakpoint();
+const canvasRef = useTemplateRef<HTMLElement>('canvasRef');
 const {
   screenToFlowCoordinate,
   getViewport,
@@ -246,35 +248,17 @@ function onNodesChange(changes: NodeChange[]) {
 
 function onDrop(event: DragEvent) {
   const nodeType = event.dataTransfer?.getData('application/automationnode') as AutomationNodeType | undefined;
-  if (!nodeType) return;
+  if (nodeType) addNode(nodeType, screenToFlowCoordinate({ x: event.clientX, y: event.clientY }));
+}
 
-  const definition = getNodeDefinition(nodeType);
-  if (!definition) return;
-
-  pushHistory();
-
-  const position = screenToFlowCoordinate({
-    x: event.clientX,
-    y: event.clientY,
-  });
-
-  const node: AutomationNode = {
-    id: randomLetter(12),
-    type: nodeType,
-    position,
-    data: initNodeData({ ...definition.defaults }),
-  };
-
-  nodes.value = [...nodes.value, node];
-  emit('change');
+function dropNodeAt(nodeType: AutomationNodeType, point: PaletteDragPoint): AutomationNode | undefined {
+  // sheets and buttons float above the canvas, a drop there doesn't land on it
+  const hit = document.elementFromPoint(point.clientX, point.clientY);
+  if (!hit || !canvasRef.value?.contains(hit)) return undefined;
+  return addNode(nodeType, screenToFlowCoordinate({ x: point.clientX, y: point.clientY }));
 }
 
 function addNodeAtCenter(nodeType: AutomationNodeType): AutomationNode | undefined {
-  const definition = getNodeDefinition(nodeType);
-  if (!definition) return undefined;
-
-  pushHistory();
-
   const { x: vpX, y: vpY, zoom } = getViewport();
   const { width, height } = dimensions.value;
   const centerX = (-vpX + width / 2) / zoom;
@@ -282,10 +266,19 @@ function addNodeAtCenter(nodeType: AutomationNodeType): AutomationNode | undefin
 
   const offset = () => (Math.random() - 0.5) * 80;
 
+  return addNode(nodeType, { x: centerX + offset(), y: centerY + offset() });
+}
+
+function addNode(nodeType: AutomationNodeType, position: XYPosition): AutomationNode | undefined {
+  const definition = getNodeDefinition(nodeType);
+  if (!definition) return undefined;
+
+  pushHistory();
+
   const node: AutomationNode = {
     id: randomLetter(12),
     type: nodeType,
-    position: { x: centerX + offset(), y: centerY + offset() },
+    position,
     data: initNodeData({ ...definition.defaults }),
   };
 
@@ -461,6 +454,7 @@ defineExpose({
   removeNode,
   duplicateNode,
   addNodeAtCenter,
+  dropNodeAt,
   clearAll,
   getNodes,
   getEdges,

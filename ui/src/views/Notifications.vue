@@ -127,7 +127,7 @@
             <div v-if="groups.length" key="content" class="flex flex-col gap-4">
               <section v-for="group in groups" :key="group.key" :data-day="group.label" class="notification-day">
                 <span class="card-title text-color">{{ group.label }}</span>
-                <div class="flex flex-col divide-y divide-(--border-color)">
+                <div class="notification-rows flex flex-col divide-y divide-(--border-color)">
                   <div v-for="row in group.rows" :key="row.head.id">
                     <ReuseRow :item="row.head" :series="row.series" />
                     <div v-if="row.series.length && expandedIds.has(row.head.id)" class="ml-4 mb-2 border-l-2 border-primary-500/30">
@@ -593,6 +593,15 @@ onMounted(() => {
 
 .notification-row:hover {
   background: var(--card-inner-background);
+}
+
+.notification-rows > * {
+  transition: border-color 0.2s;
+}
+
+.notification-rows > :has(> .cui-swipe:last-child .notification-row:is(:hover, .notification-row-active)),
+.notification-rows > :has(+ * > .cui-swipe:first-child .notification-row:is(:hover, .notification-row-active)) {
+  border-color: transparent;
 }
 
 .notification-row-active,

@@ -116,7 +116,10 @@
       <dl class="flex flex-col divide-y divide-(--border-color) text-sm">
         <div v-for="row in detailRows" :key="row.label" class="flex items-center justify-between gap-4 py-2.5">
           <dt class="text-muted shrink-0">{{ row.label }}</dt>
-          <dd class="text-color text-right truncate">{{ row.value }}</dd>
+          <dd class="text-color text-right truncate">
+            <button v-if="row.to" type="button" class="cui-row-link truncate max-w-full" @click="go(row.to)">{{ row.value }}</button>
+            <template v-else>{{ row.value }}</template>
+          </dd>
         </div>
       </dl>
     </div>
@@ -186,11 +189,19 @@ const liveLink = computed(() => {
   return camera ? `/cameras/${encodeURIComponent(camera)}` : undefined;
 });
 
+const sourceLink = computed(() => {
+  const { kind, id } = props.notification.source;
+  if (!hasPermission(undefined, 'admin')) return undefined;
+  if (kind === 'automation') return `/automations/${encodeURIComponent(id)}`;
+  if (kind === 'sensor') return '/sensors';
+  return undefined;
+});
+
 const detailRows = computed(() => {
   const item = props.notification;
-  const rows = [
-    ...(cameraName.value ? [{ label: t('views.notifications.camera'), value: cameraName.value }] : []),
-    { label: t('views.notifications.source'), value: source.value.label },
+  const rows: { label: string; value: string; to?: string }[] = [
+    ...(cameraName.value ? [{ label: t('views.notifications.camera'), value: cameraName.value, to: liveLink.value }] : []),
+    { label: t('views.notifications.source'), value: source.value.label, to: sourceLink.value },
   ];
   if (!item.log) return [...rows, { label: t('views.notifications.received'), value: formatDateTime(item.createdAt) }];
 

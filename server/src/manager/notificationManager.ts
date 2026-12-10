@@ -164,7 +164,7 @@ export class NotificationManager {
     const systemTypes = isAdminRole(userRole) ? [...SYSTEM_NOTIFICATION_TYPES] : [];
     const registry = tryInject('sensorRegistry');
     return {
-      plugins: publisherPlugins.map((p) => ({ id: p.id, name: p.pluginName })),
+      plugins: publisherPlugins.map((p) => ({ id: p.id, name: p.pluginName, displayName: p.displayName })),
       system: systemTypes,
       sensors: registry
         ? sensorNotificationSources(

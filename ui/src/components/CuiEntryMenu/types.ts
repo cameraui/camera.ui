@@ -1,12 +1,15 @@
 import type { Component } from 'vue';
+import type { EntryFact } from '../CuiEntryFacts/types.js';
 import type { MenuItem } from '../CuiMenu/types.js';
 
 export interface EntryMenuPreview {
   poster?: string;
   aspect?: number;
   width?: number;
+  height?: number;
   title?: string;
   subtitle?: string;
+  facts?: EntryFact[];
   content?: { component: Component; props: Record<string, unknown> };
   loading?: () => boolean;
   progress?: () => number | undefined;

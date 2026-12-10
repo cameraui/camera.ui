@@ -25,6 +25,7 @@
           <span class="font-semibold truncate">{{ preview.title }}</span>
           <span v-if="preview.subtitle" class="text-xs text-muted-color truncate">{{ preview.subtitle }}</span>
         </div>
+        <CuiEntryFacts v-if="preview.facts?.length" :facts="preview.facts" class="cui-entry-menu__facts" :style="{ height: `${factsHeight(preview.facts.length)}px` }" />
       </DefinePreview>
 
       <div v-if="request.touch" class="cui-entry-menu__lift" :style="liftStyle">
@@ -36,7 +37,7 @@
         <ReusePreview :preview="peekPreview" />
       </div>
 
-      <div ref="panelRef" role="menu" class="cui-entry-menu__panel" :style="panelStyle" @keydown="onKeydown">
+      <div v-if="items.length" ref="panelRef" role="menu" class="cui-entry-menu__panel" :style="panelStyle" @keydown="onKeydown">
         <template v-for="(item, index) in items" :key="item.key ?? item.label">
           <div v-if="index > 0 && isDanger(item) && !isDanger(items[index - 1])" class="cui-entry-menu__divider" />
           <button
@@ -63,6 +64,7 @@ import { useTopmostFullscreenElement } from '@camera.ui/browser';
 
 import { entryMenu, visibleBox } from '@/common/entryMenu.js';
 import { closeOpenMenu, registerOpenMenu, releaseOpenMenu } from '@/common/menuRegistry.js';
+import { factsHeight } from '../CuiEntryFacts/preview.js';
 
 import type { Box } from '@/common/entryMenu.js';
 import type { CSSProperties } from 'vue';
@@ -123,7 +125,11 @@ let closeTimer: ReturnType<typeof setTimeout> | undefined;
 
 watch(entryMenu, (next) => {
   if (!next || next === request.value) return;
-  if (!next.touch && phoneBreakpoint.value && !topmostFullscreen.value) openSheet(next);
+  if (next.touch && next.previewAbove && next.preview && !phoneBreakpoint.value) {
+    entryMenu.value = { ...next, touch: false };
+    return;
+  }
+  if (!next.touch && phoneBreakpoint.value && !topmostFullscreen.value && next.items.some((item) => !item.hide)) openSheet(next);
   else open(next);
 });
 
@@ -281,11 +287,13 @@ function placeLift(next: EntryMenuRequest, source: Box, entryHeight: number): vo
   const insetBottom = cssPx('--safe-area-inset-bottom');
   const screen = screenArea();
   const card = cardPreview.value;
-  const peekWidth = Math.min(PREVIEW_MAX_WIDTH, source.width * LIFTED_SCALE);
-  const peek = peekPreview.value ? peekSize(peekPreview.value, screen, (screen.bottom - screen.top) * PEEK_HEIGHT_SHARE, peekWidth) : undefined;
-  const area = peek ? { ...screen, top: screen.top + peek.height + GAP } : screen;
-  const room = area.bottom - area.top;
+  const landscape = vw > vh;
   const panelHeight = panelRef.value?.offsetHeight ?? 0;
+  const peek = peekPreview.value ? liftPeek(peekPreview.value, source, screen, landscape) : undefined;
+  const band = peek && landscape ? Math.max(peek.height, panelHeight) : 0;
+  const area = band ? { ...screen, bottom: screen.bottom - band } : peek ? { ...screen, top: screen.top + peek.height + GAP } : screen;
+  const room = area.bottom - area.top;
+  const menuHeight = band ? 0 : panelHeight;
   const style = getComputedStyle(next.source);
   sourceRadius = parseFloat(style.borderRadius) || 12;
 
@@ -295,11 +303,11 @@ function placeLift(next: EntryMenuRequest, source: Box, entryHeight: number): vo
   let height: number;
   if (card) {
     const aspect = card.aspect ?? 16 / 9;
-    const caption = card.title ? CAPTION_PX : 0;
+    const caption = chromeHeight(card);
     const besideWidth = area.right - area.left - GAP - PANEL_WIDTH;
     const widest = Math.min(vw - 2 * PREVIEW_EDGE, card.width ?? PREVIEW_MAX_WIDTH);
     let media = previewMedia(widest, (vh - insetTop - insetBottom) * 0.5, aspect);
-    if (media + caption + GAP + panelHeight > room && besideWidth >= PANEL_WIDTH) {
+    if (media + caption + GAP + menuHeight > room && besideWidth >= PANEL_WIDTH) {
       side = 'right';
       media = previewMedia(Math.min(besideWidth, widest), room - caption, aspect);
     }
@@ -307,11 +315,11 @@ function placeLift(next: EntryMenuRequest, source: Box, entryHeight: number): vo
     width = media * aspect;
     height = media + caption;
   } else {
-    const below = (room - GAP - panelHeight) / LIFTED_SCALE;
+    const below = (room - GAP - menuHeight) / LIFTED_SCALE;
     if (source.height > below) side = sideFor(scaleBox(source, LIFTED_SCALE), area);
     if (source.height > below && !side) {
       const besideScale = Math.min((area.right - area.left - GAP - PANEL_WIDTH) / source.width, room / source.height);
-      const aboveScale = Math.min((room - GAP - panelHeight) / source.height, (area.right - area.left) / source.width);
+      const aboveScale = Math.min((room - GAP - menuHeight) / source.height, (area.right - area.left) / source.width);
       scale = Math.min(LIFTED_SCALE, Math.max(besideScale, aboveScale));
       if (besideScale >= aboveScale) side = 'right';
     }
@@ -324,7 +332,7 @@ function placeLift(next: EntryMenuRequest, source: Box, entryHeight: number): vo
   const wantedTop = card ? source.top + source.height / 2 - height / 2 : source.top;
   const top = side
     ? clamp(wantedTop, area.top + shift, area.bottom - grown + shift)
-    : Math.max(area.top + shift, Math.min(wantedTop, area.bottom - panelHeight - GAP - grown + shift));
+    : Math.max(area.top + shift, Math.min(wantedTop, area.bottom - menuHeight - GAP - grown + shift));
   let left = source.left;
   if (card) left = side ? (area.left + area.right - width - GAP - PANEL_WIDTH) / 2 : (vw - width) / 2;
   else if (scale < 1) left = (area.left + area.right - width * scale - (side ? GAP + PANEL_WIDTH : 0)) / 2 + (width * (scale - 1)) / 2;
@@ -351,6 +359,10 @@ function placeLift(next: EntryMenuRequest, source: Box, entryHeight: number): vo
   };
 
   const lifted = card ? liftBox : scaleBox(liftBox, scale);
+  if (peek && band) {
+    placeBand(peek, lifted, next.point.x, screen);
+    return;
+  }
   if (peek) placePeek(peek, lifted, next.point.x, screen);
   if (side) {
     const panelLeft = side === 'right' ? lifted.left + lifted.width + GAP : lifted.left - GAP - PANEL_WIDTH;
@@ -364,6 +376,12 @@ function placeLift(next: EntryMenuRequest, source: Box, entryHeight: number): vo
   let panelTop = lifted.top + lifted.height + GAP;
   if (panelTop + panelHeight > area.bottom) panelTop = Math.max(area.top, area.bottom - panelHeight);
   panelStyle.value = { left: `${panelLeft}px`, top: `${panelTop}px`, width: `${PANEL_WIDTH}px`, transformOrigin: alignRight ? 'top right' : 'top left' };
+}
+
+function liftPeek(preview: EntryMenuPreview, source: Box, screen: Area, landscape: boolean): PeekSize {
+  const height = screen.bottom - screen.top;
+  if (!landscape) return peekSize(preview, screen, height * PEEK_HEIGHT_SHARE, Math.min(PREVIEW_MAX_WIDTH, source.width * LIFTED_SCALE));
+  return peekSize(preview, screen, height - source.height * LIFTED_SCALE - GAP, Math.min(PREVIEW_MAX_WIDTH, screen.right - screen.left - GAP - PANEL_WIDTH));
 }
 
 function previewMedia(maxWidth: number, maxHeight: number, aspect: number): number {
@@ -419,27 +437,26 @@ function placePopup(next: EntryMenuRequest): void {
   const insetBottom = cssPx('--safe-area-inset-bottom');
   const panelHeight = panelRef.value?.offsetHeight ?? 0;
   const anchor = next.anchor?.getBoundingClientRect();
-
-  let x = anchor ? anchor.right - PANEL_WIDTH : next.point.x;
-  let y = anchor ? anchor.bottom + 4 : next.point.y;
-  let originX = anchor ? 'right' : 'left';
-  let originY = 'top';
-  if (!anchor && x + PANEL_WIDTH > vw - EDGE) {
-    x -= PANEL_WIDTH;
-    originX = 'right';
-  }
-  if (y + panelHeight > vh - insetBottom - EDGE) {
-    y = (anchor ? anchor.top - 4 : y) - panelHeight;
-    originY = 'bottom';
-  }
-
-  const panel = { left: clamp(x, EDGE, vw - EDGE - PANEL_WIDTH), top: clamp(y, EDGE + insetTop, vh - EDGE - panelHeight), width: PANEL_WIDTH, height: panelHeight };
-  panelStyle.value = { left: `${panel.left}px`, top: `${panel.top}px`, width: `${PANEL_WIDTH}px`, transformOrigin: `${originY} ${originX}` };
-
-  const preview = peekPreview.value;
-  if (!preview) return;
   const screen = screenArea();
-  placePeek(peekSize(preview, screen, (screen.bottom - screen.top) * PEEK_HEIGHT_SHARE, PEEK_WIDTH), next.source.getBoundingClientRect(), next.point.x, screen, panel);
+  const preview = anchor ? undefined : peekPreview.value;
+  const peek = preview ? peekSize(preview, screen, (screen.bottom - screen.top) * PEEK_HEIGHT_SHARE, preview.width ?? PEEK_WIDTH) : undefined;
+  const panelWidth = Math.max(PANEL_WIDTH, peek?.width ?? 0);
+  const above = peek ? peek.height + (panelHeight ? GAP : 0) : 0;
+  const stack = above + panelHeight;
+
+  const flipX = !anchor && next.point.x + panelWidth > vw - EDGE;
+  const flipY = (anchor ? anchor.bottom + 4 : next.point.y) + stack > vh - insetBottom - EDGE;
+  const x = anchor ? anchor.right - panelWidth : flipX ? next.point.x - panelWidth : next.point.x;
+  const y = flipY ? (anchor ? anchor.top - 4 : next.point.y) - stack : anchor ? anchor.bottom + 4 : next.point.y;
+  const originX = anchor || flipX ? 'right' : 'left';
+  const top = clamp(y, EDGE + insetTop, vh - EDGE - stack);
+  const left = clamp(x, EDGE, vw - EDGE - panelWidth);
+  panelStyle.value = { left: `${left}px`, top: `${top + above}px`, width: `${panelWidth}px`, transformOrigin: `${flipY ? 'bottom' : 'top'} ${originX}` };
+
+  if (!peek) return;
+  mediaHeight.value = peek.media;
+  const peekLeft = clamp(originX === 'right' ? left + panelWidth - peek.width : left, screen.left, screen.right - peek.width);
+  peekStyle.value = { left: `${peekLeft}px`, top: `${top}px`, width: `${peek.width}px`, height: `${peek.height}px`, transformOrigin: `bottom ${originX}` };
 }
 
 function screenArea(): Area {
@@ -453,23 +470,38 @@ function screenArea(): Area {
 
 function peekSize(preview: EntryMenuPreview, area: Area, maxHeight: number, maxWidth: number): PeekSize {
   const aspect = preview.aspect ?? 16 / 9;
-  const caption = preview.title ? CAPTION_PX : 0;
+  const caption = chromeHeight(preview);
+  if (preview.height) {
+    const media = Math.min(preview.height, maxHeight - caption);
+    return { width: Math.min(maxWidth, area.right - area.left), height: media + caption, media };
+  }
   const media = Math.min(Math.min(preview.width ?? maxWidth, area.right - area.left) / aspect, maxHeight - caption);
   return { width: media * aspect, height: media + caption, media };
 }
 
-function placePeek(size: PeekSize, entry: Box, x: number, area: Area, panel?: Box): void {
+function chromeHeight(preview: EntryMenuPreview): number {
+  return (preview.title ? CAPTION_PX : 0) + (preview.facts?.length ? factsHeight(preview.facts.length) : 0);
+}
+
+function placeBand(size: PeekSize, entry: Box, x: number, area: Area): void {
   mediaHeight.value = size.media;
-  let left = clamp(clamp(x - size.width / 2, entry.left, entry.left + entry.width - size.width), area.left, area.right - size.width);
-  let top = entry.top - GAP - size.height;
-  let origin = 'bottom center';
-  if (top < area.top && panel) {
-    const before = panel.left - GAP - size.width;
-    left = before >= area.left ? before : panel.left + panel.width + GAP;
-    top = clamp(panel.top, area.top, area.bottom - size.height);
-    origin = before >= area.left ? 'top right' : 'top left';
-  }
-  peekStyle.value = { left: `${left}px`, top: `${top}px`, width: `${size.width}px`, height: `${size.height}px`, transformOrigin: origin };
+  const width = size.width + GAP + PANEL_WIDTH;
+  const left = clamp(clamp(x - width / 2, entry.left, entry.left + entry.width - width), area.left, area.right - width);
+  const top = entry.top + entry.height + GAP;
+  peekStyle.value = { left: `${left}px`, top: `${top}px`, width: `${size.width}px`, height: `${size.height}px`, transformOrigin: 'top center' };
+  panelStyle.value = { left: `${left + size.width + GAP}px`, top: `${top}px`, width: `${PANEL_WIDTH}px`, transformOrigin: 'top left' };
+}
+
+function placePeek(size: PeekSize, entry: Box, x: number, area: Area): void {
+  mediaHeight.value = size.media;
+  const left = clamp(clamp(x - size.width / 2, entry.left, entry.left + entry.width - size.width), area.left, area.right - size.width);
+  peekStyle.value = {
+    left: `${left}px`,
+    top: `${entry.top - GAP - size.height}px`,
+    width: `${size.width}px`,
+    height: `${size.height}px`,
+    transformOrigin: 'bottom center',
+  };
 }
 
 function onKeydown(event: KeyboardEvent): void {
@@ -567,6 +599,15 @@ function clamp(value: number, min: number, max: number): number {
     transform 200ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+.cui-entry-menu__peek::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--border-color);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
 .cui-entry-menu--shown .cui-entry-menu__peek {
   opacity: 1;
   transform: none;
@@ -583,6 +624,10 @@ function clamp(value: number, min: number, max: number): number {
 
 .cui-entry-menu__media--content {
   background: transparent;
+}
+
+.cui-entry-menu__facts {
+  border-top: 1px solid var(--border-color);
 }
 
 .cui-entry-menu__progress {
@@ -637,11 +682,13 @@ function clamp(value: number, min: number, max: number): number {
     transform 420ms cubic-bezier(0.3, 1.35, 0.5, 1) 40ms;
 }
 
-.cui-entry-menu:not(.cui-entry-menu--lift) .cui-entry-menu__panel {
+.cui-entry-menu:not(.cui-entry-menu--lift) .cui-entry-menu__panel,
+.cui-entry-menu:not(.cui-entry-menu--lift) .cui-entry-menu__peek {
   transform: scale(0.92);
 }
 
-.cui-entry-menu--shown:not(.cui-entry-menu--lift) .cui-entry-menu__panel {
+.cui-entry-menu--shown:not(.cui-entry-menu--lift) .cui-entry-menu__panel,
+.cui-entry-menu--shown:not(.cui-entry-menu--lift) .cui-entry-menu__peek {
   transform: none;
   transition:
     opacity 120ms ease,

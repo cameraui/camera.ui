@@ -12,7 +12,7 @@
                 ref="usersTableRef"
                 :value="users?.result"
                 :paginator="pagination.page! > 1 || (users?.result && users.result.length > 15)"
-                data-key="id"
+                data-key="_id"
                 :loading="isLoading"
                 :pt="CUI_DATA_TABLE_PT"
                 striped-rows
@@ -24,6 +24,7 @@
 
                 <Column
                   field="username"
+                  sortable
                   align-frozen="left"
                   :frozen="!mdBreakpoint"
                   :header="$t('views.settings.title_user')"
@@ -80,17 +81,17 @@
                     </div>
                   </template>
                 </Column>
-                <Column field="device.name" :header="$t('components.user_table.title_device')">
+                <Column field="device.name" sortable :header="$t('components.user_table.title_device')">
                   <template #body="{ data }">
                     <span class="font-medium block max-w-[200px] truncate" :data-row-id="data.id">{{ data.device.name }}</span>
                   </template>
                 </Column>
-                <Column field="device.ip" :header="$t('components.user_table.title_address')">
+                <Column field="device.ip" sortable :header="$t('components.user_table.title_address')">
                   <template #body="{ data }">
                     {{ data.device.ip ?? '-' }}
                   </template>
                 </Column>
-                <Column field="device.kind" :header="$t('components.user_table.title_kind')" />
+                <Column field="device.kind" sortable :header="$t('components.user_table.title_kind')" />
                 <Column field="action" header-class="p-0 pr-2" class="p-0 pr-2 cui-entry-cell">
                   <template #body="{ data }">
                     <div v-if="!data.is_current && !data.managed" class="cui-entry-tools justify-end">

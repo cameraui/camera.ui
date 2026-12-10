@@ -72,7 +72,7 @@
 
         <CuiNotificationMuted class="mb-3" />
 
-        <div ref="listRef" class="overflow-y-auto" :style="{ maxHeight: mdBreakpoint ? '45vh' : '234px' }">
+        <div ref="listRef" class="cui-notification-list overflow-y-auto" :style="{ maxHeight: mdBreakpoint ? '45vh' : '234px' }">
           <CuiNotificationItem
             v-for="notification in notifications"
             :key="notification.id"
@@ -86,7 +86,13 @@
           {{ $t('components.notification_menu.no_notifications') }}
         </div>
 
-        <Button severity="secondary" text class="cui-button w-full justify-center text-sm mt-1" :label="$t('components.notification_menu.show_all')" @click="goToAll" />
+        <Button
+          severity="secondary"
+          text
+          class="cui-notification-all cui-button w-full justify-center text-sm"
+          :label="$t('components.notification_menu.show_all')"
+          @click="goToAll"
+        />
       </template>
     </CuiPopoverSheet>
 
@@ -337,5 +343,20 @@ onUnmounted(() => {
 
 .notification-menu--wide {
   right: calc(var(--safe-area-inset-right) + 0.75rem) !important;
+}
+</style>
+
+<style scoped>
+.cui-notification-list :deep(.cui-notification-divider) {
+  height: 1px;
+  margin-inline: 0.75rem;
+  background: var(--divider-color);
+  transition: opacity 0.2s;
+}
+
+.cui-notification-list :deep(.cui-notification-entry:has(.cui-button:is(:hover, :active, :focus-visible)) .cui-notification-divider),
+.cui-notification-list :deep(.cui-notification-entry:has(+ .cui-notification-entry .cui-button:is(:hover, :active, :focus-visible)) .cui-notification-divider),
+.cui-notification-list:has(+ .cui-notification-all:is(:hover, :active, :focus-visible)) :deep(.cui-notification-entry:last-child .cui-notification-divider) {
+  opacity: 0;
 }
 </style>

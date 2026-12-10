@@ -15,6 +15,7 @@
 <script setup lang="ts">
 import { closeOpenMenu, registerOpenMenu, releaseOpenMenu } from '@/common/menuRegistry.js';
 import { usePhoneSheet, usePopoverFit } from '@/common/popoverFit.js';
+import { useScrollContain } from '@/composables/useScrollContain.js';
 
 import type { Popover } from 'openvue';
 import type { CuiPopoverSheetEmits, CuiPopoverSheetProps } from './types.js';
@@ -31,6 +32,8 @@ const { phoneBreakpoint, sheetOpen } = usePhoneSheet(hide);
 
 const popoverRef = useTemplateRef<InstanceType<typeof Popover>>('popoverRef');
 const scrollRef = useTemplateRef<HTMLElement>('scrollRef');
+useScrollContain(scrollRef);
+
 let anchor: Element | null = null;
 let shown = false;
 let frame = 0;

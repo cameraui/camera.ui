@@ -1,5 +1,5 @@
 <template>
-  <div v-intersection-observer="onIntersection">
+  <div v-intersection-observer="onIntersection" class="cui-notification-entry">
     <CuiSwipeRow
       class="cui-notification-item rounded-xl"
       :data-notification-id="notification.id"
@@ -27,7 +27,7 @@
         </div>
       </Button>
     </CuiSwipeRow>
-    <Divider class="my-0 py-1" />
+    <div class="cui-notification-divider" />
   </div>
 </template>
 

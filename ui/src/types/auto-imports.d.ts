@@ -374,6 +374,7 @@ declare global {
   const useOffsetPagination: typeof import('@vueuse/core').useOffsetPagination
   const useOnline: typeof import('@vueuse/core').useOnline
   const usePageLeave: typeof import('@vueuse/core').usePageLeave
+  const usePaletteDrag: typeof import('../composables/usePaletteDrag').usePaletteDrag
   const useParallax: typeof import('@vueuse/core').useParallax
   const useParentElement: typeof import('@vueuse/core').useParentElement
   const usePerformanceObserver: typeof import('@vueuse/core').usePerformanceObserver
@@ -420,6 +421,7 @@ declare global {
   const useScreenSafeArea: typeof import('@vueuse/core').useScreenSafeArea
   const useScriptTag: typeof import('@vueuse/core').useScriptTag
   const useScroll: typeof import('@vueuse/core').useScroll
+  const useScrollContain: typeof import('../composables/useScrollContain').useScrollContain
   const useScrollHide: typeof import('../composables/useScrollHide').useScrollHide
   const useScrollLock: typeof import('@vueuse/core').useScrollLock
   const useSensorsSocket: typeof import('../composables/sockets/useSensorsSocket').useSensorsSocket
@@ -605,6 +607,9 @@ declare global {
   // @ts-ignore
   export type { NotificationCenterOptions } from '../composables/useNotificationCenter'
   import('../composables/useNotificationCenter')
+  // @ts-ignore
+  export type { PaletteDragPoint } from '../composables/usePaletteDrag'
+  import('../composables/usePaletteDrag')
   // @ts-ignore
   export type { AppPermissionState, AppPermissionName } from '../composables/usePermissions'
   import('../composables/usePermissions')
@@ -1050,6 +1055,7 @@ declare module 'vue' {
     readonly useOffsetPagination: UnwrapRef<typeof import('@vueuse/core')['useOffsetPagination']>
     readonly useOnline: UnwrapRef<typeof import('@vueuse/core')['useOnline']>
     readonly usePageLeave: UnwrapRef<typeof import('@vueuse/core')['usePageLeave']>
+    readonly usePaletteDrag: UnwrapRef<typeof import('../composables/usePaletteDrag')['usePaletteDrag']>
     readonly useParallax: UnwrapRef<typeof import('@vueuse/core')['useParallax']>
     readonly useParentElement: UnwrapRef<typeof import('@vueuse/core')['useParentElement']>
     readonly usePerformanceObserver: UnwrapRef<typeof import('@vueuse/core')['usePerformanceObserver']>
@@ -1096,6 +1102,7 @@ declare module 'vue' {
     readonly useScreenSafeArea: UnwrapRef<typeof import('@vueuse/core')['useScreenSafeArea']>
     readonly useScriptTag: UnwrapRef<typeof import('@vueuse/core')['useScriptTag']>
     readonly useScroll: UnwrapRef<typeof import('@vueuse/core')['useScroll']>
+    readonly useScrollContain: UnwrapRef<typeof import('../composables/useScrollContain')['useScrollContain']>
     readonly useScrollHide: UnwrapRef<typeof import('../composables/useScrollHide')['useScrollHide']>
     readonly useScrollLock: UnwrapRef<typeof import('@vueuse/core')['useScrollLock']>
     readonly useSensorsSocket: UnwrapRef<typeof import('../composables/sockets/useSensorsSocket')['useSensorsSocket']>

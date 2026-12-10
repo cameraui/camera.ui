@@ -96,7 +96,7 @@
                     :style="activeStyle(iconSensor(data))"
                   />
                   <div class="flex items-center gap-2 min-w-0">
-                    <span v-tooltip="data.label" class="font-bold text-color truncate">{{ data.label }}</span>
+                    <span v-tooltip="data.label" class="font-bold text-color truncate w-fit max-w-full">{{ data.label }}</span>
                     <i-mdi:eye-off-outline v-if="data.exposure === 'none'" v-tooltip="t('views.sensors.not_exposed')" class="w-4 h-4 shrink-0 text-muted" />
                     <i-mdi:eye-minus-outline v-else-if="data.exposure === 'some'" v-tooltip="t('views.sensors.partly_exposed')" class="w-4 h-4 shrink-0 text-muted" />
                     <span
@@ -133,7 +133,7 @@
               class="p-2 w-[28%] min-w-[160px] max-w-0 text-center"
             >
               <template #body="{ data }">
-                <span v-if="data.nativeLabel" v-tooltip="data.nativeLabel" class="text-xs text-muted truncate font-mono block">
+                <span v-if="data.nativeLabel" v-tooltip="data.nativeLabel" class="text-xs text-muted truncate font-mono block w-fit max-w-full">
                   {{ data.nativeLabel }}
                 </span>
                 <span v-else class="text-xs text-muted">—</span>
@@ -169,7 +169,7 @@
               class="p-2 whitespace-nowrap text-center"
             >
               <template #body="{ data }">
-                <Chip :label="data.pluginLabel" class="text-xs whitespace-nowrap" />
+                <CuiLinkChip :label="data.pluginLabel" :to="isAdmin && !data.sensor.virtual ? `/plugins/${data.sensor.pluginName}` : undefined" />
               </template>
             </Column>
             <Column
@@ -221,7 +221,7 @@
                     :class="{ 'text-muted': !isActive(member) }"
                     :style="activeStyle(member)"
                   />
-                  <span v-tooltip="member.displayName" class="font-bold text-color truncate">{{ memberLabel(data, member) }}</span>
+                  <span v-tooltip="member.displayName" class="font-bold text-color truncate w-fit max-w-full">{{ memberLabel(data, member) }}</span>
                   <i-fluent:video-off-20-regular
                     v-if="isCameraDisabled(member)"
                     v-tooltip="t('components.sensor_tile.camera_disabled')"
@@ -287,8 +287,8 @@
                 <div class="flex items-center gap-2 min-w-0">
                   <component :is="sensorTypeIcon(data.item.type)" class="w-5 h-5 shrink-0 text-muted" :data-discovered-key="data.key" />
                   <div class="flex flex-col min-w-0">
-                    <span v-tooltip="data.name" class="font-bold text-color truncate">{{ data.name }}</span>
-                    <span v-tooltip="data.detail" class="text-xs text-muted truncate font-mono">{{ data.detail }}</span>
+                    <span v-tooltip="data.name" class="font-bold text-color truncate w-fit max-w-full">{{ data.name }}</span>
+                    <span v-tooltip="data.detail" class="text-xs text-muted truncate font-mono w-fit max-w-full">{{ data.detail }}</span>
                   </div>
                   <Button
                     v-if="data.items.length > 1"
@@ -318,7 +318,7 @@
             </Column>
             <Column field="pluginName" :header="t('views.sensors.plugin')" sortable header-class="p-2 whitespace-nowrap" class="p-2 whitespace-nowrap">
               <template #body="{ data }">
-                <Chip :label="data.pluginName" class="text-xs whitespace-nowrap" />
+                <CuiLinkChip :label="data.pluginName" :to="`/plugins/${data.pluginName}`" />
               </template>
             </Column>
             <Column header="" header-class="p-0 pr-2" class="p-0 pr-2 cui-entry-cell">
@@ -339,7 +339,7 @@
                 >
                   <CuiSelectMark class="cui-select-only" :selected="discoveredSelectedIds.has(discoveredKey(item))" />
                   <component :is="sensorTypeIcon(item.type)" class="w-4.5 h-4.5 shrink-0 text-muted" />
-                  <span v-tooltip="item.name" class="font-bold text-color truncate">{{ item.name }}</span>
+                  <span v-tooltip="item.name" class="font-bold text-color truncate w-fit max-w-full">{{ item.name }}</span>
                   <span class="ml-auto text-xs text-muted whitespace-nowrap">{{ sensorTypeLabel(item.type) }}</span>
                 </div>
               </div>
@@ -439,6 +439,7 @@ import GroupIcon from '~icons/mdi/group';
 import HistoryIcon from '~icons/mdi/history';
 import PencilIcon from '~icons/mdi/pencil-outline';
 import AdoptIcon from '~icons/mdi/playlist-plus';
+import PluginIcon from '~icons/mdi/puzzle-outline';
 import TrashIcon from '~icons/mdi/delete-outline';
 import PlusIcon from '~icons/typcn/plus';
 
@@ -1178,6 +1179,7 @@ function rowMenuItems(row: SensorRow): MenuItem[] {
   return [
     { key: 'history', label: t('views.sensors.history'), icon: HistoryIcon, hide: row.members.length > 0, onClick: () => openHistoryDialog(row.sensor) },
     { key: 'edit', label: t('components.form.button.edit'), icon: PencilIcon, hide: !isAdmin.value || isCameraGroup(row), onClick: () => editRow(row) },
+    openPluginItem(row.sensor.virtual ? undefined : row.sensor.pluginName),
     { key: 'select', label: t('components.form.button.select'), icon: CheckCircleIcon, hide: !isAdmin.value, onClick: () => selectRow(row) },
     {
       key: 'delete',
@@ -1207,9 +1209,14 @@ function memberMenuItems(sensor: TransformedSensor): MenuItem[] {
   ];
 }
 
+function openPluginItem(pluginName: string | undefined): MenuItem {
+  return { key: 'plugin', label: t('components.entry_menu.open_plugin'), icon: PluginIcon, hide: !pluginName || !isAdmin.value, to: `/plugins/${pluginName}` };
+}
+
 function discoveredMenuItems(row: DiscoveredRow): MenuItem[] {
   return [
     { key: 'adopt', label: t('components.form.button.add'), icon: AdoptIcon, hide: row.hidden, onClick: () => adoptRow(row) },
+    openPluginItem(row.pluginName),
     {
       key: 'hide',
       label: row.hidden ? t('views.sensors.unhide') : t('views.sensors.hide'),

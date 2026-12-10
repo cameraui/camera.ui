@@ -12,13 +12,26 @@
       <div class="flex items-center gap-2 px-3 pt-3 pb-1">
         <span class="pl-1 text-sm font-semibold text-color">{{ $t('views.assistant.conversations') }}</span>
         <Button
+          v-tooltip.bottom="{ value: $t('views.assistant.new_conversation') }"
+          type="button"
+          severity="secondary"
+          text
+          rounded
+          class="cui-icon-md ml-auto shrink-0"
+          @click="emit('create')"
+        >
+          <template #icon>
+            <i-mdi:plus width="100%" height="100%" />
+          </template>
+        </Button>
+        <Button
           v-if="collapsible"
           v-tooltip.bottom="{ value: $t('views.assistant.hide_sidebar') }"
           type="button"
           severity="secondary"
           text
           rounded
-          class="cui-icon-md ml-auto shrink-0"
+          class="cui-icon-md shrink-0"
           @click="emit('close')"
         >
           <template #icon>
@@ -27,20 +40,11 @@
         </Button>
       </div>
 
-      <button
-        type="button"
-        class="cui-assistant-new mx-3 my-2 flex cursor-pointer items-center gap-2 rounded-(--p-form-field-border-radius) px-3 py-2 text-sm font-medium text-color"
-        @click="emit('create')"
-      >
-        <i-mdi:plus class="w-4 h-4 text-primary" />
-        {{ $t('views.assistant.new_conversation') }}
-      </button>
-
-      <IconField class="mx-3 mb-1">
+      <IconField class="mx-3 mt-2 mb-1">
         <InputIcon>
           <i-carbon:search class="w-4 h-4" />
         </InputIcon>
-        <InputText v-model="search" :placeholder="$t('views.assistant.search_placeholder')" class="cui-assistant-search w-full text-sm" />
+        <InputText v-model="search" :placeholder="$t('views.assistant.search_placeholder')" class="w-full" />
       </IconField>
 
       <div v-if="loading" class="flex justify-center py-6">
@@ -124,37 +128,6 @@ onClickOutside(sidebarRef, (event) => {
   border-right-style: solid;
   border-right-color: var(--border-color);
   height: 100%;
-}
-
-.cui-assistant-new {
-  background: var(--card-background);
-  border: 1px solid var(--border-color-inner);
-  box-shadow: var(--shadow-sm);
-  transition:
-    border-color 140ms ease,
-    background 140ms ease;
-}
-
-.cui-assistant-new:hover {
-  border-color: var(--p-primary-color);
-  background: color-mix(in srgb, var(--p-primary-color) 9%, transparent);
-}
-
-.cui-assistant-search,
-.cui-assistant-search:enabled:hover {
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-}
-
-.cui-assistant-search:enabled:hover {
-  border-color: var(--border-color-inner);
-}
-
-.cui-assistant-search:enabled:focus {
-  background: var(--card-background);
-  border-color: var(--p-primary-color);
-  box-shadow: none;
 }
 
 .cui-assistant-item {

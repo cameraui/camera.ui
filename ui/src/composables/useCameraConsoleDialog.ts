@@ -19,7 +19,8 @@ export function useCameraConsoleDialog() {
           cameraId: camera._id,
           cameraName: camera.name,
         },
-        dialogContentClass: 'not-md:px-0 h-full md:h-[50vh]',
+        dialogContentClass: 'h-full md:h-[50vh]',
+        mobileEdgeToEdge: true,
       },
     });
   }

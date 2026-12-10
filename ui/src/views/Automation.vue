@@ -115,8 +115,8 @@
         </template>
       </CuiFloatingButtonGroup>
 
-      <CuiBottomSheet v-model="showMobilePalette" :title="t('views.automation.add_step')">
-        <CuiAutomationNodePalette mode="click" @node-click="onMobileAddNode" />
+      <CuiBottomSheet v-model="showMobilePalette" :lowered="paletteLowered" :title="t('views.automation.add_step')">
+        <CuiAutomationNodePalette mode="click" @node-click="onMobileAddNode" @drag-start="paletteLowered = true" @drag-end="onPaletteDragEnd" />
       </CuiBottomSheet>
     </template>
 
@@ -154,6 +154,7 @@ import { getNodeDefinition } from '@/components/CuiAutomation/nodeDefinitions.js
 import { TOPNAVBAR_HEIGHT } from '@/components/CuiTopNavbar/types.js';
 
 import type { AutomationBlueprint, AutomationFlow, AutomationNode, AutomationNodeType, CuiAutomationMobileNodeConfigProps } from '@/components/CuiAutomation/types.js';
+import type { PaletteDragPoint } from '@/composables/usePaletteDrag.js';
 
 const CuiAutomationRunsDialog = asyncComponent(() => import('@/components/CuiAutomation/CuiAutomationRunsDialog.vue'));
 
@@ -192,6 +193,7 @@ const { mutateAsync: triggerFlow } = automationsQuery.triggerAutomationQuery();
 
 const canvasRef = useTemplateRef<InstanceType<typeof CuiAutomationCanvas>>('canvasRef');
 const showMobilePalette = ref(false);
+const paletteLowered = ref(false);
 const paletteOpen = ref(true);
 const hasChanges = ref(false);
 const editing = ref(false);
@@ -448,6 +450,7 @@ function onNodeSelect(nodeId: string | null) {
 }
 
 function togglePalette() {
+  paletteLowered.value = false;
   if (smBreakpoint.value) showMobilePalette.value = !showMobilePalette.value;
   else paletteOpen.value = !paletteOpen.value;
 }
@@ -456,6 +459,11 @@ function onMobileAddNode(nodeType: AutomationNodeType) {
   showMobilePalette.value = false;
   canvasRef.value?.addNodeAtCenter(nodeType);
   markDirty();
+}
+
+function onPaletteDragEnd(nodeType: AutomationNodeType, point: PaletteDragPoint | null) {
+  showMobilePalette.value = false;
+  if (point) canvasRef.value?.dropNodeAt(nodeType, point);
 }
 
 function onDuplicateNode() {

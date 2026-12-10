@@ -992,6 +992,13 @@ export default {
     charts: {
       no_data: 'Keine Daten verfügbar',
     },
+    entry_menu: {
+      open_plugin: 'Plugin öffnen',
+      open_camera: 'Kamera öffnen',
+      open_sensors: 'In Sensoren zeigen',
+      history: 'Verlauf',
+      camera: 'Kamera',
+    },
     sensor_tile: {
       details: 'Details',
       more_count: '{count} weitere',
@@ -4929,6 +4936,8 @@ export default {
         no_sensor_sources: 'Noch keiner deiner Sensoren kann dich benachrichtigen.',
         no_sensor_matches: 'Kein Sensor passt zur Suche.',
         sensor_search: 'Nach Name, Typ oder Raum suchen',
+        plugin_search: 'Nach Name oder Paket suchen',
+        no_plugin_matches: 'Kein Plugin passt zur Suche.',
         sensor_via_camera: 'Meldet über {camera}',
         devices: 'Geräte',
         devices_info:
@@ -4936,6 +4945,7 @@ export default {
         no_devices: 'Noch keine Benachrichtigungsgeräte registriert.',
         col_name: 'Name',
         col_plugin: 'Plugin',
+        col_package: 'Paket',
         col_active: 'Aktiv',
         revoke: 'Entfernen',
         device_revoked: 'Gerät entfernt.',

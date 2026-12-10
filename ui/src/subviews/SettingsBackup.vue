@@ -290,7 +290,7 @@
               <span class="text-sm">{{ $t('views.settings.backup_existing_info') }}</span>
 
               <CuiDataTable ref="backupsTableRef" :value="scheduledBackups" data-key="filename" :pt="CUI_DATA_TABLE_PT" striped-rows scrollable>
-                <Column field="timestamp" :header="$t('views.settings.backup_col_created')" header-class="p-2" class="p-2">
+                <Column field="timestamp" sortable :header="$t('views.settings.backup_col_created')" header-class="p-2" class="p-2">
                   <template #body="{ data }">
                     <div class="flex flex-col min-w-0" :data-row-id="data.filename">
                       <span class="text-sm text-color whitespace-nowrap">{{ new Date(data.timestamp).toLocaleString() }}</span>
@@ -298,7 +298,7 @@
                     </div>
                   </template>
                 </Column>
-                <Column field="size" :header="$t('views.settings.backup_col_size')" header-class="p-2" class="p-2 text-sm whitespace-nowrap tabular-nums">
+                <Column field="size" sortable :header="$t('views.settings.backup_col_size')" header-class="p-2" class="p-2 text-sm whitespace-nowrap tabular-nums">
                   <template #body="{ data }">{{ formatBytes(data.size) }}</template>
                 </Column>
                 <Column field="encrypted" :header="$t('views.settings.backup_col_encryption')" header-class="p-2" class="p-2 text-sm whitespace-nowrap">

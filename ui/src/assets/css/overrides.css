@@ -143,6 +143,12 @@
   padding-bottom: calc(0.25rem + var(--keyboard-inset, 0px)) !important;
 }
 
+@media (width < 48rem) {
+  .p-dialog-content .p-dialog-body.cui-dialog-edge {
+    padding-bottom: var(--keyboard-inset, 0px) !important;
+  }
+}
+
 .p-drawer {
   padding-bottom: var(--keyboard-inset, 0px);
 }

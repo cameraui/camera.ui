@@ -10,9 +10,13 @@ export interface Box {
 export const entryMenu = shallowRef<EntryMenuRequest>();
 
 export function openEntryMenu(request: EntryMenuRequest): boolean {
-  if (request.items.every((item) => item.hide)) return false;
+  if (!request.preview && request.items.every((item) => item.hide)) return false;
   entryMenu.value = request;
   return true;
+}
+
+export function cameraPath(name: string): string {
+  return `/cameras/${encodeURIComponent(name)}`;
 }
 
 export function entryRowId(entry: HTMLElement): string | undefined {

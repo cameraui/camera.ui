@@ -52,21 +52,21 @@
                   </div>
                 </template>
               </Column>
-              <Column field="name" :header="$t('views.devices.name')" header-class="p-2" class="p-2 w-full min-w-[200px] max-w-0">
+              <Column field="name" sortable :header="$t('views.devices.name')" header-class="p-2" class="p-2 w-full min-w-[200px] max-w-0">
                 <template #body="{ data }">
                   <div class="font-bold text-color truncate" :data-device-key="deviceKey(data)">{{ data.name }}</div>
                   <div class="text-xs text-muted truncate">{{ data.manufacturer || $t('views.devices.unknown') }} · {{ data.model || $t('views.devices.unknown') }}</div>
                   <div v-if="data.errorMessage" class="text-xs text-red-500 truncate">{{ data.errorMessage }}</div>
                 </template>
               </Column>
-              <Column field="room" :header="$t('components.form.label.room')" header-class="p-2 whitespace-nowrap" class="p-2 whitespace-nowrap">
+              <Column field="room" sortable :header="$t('components.form.label.room')" header-class="p-2 whitespace-nowrap" class="p-2 whitespace-nowrap">
                 <template #body="{ data }">
                   <Chip v-if="data.room" :label="data.room === 'Default' ? $t('components.form.label.room_default') : data.room" class="text-xs whitespace-nowrap" />
                 </template>
               </Column>
-              <Column field="provider" :header="$t('views.devices.provider')" header-class="p-2 pr-4 whitespace-nowrap" class="p-2 pr-4 whitespace-nowrap">
+              <Column field="provider" sortable :header="$t('views.devices.provider')" header-class="p-2 pr-4 whitespace-nowrap" class="p-2 pr-4 whitespace-nowrap">
                 <template #body="{ data }">
-                  <Chip :label="data.provider" class="text-xs whitespace-nowrap" />
+                  <CuiLinkChip :label="data.provider" :to="pluginPath(data.provider)" />
                 </template>
               </Column>
               <Column header="" header-class="p-0 pr-2" class="p-0 pr-2 cui-entry-cell">
@@ -110,7 +110,7 @@
                       </div>
                     </template>
                   </Column>
-                  <Column field="name" :header="$t('views.devices.name')" header-class="p-2" class="p-2 w-full min-w-[200px] max-w-0">
+                  <Column field="name" sortable :header="$t('views.devices.name')" header-class="p-2" class="p-2 w-full min-w-[200px] max-w-0">
                     <template #body="{ data }">
                       <div :class="['font-bold text-color truncate', getRowClass(data)]" :data-device-key="deviceKey(data)">{{ data.name }}</div>
                       <div :class="['text-xs text-muted truncate', getRowClass(data)]">
@@ -118,14 +118,14 @@
                       </div>
                     </template>
                   </Column>
-                  <Column field="address" :header="$t('views.devices.address')" header-class="p-2 whitespace-nowrap" class="p-2 whitespace-nowrap">
+                  <Column field="address" sortable :header="$t('views.devices.address')" header-class="p-2 whitespace-nowrap" class="p-2 whitespace-nowrap">
                     <template #body="{ data }">
                       <span v-if="data.address" :class="['text-xs text-muted whitespace-nowrap', getRowClass(data)]">{{ data.address }}</span>
                     </template>
                   </Column>
-                  <Column field="provider" :header="$t('views.devices.provider')" header-class="p-2 whitespace-nowrap" class="p-2 whitespace-nowrap">
+                  <Column field="provider" sortable :header="$t('views.devices.provider')" header-class="p-2 whitespace-nowrap" class="p-2 whitespace-nowrap">
                     <template #body="{ data }">
-                      <Chip :label="data.provider" :class="['text-xs whitespace-nowrap', getRowClass(data)]" />
+                      <CuiLinkChip :label="data.provider" :to="pluginPath(data.provider)" :class="getRowClass(data)" />
                     </template>
                   </Column>
                   <Column header="" header-class="p-0 pr-2" class="p-0 pr-2 cui-entry-cell">
@@ -623,6 +623,10 @@ async function hideSelected() {
 
 function handleToggleShowHidden() {
   camerasSocket.toggleShowHidden();
+}
+
+function pluginPath(provider: string): string | undefined {
+  return isAdmin.value && provider !== 'camera.ui' ? `/plugins/${provider}` : undefined;
 }
 
 function getRowClass(device: DeviceListItem): string {

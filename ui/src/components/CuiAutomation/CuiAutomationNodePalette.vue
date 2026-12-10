@@ -15,42 +15,42 @@
         {{ t(category.labelKey) }}
       </div>
       <div class="flex flex-col gap-1.5">
-        <div
+        <CuiPaletteItem
           v-for="node in category.nodes"
           :key="node.type"
-          class="automation-palette-node"
+          :icon="node.icon"
+          :label="t(node.labelKey)"
+          :hint="mode === 'click' ? t(node.descriptionKey) : undefined"
+          :color="node.color"
           :class="mode === 'drag' ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'"
           :draggable="mode === 'drag'"
           @dragstart="mode === 'drag' ? onDragStart($event, node.type) : undefined"
-          @click="mode === 'click' ? $emit('node-click', node.type) : undefined"
-        >
-          <div class="automation-palette-node__accent" :style="{ backgroundColor: node.color }" />
-
-          <div class="flex items-center gap-2.5 flex-1 min-w-0 px-3 py-2.5">
-            <div class="flex items-center justify-center w-8 h-8 rounded-lg shrink-0" :style="{ backgroundColor: `${node.color}15`, color: node.color }">
-              <component :is="node.icon" class="w-4.5 h-4.5" />
-            </div>
-            <div class="flex-1 min-w-0">
-              <span class="text-[13px] font-medium truncate text-color block leading-tight">{{ t(node.labelKey) }}</span>
-              <span v-if="mode === 'click'" class="text-[11px] text-muted block truncate mt-0.5 leading-tight">{{ t(node.descriptionKey) }}</span>
-            </div>
-          </div>
-        </div>
+          @pointerdown="onPress($event, node.type)"
+          @touchmove="drag.holdScroll"
+          @click="onPick(node.type)"
+        />
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { usePaletteDrag } from '@/composables/usePaletteDrag.js';
+
 import { getNodesByCategory } from './nodeDefinitions.js';
 
 import { CUI_AUTOMATION_NODE_PALETTE_DEFAULTS } from './types.js';
 
-import type { CuiAutomationNodePaletteEmits, CuiAutomationNodePaletteProps } from './types.js';
+import type { AutomationNodeType, CuiAutomationNodePaletteEmits, CuiAutomationNodePaletteProps } from './types.js';
 
-withDefaults(defineProps<CuiAutomationNodePaletteProps>(), CUI_AUTOMATION_NODE_PALETTE_DEFAULTS);
+const props = withDefaults(defineProps<CuiAutomationNodePaletteProps>(), CUI_AUTOMATION_NODE_PALETTE_DEFAULTS);
 
-defineEmits<CuiAutomationNodePaletteEmits>();
+const emit = defineEmits<CuiAutomationNodePaletteEmits>();
+
+const drag = usePaletteDrag<AutomationNodeType>({
+  start: (type) => emit('drag-start', type),
+  end: (type, point) => emit('drag-end', type, point),
+});
 
 const { t } = useI18n();
 
@@ -61,34 +61,17 @@ const categories = [
   { key: 'action', labelKey: 'components.automation_nodes.category_actions', nodes: getNodesByCategory('action') },
 ];
 
+function onPress(event: PointerEvent, nodeType: AutomationNodeType): void {
+  if (props.mode === 'click') drag.begin(event, nodeType);
+}
+
+function onPick(nodeType: AutomationNodeType): void {
+  if (props.mode === 'click' && !drag.wasDragged()) emit('node-click', nodeType);
+}
+
 function onDragStart(event: DragEvent, nodeType: string) {
   if (!event.dataTransfer) return;
   event.dataTransfer.setData('application/automationnode', nodeType);
   event.dataTransfer.effectAllowed = 'move';
 }
 </script>
-
-<style scoped>
-.automation-palette-node {
-  position: relative;
-  display: flex;
-  align-items: stretch;
-  border-radius: 12px;
-  border: 1px solid var(--border-color);
-  background: var(--card-background);
-  overflow: hidden;
-  transition:
-    box-shadow 0.15s ease,
-    border-color 0.15s ease;
-  user-select: none;
-}
-
-.automation-palette-node:hover {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.automation-palette-node__accent {
-  width: 3px;
-  flex-shrink: 0;
-}
-</style>

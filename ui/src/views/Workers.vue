@@ -96,10 +96,10 @@
                 </template>
               </Column>
 
-              <Column field="name" :header="$t('views.workers.camera')" header-class="p-2 w-full min-w-40" class="p-2 w-full min-w-40">
+              <Column field="name" sortable :header="$t('views.workers.camera')" header-class="p-2 w-full min-w-40" class="p-2 w-full min-w-40">
                 <template #body="{ data }">
                   <div class="flex items-center gap-1.5">
-                    <span class="font-bold text-color text-sm">{{ data.name }}</span>
+                    <RouterLink :to="cameraPath(data.name)" class="cui-row-link font-bold text-color text-sm">{{ data.name }}</RouterLink>
                     <i-mdi:alert-circle v-if="frameLinkHints.has(data._id)" v-tooltip="frameLinkHints.get(data._id)" class="w-4 h-4 shrink-0 text-orange-500" />
                   </div>
                 </template>
@@ -165,10 +165,10 @@
                 </template>
               </Column>
 
-              <Column field="displayName" :header="$t('views.workers.plugin')" header-class="p-2 w-full min-w-40" class="p-2 w-full min-w-40">
+              <Column field="displayName" sortable :header="$t('views.workers.plugin')" header-class="p-2 w-full min-w-40" class="p-2 w-full min-w-40">
                 <template #body="{ data }">
                   <div class="flex flex-col">
-                    <span class="font-bold text-color text-sm">{{ data.displayName }}</span>
+                    <RouterLink :to="`/plugins/${data.pluginName}`" class="cui-row-link font-bold text-color text-sm w-fit">{{ data.displayName }}</RouterLink>
                     <span v-if="platformRequirement(data)" class="text-muted text-xs">{{ platformRequirement(data) }}</span>
                     <span v-if="data.local" class="text-muted text-xs">{{ $t('views.workers.plugin_local') }}</span>
                   </div>
@@ -304,6 +304,7 @@ import { ApiQuery } from '@/api/routes/api.js';
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { PluginsQuery } from '@/api/routes/plugins.js';
 import { WorkersQuery } from '@/api/routes/workers.js';
+import { cameraPath } from '@/common/entryMenu.js';
 import { formatCardTime, formatTimestamp } from '@/common/utils.js';
 import EditWorkerDialog from '@/components/CuiDialog/templates/EditWorker/EditWorker.vue';
 

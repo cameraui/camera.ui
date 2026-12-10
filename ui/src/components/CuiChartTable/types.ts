@@ -3,6 +3,7 @@ import type { ChartData, ChartOptions } from 'chart.js';
 import type { ChipProps, ColumnProps, DataTableProps } from 'openvue';
 import type { Component, HTMLAttributes } from 'vue';
 import type { CuiButtonAttrs } from '../CuiButton/types.js';
+import type { MenuItem } from '../CuiMenu/types.js';
 
 interface TableHeaderBase {
   type: TableHeaderType;
@@ -61,6 +62,7 @@ export interface TableHeaderCategory extends TableHeaderBase {
   tooltip?: (item: any) => string | undefined;
   hint?: (item: any) => TableCellHint | undefined;
   badge?: (item: any) => string | undefined;
+  badgeTo?: (item: any) => string | undefined;
   badgeTooltip?: (item: any) => string | undefined;
 }
 
@@ -78,6 +80,8 @@ export interface CuiChartTableProps {
   emptyMessage?: string;
   groupBy?: string;
   entryMenu?: boolean;
+  onRowClick?: (item: any) => void;
+  menuItems?: (item: any) => MenuItem[];
 }
 
 export const isHeaderCategory = (header: TableHeader): header is TableHeaderCategory => {

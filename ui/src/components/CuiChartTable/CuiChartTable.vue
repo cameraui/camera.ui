@@ -39,8 +39,9 @@
                 v-else
                 :key="ri"
                 class="text-sm text-secondary"
-                :class="{ 'cui-chart-row-alt': groups?.alt[ri] }"
-                :data-entry="entryMenu ? ri : undefined"
+                :class="{ 'cui-chart-row-alt': groups?.alt[ri], 'cui-chart-row-link': onRowClick }"
+                :data-entry="ri"
+                @click="clickRow($event, data)"
               >
                 <template v-for="(header, hi) in headers" :key="hi">
                   <td
@@ -69,11 +70,12 @@
                         :class="header.hint(data)!.class"
                         class="shrink-0"
                       />
-                      <Chip
+                      <CuiLinkChip
                         v-if="header.badge?.(data)"
                         v-tooltip="{ value: header.badgeTooltip?.(data) }"
-                        :label="header.badge?.(data)"
-                        class="text-xs font-normal shrink-0"
+                        :label="header.badge(data)!"
+                        :to="header.badgeTo?.(data)"
+                        class="shrink-0"
                       />
                     </div>
 
@@ -169,8 +171,10 @@ const bodyRef = useTemplateRef<HTMLElement>('bodyRef');
 
 const menu = useEntryMenu(bodyRef, {
   selector: 'tr[data-entry]',
-  enabled: () => !!props.entryMenu,
-  items: (entry) => rowMenu(displayItems.value[Number(entry.dataset.entry)]),
+  items: (entry) => {
+    const item = displayItems.value[Number(entry.dataset.entry)];
+    return [...(props.menuItems?.(item) ?? []), ...(props.entryMenu ? rowMenu(item) : [])];
+  },
 });
 const scrollTarget = useTemplateRef<HTMLElement>('scrollTarget');
 
@@ -235,6 +239,11 @@ function rowMenu(item: unknown): MenuItem[] {
 function groupSpan(rowIndex: number, header: TableHeader): number | undefined {
   if (!groups.value || !isHeaderCategory(header) || header.field !== groupBy.value) return undefined;
   return groups.value.spans[rowIndex];
+}
+
+function clickRow(event: MouseEvent, item: unknown): void {
+  if (!props.onRowClick || (event.target as Element).closest('button, a')) return;
+  props.onRowClick(item);
 }
 
 function goToPage(page: number) {
@@ -308,6 +317,14 @@ function getChartOptions(header: TableHeaderChart, data: any): ChartOptions<'bar
 .cui-chart-table:not(.cui-chart-table-grouped) tbody tr:nth-child(even),
 .cui-chart-table tbody tr.cui-chart-row-alt {
   background-color: var(--table-row-odd-background);
+}
+
+.cui-chart-table tbody tr.cui-chart-row-link {
+  cursor: pointer;
+}
+
+.cui-chart-table tbody tr.cui-chart-row-link:hover td {
+  background-color: var(--p-datatable-row-hover-background);
 }
 
 .cui-chart-table td.cui-entry-cell {

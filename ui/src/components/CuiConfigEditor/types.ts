@@ -1,5 +1,5 @@
-export interface CuiConfigEditorProps {
-  config: 'camera.ui' | 'go2rtc';
-}
+import type { ConfigEditorProps } from '@/components/CuiDialog/templates/ConfigEditor/types.js';
 
-export const CUI_CONFIG_EDITOR_ZOOM = { min: 8, max: 20 };
+export interface CuiConfigEditorProps {
+  config: ConfigEditorProps['config'];
+}

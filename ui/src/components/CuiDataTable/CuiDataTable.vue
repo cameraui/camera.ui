@@ -39,6 +39,7 @@ function measureScroll() {
   canScrollRight.value = container ? container.scrollWidth - container.clientWidth - Math.ceil(container.scrollLeft) > 1 : false;
 }
 
+useEntryMenu(root, { selector: '.p-datatable-tbody > tr:not(.p-datatable-empty-message, .p-datatable-row-expansion)', items: () => [], fallback: true });
 useEventListener(root, 'scroll', measureScroll, { capture: true, passive: true });
 useResizeObserver(root, measureScroll);
 

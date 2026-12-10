@@ -646,3 +646,11 @@
 .cui-selecting .cui-browse-only {
   display: none;
 }
+
+.cui-row-link {
+  cursor: pointer;
+}
+
+.cui-selecting .cui-row-link {
+  pointer-events: none;
+}

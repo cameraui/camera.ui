@@ -4,18 +4,18 @@
       <template #empty>
         <div class="text-center text-muted py-4">{{ $t('shares.no_shares') }}</div>
       </template>
-      <Column field="label" :header="$t('shares.label')">
+      <Column field="label" sortable :header="$t('shares.label')">
         <template #body="{ data }">
           <span :data-row-id="data._id">{{ data.label || '—' }}</span>
         </template>
       </Column>
-      <Column field="sourceName" :header="$t('shares.source')">
+      <Column field="sourceName" sortable :header="$t('shares.source')">
         <template #body="{ data }">{{ data.sourceName || '—' }}</template>
       </Column>
-      <Column field="createdAt" :header="$t('shares.created')">
+      <Column field="createdAt" sortable :header="$t('shares.created')">
         <template #body="{ data }">{{ formatDate(data.createdAt) }}</template>
       </Column>
-      <Column field="expiresAt" :header="$t('shares.expires')">
+      <Column field="expiresAt" sortable :header="$t('shares.expires')">
         <template #body="{ data }">{{ formatDate(data.expiresAt) }}</template>
       </Column>
       <Column :header="$t('shares.viewers')">
