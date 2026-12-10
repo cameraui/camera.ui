@@ -1666,7 +1666,7 @@ export class DetectionCoordinator {
           if (ptzSuppressed) {
             // results discarded, skipping frames would leave a stale background that lights up the scene after the move
           } else if (result.detections.length > 0) {
-            const filtered = this.pipeline.runMergeAndZoneFilter(ensureDetectionBoxes(result.detections));
+            const filtered = this.pipeline.runMotionMergeAndZoneFilter(ensureDetectionBoxes(result.detections));
             motionDetected = filtered.length > 0;
             results.motion = { ...result, detections: filtered };
             trace = motionTrace(t0, filtered);
@@ -2568,7 +2568,7 @@ export class DetectionCoordinator {
   private ingestAssistedObjects(sensorId: string, objects: { detections: Detection[]; assisted: boolean }): void {
     if (!objects.assisted) return;
     // the assist returns raw detector output, merge like the frame path or near-duplicates inflate the count
-    const merged = this.pipeline.runMergeAndZoneFilter(objects.detections);
+    const merged = this.pipeline.runObjectMergeAndZoneFilter(objects.detections);
     const refiltered = this.applyExternalDetectionFilters(SensorType.Object, {
       detected: merged.length > 0,
       detections: merged,

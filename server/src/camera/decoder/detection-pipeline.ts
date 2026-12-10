@@ -333,18 +333,20 @@ export class DetectionPipeline {
   }
 
   public processExternal(detections: Detection[]): TrackedDetection[] {
-    const zoneFiltered = this.runMergeAndZoneFilter(detections);
+    const zoneFiltered = this.runObjectMergeAndZoneFilter(detections);
     return zoneFiltered.map((d) => ({ ...d, trackLost: false }));
   }
 
-  public runMergeAndZoneFilter(detections: Detection[]): Detection[] {
+  public runObjectMergeAndZoneFilter(detections: Detection[]): Detection[] {
     const allowed = this.allowedByWhitelist(detections);
     if (allowed.length === 0) return [];
-    const flat = allowed.map(toRustDetection);
-    const merged = rustMerge(flat, MOTION_MERGE_IOU_THRESHOLD, MOTION_MERGE_CLOSE_THRESHOLD);
-    if (merged.length === 0) return [];
-    const indices = this.world.filterIndices(merged);
-    return indices.map((i) => fromRustDetection(merged[i]));
+    return this.zoneFiltered(this.runNmsAndMergeFlat(allowed));
+  }
+
+  public runMotionMergeAndZoneFilter(detections: Detection[]): Detection[] {
+    const allowed = this.allowedByWhitelist(detections);
+    if (allowed.length === 0) return [];
+    return this.zoneFiltered(rustMerge(allowed.map(toRustDetection), MOTION_MERGE_IOU_THRESHOLD, MOTION_MERGE_CLOSE_THRESHOLD));
   }
 
   public runZoneFilter(detections: Detection[]): Detection[] {
@@ -485,6 +487,11 @@ export class DetectionPipeline {
 
   private masked(box: BoundingBox): boolean {
     return this.trainingMasks.some((mask) => boxInsidePolygon(box, mask));
+  }
+
+  private zoneFiltered(merged: RustDetection[]): Detection[] {
+    if (merged.length === 0) return [];
+    return this.world.filterIndices(merged).map((i) => fromRustDetection(merged[i]));
   }
 
   private runNmsAndMergeFlat(rawDetections: WindowDetection[]): RustDetection[] {
