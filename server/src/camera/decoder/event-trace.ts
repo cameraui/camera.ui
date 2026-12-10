@@ -260,14 +260,14 @@ export function windowTrace(plan: PlanRecord | undefined): Pick<TraceTick, 'win'
   return { win: plan.reason === 'cover' ? 'cover' : 'full' };
 }
 
-export function externalTrace(tMs: number, reported: Detection[], assisted: Detection[] | undefined): TraceTick {
+export function externalTrace(tMs: number, reported: Detection[], assisted: Detection[] | undefined, assistRaw?: Detection[]): TraceTick {
   const withBox = (list: Detection[]) => list.filter((d) => d.box);
   const objects = assisted ? withBox(assisted) : withBox(reported);
   return {
     tMs,
-    objectRan: assisted !== undefined,
+    objectRan: assistRaw !== undefined,
     external: true,
-    detections: (assisted ? withBox(reported) : []).map((d) => ({
+    detections: withBox(assistRaw ?? []).map((d) => ({
       label: d.label,
       confidence: round(d.confidence),
       x: round(d.box.x),

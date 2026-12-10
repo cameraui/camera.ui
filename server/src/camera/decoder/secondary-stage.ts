@@ -172,8 +172,13 @@ export class SecondaryStage {
     if (doubt.length > 0) results.faceTrace = { ...results.faceTrace, doubt };
   }
 
-  public async detectFullFrame(rawFrame: Frame, results: DetectionResults, { stamp }: { stamp?: TraceReadFrame } = {}): Promise<Buffer | null> {
-    await this.queueFullFrameClip(rawFrame);
+  public async detectFullFrame(
+    rawFrame: Frame,
+    results: DetectionResults,
+    { stamp, label }: { stamp?: TraceReadFrame; label?: Detection['label'] } = {},
+  ): Promise<Buffer | null> {
+    // the scene vector takes the camera's label, a report without one gets no vector
+    if (label) await this.queueFullFrameClip(rawFrame, label);
     const regionMap = await this.prepareFullFrameRegions(rawFrame);
 
     if (regionMap.size > 0) {
@@ -509,7 +514,7 @@ export class SecondaryStage {
     if (consumers.length === 0) return result;
 
     for (const consumer of consumers) {
-      const region = await this.fullFrameRegion(rawFrame, consumer.input, consumer.key);
+      const region = await this.fullFrameRegion(rawFrame, consumer.input, consumer.key, 'person');
       if (region) result.set(consumer.key, [region]);
     }
 
@@ -520,13 +525,14 @@ export class SecondaryStage {
     rawFrame: Frame,
     input: { width: number; height: number; format: ScaleTarget['format'] },
     key: string,
+    label: Detection['label'],
   ): Promise<CroppedRegion | undefined> {
     const letterboxed = await this.frameScaler.letterboxToSpec(rawFrame, input);
     if (!letterboxed) return undefined;
     const g = letterboxed.geometry;
     return {
       frame: this.frameScaler.toVideoFrameData(letterboxed.padded, `fullframe:${key}`),
-      detection: { label: 'person', confidence: 1.0, box: { ...FULL_FRAME_BOX } },
+      detection: { label, confidence: 1.0, box: { ...FULL_FRAME_BOX } },
       // a virtual crop over frame and bars, so transformBoxToOriginal un-letterboxes for free
       offset: { x: (-g.padX / g.innerWidth) * rawFrame.width, y: (-g.padY / g.innerHeight) * rawFrame.height },
       cropSize: { width: (g.targetWidth / g.innerWidth) * rawFrame.width, height: (g.targetHeight / g.innerHeight) * rawFrame.height },
@@ -704,11 +710,11 @@ export class SecondaryStage {
     if (!this.clipQueue.push(key, { region, capturedAt: Date.now() })) this.coordinator.vectorJobStarted();
   }
 
-  private async queueFullFrameClip(rawFrame: Frame): Promise<void> {
+  private async queueFullFrameClip(rawFrame: Frame, label: Detection['label']): Promise<void> {
     const target = this.clipTarget(true);
     if (!target || !this.clipDue(CLIP_FULL_FRAME_KEY, 1)) return;
 
-    const region = await this.fullFrameRegion(rawFrame, target.scale, 'clip');
+    const region = await this.fullFrameRegion(rawFrame, target.scale, 'clip', label);
     if (region) this.pushClipJob(CLIP_FULL_FRAME_KEY, region);
   }
 

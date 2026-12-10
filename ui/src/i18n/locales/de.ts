@@ -4203,6 +4203,8 @@ export default {
         hint_label_not_in_zone: '{label} · in {zones} nicht freigegeben',
         hint_not_confirmed: '{label} · noch nicht bestätigt',
         hint_cut_off: '{label} · vom Zoomfenster angeschnitten',
+        hint_assist_empty: 'Die Objekt-Assistenz fand nichts, die Meldung der Kamera bleibt, wie sie ist',
+        hint_assist_other_label: '{label} · die Kamera meldete etwas anderes',
         hint_tentative: '{label} #{id} · vorläufig, noch kein Segment',
         hint_notifications_off: 'Benachrichtigungen aus',
         hint_motion_only: 'nur Bewegung, keine Benachrichtigung',

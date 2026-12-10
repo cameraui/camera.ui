@@ -4184,6 +4184,8 @@ export default {
         hint_label_not_in_zone: '{label} · not allowed in {zones}',
         hint_not_confirmed: '{label} · not confirmed yet',
         hint_cut_off: '{label} · cut off by a zoom window',
+        hint_assist_empty: 'Object assist found nothing, the camera report stays as it is',
+        hint_assist_other_label: '{label} · the camera reported something else',
         hint_tentative: '{label} #{id} · tentative, no segment yet',
         hint_notifications_off: 'notifications off',
         hint_motion_only: 'motion only, no notification',

@@ -470,11 +470,11 @@ const findings = computed<TraceFinding[]>(() => {
 
   if (tick.objectRan !== false) {
     for (const det of tick.detections) {
-      const box: [number, number, number, number] = [det.x, det.y, det.width, det.height];
-      if (tick.world.some((obj) => covers(obj.box, box))) continue;
-      frame(rawFinding(det));
+      if (rawTaken(tick, det)) continue;
+      frame(rawFinding(det, tick));
     }
   }
+  if (tick.external && tick.objectRan && tick.detections.length === 0) frame(t('views.recordings.trace.hint_assist_empty'));
   for (const obj of tick.world) {
     if (obj.state === 'tentative') frame(t('views.recordings.trace.hint_tentative', { label: obj.label, id: obj.id }));
   }
@@ -696,8 +696,8 @@ function drawPicture(canvas: HTMLCanvasElement, picture: ImageBitmap, tick: Trac
 
   ctx.setLineDash([5 * scale, 3 * scale]);
   for (const det of tick.detections) {
+    if (rawTaken(tick, det)) continue;
     const box: [number, number, number, number] = [det.x, det.y, det.width, det.height];
-    if (tick.world.some((obj) => covers(obj.box, box))) continue;
     strokeBox(ctx, box, w, h, RAW_COLOR);
     labelBox(ctx, box, w, h, RAW_COLOR, `${det.label} ${pct(det.confidence)} ${t('views.recordings.trace.raw_label')}`, scale, true);
   }
@@ -823,6 +823,18 @@ function covers(tracked: [number, number, number, number], box: [number, number,
   return cx >= tracked[0] && cx <= tracked[0] + tracked[2] && cy >= tracked[1] && cy <= tracked[1] + tracked[3];
 }
 
+function rawTaken(tick: TraceTick, det: TraceDetection): boolean {
+  const box: [number, number, number, number] = [det.x, det.y, det.width, det.height];
+  if (!tick.external) return tick.world.some((obj) => covers(obj.box, box));
+  // a camera report often spans the whole frame, only an assist box it kept for the same label counts
+  return missedThreshold(det) === undefined && tick.world.some((obj) => obj.label.toLowerCase() === det.label.toLowerCase() && covers(obj.box, box));
+}
+
+function missedThreshold(det: TraceDetection): number | undefined {
+  const min = thresholds.value[det.label];
+  return min !== undefined && det.confidence < Math.fround(min) ? min : undefined;
+}
+
 function relativeSeconds(tMs: number): string {
   return ((tMs - props.event.startTime) / 1000).toFixed(1);
 }
@@ -921,11 +933,12 @@ function droppedFinding(attr: NonNullable<TraceTick['attrs']>[number]): string {
   return t('views.recordings.trace.hint_below_threshold', { label, min: pct(plate?.confidence ?? 0.3) });
 }
 
-function rawFinding(det: TraceDetection): string {
-  const { label, confidence } = det;
+function rawFinding(det: TraceDetection, tick: TraceTick): string {
+  const { label } = det;
   const box: BoundingBox = { x: det.x, y: det.y, width: det.width, height: det.height };
-  const min = thresholds.value[label];
-  if (min !== undefined && confidence < Math.fround(min)) return t('views.recordings.trace.hint_below_threshold', { label, min: pct(min) });
+  const min = missedThreshold(det);
+  if (min !== undefined) return t('views.recordings.trace.hint_below_threshold', { label, min: pct(min) });
+  if (tick.external && !tick.world.some((obj) => obj.label.toLowerCase() === label.toLowerCase())) return t('views.recordings.trace.hint_assist_other_label', { label });
   if (droppingPrivacyZones.value.some((zone) => boxIntersectsPolygon(box, zone.points))) return t('views.recordings.trace.hint_in_privacy', { label });
   if (objectZones.value.length > 0) {
     const inside = objectZones.value.filter((zone) => boxMatchesZone(box, zone.points, zone.type));

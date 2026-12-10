@@ -765,7 +765,7 @@ export class DetectionCoordinator {
             if (objects.assisted) {
               // crop the object like the frame pipeline, so face and plate secondaries run on the subject
               const objectDetections = this.pipeline.processExternal(objects.detections);
-              const trace = externalTrace(results.timestamp, rawExternal, objectDetections);
+              const trace = externalTrace(results.timestamp, rawExternal, objectDetections, objects.raw);
               detectionRecord.tick({ assistProcessed: { count: objectDetections.length, bufferedObjects: this.currentDetectionState.object?.detections?.length ?? 0 } });
               await this.runSecondariesAndThumbnails(analysis, objectDetections, results);
               await this.captureExternalMoment(objectDetections, analysis, results.timestamp);
@@ -785,7 +785,10 @@ export class DetectionCoordinator {
               if (anchorDetections.length > 0) {
                 await this.captureExternalMoment(anchorDetections, analysis, results.timestamp);
               }
-              const sceneJpeg = await this.secondaries.detectFullFrame(analysis.frame, results, { stamp: traceStamp(results.timestamp, analysis.rtp, analysis.role) });
+              const sceneJpeg = await this.secondaries.detectFullFrame(analysis.frame, results, {
+                stamp: traceStamp(results.timestamp, analysis.rtp, analysis.role),
+                label: rawExternal.find((d) => d.label)?.label,
+              });
               try {
                 results.thumbnails = await this.secondaries.generateThumbnails(analysis.frame, analysis.scaler, results);
               } catch (error) {
@@ -793,7 +796,7 @@ export class DetectionCoordinator {
               }
               this.ingestResultsForAllSecondaries(results);
               const snapshot = this.buildSnapshot();
-              snapshot.trace = this.finishTrace(externalTrace(results.timestamp, rawExternal, undefined), analysis, results);
+              snapshot.trace = this.finishTrace(externalTrace(results.timestamp, rawExternal, undefined, objects.raw), analysis, results);
               if (results.thumbnails && results.thumbnails.length > 0) {
                 snapshot.thumbnails = results.thumbnails;
               }
@@ -2541,7 +2544,11 @@ export class DetectionCoordinator {
     this.ingestDetectionResult(SensorType.Object, sensorId, refiltered);
   }
 
-  private async runObjectAssist(frame: Frame, reported: Detection[], scaler: FrameScaler = this.frameScaler): Promise<{ detections: Detection[]; assisted: boolean }> {
+  private async runObjectAssist(
+    frame: Frame,
+    reported: Detection[],
+    scaler: FrameScaler = this.frameScaler,
+  ): Promise<{ detections: Detection[]; assisted: boolean; raw?: Detection[] }> {
     if (!this.plugins.hasEligibleObjectAssist()) {
       return { detections: reported, assisted: false };
     }
@@ -2550,13 +2557,14 @@ export class DetectionCoordinator {
     try {
       const inferStart = Date.now();
       // the plugin delivers from its floor, only boxes above the user threshold replace the report
-      const boxed = this.pipeline.aboveThreshold(await this.assistDetections(assist, frame, scaler, reported));
+      const raw = await this.assistDetections(assist, frame, scaler, reported);
+      const boxed = this.pipeline.aboveThreshold(raw);
       this.perf.assistMs += Date.now() - inferStart;
       this.perf.assistCount++;
       const reportedLabels = new Set(reported.map((d) => d.label.toLowerCase()));
       const found = boxed.filter((d) => reportedLabels.size === 0 || reportedLabels.has(d.label.toLowerCase()));
-      if (found.length === 0) return { detections: reported, assisted: false };
-      return { detections: found, assisted: true };
+      if (found.length === 0) return { detections: reported, assisted: false, raw };
+      return { detections: found, assisted: true, raw };
     } catch (error) {
       if (isNoRespondersError(error)) return { detections: reported, assisted: false };
       this.logger.debug('Object assist failed:', error);
