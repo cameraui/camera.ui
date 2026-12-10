@@ -17,6 +17,14 @@ export function exportDaySlices(startMs: number, endMs: number): NvrExportSlice[
   return slices;
 }
 
+export function formatExportSize(bytes: number): string {
+  if (bytes <= 0) return '0 MB';
+  const mb = bytes / 1_000_000;
+  if (mb < 1000) return `${mb < 10 ? mb.toFixed(1) : Math.round(mb)} MB`;
+  const gb = bytes / 1_000_000_000;
+  return `${gb.toFixed(gb < 10 ? 1 : 0)} GB`;
+}
+
 function dayKey(day: Date): string {
   const month = String(day.getMonth() + 1).padStart(2, '0');
   const date = String(day.getDate()).padStart(2, '0');

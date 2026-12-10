@@ -59,7 +59,7 @@
         <div v-if="files.length" class="ml-auto flex items-center gap-2.5 text-sm tabular-nums">
           <span class="font-semibold">{{ files.length }} {{ files.length === 1 ? $t('views.recordings.export.file') : $t('views.recordings.export.files') }}</span>
           <span class="text-muted">·</span>
-          <span class="font-semibold">{{ approx }}{{ fmtBytes(totalBytes) }}</span>
+          <span class="font-semibold">{{ approx }}{{ formatExportSize(totalBytes) }}</span>
           <Tag :value="files.length === 1 ? 'MP4' : 'ZIP'" severity="info" />
         </div>
       </div>
@@ -75,12 +75,12 @@
           </div>
 
           <div v-for="group in grouped" v-else :key="group.cameraId" class="flex flex-col gap-1">
-            <span class="text-xs text-muted px-0.5">{{ group.cameraName }} · {{ group.files.length }} · {{ approx }}{{ fmtBytes(group.bytes) }}</span>
+            <span class="text-xs text-muted px-0.5">{{ group.cameraName }} · {{ group.files.length }} · {{ approx }}{{ formatExportSize(group.bytes) }}</span>
             <div v-for="f in group.files" :key="f.name" class="flex items-center gap-3 border border-color rounded-lg px-3 py-2">
               <i-mdi:file-video-outline class="w-4 h-4 text-muted shrink-0" />
               <span class="font-mono text-xs truncate flex-1">{{ f.name }}</span>
               <span class="text-xs text-muted tabular-nums shrink-0">{{ f.span }}</span>
-              <span class="font-mono text-xs text-muted tabular-nums shrink-0 min-w-[58px] text-right">{{ approx }}{{ fmtBytes(f.bytes) }}</span>
+              <span class="font-mono text-xs text-muted tabular-nums shrink-0 min-w-[58px] text-right">{{ approx }}{{ formatExportSize(f.bytes) }}</span>
             </div>
           </div>
         </div>
@@ -92,7 +92,7 @@
 <script setup lang="ts">
 import { useRecordingExport } from '@camera.ui/nvr';
 
-import { exportDaySlices } from '@/utils/exportSlices.js';
+import { exportDaySlices, formatExportSize } from '@/utils/exportSlices.js';
 
 import type { CustomDialogComponent, DialogRefProps } from '@/composables/useCuiDialog.js';
 import type { NvrExportEstimateFile } from '@camera.ui/nvr';
@@ -186,14 +186,6 @@ function hhmm(d: Date) {
 
 function sanitize(name: string) {
   return name.replace(/[^a-zA-Z0-9-_]/g, '_');
-}
-
-function fmtBytes(bytes: number) {
-  if (bytes <= 0) return '0 MB';
-  const mb = bytes / 1_000_000;
-  if (mb < 1000) return `${mb < 10 ? mb.toFixed(1) : Math.round(mb)} MB`;
-  const gb = bytes / 1_000_000_000;
-  return `${gb.toFixed(gb < 10 ? 1 : 0)} GB`;
 }
 
 async function runEstimate() {

@@ -224,13 +224,7 @@
               </template>
             </Button>
 
-            <CuiTimelineExport
-              v-if="exportMode && cameraId"
-              :timeline="cuiTimelineRef"
-              :camera-id="cameraId"
-              :source-role="nvrController.effectiveRole.value"
-              :horizontal="horizontalTimeline"
-            />
+            <CuiTimelineExport v-if="exportMode && cameraId" :timeline="cuiTimelineRef" :camera-id="cameraId" :horizontal="horizontalTimeline" />
 
             <Button
               v-if="deleteMode"
