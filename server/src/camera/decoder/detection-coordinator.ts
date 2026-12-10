@@ -2574,7 +2574,7 @@ export class DetectionCoordinator {
 
   private async assistDetections(assist: RegisteredPlugin, frame: Frame, scaler: FrameScaler, reported: Detection[]): Promise<Detection[]> {
     const inputSpec = assist.modelSpec?.input;
-    const reportedBoxes = reported.map((d) => d.box).filter((box): box is BoundingBox => box !== undefined);
+    const reportedBoxes = reported.map((d) => d.box).filter((box): box is BoundingBox => box !== undefined && !isFullFrameBox(box));
 
     // a coordinate-less report zooms into the diff anchors instead of letterboxing the whole frame
     const anchors = reportedBoxes.length > 0 ? reportedBoxes : [...this.anchorBoxes, ...this.farewellBoxes];
