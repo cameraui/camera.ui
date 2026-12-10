@@ -263,7 +263,7 @@ export class DetectionEventManager {
   private activeEvent: RecordedEvent | null = null;
   private activeSegment: RecordedSegment | null = null;
   private segmentTrackPaths = new Map<number, DetectionPath>();
-  private segmentPlacedZones = new Map<string, Set<string>>();
+  private segmentLabelZones = new Map<string, Set<string>>();
   private segmentIndex = 0;
   private lastPublishTime = 0;
 
@@ -633,7 +633,7 @@ export class DetectionEventManager {
       attributes: [],
     };
     this.segmentTrackPaths = new Map();
-    this.segmentPlacedZones = new Map();
+    this.segmentLabelZones = new Map();
     this.enrichSegment(data, now);
 
     // both carry the tick's stamp, an older pending moment belongs to a tick that opened nothing
@@ -854,47 +854,28 @@ export class DetectionEventManager {
 
       // per label: an alert zone gates pushes per label, a car in the driveway must not vouch for the person on the road
       if (data.detectionZones && data.detectionZones.length > 0) {
-        const labelZones = new Map<string, Set<string>>();
-        for (const detection of this.activeSegment.detections) {
-          if (detection.zones?.length) labelZones.set(detection.label, new Set(detection.zones));
-        }
-
         for (const obj of data.objects) {
-          let hits = labelZones.get(obj.label);
+          // a box over the whole frame touches every zone without saying where the object was
+          if (!placedBox(obj.box)) continue;
+          let hits = this.segmentLabelZones.get(obj.label);
           if (!hits) {
             hits = new Set<string>();
-            labelZones.set(obj.label, hits);
-          }
-          // a box over the whole frame touches every zone, the alert only trusts boxes with a position
-          let placedHits: Set<string> | undefined;
-          if (placedBox(obj.box)) {
-            placedHits = this.segmentPlacedZones.get(obj.label) ?? new Set<string>();
-            this.segmentPlacedZones.set(obj.label, placedHits);
+            this.segmentLabelZones.set(obj.label, hits);
           }
           for (const zone of data.detectionZones) {
-            if (hits.has(zone.name) && (!placedHits || placedHits.has(zone.name))) continue;
-            if (zoneHit(obj.box, zone)) {
-              hits.add(zone.name);
-              placedHits?.add(zone.name);
-            }
+            if (!hits.has(zone.name) && zoneHit(obj.box, zone)) hits.add(zone.name);
           }
         }
 
         const alertZones = data.detectionZones.filter((zone) => zone.alertLabels !== undefined);
-        const zonesSet = new Set<string>(this.activeSegment.zones ?? []);
+        const zonesSet = new Set<string>();
         for (const detection of this.activeSegment.detections) {
-          const placed = this.segmentPlacedZones.get(detection.label);
-          detection.alert = mayAlert(detection.label, detection.box, placed, alertZones);
-          // once the label has a box with a position, its zones are where that box was
-          const hits = placed ?? labelZones.get(detection.label);
-          if (placed?.size === 0) detection.zones = undefined;
-          if (!hits || hits.size === 0) continue;
-          detection.zones = [...hits];
-          for (const name of hits) zonesSet.add(name);
+          const hits = this.segmentLabelZones.get(detection.label);
+          detection.alert = mayAlert(detection.label, detection.box, hits, alertZones);
+          detection.zones = hits?.size ? [...hits] : undefined;
+          for (const name of hits ?? []) zonesSet.add(name);
         }
-        if (zonesSet.size > 0) {
-          this.activeSegment.zones = [...zonesSet];
-        }
+        this.activeSegment.zones = zonesSet.size > 0 ? [...zonesSet] : undefined;
       }
     }
 

@@ -2513,7 +2513,7 @@ export class DetectionCoordinator {
             await this.captureExternalMoment(this.anchorMomentDetections(reported), analysis, results.timestamp);
             const sceneJpeg = await this.secondaries.detectFullFrame(analysis.frame, results, {
               stamp: traceStamp(results.timestamp, analysis.rtp, analysis.role),
-              label: reported.find((d) => d.label)?.label,
+              labels: [...new Set(reported.map((d) => d.label))],
             });
             try {
               results.thumbnails = await this.secondaries.generateThumbnails(analysis.frame, analysis.scaler, results);

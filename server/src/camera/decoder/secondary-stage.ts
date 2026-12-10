@@ -97,6 +97,10 @@ interface FaceJob {
   attempt: FaceAttempt;
 }
 
+function triggeredBy(consumer: ConsumerSpec, label: string): boolean {
+  return consumer.triggerLabels.length === 0 || consumer.triggerLabels.some((l) => l.toLowerCase() === label.toLowerCase());
+}
+
 export class SecondaryStage {
   private readonly faceNames = new FaceTrackNames();
   private readonly faceDeletedAt = new Map<string, number>();
@@ -175,11 +179,11 @@ export class SecondaryStage {
   public async detectFullFrame(
     rawFrame: Frame,
     results: DetectionResults,
-    { stamp, label }: { stamp?: TraceReadFrame; label?: Detection['label'] } = {},
+    { stamp, labels }: { stamp?: TraceReadFrame; labels: Detection['label'][] },
   ): Promise<Buffer | null> {
     // the scene vector takes the camera's label, a report without one gets no vector
-    if (label) await this.queueFullFrameClip(rawFrame, label);
-    const regionMap = await this.prepareFullFrameRegions(rawFrame);
+    if (labels.length > 0) await this.queueFullFrameClip(rawFrame, labels[0]);
+    const regionMap = await this.prepareFullFrameRegions(rawFrame, labels);
 
     if (regionMap.size > 0) {
       await this.runAllSecondaries(regionMap, results);
@@ -464,11 +468,10 @@ export class SecondaryStage {
     if (consumers.length === 0) return result;
 
     for (const detection of objectDetections) {
-      const detLabel = detection.label.toLowerCase();
       const targets: ScaleTarget[] = [];
 
       for (const consumer of consumers) {
-        if (consumer.triggerLabels.length === 0 || consumer.triggerLabels.some((l) => l.toLowerCase() === detLabel)) {
+        if (triggeredBy(consumer, detection.label)) {
           targets.push({ key: consumer.key, width: consumer.input.width, height: consumer.input.height, format: consumer.input.format, fit: consumer.fit });
         }
       }
@@ -508,13 +511,15 @@ export class SecondaryStage {
     return result;
   }
 
-  private async prepareFullFrameRegions(rawFrame: Frame): Promise<Map<string, CroppedRegion[]>> {
+  private async prepareFullFrameRegions(rawFrame: Frame, labels: Detection['label'][]): Promise<Map<string, CroppedRegion[]>> {
     const result = new Map<string, CroppedRegion[]>();
     const consumers = this.collectConsumers(true);
     if (consumers.length === 0) return result;
 
     for (const consumer of consumers) {
-      const region = await this.fullFrameRegion(rawFrame, consumer.input, consumer.key, 'person');
+      const label = labels.find((l) => triggeredBy(consumer, l));
+      if (!label) continue;
+      const region = await this.fullFrameRegion(rawFrame, consumer.input, consumer.key, label);
       if (region) result.set(consumer.key, [region]);
     }
 
