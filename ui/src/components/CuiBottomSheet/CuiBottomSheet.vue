@@ -17,10 +17,7 @@
         v-if="modelValue"
         ref="sheetRef"
         class="cui-bottom-sheet min-w-0"
-        :class="{
-          'cui-bottom-sheet--stacked-behind': isStackedBehind,
-          'cui-bottom-sheet--stacked-on-top': isStackedOnTop,
-        }"
+        :class="{ 'cui-bottom-sheet--stacked-behind': isStackedBehind }"
         :style="sheetStyle"
         @touchstart="onTouchStart"
         @touchend="onTouchEnd"
@@ -50,6 +47,8 @@
         <div v-if="$slots.footer" class="cui-bottom-sheet__footer">
           <slot name="footer" />
         </div>
+
+        <svg ref="outlineRef" class="cui-bottom-sheet__outline" aria-hidden="true"><path /></svg>
       </div>
     </Transition>
   </Teleport>
@@ -58,6 +57,7 @@
 <script setup lang="ts">
 import { ZIndex } from '@openuxkit/utils/zindex';
 
+import { sheetOutline } from '@/common/sheetOutline.js';
 import { randomLetter } from '@/common/utils.js';
 
 import type { CuiBottomSheetEmits, CuiBottomSheetProps } from './types.js';
@@ -97,12 +97,14 @@ const { modelValue, height: heightProp, maxHeight, minHeight, draggable, dismiss
 const { shortBreakpoint } = useSharedCuiBreakpoint();
 
 const Z_INDEX_BASE = 1000;
-const LOWERED_OFFSET = '100%';
+const SHEET_INSET = 8;
+const LOWERED_OFFSET = `calc(100% + ${SHEET_INSET}px)`;
 const HEIGHT_TRANSITION_MS = 300;
 
 const sheetId = ref(randomLetter());
 const stackPosition = ref(-1);
 const sheetRef = useTemplateRef('sheetRef');
+const outlineRef = useTemplateRef('outlineRef');
 const backdropRef = useTemplateRef('backdropRef');
 const handleRef = ref<HTMLElement | null>(null);
 const isDragging = ref(false);
@@ -111,6 +113,8 @@ const dragCurrentY = ref(0);
 const sheetHeight = ref(0);
 
 const { height: elementHeight } = useElementSize(sheetRef);
+useResizeObserver(sheetRef, shapeSheet);
+useEventListener(() => (modelValue.value ? window : null), 'resize', shapeSheet);
 
 const showCloseButton = computed(() => !draggable.value);
 const sheetMaxHeight = computed(() => maxHeight.value ?? (shortBreakpoint.value ? '85vh' : '70vh'));
@@ -165,19 +169,17 @@ const sheetStyle = computed<Record<string, string | number | undefined>>(() => {
     '--sheet-min-height': minHeight.value,
     '--sheet-scale-x': scaleX,
     '--sheet-brightness': brightness,
+    '--sheet-inset': `${SHEET_INSET}px`,
     // a direct transform skips the css variable recalc on every frame
     transform: dragging ? `translateX(-50%) translateY(${dragY}px) scaleX(${scaleX})` : undefined,
     '--sheet-translate-y': dragging ? undefined : lowered.value ? LOWERED_OFFSET : `${dragY}px`,
     opacity: visible ? 1 : 0,
     pointerEvents: visible ? undefined : 'none',
     transition: dragging ? 'none' : undefined,
-    boxShadow: dragging ? 'none' : undefined,
   };
 });
 
 const isStackedBehind = computed(() => stackSize.value > 1 && !isTopSheet.value);
-
-const isStackedOnTop = computed(() => stackPosition.value > 0);
 
 let rafId = 0;
 let backdropPressed = false;
@@ -187,6 +189,17 @@ const stacked = new Set<HTMLElement>();
 function close() {
   emit('update:modelValue', false);
   emit('close');
+}
+
+function shapeSheet() {
+  const sheet = sheetRef.value;
+  const outline = outlineRef.value;
+  if (!sheet || !outline) return;
+  const { offsetWidth: width, offsetHeight: height } = sheet;
+  const path = sheetOutline(width, height, SHEET_INSET);
+  sheet.style.clipPath = `path('${path}')`;
+  outline.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  outline.firstElementChild?.setAttribute('d', path);
 }
 
 function stack(element: HTMLElement): void {
@@ -414,23 +427,19 @@ onUnmounted(() => {
   --sheet-scale-x: 1;
   --sheet-translate-y: 0px;
   --sheet-brightness: 1;
-  --sheet-bottom: max(var(--safe-area-inset-bottom), var(--keyboard-inset, 0px));
+  --sheet-bottom: max(calc(var(--safe-area-inset-bottom) - var(--sheet-inset)), calc(var(--keyboard-inset, 0px) - var(--sheet-inset)), 0px);
 
   position: fixed;
-  bottom: 0;
+  bottom: var(--sheet-inset);
   left: 50%;
   transform: translateX(-50%) translateY(var(--sheet-translate-y)) scaleX(var(--sheet-scale-x));
   transform-origin: bottom center;
-  width: calc(100% - 24px);
+  width: calc(100% - 2 * var(--sheet-inset));
   max-width: 500px;
   height: var(--sheet-height);
   max-height: var(--sheet-max-height);
   min-height: var(--sheet-min-height);
   background: var(--card-background);
-  border: 1px solid var(--border-color);
-  border-bottom: none;
-  border-radius: var(--border-radius-xl) var(--border-radius-xl) 0 0;
-  box-shadow: var(--shadow-xl);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -444,13 +453,20 @@ onUnmounted(() => {
 }
 
 .cui-bottom-sheet--stacked-behind {
-  border-radius: var(--border-radius-xl);
   pointer-events: none;
   filter: brightness(var(--sheet-brightness));
 }
 
-.cui-bottom-sheet--stacked-on-top {
-  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.08);
+.cui-bottom-sheet__outline {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--border-color);
+  stroke-width: 2px;
+  pointer-events: none;
 }
 
 .cui-bottom-sheet__handle {
@@ -573,16 +589,6 @@ onUnmounted(() => {
 
 .cui-bottom-sheet-enter-from,
 .cui-bottom-sheet-leave-to {
-  transform: translateX(-50%) translateY(100%) scaleX(1) !important;
-}
-
-@media (max-width: 480px) {
-  .cui-bottom-sheet {
-    width: 100%;
-    max-width: none;
-    border-radius: 16px 16px 0 0;
-    border-left: none;
-    border-right: none;
-  }
+  transform: translateX(-50%) translateY(calc(100% + var(--sheet-inset))) scaleX(1) !important;
 }
 </style>
