@@ -166,6 +166,8 @@ const MOTION_INTERVAL_MS = 200;
 const TICK_SLACK_MS = 20;
 const MAIN_STREAM_HOLD_MS = 5000;
 const EXTERNAL_FRAME_MAX_AGE_MS = 1000;
+const ASSIST_RETRY_MS = 1000;
+const ASSIST_LOOKS = 5;
 const THUMBNAIL_REFRESH_MIN_MS = 1000;
 const EMPTY_WRITE_REFRESH_MS = 5000;
 
@@ -238,6 +240,7 @@ export class DetectionCoordinator {
   private videoStopPromise?: Promise<void>;
   private adHocVideoLoop = false;
   private processingExternalSecondary = false;
+  private openReport?: { sensorId: string; detections: Detection[]; looks: number; lastLookAt: number; anchored: boolean };
 
   private lastObjectCallAt = 0;
   private objectIntervalMs = 0;
@@ -732,10 +735,17 @@ export class DetectionCoordinator {
       }
       this.syncActivity();
 
-      const hasAnchors = this.anchorBoxes.length > 0 || this.farewellBoxes.length > 0;
+      if (filtered.detected !== true) {
+        if (this.openReport?.sensorId === sensorId) this.openReport = undefined;
+      } else if (this.plugins.hasEligibleObjectAssist()) {
+        // a camera that repeats its report keeps the looks it already had
+        const open = this.openReport?.sensorId === sensorId ? this.openReport : undefined;
+        this.openReport = { sensorId, detections: externalDetections, looks: open?.looks ?? 0, lastLookAt: open?.lastLookAt ?? 0, anchored: open?.anchored ?? false };
+      }
+
       const wantsFrame =
         filtered.detected === true &&
-        (this.plugins.hasFrameBasedSecondary() || this.plugins.hasEligibleObjectAssist() || hasAnchors) &&
+        (this.plugins.hasFrameBasedSecondary() || this.plugins.hasEligibleObjectAssist() || this.hasAnchors()) &&
         !this.processingExternalSecondary;
 
       const reportSnapshot = this.buildSnapshot();
@@ -746,76 +756,7 @@ export class DetectionCoordinator {
       // smart-camera reports arrive after the motion-start shot, often before the subject is fully in frame
       if (filtered.detected === true) this.refreshEventThumbnail();
 
-      if (!wantsFrame) return;
-
-      this.processingExternalSecondary = true;
-      try {
-        const rawExternal = (filtered.detections as Detection[] | undefined) ?? [];
-
-        const handle = await this.frameSource.getFrame(EXTERNAL_FRAME_MAX_AGE_MS);
-        if (!handle) return;
-        try {
-          const results: DetectionResults = { timestamp: Date.now() };
-          // anchors may have moved analysis to the main stream, assist and secondary crops should see those pixels
-          const analysis = await this.acquireAnalysisFrame({ frame: handle.frame, rtp: handle.rtp });
-          try {
-            const objects = await this.runObjectAssist(analysis.frame, rawExternal, analysis.scaler);
-            this.ingestAssistedObjects(sensorId, objects);
-
-            if (objects.assisted) {
-              // crop the object like the frame pipeline, so face and plate secondaries run on the subject
-              const objectDetections = this.pipeline.processExternal(objects.detections);
-              const trace = externalTrace(results.timestamp, rawExternal, objectDetections, objects.raw);
-              detectionRecord.tick({ assistProcessed: { count: objectDetections.length, bufferedObjects: this.currentDetectionState.object?.detections?.length ?? 0 } });
-              await this.runSecondariesAndThumbnails(analysis, objectDetections, results);
-              await this.captureExternalMoment(objectDetections, analysis, results.timestamp);
-              this.ingestResultsForAllSecondaries(results);
-              const snapshot = this.buildSnapshot();
-              snapshot.trace = this.finishTrace(trace, analysis, results);
-              detectionRecord.tick({ assistSnapshot: { objects: snapshot.objects.length } });
-              if (results.thumbnails && results.thumbnails.length > 0) {
-                snapshot.thumbnails = results.thumbnails;
-              }
-              if (results.trainingSuggestions) snapshot.trainingSuggestions = results.trainingSuggestions;
-              await this.attachTrainingFrame(snapshot, analysis);
-              this.eventManager.processResults(snapshot);
-            } else {
-              // no assist boxes: the motion clusters are the only localization, still better than a full-scene card
-              const anchorDetections = this.anchorMomentDetections(rawExternal);
-              if (anchorDetections.length > 0) {
-                await this.captureExternalMoment(anchorDetections, analysis, results.timestamp);
-              }
-              const sceneJpeg = await this.secondaries.detectFullFrame(analysis.frame, results, {
-                stamp: traceStamp(results.timestamp, analysis.rtp, analysis.role),
-                label: rawExternal.find((d) => d.label)?.label,
-              });
-              try {
-                results.thumbnails = await this.secondaries.generateThumbnails(analysis.frame, analysis.scaler, results);
-              } catch (error) {
-                this.logger.error('Thumbnail generation error:', error);
-              }
-              this.ingestResultsForAllSecondaries(results);
-              const snapshot = this.buildSnapshot();
-              snapshot.trace = this.finishTrace(externalTrace(results.timestamp, rawExternal, undefined, objects.raw), analysis, results);
-              if (results.thumbnails && results.thumbnails.length > 0) {
-                snapshot.thumbnails = results.thumbnails;
-              }
-              if (sceneJpeg) snapshot.eventThumbnail = sceneJpeg;
-              const wantsEventThumb = this.eventManager.needsThumbnail() || this.snapshotWillStartEvent(snapshot);
-              this.eventManager.processResults(snapshot);
-              if (wantsEventThumb) {
-                this.thumbnailer.upgradeEventThumbnailAsync();
-              }
-            }
-          } finally {
-            if (analysis.frame !== handle.frame) analysis.frame[Symbol.dispose]?.();
-          }
-        } finally {
-          await handle[Symbol.asyncDispose]();
-        }
-      } finally {
-        this.processingExternalSecondary = false;
-      }
+      if (wantsFrame) await this.lookAtReport(sensorId, externalDetections, true);
       return;
     }
 
@@ -955,6 +896,7 @@ export class DetectionCoordinator {
   }
 
   private handleCascadeDeactivated(): void {
+    this.openReport = undefined;
     this.anchorBoxes = [];
     this.farewellBoxes = [];
     this.detectionWindow.reset();
@@ -1762,6 +1704,8 @@ export class DetectionCoordinator {
       });
     }
 
+    this.lookAgainIfDue(t0);
+
     // cascade-gated, but runs during PTZ suppression so the tracker holds its lock across pans
     const objectPlugin = this.plugins.get(SensorType.Object);
     const shouldDetectObjects = objectPlugin?.requiresFrames === true && (ptzSuppressed || !this.cascadeEnabled || this.cascade.isActive);
@@ -2524,6 +2468,101 @@ export class DetectionCoordinator {
       tracking: scaler.toVideoFrameData(letterboxed.inner, 'tracking'),
       geometry: letterboxed.geometry,
     };
+  }
+
+  private async lookAtReport(sensorId: string, reported: Detection[], first: boolean): Promise<void> {
+    this.processingExternalSecondary = true;
+    try {
+      const handle = await this.frameSource.getFrame(EXTERNAL_FRAME_MAX_AGE_MS);
+      if (!handle) return;
+      try {
+        const results: DetectionResults = { timestamp: Date.now() };
+        // anchors may have moved analysis to the main stream, assist and secondary crops should see those pixels
+        const analysis = await this.acquireAnalysisFrame({ frame: handle.frame, rtp: handle.rtp });
+        try {
+          const anchored = this.hasAnchors();
+          const objects = await this.runObjectAssist(analysis.frame, reported, analysis.scaler);
+          this.noteReportLook(sensorId, objects.assisted, anchored, results.timestamp);
+          this.ingestAssistedObjects(sensorId, objects);
+
+          if (objects.assisted) {
+            // crop the object like the frame pipeline, so face and plate secondaries run on the subject
+            const objectDetections = this.pipeline.processExternal(objects.detections);
+            const trace = externalTrace(results.timestamp, reported, objectDetections, objects.raw);
+            detectionRecord.tick({ assistProcessed: { count: objectDetections.length, bufferedObjects: this.currentDetectionState.object?.detections?.length ?? 0 } });
+            await this.runSecondariesAndThumbnails(analysis, objectDetections, results);
+            await this.captureExternalMoment(objectDetections, analysis, results.timestamp);
+            this.ingestResultsForAllSecondaries(results);
+            const snapshot = this.buildSnapshot();
+            snapshot.trace = this.finishTrace(trace, analysis, results);
+            detectionRecord.tick({ assistSnapshot: { objects: snapshot.objects.length } });
+            if (results.thumbnails && results.thumbnails.length > 0) {
+              snapshot.thumbnails = results.thumbnails;
+            }
+            if (results.trainingSuggestions) snapshot.trainingSuggestions = results.trainingSuggestions;
+            await this.attachTrainingFrame(snapshot, analysis);
+            this.eventManager.processResults(snapshot);
+          } else if (!first) {
+            // a later look without a box leaves its trace, the scene work ran on the first one
+            await this.captureExternalMoment(this.anchorMomentDetections(reported), analysis, results.timestamp);
+            const snapshot = this.buildSnapshot();
+            snapshot.trace = this.finishTrace(externalTrace(results.timestamp, reported, undefined, objects.raw), analysis, results);
+            this.eventManager.processResults(snapshot);
+          } else {
+            // no assist boxes: the motion clusters are the only localization, still better than a full-scene card
+            await this.captureExternalMoment(this.anchorMomentDetections(reported), analysis, results.timestamp);
+            const sceneJpeg = await this.secondaries.detectFullFrame(analysis.frame, results, {
+              stamp: traceStamp(results.timestamp, analysis.rtp, analysis.role),
+              label: reported.find((d) => d.label)?.label,
+            });
+            try {
+              results.thumbnails = await this.secondaries.generateThumbnails(analysis.frame, analysis.scaler, results);
+            } catch (error) {
+              this.logger.error('Thumbnail generation error:', error);
+            }
+            this.ingestResultsForAllSecondaries(results);
+            const snapshot = this.buildSnapshot();
+            snapshot.trace = this.finishTrace(externalTrace(results.timestamp, reported, undefined, objects.raw), analysis, results);
+            if (results.thumbnails && results.thumbnails.length > 0) {
+              snapshot.thumbnails = results.thumbnails;
+            }
+            if (sceneJpeg) snapshot.eventThumbnail = sceneJpeg;
+            const wantsEventThumb = this.eventManager.needsThumbnail() || this.snapshotWillStartEvent(snapshot);
+            this.eventManager.processResults(snapshot);
+            if (wantsEventThumb) {
+              this.thumbnailer.upgradeEventThumbnailAsync();
+            }
+          }
+        } finally {
+          if (analysis.frame !== handle.frame) analysis.frame[Symbol.dispose]?.();
+        }
+      } finally {
+        await handle[Symbol.asyncDispose]();
+      }
+    } finally {
+      this.processingExternalSecondary = false;
+    }
+  }
+
+  private noteReportLook(sensorId: string, assisted: boolean, anchored: boolean, at: number): void {
+    const open = this.openReport;
+    if (open?.sensorId !== sensorId) return;
+    open.looks = assisted ? ASSIST_LOOKS : open.looks + 1;
+    open.lastLookAt = at;
+    open.anchored = anchored;
+  }
+
+  private lookAgainIfDue(now: number): void {
+    const open = this.openReport;
+    if (!open || open.looks >= ASSIST_LOOKS || this.processingExternalSecondary) return;
+    if (this.ptzAutotracker.suppressionActive || !this.plugins.hasEligibleObjectAssist()) return;
+    // the first look often comes before the diff has anything to show
+    if (now - open.lastLookAt < ASSIST_RETRY_MS && (open.anchored || !this.hasAnchors())) return;
+    this.lookAtReport(open.sensorId, open.detections, open.looks === 0).catch((error) => this.logger.debug('Object assist look failed:', error));
+  }
+
+  private hasAnchors(): boolean {
+    return this.anchorBoxes.length > 0 || this.farewellBoxes.length > 0;
   }
 
   private ingestAssistedObjects(sensorId: string, objects: { detections: Detection[]; assisted: boolean }): void {

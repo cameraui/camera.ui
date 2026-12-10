@@ -157,13 +157,23 @@ function zoneHit(box: BoundingBox, zone: NormalizedDetectionZone): boolean {
   return boxIntersectsPolygon(box, zone.points);
 }
 
+function placedBox(box: BoundingBox | undefined): box is BoundingBox {
+  return box !== undefined && !isFullFrameBox(box);
+}
+
+function outranks(score: number, box: BoundingBox | undefined, heldScore: number, heldBox: BoundingBox | undefined): boolean {
+  // a camera report without a position loses to any box that has one, whatever its score
+  if (placedBox(box) !== placedBox(heldBox)) return placedBox(box);
+  return score > heldScore;
+}
+
 function mayAlert(label: string, box: BoundingBox | undefined, hits: Set<string> | undefined, alertZones: NormalizedDetectionZone[]): boolean {
   if (alertZones.length === 0) return true;
 
   const lower = label.toLowerCase();
   const claiming = alertZones.filter((zone) => zone.alertLabels!.length === 0 || zone.alertLabels!.includes(lower));
   if (claiming.length === 0) return false;
-  if (!box || isFullFrameBox(box)) return true;
+  if (!placedBox(box)) return true;
 
   return claiming.some((zone) => hits?.has(zone.name));
 }
@@ -253,6 +263,7 @@ export class DetectionEventManager {
   private activeEvent: RecordedEvent | null = null;
   private activeSegment: RecordedSegment | null = null;
   private segmentTrackPaths = new Map<number, DetectionPath>();
+  private segmentPlacedZones = new Map<string, Set<string>>();
   private segmentIndex = 0;
   private lastPublishTime = 0;
 
@@ -622,6 +633,7 @@ export class DetectionEventManager {
       attributes: [],
     };
     this.segmentTrackPaths = new Map();
+    this.segmentPlacedZones = new Map();
     this.enrichSegment(data, now);
 
     // both carry the tick's stamp, an older pending moment belongs to a tick that opened nothing
@@ -780,7 +792,7 @@ export class DetectionEventManager {
           entry.count++;
           if (moving === true) entry.anyMoving = true;
           if (t.presentSince !== undefined) entry.presentSince = Math.min(entry.presentSince ?? t.presentSince, t.presentSince);
-          if (obj.confidence > entry.bestScore) {
+          if (outranks(obj.confidence, obj.box, entry.bestScore, entry.bestBox)) {
             entry.bestScore = obj.confidence;
             entry.bestBox = obj.box;
             entry.bestTrackId = t.trackId;
@@ -802,7 +814,7 @@ export class DetectionEventManager {
       for (const [label, { count, bestScore, bestBox, bestTrackId, moving, anyMoving, presentSince }] of labelCounts) {
         const existing = this.activeSegment.detections.find((d) => d.label === label);
         if (existing) {
-          if (bestScore > existing.score) {
+          if (outranks(bestScore, bestBox, existing.score, existing.box)) {
             existing.score = bestScore;
             existing.box = bestBox;
             existing.trackId = bestTrackId;
@@ -853,10 +865,17 @@ export class DetectionEventManager {
             hits = new Set<string>();
             labelZones.set(obj.label, hits);
           }
+          // a box over the whole frame touches every zone, the alert only trusts boxes with a position
+          let placedHits: Set<string> | undefined;
+          if (placedBox(obj.box)) {
+            placedHits = this.segmentPlacedZones.get(obj.label) ?? new Set<string>();
+            this.segmentPlacedZones.set(obj.label, placedHits);
+          }
           for (const zone of data.detectionZones) {
-            if (hits.has(zone.name)) continue;
+            if (hits.has(zone.name) && (!placedHits || placedHits.has(zone.name))) continue;
             if (zoneHit(obj.box, zone)) {
               hits.add(zone.name);
+              placedHits?.add(zone.name);
             }
           }
         }
@@ -864,8 +883,11 @@ export class DetectionEventManager {
         const alertZones = data.detectionZones.filter((zone) => zone.alertLabels !== undefined);
         const zonesSet = new Set<string>(this.activeSegment.zones ?? []);
         for (const detection of this.activeSegment.detections) {
-          const hits = labelZones.get(detection.label);
-          detection.alert = mayAlert(detection.label, detection.box, hits, alertZones);
+          const placed = this.segmentPlacedZones.get(detection.label);
+          detection.alert = mayAlert(detection.label, detection.box, placed, alertZones);
+          // once the label has a box with a position, its zones are where that box was
+          const hits = placed ?? labelZones.get(detection.label);
+          if (placed?.size === 0) detection.zones = undefined;
           if (!hits || hits.size === 0) continue;
           detection.zones = [...hits];
           for (const name of hits) zonesSet.add(name);
