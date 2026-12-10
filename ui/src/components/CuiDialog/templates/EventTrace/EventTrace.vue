@@ -48,9 +48,7 @@
                 <canvas v-if="stagePicture" :key="stageVersion" ref="stageCanvasRef" class="absolute inset-0 w-full h-full object-contain" />
                 <div v-else :key="`empty-${stageVersion}`" class="absolute inset-0 flex items-center justify-center text-sm text-white/60 px-6 text-center">
                   <span v-if="stageLoading || selected?.status === 'pending' || framesStatus === 'loading'">{{ $t('views.recordings.trace.loading_frames') }}</span>
-                  <span v-else-if="framesStatus === 'nodata'">{{ $t('views.recordings.trace.no_recording') }}</span>
-                  <span v-else-if="framesStatus === 'unsupported'">{{ $t('views.recordings.trace.unsupported') }}</span>
-                  <span v-else>{{ $t('views.recordings.trace.missing') }}</span>
+                  <span v-else-if="!stageNotice">{{ $t('views.recordings.trace.missing') }}</span>
                 </div>
               </Transition>
             </div>
@@ -64,12 +62,14 @@
               :privacy-zones="privacyZones"
               :show-labels="showZones"
             />
-
-            <div v-if="playbackNotice" class="absolute inset-0 z-[4] flex items-center justify-center text-sm text-white/70 px-6 text-center bg-black/60">
-              {{ playbackNotice }}
-            </div>
           </div>
         </VueZoomable>
+
+        <div v-if="stageNotice" class="absolute inset-0 z-[4] flex items-center justify-center bg-black/60 pointer-events-none">
+          <CuiMediaNotice :title="$t(stageNotice.title)" :hint="$t(stageNotice.hint)">
+            <template #icon><component :is="stageNotice.icon" /></template>
+          </CuiMediaNotice>
+        </div>
 
         <div v-if="stageMinimapStyle" class="zoom-minimap" :style="stageMinimapBoxStyle ?? undefined">
           <div class="zoom-minimap-viewport" :style="stageMinimapStyle" />
@@ -319,10 +319,12 @@ import VueZoomable from 'vue-zoomable';
 import DownloadIcon from '~icons/tabler/download';
 
 import { detectionStyle } from '@/common/detectionLabels.js';
+import { PLAYBACK_NOTICES } from '@/components/CuiMediaNotice/types.js';
 import { audioLabelKey, detectionLabelKey, sensorLabelKey } from '@/common/eventLabels.js';
 import { extractErrorMessage, randomLetter } from '@/common/utils.js';
 import { buildStoredZip } from '@/utils/zipStore.js';
 import { boxIntersectsPolygon, boxMatchesZone } from '@/utils/zoneGeometry.js';
+import { noticeKey } from '../EpisodePlayer/playback.js';
 import EventTraceScrubber from './EventTraceScrubber.vue';
 import { isShownRead } from './reads.js';
 
@@ -510,15 +512,18 @@ const playButtonHint = computed(() => {
   if (!showPlayback.value) return t('views.recordings.trace.playback');
   return isPlaying.value ? t('views.recordings.trace.pause') : t('views.recordings.trace.play');
 });
-const playbackNotice = computed(() => {
-  if (!showPlayback.value) return '';
-  if (nvrController.noData.value) return t('views.recordings.trace.no_recording');
-  if (nvrController.unsupported.value) return t('views.recordings.trace.unsupported');
-  if (nvrController.playbackError.value) return t('views.recordings.trace.playback_failed');
-  return '';
+const stageNotice = computed(() => {
+  if (showPlayback.value) {
+    const key = noticeKey(nvrController);
+    return key ? PLAYBACK_NOTICES[key] : undefined;
+  }
+  if (stagePicture.value || stageLoading.value || selected.value?.status === 'pending') return undefined;
+  if (framesStatus.value === 'nodata') return PLAYBACK_NOTICES.no_recording;
+  if (framesStatus.value === 'unsupported') return PLAYBACK_NOTICES.codec_recording;
+  return undefined;
 });
 
-const playerLive = computed(() => showPlayback.value && nvrController.mode.value !== 'idle' && !nvrController.loading.value && !playbackNotice.value);
+const playerLive = computed(() => showPlayback.value && nvrController.mode.value !== 'idle' && !nvrController.loading.value && !stageNotice.value);
 
 const windowEndMs = computed(() => {
   if (props.event.endTime) return props.event.endTime;
