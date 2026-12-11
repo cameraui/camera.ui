@@ -2,7 +2,7 @@ import { API_EVENT } from '@camera.ui/sdk';
 import { EventEmitter } from 'node:events';
 import { WebSocket } from 'ws';
 
-import { inject, provide } from '../container.js';
+import { inject, provide, tryInject } from '../container.js';
 
 import type { Logger } from '@camera.ui/common/logger';
 import type { RawData } from 'ws';
@@ -41,7 +41,8 @@ interface Go2RtcStateEvents {
 type Go2RtcMessage =
   | { type: 'cui/snapshot'; value: { streams: Record<string, Go2RtcStreamState> } }
   | { type: 'cui/stream'; value: { name: string; state: Go2RtcStreamState | null } }
-  | { type: 'cui/stats'; value: { streams: Record<string, Go2RtcStreamStats> } };
+  | { type: 'cui/stats'; value: { streams: Record<string, Go2RtcStreamStats> } }
+  | { type: 'cui/authorize'; value: { id: number; user: string; pass: string; stream: string } };
 
 const CONNECT_TIMEOUT_MS = 5_000;
 const PING_INTERVAL_MS = 15_000;
@@ -109,6 +110,10 @@ export class Go2RtcState extends EventEmitter<Go2RtcStateEvents> {
     return this.streams.get(name);
   }
 
+  public entries(): MapIterator<[string, Go2RtcStreamState]> {
+    return this.streams.entries();
+  }
+
   public offers(name: string): Go2RTCOffers | undefined {
     const offers = this.streams.get(name)?.offers;
     if (offers && offers.state !== 'unknown') return offers;
@@ -153,10 +158,11 @@ export class Go2RtcState extends EventEmitter<Go2RtcStateEvents> {
     ws.on('open', () => {
       this.retry = 0;
       ws.send(JSON.stringify({ type: 'cui/subscribe' }));
+      ws.send(JSON.stringify({ type: 'cui/authorizer', value: this.configService.GO2RTC_AUTHORIZER_KEY }));
       this.startPing(ws);
     });
 
-    ws.on('message', (data) => this.handleMessage(data));
+    ws.on('message', (data) => this.handleMessage(ws, data));
 
     ws.on('error', (error) => {
       this.logger.debug(`Stream state connection: ${error.message}`);
@@ -216,7 +222,7 @@ export class Go2RtcState extends EventEmitter<Go2RtcStateEvents> {
     this.emit('snapshot');
   }
 
-  private handleMessage(data: RawData): void {
+  private handleMessage(ws: WebSocket, data: RawData): void {
     let message: Go2RtcMessage;
     try {
       const buffer = Buffer.isBuffer(data) ? data : Array.isArray(data) ? Buffer.concat(data) : Buffer.from(data);
@@ -249,6 +255,12 @@ export class Go2RtcState extends EventEmitter<Go2RtcStateEvents> {
       }
       case 'cui/stats': {
         this.emit('stats', message.value.streams ?? {});
+        break;
+      }
+      case 'cui/authorize': {
+        const { id, user, pass, stream } = message.value;
+        const tag = tryInject('rtspAccess')?.authorize(user, pass, stream) ?? '';
+        ws.send(JSON.stringify({ type: 'cui/authorized', value: { id, tag } }));
         break;
       }
     }

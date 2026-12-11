@@ -16,6 +16,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { CameraUiAPI } from '../../api.js';
 import type { CameraController } from '../../camera/controller.js';
 import type { Go2RtcApi } from '../../go2rtc/api/index.js';
+import type { RtspAccess } from '../../go2rtc/rtsp-access.js';
 import type { Go2RTCProbe } from '../../go2rtc/types.js';
 import type { ConfigService } from '../../services/config/index.js';
 import type { LogManager } from '../../services/logger/logManager.js';
@@ -48,6 +49,7 @@ import type {
 export class CamerasController {
   private api: CameraUiAPI;
   private go2rtcApi: Go2RtcApi;
+  private rtspAccess: RtspAccess;
   private configService: ConfigService;
   private logManager: LogManager;
   private service: CamerasService;
@@ -61,6 +63,7 @@ export class CamerasController {
     this.configService = inject('configService');
     this.logManager = inject('logManager');
     this.go2rtcApi = inject('go2rtcApi');
+    this.rtspAccess = inject('rtspAccess');
   }
 
   public listRooms(_req: FastifyRequest, reply: FastifyReply): FastifyReply {
@@ -447,9 +450,16 @@ export class CamerasController {
         });
       }
 
-      const rtsp = this.configService.go2rtcConfig.rtsp;
-      const port = parseInt(rtsp.listen.split(':')[1], 10);
-      const auth = rtsp.username && rtsp.password ? `${encodeURIComponent(rtsp.username)}:${encodeURIComponent(rtsp.password)}@` : '';
+      const login = req.locals.token && this.rtspAccess.login(req.locals.token);
+      if (!login) {
+        return reply.code(403).send({
+          statusCode: 403,
+          message: 'This token cannot read RTSP streams',
+        });
+      }
+
+      const port = parseInt(this.configService.go2rtcConfig.rtsp.listen.split(':')[1], 10);
+      const auth = `${encodeURIComponent(login.username)}:${encodeURIComponent(login.password)}@`;
 
       const sources = camera.sources
         .filter((source) => source.role !== 'snapshot')

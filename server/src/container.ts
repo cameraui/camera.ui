@@ -10,6 +10,7 @@ import type { AssistantManager } from './assistant/manager.js';
 import type { AutomationEngine } from './automations/engine.js';
 import type { Go2RtcApi } from './go2rtc/api/index.js';
 import type { Go2Rtc } from './go2rtc/index.js';
+import type { RtspAccess } from './go2rtc/rtsp-access.js';
 import type { Go2RtcState } from './go2rtc/state.js';
 import type { InternalEventBus } from './internal-bus.js';
 import type { TrainingCandidateManager } from './manager/trainingCandidateManager.js';
@@ -48,6 +49,7 @@ interface Services {
   proxy: ProxyServer;
   relayRegistry: RelayRegistry;
   remoteAccessManager: RemoteAccessManager;
+  rtspAccess: RtspAccess;
   sensorRegistry: SensorRegistry;
   server: Server;
   socketService: SocketService;

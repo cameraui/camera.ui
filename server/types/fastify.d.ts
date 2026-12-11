@@ -1,11 +1,12 @@
 import type { DBUser } from '../src/api/database/types.ts';
-import type { JwtTokenDecoded } from '../src/api/types/index.ts';
+import type { DBToken, JwtTokenDecoded } from '../src/api/types/index.ts';
 
 export interface CustomLocals {
   user?: DBUser;
   items?: any[];
   jwt?: JwtTokenDecoded;
   authKind?: 'session' | 'api' | 'oauth';
+  token?: DBToken;
 }
 
 declare module 'fastify' {

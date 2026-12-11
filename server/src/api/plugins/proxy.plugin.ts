@@ -5,6 +5,8 @@ import { inject, provide, tryInject } from '../../container.js';
 import { createSourceName } from '../../utils/camera.js';
 import { AuthService } from '../services/auth.service.js';
 import { UsersService } from '../services/users.service.js';
+import { SHARE_USER_PREFIX } from '../types/index.js';
+import { liveRefusal, streamDenial } from '../utils/live-access.js';
 import { mustSetPassword } from '../utils/utils.js';
 import { Go2rtcSender } from './go2rtcSender.js';
 import { NatsSubFirewall } from './natsSubFirewall.js';
@@ -21,6 +23,7 @@ import type { LoggerService } from '../../services/logger/index.js';
 import type { Database } from '../database/index.js';
 import type { DBCamera } from '../database/types.js';
 import type { DBToken } from '../types/index.js';
+import type { Refusal } from '../utils/live-access.js';
 import type { Go2rtcMessage } from './go2rtcSender.js';
 
 export interface ProxyTLSOptions {
@@ -36,8 +39,6 @@ export interface ProxyOptions {
   target: 'nats' | 'go2rtc';
   tls?: ProxyTLSOptions;
 }
-
-type Refusal = readonly [code: number, reason: string];
 
 interface Relay {
   tokenId: string;
@@ -91,7 +92,6 @@ const MAX_DIAL_WARNING_KEYS = 256;
 // nats.js reads an -ERR only after an INFO
 const NATS_REFUSAL_INFO = 'INFO {"server_id":"camera.ui-relay","version":"2.10.0","proto":1,"headers":true,"max_payload":1048576}\r\n';
 
-const SHARE_USER_PREFIX = 'share_';
 // per target, a reconnecting client leaves its old relay open until the heartbeat drops it
 const MAX_RELAYS_PER_TOKEN = 64;
 const MAX_RELAYS_PER_SHARE = 50;
@@ -115,12 +115,6 @@ function upstreamRefusal(frame: Buffer): Refusal | undefined {
   for (const [line, refusal] of UPSTREAM_REFUSALS) {
     if (frame.length >= line.length && frame.compare(line, 0, line.length, 0, line.length) === 0) return refusal;
   }
-  return undefined;
-}
-
-function liveRefusal(camera: DBCamera, viewer: boolean): Refusal | undefined {
-  if (camera.privacy.enabled) return [4403, 'forbidden: camera is in privacy mode'];
-  if (camera.disabled && viewer) return [4403, 'forbidden: camera is disabled'];
   return undefined;
 }
 
@@ -838,16 +832,8 @@ class WebSocketProxy {
   }
 
   private go2rtcSrcDenial(dbToken: DBToken, src: string, viewer: boolean): string | undefined {
-    const camera = this.streamCamera(src);
-    const refusal = camera && liveRefusal(camera, viewer);
-    if (refusal) return refusal[1];
-    if (dbToken.stream_scope || dbToken.user_id.startsWith(SHARE_USER_PREFIX)) {
-      return src && src === dbToken.stream_scope ? undefined : 'forbidden: src out of scope';
-    }
-    if (!viewer || camera) {
-      return undefined;
-    }
-    return 'forbidden: src is not a camera stream';
+    const scoped = Boolean(dbToken.stream_scope) || dbToken.user_id.startsWith(SHARE_USER_PREFIX);
+    return streamDenial(src, viewer, scoped ? (dbToken.stream_scope ?? '') : undefined);
   }
 
   private hasRelaySlot(tokenId: string): boolean {
@@ -902,15 +888,6 @@ class WebSocketProxy {
     } catch {
       return undefined;
     }
-  }
-
-  private streamCamera(src: string): DBCamera | undefined {
-    for (const { value: camera } of this.dbs.camerasDB.getRange()) {
-      if (camera.sources.some((source) => createSourceName(camera.name, source.name) === src)) {
-        return camera;
-      }
-    }
-    return undefined;
   }
 
   private extractMessage(data: RawData): string {

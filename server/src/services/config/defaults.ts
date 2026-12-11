@@ -1,4 +1,5 @@
 import { IS_ELECTRON } from '@camera.ui/common/utils';
+import { randomBytes } from 'node:crypto';
 import { hostname } from 'node:os';
 
 import type { API, Ffmpeg, Log, Logger, Onvif, PluginsSettings, RTMP, RTSP, SRTP, Webrtc, WorkerConfig } from './types.js';
@@ -72,4 +73,8 @@ export function workerName(worker: WorkerConfig | undefined): string {
   if (name) return name;
   const host = hostname().split('.')[0];
   return host ? host : 'worker';
+}
+
+export function randomRtspPassword(): string {
+  return randomBytes(12).toString('base64url');
 }

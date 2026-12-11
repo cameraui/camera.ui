@@ -5,6 +5,7 @@ import { inject } from '../../container.js';
 import { CloudResponseError } from '../../remote/api/instance.js';
 import { SHARE_SERVICE_URL } from '../../services/config/constants.js';
 import { createSourceName } from '../../utils/camera.js';
+import { SHARE_USER_PREFIX } from '../types/index.js';
 import { AttemptLimiter } from '../utils/attempt-limiter.js';
 import { AuthService } from './auth.service.js';
 
@@ -41,7 +42,6 @@ type ShareRefusal = 'gone' | 'invalid_code' | 'full';
 const VALIDATE_RL_WINDOW_MS = 60_000;
 const VALIDATE_RL_MAX = 10;
 
-const SHARE_USER_PREFIX = 'share_';
 const VIEWER_IDLE_MS = 10 * 60_000;
 const MAX_VIEWER_TOKENS_PER_SHARE = 50;
 const VIEWER_TOKEN_SECONDS = 300;

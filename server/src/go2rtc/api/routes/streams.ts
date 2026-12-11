@@ -220,6 +220,20 @@ export class StreamsRoute {
     await assertResponseOk(response);
   }
 
+  public async killConsumer(id: number): Promise<boolean> {
+    const params = new URLSearchParams({ id: String(id) });
+    const response = await fetchInstance()(`/consumer?${params}`, {
+      method: 'DELETE',
+    });
+
+    if (response.status === 404) {
+      return false;
+    }
+
+    await assertResponseOk(response);
+    return true;
+  }
+
   public async killConsumersByTag(tag: string): Promise<number> {
     const params = new URLSearchParams({ tag });
     const response = await fetchInstance()(`/consumer?${params}`, {

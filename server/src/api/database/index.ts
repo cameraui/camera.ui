@@ -115,7 +115,7 @@ import type {
 } from './types.js';
 
 export class Database {
-  public static readonly VERSION = '2.6.1';
+  public static readonly VERSION = '2.6.4';
 
   public workerStateDB!: DB<DBWorkerState, 'state'>;
 

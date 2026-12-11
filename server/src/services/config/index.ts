@@ -26,7 +26,7 @@ import { announceUpdateChannel } from '../../utils/ipc.js';
 import { execSafePath } from '../../utils/path.js';
 import { newBackupKey, parseBackupKey } from './backup-archive.js';
 import { DEFAULT_CONFIG, DEFAULT_GO2RTC_CONFIG, DEFAULT_ICE_SERVERS, ELECTRON_ASAR_UNPACKED } from './constants.js';
-import { NEW_INSTALL_RTSP_USERNAME } from './defaults.js';
+import { NEW_INSTALL_RTSP_USERNAME, randomRtspPassword } from './defaults.js';
 import { dropKey, readKey, writeKey } from './platform-values.js';
 import { PROXY_AUTH_ENVIRONMENT, resolveProxyAuth } from './proxy-auth.js';
 import { runPendingRestore } from './restore.js';
@@ -133,6 +133,7 @@ export class ConfigService {
   readonly UI_PORT = parseInt(process.env.CAMERA_UI_UI_PORT!);
   readonly INGRESS_TRUST_IP = process.env.CAMERA_UI_INGRESS_TRUST ?? undefined;
   readonly STREAM_URL_TOKEN = randomBytes(32).toString('base64url');
+  readonly GO2RTC_AUTHORIZER_KEY = randomBytes(32).toString('base64url');
 
   private logger: LoggerService;
   private _config!: IConfig;
@@ -711,7 +712,7 @@ export class ConfigService {
     } else {
       // a new install gets its own restream login, the file keeps it from then on
       go2rtcConfig.rtsp.username = NEW_INSTALL_RTSP_USERNAME;
-      go2rtcConfig.rtsp.password = randomBytes(12).toString('base64url');
+      go2rtcConfig.rtsp.password = randomRtspPassword();
     }
 
     return this.updateGo2RtcConfig(go2rtcConfig);

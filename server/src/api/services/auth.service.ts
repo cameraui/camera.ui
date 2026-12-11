@@ -76,6 +76,7 @@ export class AuthService {
 
   public async invalidateById(id: string): Promise<void> {
     await this.dbs.tokensDB.remove(id);
+    tryInject('rtspAccess')?.recheck();
   }
 
   public async invalidateByAccessToken(access_token: string): Promise<void> {
@@ -95,6 +96,7 @@ export class AuthService {
 
   public async invalidateAll(): Promise<void> {
     await this.dbs.tokensDB.clearAsync();
+    tryInject('rtspAccess')?.recheck();
   }
 
   public async invalidateAllSessions(): Promise<void> {
@@ -120,6 +122,7 @@ export class AuthService {
   public dropAdminConnections(userId: string): void {
     tryInject('socketService')?.dropAdminNamespaces(userId);
     tryInject('relayRegistry')?.dropAdmin(userId);
+    tryInject('rtspAccess')?.recheck();
   }
 
   public async invalidateFamily(parentTokenId: string): Promise<number> {

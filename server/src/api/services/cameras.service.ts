@@ -385,6 +385,7 @@ export class CamerasService {
     }
 
     tryInject('relayRegistry')?.endLive(cameraOld, camera);
+    tryInject('rtspAccess')?.recheck();
 
     await this.updateStreamExports();
 

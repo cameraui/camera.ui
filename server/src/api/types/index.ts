@@ -156,6 +156,7 @@ export interface DBToken {
 }
 
 export const API_TOKEN_PREFIX = 'cui_';
+export const SHARE_USER_PREFIX = 'share_';
 export const OAUTH_ACCESS_PREFIX = 'cuo_';
 export const OAUTH_REFRESH_PREFIX = 'cur_';
 export const OAUTH_SCOPE = 'mcp';
