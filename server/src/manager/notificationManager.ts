@@ -3,6 +3,7 @@ import { hasCapability, PluginCapability, Severity } from '@camera.ui/sdk';
 import { copyFile, mkdir, readdir, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { WEB_PUSH_NOTIFIER } from '../api/schemas/notifications.schema.js';
 import { NotificationsService } from '../api/services/notifications.service.js';
 import { PluginsService } from '../api/services/plugins.service.js';
 import { RemoteService } from '../api/services/remote.service.js';
@@ -24,6 +25,7 @@ import {
   SYSTEM_NOTIFICATION_TYPES,
   SystemNotificationTypeId,
 } from './types.js';
+import { WebPushNotifier } from './webPushNotifier.js';
 
 import type { LogEntry } from '@camera.ui/common/logger';
 import type { Promisify } from '@camera.ui/rpc';
@@ -47,6 +49,12 @@ interface PublishEnvelope {
   pluginId: string;
   pluginName: string;
   notification: Notification;
+}
+
+interface Notifier {
+  id: string;
+  name: string;
+  proxy: NotifierProxy;
 }
 
 interface TargetDevice {
@@ -81,6 +89,8 @@ const FLOOD_LIMIT = 30;
 export class DeviceForbiddenError extends Error {}
 
 export class NotificationManager {
+  public readonly webPush: WebPushNotifier;
+
   private proxyServer: ProxyServer;
   private logger: LoggerService;
   private dbs: Database;
@@ -110,6 +120,7 @@ export class NotificationManager {
     this.bus = inject('internalBus');
     this.bus.onEvent('plugin:started', this.onPluginStarted);
     this.imagesDir = join(inject('configService').STORAGE_PATH, 'notification-images');
+    this.webPush = new WebPushNotifier();
   }
 
   public async register(): Promise<void> {
@@ -128,26 +139,23 @@ export class NotificationManager {
   }
 
   public async listAllDevices(userId: string, userRole: DBRoles): Promise<NotifierDeviceWithSource[]> {
-    const plugins = this.getNotifierPlugins();
-    if (plugins.length === 0) return [];
-
     const isAdmin = isAdminRole(userRole);
     const ownerFilter = isAdmin ? [] : [userId];
 
     const results = await Promise.allSettled(
-      plugins.map(async (plugin) => {
+      this.notifiers().map(async (notifier) => {
         try {
-          const raw = (await this.getProxyFor(plugin).getDevices(ownerFilter)) ?? [];
+          const raw = (await notifier.proxy.getDevices(ownerFilter)) ?? [];
           // a device without owner belongs to the instance, only admins see it
           return raw
             .filter((d) => isAdmin || d.ownerUserId === userId)
             .map<NotifierDeviceWithSource>((d) => ({
               ...d,
-              pluginId: plugin.id,
-              pluginName: plugin.pluginName,
+              pluginId: notifier.id,
+              pluginName: notifier.name,
             }));
         } catch (err) {
-          this.logger.warn(`getDevices failed for "${plugin.pluginName}": ${(err as Error).message}`);
+          this.logger.warn(`getDevices failed for "${notifier.name}": ${(err as Error).message}`);
           return [] as NotifierDeviceWithSource[];
         }
       }),
@@ -370,19 +378,24 @@ export class NotificationManager {
     // an instance device follows the admins' settings
     const adminEligible = this.adminUserIds().some((id) => eligibleSet.has(id));
     const tasks: Promise<NotifyResult[]>[] = [];
-    for (const plugin of this.getNotifierPlugins()) {
-      const proxy = this.getProxyFor(plugin);
+    for (const notifier of this.notifiers()) {
       let devices: NotifierDevice[];
       try {
-        devices = (await proxy.getDevices(eligibleUserIds)) ?? [];
+        devices = (await notifier.proxy.getDevices(eligibleUserIds)) ?? [];
       } catch (err) {
-        this.logger.warn(`getDevices failed for "${plugin.pluginName}": ${(err as Error).message}`);
+        this.logger.warn(`getDevices failed for "${notifier.name}": ${(err as Error).message}`);
         continue;
       }
-      const active = devices.filter((d) => d.active && (d.ownerUserId ? eligibleSet.has(d.ownerUserId) : adminEligible));
+      const active = devices.filter(
+        (d) =>
+          d.active &&
+          (d.ownerUserId ? eligibleSet.has(d.ownerUserId) : adminEligible) &&
+          // the open page shows it already
+          !(notifier.proxy === this.webPush && this.webPush.inForeground(d.id)),
+      );
       for (const push of [pushed, unbadged]) {
         const deviceIds = active.filter((d) => pushFor(d) === push).map((d) => d.id);
-        if (deviceIds.length > 0) tasks.push(this.dispatchBatch(plugin.pluginName, proxy, deviceIds, push));
+        if (deviceIds.length > 0) tasks.push(this.dispatchBatch(notifier.name, notifier.proxy, deviceIds, push));
       }
     }
 
@@ -417,6 +430,8 @@ export class NotificationManager {
   }
 
   public async registerDevice(pluginName: string, ownerUserId: string, input: Record<string, unknown>): Promise<NotifierDevice> {
+    if (pluginName === WEB_PUSH_NOTIFIER) return this.webPush.registerDevice(ownerUserId, input);
+
     const plugin = this.resolvePlugin(pluginName);
     if (!plugin) {
       throw new Error(`Plugin "${pluginName}" not found`);
@@ -432,8 +447,7 @@ export class NotificationManager {
   }
 
   public async revokeDevice(deviceId: string, requesterUserId: string, requesterRole: DBRoles): Promise<void> {
-    for (const plugin of this.getNotifierPlugins()) {
-      const proxy = this.getProxyFor(plugin);
+    for (const { proxy } of this.notifiers()) {
       let device: NotifierDevice | null = null;
       try {
         device = (await proxy.getDevice(deviceId)) ?? null;
@@ -450,8 +464,7 @@ export class NotificationManager {
   }
 
   public async updateDevice(deviceId: string, patch: Record<string, unknown>, requesterUserId: string, requesterRole: DBRoles): Promise<NotifierDevice> {
-    for (const plugin of this.getNotifierPlugins()) {
-      const proxy = this.getProxyFor(plugin);
+    for (const { proxy } of this.notifiers()) {
       let device: NotifierDevice | null = null;
       try {
         device = (await proxy.getDevice(deviceId)) ?? null;
@@ -472,11 +485,12 @@ export class NotificationManager {
     }
   }
 
-  private getNotifierPlugins(): Plugin[] {
-    return this.pluginsService.listPlugins().filter((p) => {
-      const ifaces = p.contract.interfaces ?? [];
-      return ifaces.includes('Notifier' as PluginInterface) && p.worker.isRunning();
-    });
+  private notifiers(): Notifier[] {
+    const plugins = this.pluginsService
+      .listPlugins()
+      .filter((p) => (p.contract.interfaces ?? []).includes('Notifier' as PluginInterface) && p.worker.isRunning())
+      .map((plugin) => ({ id: plugin.id, name: plugin.pluginName, proxy: this.getProxyFor(plugin) }));
+    return [...plugins, { id: WEB_PUSH_NOTIFIER, name: WEB_PUSH_NOTIFIER, proxy: this.webPush }];
   }
 
   private getProxyFor(plugin: Plugin): NotifierProxy {
@@ -506,13 +520,12 @@ export class NotificationManager {
 
   private async findTargetDevices(deviceIds: string[]): Promise<Map<string, TargetDevice>> {
     const found = new Map<string, TargetDevice>();
-    for (const plugin of this.getNotifierPlugins()) {
-      const proxy = this.getProxyFor(plugin);
+    for (const { name, proxy } of this.notifiers()) {
       for (const deviceId of deviceIds) {
         if (found.has(deviceId)) continue;
         try {
           const device = await proxy.getDevice(deviceId);
-          if (device) found.set(deviceId, { pluginName: plugin.pluginName, proxy, device });
+          if (device) found.set(deviceId, { pluginName: name, proxy, device });
         } catch {
           // unknown ids can throw
         }

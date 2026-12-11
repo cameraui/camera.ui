@@ -17,6 +17,7 @@ declare global {
   const MUTE_HOURS: typeof import('../composables/useNotificationMute').MUTE_HOURS
   const NAV_GROUPS: typeof import('../composables/useNavLayout').NAV_GROUPS
   const STAGE_MAX_ZOOM: typeof import('../composables/useStageZoom').STAGE_MAX_ZOOM
+  const WebPushBlockedError: typeof import('../composables/useWebPush').WebPushBlockedError
   const acceptHMRUpdate: typeof import('pinia').acceptHMRUpdate
   const adoptUpdateIfPending: typeof import('../composables/useAppUpdate').adoptUpdateIfPending
   const asyncComputed: typeof import('@vueuse/core').asyncComputed
@@ -75,6 +76,7 @@ declare global {
   const h: typeof import('vue').h
   const hasPermission: typeof import('../composables/hasPermission').hasPermission
   const hasStoredCredentials: typeof import('../composables/useBiometricCredentials').hasStoredCredentials
+  const holdWebPushForeground: typeof import('../composables/useWebPush').holdWebPushForeground
   const ignorableWatch: typeof import('@vueuse/core').ignorableWatch
   const inject: typeof import('vue').inject
   const injectLocal: typeof import('@vueuse/core').injectLocal
@@ -169,6 +171,7 @@ declare global {
   const shallowReactive: typeof import('vue').shallowReactive
   const shallowReadonly: typeof import('vue').shallowReadonly
   const shallowRef: typeof import('vue').shallowRef
+  const signOutWebPush: typeof import('../composables/useWebPush').signOutWebPush
   const storeToRefs: typeof import('pinia').storeToRefs
   const stores: typeof import('../stores/index').default
   const syncRef: typeof import('@vueuse/core').syncRef
@@ -499,6 +502,8 @@ declare global {
   const useWakeLock: typeof import('@vueuse/core').useWakeLock
   const useWebMCP: typeof import('@vueuse/core').useWebMCP
   const useWebNotification: typeof import('@vueuse/core').useWebNotification
+  const useWebPush: typeof import('../composables/useWebPush').useWebPush
+  const useWebPushClicks: typeof import('../composables/useWebPush').useWebPushClicks
   const useWebSocket: typeof import('@vueuse/core').useWebSocket
   const useWebWorker: typeof import('@vueuse/core').useWebWorker
   const useWebWorkerFn: typeof import('@vueuse/core').useWebWorkerFn
@@ -641,6 +646,9 @@ declare global {
   export type { UseTabSwipeOptions } from '../composables/useTabSwipe'
   import('../composables/useTabSwipe')
   // @ts-ignore
+  export type { WebPushBlockedError, WebPushSupport } from '../composables/useWebPush'
+  import('../composables/useWebPush')
+  // @ts-ignore
   export type { HiddenDevice, CamerasSocketState } from '../composables/sockets/useCamerasSocket'
   import('../composables/sockets/useCamerasSocket')
   // @ts-ignore
@@ -704,6 +712,7 @@ declare module 'vue' {
     readonly MUTE_HOURS: UnwrapRef<typeof import('../composables/useNotificationMute')['MUTE_HOURS']>
     readonly NAV_GROUPS: UnwrapRef<typeof import('../composables/useNavLayout')['NAV_GROUPS']>
     readonly STAGE_MAX_ZOOM: UnwrapRef<typeof import('../composables/useStageZoom')['STAGE_MAX_ZOOM']>
+    readonly WebPushBlockedError: UnwrapRef<typeof import('../composables/useWebPush')['WebPushBlockedError']>
     readonly acceptHMRUpdate: UnwrapRef<typeof import('pinia')['acceptHMRUpdate']>
     readonly adoptUpdateIfPending: UnwrapRef<typeof import('../composables/useAppUpdate')['adoptUpdateIfPending']>
     readonly asyncComputed: UnwrapRef<typeof import('@vueuse/core')['asyncComputed']>
@@ -761,6 +770,7 @@ declare module 'vue' {
     readonly h: UnwrapRef<typeof import('vue')['h']>
     readonly hasPermission: UnwrapRef<typeof import('../composables/hasPermission')['hasPermission']>
     readonly hasStoredCredentials: UnwrapRef<typeof import('../composables/useBiometricCredentials')['hasStoredCredentials']>
+    readonly holdWebPushForeground: UnwrapRef<typeof import('../composables/useWebPush')['holdWebPushForeground']>
     readonly ignorableWatch: UnwrapRef<typeof import('@vueuse/core')['ignorableWatch']>
     readonly inject: UnwrapRef<typeof import('vue')['inject']>
     readonly injectLocal: UnwrapRef<typeof import('@vueuse/core')['injectLocal']>
@@ -851,6 +861,7 @@ declare module 'vue' {
     readonly shallowReactive: UnwrapRef<typeof import('vue')['shallowReactive']>
     readonly shallowReadonly: UnwrapRef<typeof import('vue')['shallowReadonly']>
     readonly shallowRef: UnwrapRef<typeof import('vue')['shallowRef']>
+    readonly signOutWebPush: UnwrapRef<typeof import('../composables/useWebPush')['signOutWebPush']>
     readonly storeToRefs: UnwrapRef<typeof import('pinia')['storeToRefs']>
     readonly stores: UnwrapRef<typeof import('../stores/index')['default']>
     readonly syncRef: UnwrapRef<typeof import('@vueuse/core')['syncRef']>
@@ -1180,6 +1191,8 @@ declare module 'vue' {
     readonly useWakeLock: UnwrapRef<typeof import('@vueuse/core')['useWakeLock']>
     readonly useWebMCP: UnwrapRef<typeof import('@vueuse/core')['useWebMCP']>
     readonly useWebNotification: UnwrapRef<typeof import('@vueuse/core')['useWebNotification']>
+    readonly useWebPush: UnwrapRef<typeof import('../composables/useWebPush')['useWebPush']>
+    readonly useWebPushClicks: UnwrapRef<typeof import('../composables/useWebPush')['useWebPushClicks']>
     readonly useWebSocket: UnwrapRef<typeof import('@vueuse/core')['useWebSocket']>
     readonly useWebWorker: UnwrapRef<typeof import('@vueuse/core')['useWebWorker']>
     readonly useWebWorkerFn: UnwrapRef<typeof import('@vueuse/core')['useWebWorkerFn']>

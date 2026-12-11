@@ -2,6 +2,8 @@ import * as zod from 'zod';
 
 export const NOTIFICATION_BELL_GROUPS = ['problems', 'cameras', 'plugins', 'system', 'automations', 'sensors'] as const;
 
+export const WEB_PUSH_NOTIFIER = 'web-push';
+
 export const notificationSettingsSchema = zod.object({
   enabled: zod.boolean(),
   sources: zod.record(zod.string(), zod.boolean()).optional(),
@@ -43,6 +45,15 @@ export const updateDeviceSchema = zod.object({
 
 export const deviceParamsSchema = zod.object({
   id: zod.string().min(1),
+});
+
+export const webPushImageParamsSchema = zod.object({
+  deviceId: zod.string().min(1),
+  id: zod.string().min(1),
+});
+
+export const webPushImageQuerySchema = zod.object({
+  sig: zod.string().min(1),
 });
 
 export const NOTIFICATION_FILTERS = ['all', 'unread', 'problems', 'cameras', 'plugins', 'system', 'automations', 'sensors'] as const;

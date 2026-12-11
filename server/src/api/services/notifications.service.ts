@@ -96,6 +96,16 @@ export class NotificationsService {
     return this.proxyServer.notificationManager.getImagePath(userId, id);
   }
 
+  public async webPushKey(): Promise<string> {
+    return this.proxyServer.notificationManager.webPush.publicKey();
+  }
+
+  public getWebPushImagePath(deviceId: string, id: string, signature: string): string | null {
+    const manager = this.proxyServer.notificationManager;
+    const owner = manager.webPush.imageOwner(deviceId, id, signature);
+    return owner ? manager.getImagePath(owner, id) : null;
+  }
+
   public getHistoryVideoPath(userId: string, id: string): string | null {
     return this.proxyServer.notificationManager.getVideoPath(userId, id);
   }

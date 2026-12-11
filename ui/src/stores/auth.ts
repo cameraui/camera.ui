@@ -6,10 +6,9 @@ import { isEmbedded, isHaIngress, proxyLogoutUrl, runtimeBase } from '@/common/b
 import { login as connectionLogin, verify2FA as connectionVerify2FA, getServerKey, isTwoFactorPending, logoutCurrent, useConnection } from '@/connection/index.js';
 import router, { resolvePostLoginPage } from '@/router/index.js';
 
-import type { NavLayoutSettings } from '@shared/types';
-import type { UserLanguage } from '@shared/types';
 import type { LoginCredentials, LoginUserData } from '@/connection/index.js';
 import type { PatchUserInput } from '@/schemas/users.schema.js';
+import type { NavLayoutSettings, UserLanguage } from '@shared/types';
 
 export interface PersistedUser {
   _id: string;
@@ -128,6 +127,7 @@ export const useAuthStore = defineStore('auth', () => {
   async function logout(): Promise<void> {
     logoutLoading.value = true;
     try {
+      if (user.value) await signOutWebPush(user.value._id).catch(() => {});
       await logoutCurrent();
     } finally {
       user.value = null;

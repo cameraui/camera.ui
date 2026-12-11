@@ -76,6 +76,7 @@ function ensureChannel(): SocketChannel {
     });
 
     useTabVisibility().onTabVisible(() => fetchNotifications());
+    holdWebPushForeground(ch);
 
     watch(unreadCount, applyBadge);
   });
@@ -85,7 +86,6 @@ function ensureChannel(): SocketChannel {
 
 function applyBadge(): void {
   if (!badgeReady) return;
-  // the iOS extension counts pushes up itself, so the badge is set even when the count did not change
   setNativeBadge(unreadCount.value);
   setFaviconBadge(unreadCount.value > 0);
 }

@@ -70,6 +70,7 @@ export class UsersService {
 
     await this.authService.revokeUsers([user._id], { apiTokens: true });
     await tryInject('assistantManager')?.forgetUser(user._id);
+    await tryInject('proxy')?.notificationManager.webPush.forgetUsers([user._id]);
     await this.dbs.usersDB.remove(user._id);
   }
 
@@ -85,6 +86,7 @@ export class UsersService {
     }
 
     await this.authService.revokeUsers([...removed], { apiTokens: true });
+    await tryInject('proxy')?.notificationManager.webPush.forgetUsers([...removed]);
     await Promise.all(tasks);
   }
 

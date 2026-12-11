@@ -127,6 +127,7 @@ useBackupRestoreDialog(() => !showLoadingScreen.value);
 provideTimelineFilter();
 provide(TimelineOverlayKey, CuiPopoverSheet);
 useElectronNotifications();
+useWebPushClicks();
 useElectronDeepLinks();
 useElectronDownloads();
 registerKeyboardInset();

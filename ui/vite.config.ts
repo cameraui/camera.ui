@@ -309,6 +309,7 @@ export default defineConfig(({ command }) => ({
             },
             workbox: {
               cacheId: 'camera-ui',
+              importScripts: ['web-push-sw.js'],
               clientsClaim: true,
               cleanupOutdatedCaches: true,
               globPatterns: ['**/*.{js,css,html,ico,png,svg,json,vue,jpg,jpeg,mp4,txt,woff2,ttf}'],

@@ -8,7 +8,16 @@
             <div class="flex flex-col gap-6">
               <span class="text-sm">{{ $t('views.settings.notifications.general_info') }}</span>
 
-              <Message v-if="permissionStates.notifications === 'denied'" severity="warn" size="small">
+              <Message v-if="browserPermission === 'prompt'" severity="warn" size="small">
+                {{ $t('views.settings.notifications.browser_permission_prompt') }}
+                <button type="button" class="underline cursor-pointer" @click="onToggleWebPush(true)">
+                  {{ $t('views.settings.notifications.browser_permission_allow') }}
+                </button>
+              </Message>
+              <Message v-else-if="browserPermission === 'denied'" severity="warn" size="small">
+                {{ $t('views.settings.notifications.browser_permission_denied') }}
+              </Message>
+              <Message v-else-if="permissionStates.notifications === 'denied' && (isCapacitor || isElectronApp)" severity="warn" size="small">
                 {{ $t('views.settings.notifications.os_permission_denied') }}
                 <RouterLink to="/settings/permissions" class="underline">{{ $t('views.settings.notifications.os_permission_link') }}</RouterLink>
               </Message>
@@ -51,6 +60,20 @@
                   :hint="$t('views.settings.notifications.this_device_desktop')"
                 >
                   <ToggleSwitch :model-value="desktopEnabled" :loading="desktopLoading" @update:model-value="onToggleDesktop" />
+                </CuiToggleRow>
+
+                <CuiToggleRow
+                  v-else-if="!isCapacitor && draft.enabled && instanceStore.isHomeActive"
+                  :label="$t('views.settings.notifications.this_device')"
+                  :hint="webPushHint"
+                >
+                  <ToggleSwitch
+                    v-if="!webPushSupport || webPushSupport === 'supported'"
+                    :model-value="webPushOn"
+                    :loading="webPushLoading || !webPushSupport"
+                    :disabled="permissionStates.notifications === 'denied'"
+                    @update:model-value="onToggleWebPush"
+                  />
                 </CuiToggleRow>
 
                 <div v-if="draft.enabled" class="flex flex-col gap-2">
@@ -394,7 +417,8 @@
                   class="p-2 whitespace-nowrap"
                 >
                   <template #body="{ data }">
-                    <CuiLinkChip :label="data.pluginName" :to="`/plugins/${data.pluginName}`" />
+                    <CuiLinkChip v-if="data.pluginName === WEB_PUSH_NOTIFIER" :label="$t('views.settings.notifications.web_push')" />
+                    <CuiLinkChip v-else :label="data.pluginName" :to="`/plugins/${data.pluginName}`" />
                   </template>
                 </Column>
                 <Column field="active" header-class="p-2" class="p-2 w-px whitespace-nowrap">
@@ -435,7 +459,7 @@
 
 <script setup lang="ts">
 import { isEqual } from '@camera.ui/common/utils';
-import { NOTIFICATION_BELL_GROUPS } from '@shared/types';
+import { NOTIFICATION_BELL_GROUPS, WEB_PUSH_NOTIFIER } from '@shared/types';
 import CameraIcon from '~icons/mdi/cctv';
 import TrashIcon from '~icons/mdi/delete-outline';
 import SensorIcon from '~icons/mdi/motion-sensor';
@@ -477,6 +501,15 @@ const isDirectServer = getDirectServer() !== null;
 const { registerForPush, forgetIfThisDevice, getSyncState, restoreMarker } = usePushRegistration();
 const { isElectronApp, electron } = useElectron();
 const { states: permissionStates, refresh: refreshPermissions } = usePermissions();
+const {
+  support: webPushSupport,
+  deviceId: webPushDeviceId,
+  refresh: refreshWebPush,
+  enable: enableWebPush,
+  disable: disableWebPush,
+  dropSubscription: dropWebPushSubscription,
+} = useWebPush();
+const authStore = useAuthStore();
 
 const { data: settings, isLoading: settingsLoading } = notificationsQuery.getSettingsQuery();
 const { data: devices, isLoading: devicesLoading } = notificationsQuery.listDevicesQuery(() => true);
@@ -495,6 +528,7 @@ const deviceSynced = ref(false);
 const syncing = ref(false);
 const desktopEnabled = ref(true);
 const desktopLoading = ref(false);
+const webPushLoading = ref(false);
 const revokingId = ref<string | null>(null);
 const deviceEdits = reactive<Record<string, UpdateNotifierDevicePatch>>({});
 const devicesTableRef = useTemplateRef('devicesTableRef');
@@ -505,6 +539,19 @@ const pluginTableRef = useTemplateRef('pluginTableRef');
 useEntryMenu(pluginTableRef, { selector: '.p-datatable-tbody > tr', items: pluginMenuItems, preview: pluginPreview, previewAbove: true });
 const sensorTableRef = useTemplateRef('sensorTableRef');
 useEntryMenu(sensorTableRef, { selector: '.p-datatable-tbody > tr', items: sensorMenuItems, preview: sensorPreview, previewAbove: true });
+
+const webPushOn = computed(
+  () => !!webPushDeviceId.value && !!devices.value?.some((device) => device.id === webPushDeviceId.value && device.ownerUserId === authStore.user?._id),
+);
+const webPushReady = computed(() => webPushSupport.value === 'supported' && instanceStore.isHomeActive);
+const browserPermission = computed(() =>
+  draft.value?.enabled && webPushReady.value && permissionStates.notifications !== 'granted' ? permissionStates.notifications : undefined,
+);
+const webPushHint = computed(() => {
+  if (webPushSupport.value === 'home-screen') return t('views.settings.notifications.this_device_home_screen');
+  if (webPushSupport.value === 'unsupported') return t('views.settings.notifications.this_device_no_push');
+  return t('views.settings.notifications.this_device_browser');
+});
 
 const dirty = computed(() => {
   const changed = (card: Card) => !!draft.value && !!settings.value && !isEqual(cardValue(draft.value, card), cardValue(settings.value, card));
@@ -642,12 +689,15 @@ function systemLabel(info: SystemNotificationType): string {
 async function onToggleEnabled(next: boolean) {
   if (!draft.value || !settings.value) return;
   enabling.value = true;
+  const browserPush = next && webPushReady.value ? enableWebPush(!webPushOn.value) : undefined;
   try {
-    await saveSettingsSilent({ settings: { ...settings.value, enabled: next } });
+    await Promise.all([saveSettingsSilent({ settings: { ...settings.value, enabled: next } }), browserPush]);
+    if (browserPush) await notificationsQuery.queryClient.invalidateQueries({ queryKey: ['notifications', 'devices'] });
   } catch (err: any) {
-    toast.add({ severity: 'error', detail: err, life: 3000 });
+    toastWebPushError(err);
   } finally {
     enabling.value = false;
+    if (browserPush) refreshPermissions();
   }
 }
 
@@ -676,6 +726,25 @@ async function onToggleDesktop(next: boolean) {
     toast.add({ severity: 'error', detail: err, life: 3000 });
   } finally {
     desktopLoading.value = false;
+  }
+}
+
+function toastWebPushError(err: unknown) {
+  if (err instanceof WebPushBlockedError) toast.add({ severity: 'warn', detail: t('views.settings.notifications.brave_push_off'), life: 10_000 });
+  else toast.add({ severity: 'error', detail: err, life: 3000 });
+}
+
+async function onToggleWebPush(next: boolean) {
+  webPushLoading.value = true;
+  try {
+    if (next) await enableWebPush(!webPushOn.value);
+    else await disableWebPush();
+    await notificationsQuery.queryClient.invalidateQueries({ queryKey: ['notifications', 'devices'] });
+  } catch (err: any) {
+    toastWebPushError(err);
+  } finally {
+    webPushLoading.value = false;
+    refreshPermissions();
   }
 }
 
@@ -740,7 +809,9 @@ function deviceMenuItems(entry: HTMLElement): MenuItem[] {
   const device = devices.value?.find((item) => item.id === id);
   if (!id || !device) return [];
   return [
-    { key: 'plugin', label: t('components.entry_menu.open_plugin'), icon: PluginIcon, to: `/plugins/${device.pluginName}` },
+    ...(device.pluginName === WEB_PUSH_NOTIFIER
+      ? []
+      : [{ key: 'plugin', label: t('components.entry_menu.open_plugin'), icon: PluginIcon, to: `/plugins/${device.pluginName}` }]),
     {
       key: 'revoke',
       label: t('views.settings.notifications.revoke'),
@@ -761,6 +832,7 @@ function onRevoke(deviceId: string) {
       onSuccess: async () => {
         delete deviceEdits[deviceId];
         if (serverId) await forgetIfThisDevice(serverId, deviceId);
+        if (deviceId === webPushDeviceId.value) await dropWebPushSubscription();
         refreshDeviceSync();
       },
       onSettled: () => (revokingId.value = null),
@@ -792,12 +864,15 @@ watch(settings, (saved, previous) => syncDraft(saved, previous), { immediate: tr
 
 watch(devices, () => isCapacitor && refreshDeviceSync(), { immediate: true });
 
+watch(webPushDeviceId, () => notificationsQuery.queryClient.invalidateQueries({ queryKey: ['notifications', 'devices'] }));
+
 watch(sensorCardRef, (card) => {
   if (card && route.hash === '#sensors') card.scrollIntoView({ block: 'start' });
 });
 
 onMounted(() => {
   if (isElectronApp) refreshDesktopEnabled();
+  else if (!isCapacitor) refreshWebPush();
   refreshPermissions();
 });
 </script>

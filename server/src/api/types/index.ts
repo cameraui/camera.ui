@@ -1656,6 +1656,11 @@ export interface NotificationsRevokeDeviceRequest {
   Params: { id: string };
 }
 
+export interface NotificationsWebPushImageRequest {
+  Params: { deviceId: string; id: string };
+  Querystring: { sig: string };
+}
+
 export interface NotificationsUpdateDeviceRequest {
   Params: { id: string };
   Body: Record<string, unknown>;

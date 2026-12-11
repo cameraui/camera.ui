@@ -2,6 +2,7 @@ import { createReadStream } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 
 import { DeviceForbiddenError } from '../../manager/notificationManager.js';
+import { DeviceInputError } from '../../manager/webPushNotifier.js';
 import { NotificationsService } from '../services/notifications.service.js';
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -19,6 +20,7 @@ import type {
   NotificationsSettingsRequest,
   NotificationsUnmuteRequest,
   NotificationsUpdateDeviceRequest,
+  NotificationsWebPushImageRequest,
 } from '../types/index.js';
 
 export class NotificationsController {
@@ -166,16 +168,19 @@ export class NotificationsController {
   }
 
   public async historyImage(req: FastifyRequest<AuthLoginRequest & { Params: { id: string } }>, reply: FastifyReply): Promise<FastifyReply> {
-    const path = this.service.getHistoryImagePath(req.locals.user!._id, req.params.id);
-    if (!path) {
-      return reply.code(404).send({ statusCode: 404, message: 'No image for this notification' });
-    }
+    return this.sendImage(reply, this.service.getHistoryImagePath(req.locals.user!._id, req.params.id));
+  }
+
+  public async webPushKey(_req: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      const data = await readFile(path);
-      return reply.code(200).header('cache-control', 'private, max-age=31536000, immutable').type(this.imageMime(data)).send(data);
-    } catch {
-      return reply.code(404).send({ statusCode: 404, message: 'No image for this notification' });
+      return reply.code(200).send({ publicKey: await this.service.webPushKey() });
+    } catch (error: any) {
+      return reply.code(500).send({ statusCode: 500, message: error.message });
     }
+  }
+
+  public async webPushImage(req: FastifyRequest<NotificationsWebPushImageRequest>, reply: FastifyReply): Promise<FastifyReply> {
+    return this.sendImage(reply, this.service.getWebPushImagePath(req.params.deviceId, req.params.id, req.query.sig));
   }
 
   public async historyVideo(req: FastifyRequest<AuthLoginRequest & { Params: { id: string } }>, reply: FastifyReply): Promise<FastifyReply> {
@@ -237,7 +242,7 @@ export class NotificationsController {
       const message = error?.message ?? String(error);
       // plugin state issues, a 503 lets the UI hint to install or start the plugin
       const isStateIssue = /not found|not running|does not implement/i.test(message);
-      const status = isStateIssue ? 503 : 500;
+      const status = error instanceof DeviceInputError ? 400 : isStateIssue ? 503 : 500;
       req.log.warn({ pluginName: req.body?.pluginName, err: message }, 'registerDevice failed');
       return reply.code(status).send({ statusCode: status, message });
     }
@@ -273,6 +278,12 @@ export class NotificationsController {
       const status = (error?.message ?? '').includes('not found') ? 404 : 500;
       return reply.code(status).send({ statusCode: status, message: error.message });
     }
+  }
+
+  private async sendImage(reply: FastifyReply, path: string | null): Promise<FastifyReply> {
+    const data = path ? await readFile(path).catch(() => undefined) : undefined;
+    if (!data) return reply.code(404).send({ statusCode: 404, message: 'No image for this notification' });
+    return reply.code(200).header('cache-control', 'private, max-age=31536000, immutable').type(this.imageMime(data)).send(data);
   }
 
   private imageMime(data: Buffer): string {

@@ -114,6 +114,11 @@ export async function revokeNotifierDeviceFn({ deviceId }: { deviceId: string })
   await api.delete(`/notifications/devices/${encodeURIComponent(deviceId)}`);
 }
 
+export async function getWebPushKeyFn(): Promise<string> {
+  const response: AxiosResponse<{ publicKey: string }> = await api.get('/notifications/web-push');
+  return response.data.publicKey;
+}
+
 export async function registerNotifierDeviceFn(body: RegisterNotifierDeviceBody): Promise<NotifierDevice> {
   const response: AxiosResponse<NotifierDevice> = await api.post('/notifications/devices', body);
   return response.data;

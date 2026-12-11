@@ -54,6 +54,8 @@ import {
   TOKENS_ID,
   TRAINING_CANDIDATES_ID,
   USERS_ID,
+  WEB_PUSH_DEVICES_ID,
+  WEB_PUSH_KEYS_ID,
   WORKER_STATE_ID,
 } from './constants.js';
 import { MigrationRunner } from './migration.js';
@@ -111,6 +113,8 @@ import type {
   DBShare,
   DBTrainingCandidate,
   DBUser,
+  DBWebPushDevice,
+  DBWebPushKeys,
   DBWorkerState,
 } from './types.js';
 
@@ -145,6 +149,8 @@ export class Database {
   public notificationsDB!: DB<DBNotificationSettings, string>;
   public notificationHistoryDB!: DB<DBNotificationHistory, string>;
   public notificationEntriesDB!: DB<DBNotificationEntry, string>;
+  public webPushKeysDB!: DB<DBWebPushKeys, 'keys'>;
+  public webPushDevicesDB!: DB<DBWebPushDevice, string>;
   public downloadsDB!: DB<DBDownloadEntry, string>;
   public trainingCandidatesDB!: DB<DBTrainingCandidate, string>;
   public instancesDB!: DB<DBInstance, string>;
@@ -220,6 +226,8 @@ export class Database {
     this.notificationsDB = this.lowdb.openDB({ name: NOTIFICATIONS_ID });
     this.notificationHistoryDB = this.lowdb.openDB({ name: NOTIFICATION_HISTORY_ID });
     this.notificationEntriesDB = this.lowdb.openDB({ name: NOTIFICATION_ENTRIES_ID });
+    this.webPushKeysDB = this.lowdb.openDB({ name: WEB_PUSH_KEYS_ID });
+    this.webPushDevicesDB = this.lowdb.openDB({ name: WEB_PUSH_DEVICES_ID });
     this.downloadsDB = this.lowdb.openDB({ name: DOWNLOADS_ID });
     this.trainingCandidatesDB = this.lowdb.openDB({ name: TRAINING_CANDIDATES_ID });
 

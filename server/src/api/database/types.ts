@@ -903,6 +903,23 @@ export interface DBWorkerConnection {
   apiPort?: number;
 }
 
+export interface DBWebPushKeys {
+  publicKey: string;
+  privateKey: JsonWebKey;
+  imageKey: string;
+}
+
+export interface DBWebPushDevice {
+  readonly _id: string;
+  ownerUserId: string;
+  name: string;
+  active: boolean;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  createdAt: number;
+}
+
 export interface DBNotificationSettings {
   readonly _id: string;
   enabled: boolean;

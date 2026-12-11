@@ -11,6 +11,8 @@ import {
   notificationUnmuteQuerySchema,
   registerDeviceSchema,
   updateDeviceSchema,
+  webPushImageParamsSchema,
+  webPushImageQuerySchema,
 } from '../schemas/notifications.schema.js';
 
 import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
@@ -227,6 +229,29 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
       tags: ['Notifications'],
       summary: 'Get the stored image of a notification',
       params: deviceParamsSchema,
+    },
+  });
+
+  app.withTypeProvider<ZodTypeProvider>().route({
+    url: '/web-push',
+    method: 'GET',
+    preValidation: [validJWTNeeded],
+    handler: controller.webPushKey.bind(controller),
+    schema: {
+      tags: ['Notifications'],
+      summary: 'Get the public key browsers sign up for push with',
+    },
+  });
+
+  app.withTypeProvider<ZodTypeProvider>().route({
+    url: '/web-push/:deviceId/image/:id',
+    method: 'GET',
+    handler: controller.webPushImage.bind(controller),
+    schema: {
+      tags: ['Notifications'],
+      summary: 'Get the image of a browser push',
+      params: webPushImageParamsSchema,
+      querystring: webPushImageQuerySchema,
     },
   });
 
