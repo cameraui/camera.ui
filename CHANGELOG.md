@@ -2,6 +2,70 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.6.4]
+
+### After the update
+
+- **Apps that read the camera streams over RTSP with the login `admin` and `admin` need the new password.** The update gives that login a random password, you find it under **Settings → Streaming**. Until the apps have it, they get no stream.
+
+### Added
+
+- **Sensors notify you without a camera.** Smoke and water alarms, alarm systems, locks and doorbells send a notification of their own, and contacts, motion sensors or garage doors can too. Each account picks its sensors under **Settings → Notifications** in the new **Sensor Notifications** card, and the bell and the list get a **Sensors** filter. See [Notifications](https://docs.cameraui.com/notifications/#sensor-notifications).
+
+- **Graphs in Metrics.** A click on a row in the system and process tables shows its CPU and memory over the last 30 minutes as a larger graph. See [Settings](https://docs.cameraui.com/admin/settings).
+
+### Changed
+
+- **The Updates page leads to each entry.** A click on a row opens the server's settings, the plugin's page or the Workers page. Every row now has its release notes, not only the ones with an update. See [Updating](https://docs.cameraui.com/install/updating#the-updates-page).
+
+- **System and plugin notifications as tables.** Both cards under **Settings → Notifications** list their entries in a table that sorts by column, and plugins show their name and package. With many plugins a search field appears.
+
+- **Sort tables by column, and names lead to their page.** A click on a column title sorts the tables on Cameras, Plugins, Workers, the storage table in Metrics and in the settings. Camera and plugin names in tables open their page, and in a notification's details the camera and the automation or sensor that sent it do too. See [Getting around](https://docs.cameraui.com/intro/getting-started#getting-around).
+
+- **Table rows show what they hold.** Holding or right-clicking a row in any table shows all its values, so a wide table no longer needs scrolling. Plugin chips in tables open their plugin, and so does the menu of a sensor.
+
+- **Menus only separate their sections.** Entries in a menu no longer have a line between them. A line now only sets the actions at the top or bottom apart from the list.
+
+- **Calmer lists in Menu and Settings.** Rows are slimmer and the groups have rounder corners. The lines between rows start at the text and hide next to a pressed row.
+
+- **The config editors open in their own window.** **Edit go2rtc.yaml** and **Edit camera.ui.yaml** open the file in a large dialog instead of inside the card.
+
+- **Rounder menus and dialogs.** Everything that opens above the page has the same rounded corners now: menus, the notification list, toasts, dialogs and the sign-in card on the desktop, and the small assistant window. On the desktop, menu entries also light up with rounded corners, dialogs leave more room around their title and the notification list is wider.
+
+- **Pick the quality when you export from the timeline.** The download button asks for **Best quality** or **Smallest files** and shows how large each file gets. See [Export & download](https://docs.cameraui.com/recording/export).
+
+- **Smaller changes in the interface.**
+  - The building blocks in the automation editor and the floor plan look the same now, and both light up under the mouse
+  - In the assistant, the button for a new conversation sits at the top of the list as an icon, and the search field looks like everywhere else
+  - In the bell and the notification list, the line next to the entry under the mouse hides, as in menus
+  - On a phone, you can drag a step from the sheet onto the automation canvas, as in the floor plan
+  - The timelapse button on the timeline opens a list of intervals to pick from, instead of switching to the next one on each click
+  - A menu entry that cannot be used yet keeps its name and is greyed out, the reason shows as its tooltip, for example **Delete recordings** of a camera that still records
+  - The menu of a device under **Settings → Notifications** opens its plugin
+  - On a phone in landscape, the camera view keeps the bar with the camera name at the bottom of the card and shows the picture centered on black above it
+  - Pages in **Home**, **Metrics** and **Settings** slide in from the side when you swipe to them or tap their tab
+  - The menu of a camera under **Cameras** opens the camera
+  - The settings of a camera switch their snapshot to the live picture with the play button and open the camera with **Open camera**
+
+### Fixed
+
+- **Security fixes for streaming.**
+
+- **Object assist keeps objects that stand close together apart.** Two cars or people next to each other became one large box, and an alert zone judged that box as a whole. They now stay separate, like with camera.ui's own detection.
+
+- **Smaller fixes on phones.**
+  - In menus, the line above the actions at the bottom now hides next to a highlighted entry, like the other lines
+  - Buttons and menu entries now show that they are pressed when you tap them, everywhere in the app
+  - Holding a table row with nothing to show no longer leaves the row shrunk
+  - The logs of cameras and plugins fill their window down to the buttons
+  - Closing the preview of a conversation in the assistant no longer closes the list of conversations too
+  - Tapping a row in **Sensors** or **Metrics** no longer leaves its tooltip on top of the window that opens
+  - Tapping a greyed-out button or menu entry shows its tooltip, so you see why it is off
+  - A swipe between pages in **Home**, **Metrics** and **Settings** moves exactly one page, when you let go
+
+- **Smaller fixes in the interface.**
+  - The column titles of the devices table under **Settings → Notifications** have the same size as in the other tables
+
 ## [2.6.3]
 
 ### Changed
