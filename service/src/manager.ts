@@ -13,8 +13,8 @@ import {
   writeFileAtomic,
 } from '@camera.ui/common/node';
 import { fork, spawn } from 'node:child_process';
-import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { mkdir, rm } from 'node:fs/promises';
+import { existsSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdir, rm, utimes } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
 import type {
@@ -37,6 +37,9 @@ const LEGACY_STABLE_MS = 120_000;
 const ROLLBACK_AFTER_CRASHES = 3;
 const HOME_TAKEN_ERROR = 'Another camera.ui is already running with the home ';
 const UPDATE_LOCK_OWNER = `${process.pid} ${Math.round(performance.timeOrigin)}`;
+const UPDATE_LOCK_BEAT_MS = 10_000;
+// removing a large staging folder can block the loop on a slow disk for a while
+const UPDATE_LOCK_STALE_MS = 120_000;
 
 interface UpdateMessage {
   type: 'UPDATE_SERVER';
@@ -122,10 +125,13 @@ export class ServerManager {
   private rolledBack?: SupervisorRolledBackMessage;
   private reapTimer?: NodeJS.Timeout;
   private reaping = Promise.resolve();
+  private updateLockBeat?: NodeJS.Timeout;
 
   constructor(cli: CameraUiCLI) {
     this.cli = cli;
     this.cliDirectory = dirname(this.cli.selfPath);
+    // a stop in the middle of an update must not leave the lock behind
+    process.on('exit', () => this.releaseUpdateLock());
   }
 
   public get isRunning(): boolean {
@@ -167,10 +173,6 @@ export class ServerManager {
 
     const serverBinDirPath = IS_DEV ? this.serverPath : this.serverModulesPath;
     return join(serverBinDirPath, this.binDir, this.serverBinName);
-  }
-
-  private get serverPackageJsonPath(): string {
-    return join(this.serverPath, APP_SERVER_NAME, 'package.json');
   }
 
   private isServerHealthy(): boolean {
@@ -630,6 +632,9 @@ export class ServerManager {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         writeFileSync(this.updateLockPath, UPDATE_LOCK_OWNER, { flag: 'wx' });
+        this.updateLockBeat = setInterval(() => {
+          utimes(this.updateLockPath, new Date(), new Date()).catch(() => {});
+        }, UPDATE_LOCK_BEAT_MS);
         return;
       } catch (error) {
         cause = error;
@@ -644,6 +649,7 @@ export class ServerManager {
   }
 
   private releaseUpdateLock(): void {
+    clearInterval(this.updateLockBeat);
     try {
       if (readFileSync(this.updateLockPath, 'utf-8').trim() === UPDATE_LOCK_OWNER) {
         rmSync(this.updateLockPath, { force: true });
@@ -655,8 +661,10 @@ export class ServerManager {
 
   private updateLockHolder(): number | undefined {
     let owner: string;
+    let beat: number;
     try {
       owner = readFileSync(this.updateLockPath, 'utf-8').trim();
+      beat = statSync(this.updateLockPath).mtimeMs;
     } catch {
       return undefined;
     }
@@ -667,6 +675,10 @@ export class ServerManager {
     // a container restart hands the launcher its old pid again, only this very process still holds it
     if (pid === process.pid) {
       return owner === UPDATE_LOCK_OWNER ? pid : undefined;
+    }
+    // any other pid may belong to someone else by now, a holder that stopped refreshing the lock is gone
+    if (Date.now() - beat > UPDATE_LOCK_STALE_MS) {
+      return undefined;
     }
     try {
       process.kill(pid, 0);
