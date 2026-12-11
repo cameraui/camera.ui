@@ -1949,7 +1949,6 @@ export default {
       streaming_mode_webrtc: 'WebRTC',
       timelapse: 'Zeitraffer',
       timelapse_min_duration: 'Zeitraffer benötigt mindestens 1 Stunde',
-      timelapse_off: 'Zeitraffer: Aus',
       export: 'Export',
       intercom: 'Gegensprechanlage',
       export_selection: 'Auswahl exportieren',

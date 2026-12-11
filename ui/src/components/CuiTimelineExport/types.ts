@@ -1,6 +1,6 @@
 import type { CuiTimeline } from '@camera.ui/nvr';
 
-export const TIMELAPSE_OPTIONS = ['Off', '1m', '2m', '3m', '5m'] as const;
+export const TIMELAPSE_MINUTES = [0, 1, 2, 3, 5];
 
 export const EXPORT_QUALITIES: ExportQuality[] = ['best', 'smallest'];
 

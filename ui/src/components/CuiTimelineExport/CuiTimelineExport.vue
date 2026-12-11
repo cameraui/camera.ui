@@ -4,10 +4,10 @@
     rounded
     severity="secondary"
     :disabled="timelapseDisabled"
-    :label="timelapse > 0 ? TIMELAPSE_OPTIONS[timelapse] : undefined"
+    :label="timelapse > 0 ? `${timelapse}m` : undefined"
     class="shadow-md pointer-events-auto !text-xs !font-semibold"
     :class="horizontal ? 'cui-button-small' : 'w-[42px] h-[42px]'"
-    @click="cycleTimelapse"
+    @click="timelapseMenuRef?.toggleMenu($event)"
   >
     <template v-if="timelapse === 0" #icon>
       <i-tabler:clock-play width="100%" height="100%" class="opacity-40" />
@@ -26,6 +26,7 @@
       <i-tabler:download width="100%" height="100%" />
     </template>
   </Button>
+  <CuiMenu ref="timelapseMenuRef" :items="timelapseItems" />
   <CuiMenu ref="qualityMenuRef" :items="qualityItems" />
 </template>
 
@@ -34,7 +35,7 @@ import { useRecordingExport } from '@camera.ui/nvr';
 
 import { extractErrorMessage } from '@/common/utils.js';
 import { EXPORT_DAY_MS, exportDaySlices, formatExportSize } from '@/utils/exportSlices.js';
-import { EXPORT_QUALITIES, TIMELAPSE_OPTIONS } from './types.js';
+import { EXPORT_QUALITIES, TIMELAPSE_MINUTES } from './types.js';
 
 import type { MenuItem } from '../CuiMenu/types.js';
 import type { CuiTimelineExportProps, ExportQuality } from './types.js';
@@ -46,6 +47,7 @@ const log = useLogger();
 const toast = useCuiToast();
 const { isAvailable, exportRange, exportBatch, estimateBatch } = useRecordingExport();
 
+const timelapseMenuRef = useTemplateRef('timelapseMenuRef');
 const qualityMenuRef = useTemplateRef('qualityMenuRef');
 const timelapse = ref(0);
 const exporting = ref(false);
@@ -68,9 +70,17 @@ const timelapseDisabled = computed(() => durationMs.value < 60 * 60 * 1000);
 
 const timelapseTooltip = computed(() => {
   if (timelapseDisabled.value) return t('components.player.timelapse_min_duration');
-  if (timelapse.value === 0) return t('components.player.timelapse_off');
-  return `${t('components.player.timelapse')}: ${TIMELAPSE_OPTIONS[timelapse.value]}`;
+  return `${t('components.player.timelapse')}: ${timelapseLabel(timelapse.value)}`;
 });
+
+const timelapseItems = computed<MenuItem[]>(() =>
+  TIMELAPSE_MINUTES.map((minutes) => ({
+    key: String(minutes),
+    label: timelapseLabel(minutes),
+    active: minutes === timelapse.value,
+    onClick: () => (timelapse.value = minutes),
+  })),
+);
 
 const qualityItems = computed<MenuItem[]>(() =>
   EXPORT_QUALITIES.map((quality) => ({
@@ -87,9 +97,8 @@ function sizeLabel(quality: ExportQuality): string | undefined {
   return sizes.value?.[quality] ? formatExportSize(sizes.value[quality]) : undefined;
 }
 
-function cycleTimelapse(): void {
-  if (timelapseDisabled.value) return;
-  timelapse.value = (timelapse.value + 1) % TIMELAPSE_OPTIONS.length;
+function timelapseLabel(minutes: number): string {
+  return minutes === 0 ? t('views.recordings.export.timelapse_off') : `${minutes} min`;
 }
 
 function onExportClick(event: MouseEvent): void {
@@ -120,8 +129,7 @@ async function exportSelection(quality: ExportQuality): Promise<void> {
   if (!selection.value || !isAvailable.value) return;
   const { startMs, endMs } = selection.value;
 
-  const setting = TIMELAPSE_OPTIONS[timelapse.value];
-  const timelapseIntervalSec = setting === 'Off' ? 0 : parseInt(setting) * 60;
+  const timelapseIntervalSec = timelapse.value * 60;
 
   exporting.value = true;
   try {

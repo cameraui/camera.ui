@@ -1936,7 +1936,6 @@ export default {
       toggle_pip: 'Toggle PiP',
       timelapse: 'Timelapse',
       timelapse_min_duration: 'Timelapse requires at least 1 hour',
-      timelapse_off: 'Timelapse: Off',
       export: 'Export',
       intercom: 'Intercom',
       export_selection: 'Export selection',
