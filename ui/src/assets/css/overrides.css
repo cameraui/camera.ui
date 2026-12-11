@@ -140,12 +140,19 @@
 }
 
 .p-dialog-content .p-dialog-body {
-  padding-bottom: calc(0.25rem + var(--keyboard-inset, 0px)) !important;
+  flex-wrap: wrap;
+  align-content: flex-start;
+}
+
+.p-dialog-content .p-dialog-body::after {
+  content: '';
+  flex: 0 0 100%;
+  height: calc(var(--keyboard-inset, 0px) + var(--keyboard-overflow, 0px));
 }
 
 @media (width < 48rem) {
   .p-dialog-content .p-dialog-body.cui-dialog-edge {
-    padding-bottom: var(--keyboard-inset, 0px) !important;
+    padding-bottom: 0 !important;
   }
 }
 

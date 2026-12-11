@@ -118,6 +118,7 @@
     "UseFrozenPictureOptions": true,
     "UseTabSwipeOptions": true,
     "VNode": true,
+    "WebPushBlockedError": true,
     "WebPushSupport": true,
     "WorkersSocketState": true,
     "WritableComputedRef": true,

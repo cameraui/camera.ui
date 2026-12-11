@@ -6,6 +6,7 @@ import { isCapacitor } from '@/connection/index.js';
 const NON_TEXT_INPUT_TYPES = new Set(['button', 'checkbox', 'radio', 'range', 'submit', 'reset', 'file', 'color', 'image']);
 const OVERLAY_MASK = '.p-dialog-mask, .p-drawer-mask';
 const OVERLAY_LIFT_MS = 250;
+const NUDGE_DELAY_MS = 250;
 
 export type KeyboardInsetTransition = () => (() => void) | void;
 
@@ -13,6 +14,8 @@ const keyboardInset = ref(0);
 const transitions = new Set<KeyboardInsetTransition>();
 let registered = false;
 let liftedOverlay: HTMLElement | undefined;
+let roomyDialog: HTMLElement | undefined;
+let nudge: ReturnType<typeof setTimeout> | undefined;
 
 export function isTextEntryElement(element: Element | null): element is HTMLElement {
   if (element instanceof HTMLTextAreaElement) return !element.readOnly && !element.disabled;
@@ -36,6 +39,8 @@ export function onKeyboardInsetTransition(transition: KeyboardInsetTransition): 
 export function registerKeyboardInset(): void {
   if (registered || typeof window === 'undefined') return;
   registered = true;
+
+  fitOverlaysAboveKeyboard();
 
   if (isCapacitor) {
     let nativeHeight = 0;
@@ -81,6 +86,10 @@ export function registerKeyboardInset(): void {
         nativeHeight = 0;
         apply();
         unpinScroll();
+      });
+
+      document.addEventListener('focusin', () => {
+        if (keyboardInset.value) scrollFocusedIntoView();
       });
 
       if (Capacitor.getPlatform() !== 'ios') return;
@@ -147,10 +156,60 @@ export function registerKeyboardInset(): void {
 function alignFocusedOverlay(): void {
   const input = document.activeElement;
   if (!isTextEntryElement(input)) return;
+  const overlay = controlledOverlay(input);
+  if (overlay) absolutePosition(overlay, overlayAnchor(input));
+}
+
+function fitOverlaysAboveKeyboard(): void {
+  const resizes = new ResizeObserver(fitFocusedOverlay);
+  const moves = new Map<Element, MutationObserver>();
+
+  new MutationObserver((records) => {
+    for (const record of records) {
+      record.addedNodes.forEach((node) => {
+        if (!(node instanceof HTMLElement) || node.dataset.pcSection !== 'overlay') return;
+        const move = new MutationObserver(fitFocusedOverlay);
+        move.observe(node, { attributes: true, attributeFilter: ['style'] });
+        moves.set(node, move);
+        resizes.observe(node);
+      });
+      record.removedNodes.forEach((node) => {
+        if (!(node instanceof Element) || !moves.has(node)) return;
+        moves.get(node)?.disconnect();
+        moves.delete(node);
+        resizes.unobserve(node);
+      });
+    }
+  }).observe(document.body, { childList: true });
+}
+
+function fitFocusedOverlay(): void {
+  const input = document.activeElement;
+  if (!isTextEntryElement(input)) return;
+  const overlay = controlledOverlay(input);
+  if (!overlay) return;
+
+  const shift = parseFloat(overlay.style.translate.split(' ')[1] ?? '') || 0;
+  const top = overlay.getBoundingClientRect().top - shift;
+  const height = overlay.offsetHeight;
+  const anchor = overlayAnchor(input).getBoundingClientRect();
+  const limit = window.innerHeight - keyboardInset.value - 8;
+  const above = anchor.top - (top - anchor.bottom) - height;
+  const flip = keyboardInset.value > 0 && top >= anchor.bottom && top + height > limit && above >= safeAreaTop() + 8;
+  const next = flip ? above - top : 0;
+  if (next === shift) return;
+  if (next) overlay.style.translate = `0 ${next}px`;
+  else overlay.style.removeProperty('translate');
+}
+
+function controlledOverlay(input: HTMLElement): HTMLElement | null {
   const controls = input.getAttribute('aria-controls');
   const overlay = controls ? document.getElementById(controls)?.closest<HTMLElement>('[data-pc-section="overlay"]') : null;
-  if (overlay?.parentElement !== document.body) return;
-  absolutePosition(overlay, input.closest<HTMLElement>('[data-pc-section="inputmultiple"]') ?? input);
+  return overlay?.parentElement === document.body && !overlay.contains(input) ? overlay : null;
+}
+
+function overlayAnchor(input: HTMLElement): HTMLElement {
+  return input.closest<HTMLElement>('[data-pc-section="inputmultiple"]') ?? input;
 }
 
 function parkUnderOverlays(onPark: () => void, onRelease: () => Promise<void>): void {
@@ -205,6 +264,23 @@ function setInset(px: number): void {
   document.documentElement.style.setProperty('--keyboard-inset', `${px}px`);
   document.documentElement.classList.toggle('cui-keyboard-open', px > 0);
   for (const done of finish) done?.();
+  makeDialogRoom();
+  fitFocusedOverlay();
+}
+
+function makeDialogRoom(): void {
+  roomyDialog?.style.removeProperty('--keyboard-overflow');
+  roomyDialog = undefined;
+
+  const focused = document.activeElement;
+  const body = keyboardInset.value && isTextEntryElement(focused) ? focused.closest<HTMLElement>('.p-dialog-body') : null;
+  const content = body?.firstElementChild;
+  if (!body || !content) return;
+
+  const overflow = content.scrollHeight - content.clientHeight;
+  if (overflow <= 0) return;
+  body.style.setProperty('--keyboard-overflow', `${overflow}px`);
+  roomyDialog = body;
 }
 
 function scrollFocusedIntoView(): void {
@@ -215,7 +291,8 @@ function scrollFocusedIntoView(): void {
     return;
   }
 
-  setTimeout(() => {
+  clearTimeout(nudge);
+  nudge = setTimeout(() => {
     const active = document.activeElement;
     if (!isTextEntryElement(active)) return;
 
@@ -231,7 +308,7 @@ function scrollFocusedIntoView(): void {
 
     if (scroller) scroller.scrollBy({ top: delta, behavior: 'smooth' });
     else if (!isPageParked()) window.scrollBy({ top: delta, behavior: 'smooth' });
-  }, 250);
+  }, NUDGE_DELAY_MS);
 }
 
 function liftOverlay(overlay: HTMLElement): void {
