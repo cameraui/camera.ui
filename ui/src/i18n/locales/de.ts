@@ -1444,6 +1444,7 @@ export default {
         view_name_taken: 'Es gibt schon eine Ansicht mit diesem Namen',
       },
       hint: {
+        bottom_bar_pages: 'Von links nach rechts. Das Menü steht immer ganz rechts und listet alle Seiten.',
         nav_settings_in_nav: 'Zeigt die Settings-Seiten als eigene Gruppe in der Seitenleiste.',
         nav_group_collapsible: 'Die Gruppe {group} lässt sich in der Seitenleiste einklappen.',
         aspect_ratio: 'Zwingt das Seitenverhältnis der Kamera auf den gewählten Wert',
@@ -1602,6 +1603,7 @@ export default {
         privacy_no_end: 'Ohne Ende',
       },
       label: {
+        bottom_bar_pages: 'Seiten in der Leiste',
         nav_settings_in_nav: 'Settings-Seiten in der Navigation',
         nav_group_collapsible: '{group} einklappbar',
         aspect_ratio: 'Seitenverhältnis',
@@ -4564,6 +4566,7 @@ export default {
       edit: 'Bearbeiten',
       navigation: 'Navigation',
       navigation_info: 'Was die Seitenleiste zeigt und welche ihrer Gruppen sich einklappen lassen. Das Layout wird mit deinem Konto gespeichert.',
+      bottom_bar_info: 'Welche Seiten die Leiste unten am Bildschirm zeigt. Das Layout wird mit deinem Konto gespeichert.',
       interface: 'Interface',
       interface_info: 'Startseiten, Tabellengröße und Seitenleiste von camera.ui auf diesem Gerät. Andere Geräte behalten ihre eigene Wahl.',
       invalid_domain: 'Ungültige Domain',

@@ -10,6 +10,8 @@ export const NAV_GROUPS: NavGroup[] = ['main', 'manage', 'system'];
 export const ALL_NAV_GROUPS: NavLayoutGroup[] = ['main', 'manage', 'system', 'settings'];
 
 const DEFAULT_COLLAPSIBLE: Record<NavLayoutGroup, boolean> = { main: false, manage: false, system: true, settings: true };
+const BOTTOM_BAR_SLOTS = 4;
+const DEFAULT_BOTTOM_BAR = routes.filter((route) => route.meta?.bottombar && route.meta.navbar).map((route) => route.name as string);
 
 export interface NavLayoutEntry {
   route: RouteRecordRaw;
@@ -91,6 +93,17 @@ export function useNavLayout() {
 
   const settingsInNav = computed(() => layout.value.settingsInNav ?? false);
 
+  const bottomBarOptions = computed<RouteRecordRaw[]>(() => routes.filter((route) => route.meta?.navbar && hasPermission(route)));
+
+  const bottomBar = computed<RouteRecordRaw[]>(() => {
+    const byName = new Map(bottomBarOptions.value.map((route) => [route.name as string, route]));
+    const names = new Set<string>();
+    for (const name of [...(layout.value.bottomBar ?? []), ...DEFAULT_BOTTOM_BAR]) {
+      if (names.size < BOTTOM_BAR_SLOTS && byName.has(name)) names.add(name);
+    }
+    return [...names].flatMap((name) => byName.get(name) ?? []);
+  });
+
   function patchLayout(patch: Partial<NavLayoutSettings>): void {
     if (!user.value) return;
     const next: NavLayoutSettings = { ...layout.value, ...patch };
@@ -152,6 +165,15 @@ export function useNavLayout() {
     patchLayout({ order });
   }
 
+  function setBottomBarSlot(slot: number, name: string): void {
+    const names = bottomBar.value.map((route) => route.name as string);
+    const from = names.indexOf(name);
+    if (from >= 0) names[from] = names[slot];
+    names[slot] = name;
+    const isDefault = names.length === DEFAULT_BOTTOM_BAR.length && names.every((entry, index) => entry === DEFAULT_BOTTOM_BAR[index]);
+    patchLayout({ bottomBar: isDefault ? undefined : names });
+  }
+
   function resetOrder(): void {
     patchLayout({ order: undefined, hidden: undefined });
   }
@@ -160,12 +182,15 @@ export function useNavLayout() {
     entries,
     groups,
     settingsInNav,
+    bottomBarOptions,
+    bottomBar,
     isCollapsible,
     isHidden,
     toggleHidden,
     setCollapsible,
     setSettingsInNav,
     persistOrder,
+    setBottomBarSlot,
     resetOrder,
   };
 }

@@ -109,6 +109,47 @@
           </template>
         </Card>
       </div>
+
+      <div v-if="!compact && smBreakpoint">
+        <span class="card-title">{{ $t('views.settings.navigation') }}</span>
+        <Card class="cui-card">
+          <template #content>
+            <div class="flex flex-col gap-6">
+              <span class="text-sm">{{ $t('views.settings.bottom_bar_info') }}</span>
+
+              <div class="flex flex-col field-gap">
+                <label class="cui-label">{{ $t('components.form.label.bottom_bar_pages') }}</label>
+                <div class="flex flex-col gap-2">
+                  <Select
+                    v-for="(route, slot) in bottomBar"
+                    :key="slot"
+                    :model-value="route.name"
+                    :options="bottomBarChoices"
+                    option-label="label"
+                    option-value="value"
+                    @update:model-value="(name: string) => setBottomBarSlot(slot, name)"
+                  >
+                    <template #value>
+                      <div class="flex items-center gap-2">
+                        <component :is="route.meta!.navbar!.icon.default" class="w-4 h-4 shrink-0 text-muted" />
+                        <span>{{ $t(`navigation.${(route.name as string).toLowerCase()}`) }}</span>
+                      </div>
+                    </template>
+                    <template #option="{ option }">
+                      <div class="flex items-center gap-2">
+                        <component :is="option.icon" class="w-4 h-4 shrink-0 text-muted" />
+                        <span>{{ option.label }}</span>
+                      </div>
+                    </template>
+                  </Select>
+                </div>
+
+                <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('components.form.hint.bottom_bar_pages') }}</Message>
+              </div>
+            </div>
+          </template>
+        </Card>
+      </div>
     </div>
   </div>
 </template>
@@ -123,7 +164,7 @@ import { landingPageRoutes } from '@/router/index.js';
 withDefaults(defineProps<{ compact?: boolean }>(), { compact: false });
 
 const { t } = useI18n();
-const { settingsInNav, isCollapsible, setCollapsible, setSettingsInNav } = useNavLayout();
+const { settingsInNav, bottomBar, bottomBarOptions, isCollapsible, setCollapsible, setSettingsInNav, setBottomBarSlot } = useNavLayout();
 const { smBreakpoint } = useSharedCuiBreakpoint();
 const homeStartPage = useHomeStartPage();
 
@@ -141,6 +182,12 @@ const { data: roomCatalog } = new RoomsQuery().getRoomsQuery();
 const tableRowsOptions = [5, 10, 15, 25, 50, 100];
 
 const collapsibleGroups = computed<NavLayoutGroup[]>(() => [...NAV_GROUPS, ...(settingsInNav.value ? (['settings'] as const) : [])]);
+
+const bottomBarChoices = computed(() =>
+  bottomBarOptions.value
+    .map((route) => ({ value: route.name as string, label: t(`navigation.${(route.name as string).toLowerCase()}`), icon: route.meta!.navbar!.icon.default }))
+    .sort((a, b) => a.label.localeCompare(b.label)),
+);
 
 const landingOptions = computed(() =>
   landingPageRoutes().map((route) => ({

@@ -14,10 +14,10 @@
       }"
     >
       <CuiNavItem
-        v-for="route in bottomRoutes"
+        v-for="route in barRoutes"
         :key="route.name"
-        :icon="route.meta!.bottombar!.icon.default"
-        :active-icon="route.meta!.bottombar!.icon.active"
+        :icon="barIcon(route).default"
+        :active-icon="barIcon(route).active"
         active-icon-color="var(--p-primary-color)"
         :to="route.path"
         label=""
@@ -34,10 +34,17 @@
 import { routes } from '@/router/index.js';
 
 const { bottombarHeight } = useSharedCuiStates();
+const { bottomBar } = useNavLayout();
+
+const menuRoutes = routes.filter((route) => route.name === 'Menu');
 
 const bottombarRef = useTemplateRef('bottombarRef');
 
-const bottomRoutes = computed<RouteRecordRaw[]>(() => routes.filter((route) => route.meta?.bottombar && route.meta.auth && hasPermission(route)));
+const barRoutes = computed<RouteRecordRaw[]>(() => [...bottomBar.value, ...menuRoutes]);
+
+function barIcon(route: RouteRecordRaw) {
+  return (route.meta?.navbar ?? route.meta!.bottombar!).icon;
+}
 
 defineExpose({
   bottombarRef,

@@ -1433,6 +1433,7 @@ export default {
         view_name_taken: 'A view with this name already exists',
       },
       hint: {
+        bottom_bar_pages: 'From left to right. Menu always comes last and lists every page.',
         nav_settings_in_nav: 'Shows the settings pages as their own group in the sidebar.',
         nav_group_collapsible: 'The {group} group can be collapsed in the sidebar.',
         aspect_ratio: 'Forces the camera aspect ratio to the selected value',
@@ -1589,6 +1590,7 @@ export default {
         privacy_no_end: 'No end',
       },
       label: {
+        bottom_bar_pages: 'Pages in the bar',
         nav_settings_in_nav: 'Settings pages in the navigation',
         nav_group_collapsible: '{group} collapsible',
         aspect_ratio: 'Aspect ratio',
@@ -4542,6 +4544,7 @@ export default {
       edit: 'Edit',
       navigation: 'Navigation',
       navigation_info: 'What the sidebar shows and which of its groups fold away. The layout is saved with your account.',
+      bottom_bar_info: 'Which pages the bar at the bottom of the screen shows. The layout is saved with your account.',
       interface: 'Interface',
       interface_info: 'Start pages, table size and sidebar of camera.ui on this device. Other devices keep their own choice.',
       invalid_domain: 'Invalid domain',

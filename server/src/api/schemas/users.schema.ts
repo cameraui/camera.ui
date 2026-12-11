@@ -328,6 +328,7 @@ export const userPreferencesNavLayout = zod.object({
   collapsible: navLayoutCollapsible.optional(),
   settingsInNav: zod.boolean().optional(),
   hidden: zod.string().array().optional(),
+  bottomBar: zod.string().array().optional(),
 });
 
 export const userPreferences = zod.object({

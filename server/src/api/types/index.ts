@@ -1103,6 +1103,7 @@ export interface NavLayoutSettings {
   collapsible?: Partial<Record<NavGroup | 'settings', boolean>>;
   settingsInNav?: boolean;
   hidden?: string[];
+  bottomBar?: string[];
 }
 
 export interface InterfaceSettinges {
