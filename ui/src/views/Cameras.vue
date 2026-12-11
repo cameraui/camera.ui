@@ -207,6 +207,7 @@
 <script setup lang="ts">
 import { useRecordingsDelete } from '@camera.ui/nvr';
 import SelectAllIcon from '~icons/fluent/select-all-on-20-filled';
+import CameraIcon from '~icons/mdi/cctv';
 import CheckCircleIcon from '~icons/mdi/check-circle-outline';
 import TrashIcon from '~icons/mdi/delete-outline';
 import EyeIcon from '~icons/mdi/eye';
@@ -216,7 +217,7 @@ import PencilIcon from '~icons/mdi/pencil-outline';
 import PlusIcon from '~icons/typcn/plus';
 
 import { CamerasQuery, removeCameraFn } from '@/api/routes/cameras.js';
-import { isSelectClick } from '@/common/entryMenu.js';
+import { cameraPath, isSelectClick } from '@/common/entryMenu.js';
 import { cameraAspectRatio, keepUnchangedItems } from '@/common/utils.js';
 import CuiCameraSnapshot from '@/components/CuiCameraSnapshot/CuiCameraSnapshot.vue';
 import { CAMERA_SETUP_DIALOG_SIZE } from '@/components/CuiCameraSetup/types.js';
@@ -356,6 +357,7 @@ function deviceMenuItems(entry: HTMLElement): MenuItem[] {
   const hidden = isDeviceHidden(device);
   const camera = device.type === 'camera';
   return [
+    { key: 'camera', label: t('components.entry_menu.open_camera'), icon: CameraIcon, hide: !camera, to: cameraPath(device.name) },
     { key: 'edit', label: t('components.form.button.edit'), icon: PencilIcon, hide: !camera, onClick: () => drawer.open({ cameraName: device.name }) },
     { key: 'connect', label: t('views.devices.connect'), icon: LinkIcon, hide: camera || hidden, onClick: () => handleRowClick(device) },
     {

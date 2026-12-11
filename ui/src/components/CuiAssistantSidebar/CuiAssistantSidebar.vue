@@ -117,7 +117,7 @@ const groups = computed(() => {
 onClickOutside(sidebarRef, (event) => {
   if (!props.isOpen || !props.isOverlay) return;
   const target = event.target as HTMLElement;
-  if (target.closest('#assistant-sidebar-toggle')) return;
+  if (!target.closest('#app') || target.closest('#assistant-sidebar-toggle')) return;
   emit('close');
 });
 </script>

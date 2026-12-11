@@ -25,7 +25,7 @@
         @edit="startEdit"
       />
 
-      <div v-if="pageId === CAMERAS_PAGE" class="home__page" :class="{ 'home__page--empty': noCameras || pageEmpty }" :style="{ gap: `${gap}px` }">
+      <div v-if="pageId === CAMERAS_PAGE" class="home__page cui-tab-slide" :class="{ 'home__page--empty': noCameras || pageEmpty }" :style="{ gap: `${gap}px` }">
         <CuiCameraEvents
           v-if="waiting.cameras || cameras.length"
           :cameras
@@ -86,8 +86,8 @@
           </CuiHomeCameraFlow>
         </section>
       </div>
-      <CuiHomeSkeleton v-else-if="!showContent" :columns :gap />
-      <div v-else class="home__page" :class="{ 'home__page--empty': pageEmpty }" :style="{ gap: `${gap}px` }">
+      <CuiHomeSkeleton v-else-if="!showContent" class="cui-tab-slide" :columns :gap />
+      <div v-else class="home__page cui-tab-slide" :class="{ 'home__page--empty': pageEmpty }" :style="{ gap: `${gap}px` }">
         <CuiEmptyState
           v-if="pageEmpty"
           :title="t(pageId === HOME_PAGE ? 'views.home_dashboard.home_empty' : 'views.home_dashboard.room_empty')"
@@ -207,6 +207,7 @@ import PinIcon from '~icons/mdi/pin-outline';
 import PlusIcon from '~icons/mdi/plus';
 
 import { sensorIcon } from '@/common/sensorDisplay.js';
+import { slideTab } from '@/common/tabSlide.js';
 import { randomId } from '@/common/utils.js';
 import HomeProfileDialog from '@/components/CuiDialog/templates/HomeProfile/HomeProfile.vue';
 import { cameraActivity } from '@/components/CuiFloorplan/utils.js';
@@ -375,7 +376,13 @@ const pageId = computed({
     const asked = typeof route.query.page === 'string' ? route.query.page : startPage.value;
     return opens(asked) ? asked : CAMERAS_PAGE;
   },
-  set: (id: string) => router.replace({ query: { ...route.query, page: id === startPage.value ? undefined : id } }),
+  set: (id: string) =>
+    slideTab(
+      tabs.value.map((tab) => tab.id),
+      pageId.value,
+      id,
+      () => router.replace({ query: { ...route.query, page: id === startPage.value ? undefined : id } }),
+    ),
 });
 const room = computed(() => rooms.value.find((entry) => entry.id === pageId.value));
 const everything = computed<HomePageContent>(() => ({ cameras: cameras.value, tiles: tiles.value, batteries: batteries.value }));

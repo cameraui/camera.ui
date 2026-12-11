@@ -31,8 +31,11 @@ const FALLBACKS: Record<Position, Position[]> = {
 
 const FADE_IN_MS = 250;
 
-const INTERACTIVE =
-  'a[href], button, input, select, textarea, label, [role="button"], [role="link"], [role="menuitem"], [role="tab"], [role="switch"], [role="checkbox"]';
+const INTERACTIVE = [
+  'a[href], button, input, select, textarea, label',
+  '[role="button"], [role="link"], [role="menuitem"], [role="tab"], [role="switch"], [role="checkbox"]',
+  '.cui-datatable--row-click .p-datatable-tbody > tr:not(.p-datatable-row-expansion), .cui-chart-row-link',
+].join(', ');
 
 const states = new WeakMap<Element, TooltipState>();
 
@@ -57,6 +60,7 @@ export const tooltip: ObjectDirective<HTMLElement, TooltipValue> = {
       target.addEventListener('pointerenter', onPointerEnter);
       target.addEventListener('pointerleave', onPointerLeave);
       target.addEventListener('click', onClick);
+      target.addEventListener('pointerup', onPointerUp);
     }
     target.addEventListener('keydown', onKeydown);
     // the same listener with the same options is added only once
@@ -80,6 +84,7 @@ export const tooltip: ObjectDirective<HTMLElement, TooltipValue> = {
     target.removeEventListener('pointerenter', onPointerEnter);
     target.removeEventListener('pointerleave', onPointerLeave);
     target.removeEventListener('click', onClick);
+    target.removeEventListener('pointerup', onPointerUp);
     target.removeEventListener('keydown', onKeydown);
     states.delete(el);
     states.delete(target);
@@ -122,11 +127,18 @@ function onPointerLeave(event: PointerEvent): void {
 }
 
 function onClick(event: MouseEvent): void {
+  toggle(event, () => lastPointerType === 'touch' && !event.composedPath().some((node) => node instanceof Element && node.matches(INTERACTIVE)));
+}
+
+function onPointerUp(event: PointerEvent): void {
+  if (event.pointerType === 'touch' && (event.currentTarget as Element).matches(':disabled')) toggle(event, () => true);
+}
+
+function toggle(event: Event, canShow: () => boolean): void {
   const state = states.get(event.currentTarget as Element);
   if (!state) return;
   if (state === active) hide();
-  // a tap meant for a button shows nothing; checked on the path, an earlier handler may have re-rendered the tapped icon away
-  else if (lastPointerType === 'touch' && !event.composedPath().some((node) => node instanceof Element && node.matches(INTERACTIVE))) show(state);
+  else if (canShow()) show(state);
 }
 
 function onPointerDown(event: PointerEvent): void {

@@ -1,3 +1,4 @@
+import type { UseSwipeDirection } from '@vueuse/core';
 import type { Ref } from 'vue';
 
 export interface UseTabSwipeOptions {
@@ -11,7 +12,7 @@ export function useTabSwipe(target: Ref<HTMLElement | null>, onTabSwipe: (direct
   const { isTouch } = useSharedCuiUserAgent();
 
   const excludeSelectors = [...DEFAULT_EXCLUDE, ...(options.exclude ?? [])];
-  const allowSwipe = ref(true);
+  let allowSwipe = true;
 
   function handlesHorizontalDrag(el: HTMLElement): boolean {
     let node: HTMLElement | null = el;
@@ -26,22 +27,17 @@ export function useTabSwipe(target: Ref<HTMLElement | null>, onTabSwipe: (direct
 
   function onSwipeStart(e: TouchEvent | PointerEvent) {
     const eventTarget = e.target as HTMLElement;
-    if (INTERACTIVE_ELEMENTS.includes(eventTarget.tagName) || excludeSelectors.some((selector) => eventTarget.closest(selector)) || handlesHorizontalDrag(eventTarget)) {
-      allowSwipe.value = false;
-    }
+    allowSwipe = !(
+      INTERACTIVE_ELEMENTS.includes(eventTarget.tagName) ||
+      excludeSelectors.some((selector) => eventTarget.closest(selector)) ||
+      handlesHorizontalDrag(eventTarget)
+    );
   }
 
-  function onSwipeEnd() {
-    allowSwipe.value = true;
+  function onSwipeEnd(_event: TouchEvent | PointerEvent, direction: UseSwipeDirection) {
+    if (allowSwipe && (direction === 'left' || direction === 'right')) onTabSwipe(direction);
   }
 
-  const { isSwiping, direction } = isTouch.value
-    ? useSwipe(target, { threshold: 50, onSwipeStart, onSwipeEnd })
-    : usePointerSwipe(target, { threshold: 50, onSwipeStart, onSwipeEnd });
-
-  watch([isSwiping, direction], () => {
-    if (isSwiping.value && allowSwipe.value && (direction.value === 'left' || direction.value === 'right')) {
-      onTabSwipe(direction.value);
-    }
-  });
+  if (isTouch.value) useSwipe(target, { threshold: 50, onSwipeStart, onSwipeEnd });
+  else usePointerSwipe(target, { threshold: 50, onSwipeStart, onSwipeEnd });
 }

@@ -41,6 +41,7 @@
         <template v-for="(item, index) in items" :key="item.key ?? item.label">
           <div v-if="index > 0 && isDanger(item) && !isDanger(items[index - 1])" class="cui-entry-menu__divider" />
           <button
+            v-tooltip="item.tooltip"
             type="button"
             role="menuitem"
             class="cui-entry-menu__item"

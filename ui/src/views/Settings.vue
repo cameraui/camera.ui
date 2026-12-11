@@ -43,7 +43,7 @@
 
         <div
           ref="containerRef"
-          class="px-2 h-full w-full"
+          class="cui-tab-slide px-2 h-full w-full"
           :class="{
             'pt-4': smBreakpoint,
             'pt-[calc(40px+2rem)]': !smBreakpoint,
@@ -60,6 +60,8 @@
 </template>
 
 <script setup lang="ts">
+import { slideTab } from '@/common/tabSlide.js';
+
 import type CuiSubNavbar from '@/components/CuiSubNavbar/CuiSubNavbar.vue';
 import type { SubNavbarState } from '@/components/CuiSubNavbar/types.js';
 
@@ -81,12 +83,13 @@ const loadingSubview = computed(() => routerLoading.value && routeMeta.showRoute
 useTabSwipe(containerRef, (swipeDirection) => {
   if (isListRoute.value) return;
 
-  const uiRoutes = sections.value.flatMap((section) => section.routes);
-  const oldRouteIndex = uiRoutes.findIndex((route) => route.path === router.currentRoute.value.path.split('/settings/')[1]);
-  const newRoute = swipeDirection === 'right' ? uiRoutes[oldRouteIndex - 1] : uiRoutes[oldRouteIndex + 1];
+  const paths = sections.value.flatMap((section) => section.routes).map((route) => route.path);
+  const current = router.currentRoute.value.path.split('/settings/')[1];
+  const index = paths.indexOf(current);
+  const next = paths[swipeDirection === 'right' ? index - 1 : index + 1];
 
-  if (newRoute) {
-    router.replace({ path: newRoute.path });
+  if (next) {
+    slideTab(paths, current, next, () => router.replace({ path: next }));
   }
 });
 

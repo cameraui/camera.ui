@@ -1,5 +1,5 @@
 <template>
-  <div ref="root" class="cui-datatable relative w-full">
+  <div ref="root" class="cui-datatable relative w-full" :class="{ 'cui-datatable--row-click': $attrs.onRowClick }">
     <Transition name="fade">
       <div v-if="canScrollRight" class="pointer-events-none absolute right-[0px] top-[-10px] z-2">
         <i-flowbite:arrow-right-outline width="20px" height="20px" class="opacity-15" />

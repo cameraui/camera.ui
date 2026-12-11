@@ -737,8 +737,10 @@ function sensorPreview(entry: HTMLElement): EntryMenuPreview | undefined {
 
 function deviceMenuItems(entry: HTMLElement): MenuItem[] {
   const id = entryRowId(entry);
-  if (!id || !devices.value?.some((device) => device.id === id)) return [];
+  const device = devices.value?.find((item) => item.id === id);
+  if (!id || !device) return [];
   return [
+    { key: 'plugin', label: t('components.entry_menu.open_plugin'), icon: PluginIcon, to: `/plugins/${device.pluginName}` },
     {
       key: 'revoke',
       label: t('views.settings.notifications.revoke'),

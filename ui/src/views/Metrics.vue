@@ -15,7 +15,7 @@
         <Tab value="storage" class="text-sm">{{ $t('views.metrics.tab_storage') }}</Tab>
       </TabList>
 
-      <TabPanels class="!p-0 !bg-transparent">
+      <TabPanels class="cui-tab-slide !p-0 !bg-transparent">
         <TabPanel value="overview">
           <div class="flex flex-col gap-6">
             <div>
@@ -308,14 +308,15 @@ import { ArcElement, Chart as ChartJS, DoughnutController } from 'chart.js';
 import { Doughnut } from 'vue-chartjs';
 import RestartIcon from '~icons/ic/round-restart-alt';
 import CameraIcon from '~icons/mdi/cctv';
-import HistoryIcon from '~icons/mdi/history';
 import TrashIcon from '~icons/mdi/delete-outline';
+import HistoryIcon from '~icons/mdi/history';
 
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { FrameWorkerQuery } from '@/api/routes/frameWorkers.js';
 import { PluginsQuery } from '@/api/routes/plugins.js';
 import { ServerQuery } from '@/api/routes/server.js';
 import { cameraPath } from '@/common/entryMenu.js';
+import { slideTab } from '@/common/tabSlide.js';
 import { isHeaderChart } from '@/components/CuiChartTable/types.js';
 import DeleteCameraRecordingsDialog from '@/components/CuiDialog/templates/DeleteCameraRecordings/DeleteCameraRecordings.vue';
 import BenchmarkDialog from '@/components/CuiDialog/templates/DetectionBenchmark/DetectionBenchmark.vue';
@@ -408,7 +409,7 @@ const tablePtOptions: DataTablePassThroughOptions = {
 const containerRef = useTemplateRef('containerRef');
 const storageTableRef = useTemplateRef('storageTableRef');
 const storageChart = useTemplateRef<{ chart: ChartJS<'doughnut'> | null }>('storageChart');
-const currentTab = ref('overview');
+const shownTab = ref('overview');
 const showInference = ref(false);
 const showStreams = ref(false);
 const tablePages = ref({ frameworker: 1, plugins: 1, streams: 1 });
@@ -461,6 +462,14 @@ const workerBadge = {
   badgeTo: (item: ProcessInfo) => (item.worker ? '/workers' : undefined),
   badgeTooltip: (item: ProcessInfo) => (item.worker ? t('views.metrics.tip_worker', { name: item.worker }) : undefined),
 };
+
+const currentTab = computed({
+  get: () => shownTab.value,
+  set: (tab: string) =>
+    slideTab(METRICS_TABS, shownTab.value, tab, () => {
+      shownTab.value = tab;
+    }),
+});
 
 const headers = computed<(type: 'system' | 'core' | 'frameworker' | 'plugins') => TableHeader[]>(() => {
   return (type) => {
@@ -1191,7 +1200,8 @@ function storageMenuItems(entry: HTMLElement): MenuItem[] {
     { key: 'camera', label: t('components.entry_menu.open_camera'), icon: CameraIcon, hide: row.removed, to: cameraPath(row.name) },
     {
       key: 'delete',
-      label: deleteRecordingsTooltip(row),
+      label: t('views.metrics.delete_recordings'),
+      tooltip: row.recordingEnabled ? t('views.metrics.delete_recordings_recording') : undefined,
       icon: TrashIcon,
       hide: !canDeleteRecordings.value || row.deleting,
       disabled: row.recordingEnabled || row.usedBytes <= 0,
@@ -1199,10 +1209,6 @@ function storageMenuItems(entry: HTMLElement): MenuItem[] {
       onClick: () => confirmDeleteRecordings(row),
     },
   ];
-}
-
-function deleteRecordingsTooltip(row: CameraStorageRow): string {
-  return row.recordingEnabled ? t('views.metrics.delete_recordings_recording') : t('views.metrics.delete_recordings');
 }
 
 function confirmDeleteRecordings(row: CameraStorageRow) {

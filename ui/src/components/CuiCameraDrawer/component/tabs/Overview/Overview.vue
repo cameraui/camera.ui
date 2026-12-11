@@ -4,23 +4,49 @@
   </div>
 
   <div v-else class="overview-container">
-    <div class="relative">
-      <div v-if="cameraObject?.disabled" class="absolute top-2 right-2 z-3 flex items-center gap-1 px-2 py-1 bg-black/60 rounded-full pointer-events-none">
+    <div class="relative bg-black" :style="{ aspectRatio: cameraAspectRatio(camera) }">
+      <div v-if="cameraObject?.disabled" class="absolute top-2 left-2 z-3 flex items-center gap-1 px-2 py-1 bg-black/60 rounded-full pointer-events-none">
         <i-fluent:video-off-32-filled class="w-3.5 h-3.5 text-red-400" />
         <span class="text-xs text-white/80">{{ $t('views.camera.camera_disabled') }}</span>
       </div>
-      <div v-else-if="isPrivate" class="absolute top-2 right-2 z-2 flex items-center gap-1 px-2 py-1 bg-black/60 rounded-full pointer-events-none">
+      <div v-else-if="isPrivate" class="absolute top-2 left-2 z-2 flex items-center gap-1 px-2 py-1 bg-black/60 rounded-full pointer-events-none">
         <i-mdi:eye-off class="w-3.5 h-3.5 text-violet-400" />
         <span class="text-xs text-white/80">{{ privacyLabel }}</span>
       </div>
       <div
         v-else-if="cameraObject?.detectionSettings?.snooze"
-        class="absolute top-2 right-2 z-2 flex items-center gap-1 px-2 py-1 bg-black/60 rounded-full pointer-events-none"
+        class="absolute top-2 left-2 z-2 flex items-center gap-1 px-2 py-1 bg-black/60 rounded-full pointer-events-none"
       >
         <i-solar:moon-sleep-bold class="w-3.5 h-3.5 text-amber-400" />
         <span class="text-xs text-white/80">{{ snoozedLabel }}</span>
       </div>
-      <CuiCameraSnapshot :camera="cameraObject as unknown as DBCamera" :src="latestSnapshotSrc" />
+      <CuiCameraCard
+        v-if="live"
+        source-role="low-resolution"
+        activity-mode="always-on"
+        streaming-mode="auto"
+        :camera-info="camera"
+        :toolbar="false"
+        :control="false"
+        :subcontrol="false"
+        :isolated-stream="true"
+        :double-click-zoom="false"
+        :bounding-box-overlay="false"
+        card-click-action="none"
+        live-indicator-overlay
+        flat-card
+        class="w-full"
+      />
+      <CuiCameraSnapshot v-else :camera="cameraObject as unknown as DBCamera" :src="latestSnapshotSrc" width="100%" height="100%" />
+      <CuiTileCornerButton
+        v-if="!cameraObject.disabled"
+        :label="live ? $t('components.sensor_tile.show_snapshot') : $t('components.sensor_tile.show_live')"
+        class="!absolute top-2 right-2 z-21"
+        @click="live = !live"
+      >
+        <i-mdi:stop v-if="live" />
+        <i-mdi:play v-else />
+      </CuiTileCornerButton>
     </div>
 
     <div class="overview-section">
@@ -45,6 +71,8 @@
           </template>
         </Column>
       </CuiDataTable>
+
+      <Button v-if="!onCameraPage" class="w-full mt-4" :label="$t('components.entry_menu.open_camera')" @click="router.push(cameraPath(camera.name))" />
     </div>
 
     <div v-if="detectionSensors.length" class="overview-section">
@@ -83,12 +111,14 @@ import { isReactiveMotionSensor, useSensors } from '@camera.ui/browser';
 import { MotionProperty } from '@camera.ui/sdk';
 import { chosenSensorId, isSingleProviderType } from '@shared/types';
 
+import { usePrivacyActive, usePrivacyLabel } from '@/common/cameraPrivacy.js';
+import { cameraPath } from '@/common/entryMenu.js';
+import { cameraAspectRatio, formatDayTime } from '@/common/utils.js';
 import CuiSensorTile from '@/components/CuiSensorTile/CuiSensorTile.vue';
 import { DETECTION_TYPES, HELPER_TYPES } from '@/components/CuiSensorTile/detection/groups.js';
+import CuiTileCornerButton from '@/components/CuiSensorTile/frame/CuiTileCornerButton.vue';
 import { compareSensorTypes } from '@/components/CuiSensorTile/order.js';
 import { hasSensorTile } from '@/components/CuiSensorTile/tiles.js';
-import { usePrivacyActive, usePrivacyLabel } from '@/common/cameraPrivacy.js';
-import { formatDayTime } from '@/common/utils.js';
 import { sensorProvidedForCamera } from '@/utils/sensorSlots.js';
 
 import type { StreamStatus } from '@/composables/sockets/useStreamStatus.js';
@@ -100,11 +130,16 @@ import type { CameraOptionsTabProps, OverviewRow } from '../../types.js';
 const props = defineProps<CameraOptionsTabProps>();
 
 const { t, locale } = useI18n();
+const router = useRouter();
 const { getCameraStatus, connect: connectStreamStatus } = useStreamStatus();
-const { cameraDevice, latestSnapshotSrc } = toRefs(props);
+const { camera, cameraDevice, latestSnapshotSrc } = toRefs(props);
 const { sensors: allSensors } = useSensors(cameraDevice);
 
 const canControl = canControlSensors();
+
+const live = ref(false);
+
+const onCameraPage = computed(() => router.currentRoute.value.path === cameraPath(camera.value.name));
 
 connectStreamStatus();
 

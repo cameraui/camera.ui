@@ -210,6 +210,7 @@
                 <div
                   v-for="member in data.members"
                   :key="member.id"
+                  role="button"
                   class="group flex items-center gap-2 min-w-0 py-1.5 pr-2 cursor-pointer text-sm"
                   :data-member="member.id"
                   @click="handleMemberClick(member)"
@@ -333,6 +334,7 @@
                 <div
                   v-for="item in data.items"
                   :key="discoveredKey(item)"
+                  role="button"
                   class="flex items-center gap-2 min-w-0 py-1.5 pr-2 cursor-pointer text-sm"
                   :class="{ 'opacity-50': sensorsSocket.isHidden(item) }"
                   @click="handleDiscoveredItemClick(item)"

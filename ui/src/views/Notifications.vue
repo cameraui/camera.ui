@@ -8,10 +8,7 @@
       >
         <div
           class="notification-row group flex gap-3 sm:gap-4 px-2 cursor-pointer select-none"
-          :class="[
-            nested ? 'py-2 items-center' : 'py-3 items-start',
-            { 'notification-row-active': !selectionMode && item.id === selected?.id && (!mdBreakpoint || sheetOpen) },
-          ]"
+          :class="[nested ? 'py-2 items-center' : 'py-3 items-start', { 'notification-row-active': isActive(item) }]"
           @click="onRowClick(item, $event)"
         >
           <CuiSelectMark v-if="selectionMode" :selected="selectedIds.has(item.id)" class="self-center" />
@@ -127,8 +124,12 @@
             <div v-if="groups.length" key="content" class="flex flex-col gap-4">
               <section v-for="group in groups" :key="group.key" :data-day="group.label" class="notification-day">
                 <span class="card-title text-color">{{ group.label }}</span>
-                <div class="notification-rows flex flex-col divide-y divide-(--border-color)">
-                  <div v-for="row in group.rows" :key="row.head.id">
+                <div class="notification-rows flex flex-col">
+                  <div
+                    v-for="row in group.rows"
+                    :key="row.head.id"
+                    :class="{ 'notification-group-open': row.series.length && expandedIds.has(row.head.id), 'notification-group-active': isActive(row.head) }"
+                  >
                     <ReuseRow :item="row.head" :series="row.series" />
                     <div v-if="row.series.length && expandedIds.has(row.head.id)" class="ml-4 mb-2 border-l-2 border-primary-500/30">
                       <ReuseRow v-for="child in row.series" :key="child.id" :item="child" :nested="true" />
@@ -480,6 +481,10 @@ function selectItem(item: StoredNotification) {
   if (!selectedIds.value.has(item.id)) toggleSelection(item.id);
 }
 
+function isActive(item: StoredNotification): boolean {
+  return !selectionMode.value && item.id === selected.value?.id && (!mdBreakpoint.value || sheetOpen.value);
+}
+
 function onRowClick(item: StoredNotification, event: MouseEvent) {
   if (!selectionMode.value && isSelectClick(event)) {
     selectItem(item);
@@ -595,13 +600,15 @@ onMounted(() => {
   background: var(--card-inner-background);
 }
 
-.notification-rows > * {
+.notification-rows > * + * > .cui-swipe:first-child {
+  border-top: 1px solid var(--border-color);
   transition: border-color 0.2s;
 }
 
-.notification-rows > :has(> .cui-swipe:last-child .notification-row:is(:hover, .notification-row-active)),
-.notification-rows > :has(+ * > .cui-swipe:first-child .notification-row:is(:hover, .notification-row-active)) {
-  border-color: transparent;
+.notification-rows > * > .cui-swipe:first-child:hover,
+.notification-rows > .notification-group-active > .cui-swipe:first-child,
+.notification-rows > :not(.notification-group-open):is(:hover, .notification-group-active) + * > .cui-swipe:first-child {
+  border-top-color: transparent;
 }
 
 .notification-row-active,

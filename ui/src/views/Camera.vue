@@ -22,7 +22,7 @@
           ref="cameraPaneRef"
           :class="{
             flex: !smBreakpoint,
-            'h-full': !smBreakpoint && recordingsInSheet,
+            'h-full': paneFillsColumn,
           }"
           :style="recordingsInSheet ? undefined : { maxHeight: `min(${cameraShare * 100}%, calc(100% - ${TABS_MIN_HEIGHT}px))` }"
         >
@@ -45,6 +45,7 @@
             :pip-camera="pipCameraQuery"
             @open-camera="openPipCamera"
             :camera-name-overlay="false"
+            :card-fit="paneFillsColumn ? 'contain' : 'aspect'"
             show-shortcuts
             view-transition
             class="flex-1 h-full min-w-0"
@@ -365,6 +366,7 @@ const cameraCardIsFullscreen = computed(() => Boolean(cameraCardRef.value?.isFul
 const cardTimeline = computed(() => xmdBreakpoint.value && !shortBreakpoint.value);
 const sideTimeline = computed(() => !smBreakpoint.value && !cardTimeline.value);
 const recordingsInSheet = computed(() => smBreakpoint.value || shortBreakpoint.value);
+const paneFillsColumn = computed(() => !smBreakpoint.value && recordingsInSheet.value);
 const assistantReady = computed(() => assistantStatus.value?.state === 'ready');
 const horizontalTimeline = computed(() => cardTimeline.value || cameraCardIsFullscreen.value);
 
