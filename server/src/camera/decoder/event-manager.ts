@@ -178,6 +178,10 @@ function mayAlert(label: string, box: BoundingBox | undefined, hits: Set<string>
   return claiming.some((zone) => hits?.has(zone.name));
 }
 
+function alertVerdict(segment: RecordedSegment): string {
+  return segment.detections.map((detection) => `${detection.label}:${detection.alert}`).join();
+}
+
 function jpegInfo(jpeg: Buffer): string {
   const size = jpegSize(jpeg);
   return `${size ? `${size.width}x${size.height}` : '?x?'}/${Math.round(jpeg.length / 1024)}kb`;
@@ -407,13 +411,16 @@ export class DetectionEventManager {
       if (!this.activeSegment) {
         if (hasDetections) this.openSegment(data, now);
       } else if (hasDetections) {
+        const verdict = alertVerdict(this.activeSegment);
         this.enrichSegment(data, now);
         if (data.thumbnails && data.thumbnails.length > 0) {
           this.updateThumbnails(data.thumbnails);
         }
         this.activeEvent.lastUpdate = now;
         this.updateTypes();
-        this.publishSegmentThrottled('segment-update');
+        // the push decides when its wait ends, a throttled verdict would reach it seconds later
+        if (alertVerdict(this.activeSegment) !== verdict) this.publishSegment('segment-update');
+        else this.publishSegmentThrottled('segment-update');
       }
     } else if (this.activeSegment && this.segmentClosePendingSince === null) {
       // linger before closing: a reopening span continues this segment, timer-driven so tickless cameras close too
