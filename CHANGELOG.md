@@ -2,6 +2,38 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.6.5]
+
+### Added
+
+- **Push in the browser.** Chrome, Edge, Firefox and Safari get notifications from your server even with no camera.ui tab open, without the app and without camera.ui Cloud. Turning on notifications in the browser turns it on, later **This device** under **Settings → Notifications** switches it. See [Notifications](https://docs.cameraui.com/notifications/#push-in-the-browser).
+
+- **Pick the pages in the bar on phones.** Under **Settings → Appearance → Navigation**, the first four buttons of the bottom bar can show any page, the menu stays on the right. See [Getting started](https://docs.cameraui.com/intro/getting-started#getting-around).
+
+- **Automations wait for things.** A sensor trigger can fire once a value has held for a while, a door open for ten minutes for example. **Wait for** pauses a flow until a sensor value or a new detection comes. See [Building automations](https://docs.cameraui.com/automations/#conditions).
+
+- **Automations remember values between runs.** **Set variable** can keep a value for the automation or for all automations, a counter for example, and **At most every** lets a flow through once per period. **Stored values** on the Automations page shows what is kept. See [Building automations](https://docs.cameraui.com/automations/#passing-values-between-steps).
+
+- **One automation can run another.** The **Automation** action starts another one with inputs and gets its output back, or turns it on or off. See [Building automations](https://docs.cameraui.com/automations/#actions).
+
+- **Sunrise and sunset in automations.** A new trigger fires at dawn, sunrise, sunset or dusk, and **Time** can start or end at a sun time. The location for it is set under **Settings → System**. See [Building automations](https://docs.cameraui.com/automations/#triggers).
+
+- **The assistant builds automations in the editor.** **Describe it** turns a sentence into steps on the canvas, you check them and save. See [Building automations](https://docs.cameraui.com/automations/#how-a-flow-works).
+
+- **See how a run went in the editor.** **Show in editor** in an automation's **History** frames the steps that ran, and after **Run** the editor shows the run right away. **History** is also in the menu of an automation on the Automations page. See [Building automations](https://docs.cameraui.com/automations/#options-and-running).
+
+- **New templates in the automation store.** Door left open, doorbell not answered, person at night, light at sunset and visitors per day are ready to import. See [Blueprints & store](https://docs.cameraui.com/automations/blueprints#community-blueprints).
+
+### Fixed
+
+- **Alert zones hold for cameras that detect objects themselves.** A notification could still come from outside the zone, although object assist had already found the object there.
+
+- **The keyboard no longer covers fields in dialogs on phones.** Fields further down scroll up above it, and the suggestions of a field open above the field when the keyboard leaves no room below.
+
+- **Server updates no longer get stuck on "Another update is already in progress".** It could happen after camera.ui was restarted in the middle of an update, mostly in Docker, and stayed through further restarts. Comes with the new Docker image or, on bare metal, a [launcher update](https://docs.cameraui.com/install/linux#updating-the-launcher).
+
+- **The automation editor opens with every step in view.** Steps further away from the start of the canvas were outside the view until you pressed **Fit**.
+
 ## [2.6.4]
 
 ### After the update
