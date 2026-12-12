@@ -139,6 +139,7 @@ import { BASE_AUDIO_LABELS, SensorType } from '@camera.ui/sdk';
 
 import { audioLabelKey } from '@/common/eventLabels.js';
 
+import { detectionKindOptions, OBJECT_KINDS } from './detectionKinds.js';
 import { useCameraOptions } from './useCameraOptions.js';
 
 import type { ConfigNodeUpdateEmits, ConfigTriggerDetectionProps } from '../types.js';
@@ -146,7 +147,6 @@ import type { ConfigNodeUpdateEmits, ConfigTriggerDetectionProps } from '../type
 type SubFilter = 'faceFilter' | 'licensePlateFilter' | 'audioLabels' | 'classifierFilter';
 
 const SIMPLE_PHASES = ['start', 'end', 'update'] as const;
-const OBJECT_KINDS = ['person', 'vehicle', 'animal'];
 const KIND_FILTERS: Record<string, SubFilter> = { face: 'faceFilter', license_plate: 'licensePlateFilter', audio: 'audioLabels', classifier: 'classifierFilter' };
 const KIND_SENSORS: Record<string, SensorType> = {
   face: SensorType.Face,
@@ -185,16 +185,7 @@ const whenOptions = [
   { label: t('components.automation_nodes.when_repeated'), value: 'update' },
 ];
 
-const allKindOptions = [
-  { label: t('components.automation_nodes.label_motion'), value: 'motion' },
-  { label: t('components.automation_nodes.label_person'), value: 'person' },
-  { label: t('components.automation_nodes.label_vehicle'), value: 'vehicle' },
-  { label: t('components.automation_nodes.label_animal'), value: 'animal' },
-  { label: t('components.automation_nodes.label_face'), value: 'face' },
-  { label: t('components.automation_nodes.label_license_plate'), value: 'license_plate' },
-  { label: t('components.automation_nodes.label_audio'), value: 'audio' },
-  { label: t('components.automation_nodes.label_classifier'), value: 'classifier' },
-];
+const allKindOptions = detectionKindOptions(t);
 
 const audioLabelOptions = BASE_AUDIO_LABELS.map((label) => ({ label: t(audioLabelKey(label)), value: label as string }));
 

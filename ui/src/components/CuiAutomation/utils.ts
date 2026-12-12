@@ -1,6 +1,6 @@
 import { uuidv4 } from '@camera.ui/common/utils';
 
-import type { AutomationNodeData } from './types.js';
+import type { AutomationNodeData, SunEvent } from './types.js';
 
 const INHERITABLE_FIELDS = ['cameraId', 'sensorId', 'sensorType'] as const;
 
@@ -39,22 +39,36 @@ export function initNodeData(data: AutomationNodeData): AutomationNodeData {
   return data;
 }
 
-export function getNodeSummary(
-  data: AutomationNodeData | undefined,
-  cameraName?: (id: string) => string | undefined,
-  sensorLabel?: (id: string) => string | undefined,
-  everyCamera?: string,
-): string | undefined {
+export interface NodeSummaryNames {
+  t: (key: string) => string;
+  cameraName?: (id: string) => string | undefined;
+  sensorLabel?: (id: string) => string | undefined;
+  automationName?: (id: string) => string | undefined;
+}
+
+export function formatDuration(ms: number | undefined): string {
+  if (!ms) return '';
+  if (ms % 3_600_000 === 0) return `${ms / 3_600_000} h`;
+  if (ms % 60_000 === 0) return `${ms / 60_000} min`;
+  return `${Math.round(ms / 1000)} s`;
+}
+
+export function getNodeSummary(data: AutomationNodeData | undefined, names: NodeSummaryNames): string | undefined {
   if (!data) return undefined;
 
-  const cam = (id: string | undefined) => (id ? (cameraName?.(id) ?? id) : undefined);
-  const sensor = (id: string | undefined, type: string | undefined) => (id ? (sensorLabel?.(id) ?? type ?? id) : undefined);
+  const { t } = names;
+  const cam = (id: string | undefined) => (id ? (names.cameraName?.(id) ?? id) : undefined);
+  const sensor = (id: string | undefined, type: string | undefined) => (id ? (names.sensorLabel?.(id) ?? type ?? id) : undefined);
+  const sun = (event: SunEvent, offset = 0) => `${t(`components.automation_nodes.sun_${event}`)}${offset ? ` ${offset > 0 ? '+' : '-'}${Math.abs(offset)} min` : ''}`;
+  const joined = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ') || undefined;
 
   switch (data.type) {
     case 'trigger-detection':
-      return data.cameraIds.length > 0 ? data.cameraIds.map(cam).join(', ') : everyCamera;
+      return data.cameraIds.length > 0 ? data.cameraIds.map(cam).join(', ') : t('components.automation_nodes.cameras_all');
     case 'trigger-sensor':
-      return sensor(data.sensorId, data.sensorType);
+      return joined(sensor(data.sensorId, data.sensorType), data.value ? `= ${data.value}` : undefined, formatDuration(data.forMs));
+    case 'trigger-sun':
+      return sun(data.event, data.offsetMinutes);
     case 'trigger-schedule':
       return data.cron || undefined;
     case 'trigger-webhook':
@@ -73,8 +87,18 @@ export function getNodeSummary(
       return data.variable || undefined;
     case 'condition-sensorstate':
       return sensor(data.sensorId, data.sensorType);
-    case 'condition-time':
-      return data.startTime && data.endTime ? `${data.startTime} - ${data.endTime}` : undefined;
+    case 'condition-time': {
+      const start = data.startSun ? sun(data.startSun, data.startOffset) : data.startTime;
+      const end = data.endSun ? sun(data.endSun, data.endOffset) : data.endTime;
+      return start && end ? `${start} - ${end}` : undefined;
+    }
+    case 'condition-wait': {
+      const target =
+        data.waitFor === 'sensor' ? sensor(data.sensorId, data.sensorType) : (data.cameraIds ?? []).map(cam).join(', ') || t('components.automation_nodes.cameras_all');
+      return joined(target, formatDuration(data.timeoutMs));
+    }
+    case 'condition-cooldown':
+      return joined(formatDuration(data.periodMs), data.key || undefined);
     case 'action-snapshot':
       return cam(data.cameraId);
     case 'action-camera-control':
@@ -93,8 +117,15 @@ export function getNodeSummary(
       return data.topic || undefined;
     case 'action-delay':
       return `${data.duration} ${data.unit}`;
-    case 'action-variable':
-      return data.variableName || undefined;
+    case 'action-variable': {
+      const prefix = data.scope === 'automation' ? 'state.' : data.scope === 'global' ? 'global.' : '';
+      return data.variableName ? `${prefix}${data.variableName}` : undefined;
+    }
+    case 'action-automation':
+      return joined(
+        t(`components.automation_nodes.automation_mode_${data.mode}`),
+        data.automationId ? (names.automationName?.(data.automationId) ?? data.automationId) : undefined,
+      );
     case 'action-plugin':
       return [data.pluginName, data.method].filter(Boolean).join(': ') || undefined;
     default:

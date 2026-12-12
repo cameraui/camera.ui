@@ -10,9 +10,19 @@ import type { PaletteDragPoint } from '@/composables/usePaletteDrag.js';
 export type AutomationNodeCategory = 'trigger' | 'condition' | 'action' | 'utility';
 
 export type TriggerNodeType =
-  'trigger-detection' | 'trigger-sensor' | 'trigger-schedule' | 'trigger-webhook' | 'trigger-system' | 'trigger-manual' | 'trigger-geofence' | 'trigger-mqtt';
+  | 'trigger-detection'
+  | 'trigger-sensor'
+  | 'trigger-schedule'
+  | 'trigger-webhook'
+  | 'trigger-system'
+  | 'trigger-manual'
+  | 'trigger-geofence'
+  | 'trigger-mqtt'
+  | 'trigger-sun';
 
-export type ConditionNodeType = 'condition-ifelse' | 'condition-switch' | 'condition-sensorstate' | 'condition-time';
+export type ConditionNodeType = 'condition-ifelse' | 'condition-switch' | 'condition-sensorstate' | 'condition-time' | 'condition-wait' | 'condition-cooldown';
+
+export type SunEvent = 'sunrise' | 'sunset' | 'dawn' | 'dusk';
 
 export type ActionNodeType =
   | 'action-snapshot'
@@ -27,7 +37,8 @@ export type ActionNodeType =
   | 'action-output'
   | 'action-camera-control'
   | 'action-mqtt'
-  | 'action-assistant';
+  | 'action-assistant'
+  | 'action-automation';
 
 export type AutomationNodeType = TriggerNodeType | ConditionNodeType | ActionNodeType;
 
@@ -48,6 +59,15 @@ export interface TriggerSensorData {
   sensorId: string;
   sensorType: string;
   properties: string[];
+  value?: string;
+  forMs?: number;
+  throttleMs?: number;
+}
+
+export interface TriggerSunData {
+  type: 'trigger-sun';
+  event: SunEvent;
+  offsetMinutes: number;
 }
 
 export interface TriggerScheduleData {
@@ -92,6 +112,28 @@ export interface ConditionSwitchData {
   type: 'condition-switch';
   variable: string;
   cases: string[];
+}
+
+export interface ConditionWaitData {
+  type: 'condition-wait';
+  waitFor: 'sensor' | 'detection';
+  timeoutMs: number;
+  sensorId: string;
+  sensorType: string;
+  property: string;
+  value: string;
+  cameraIds: string[];
+  detectionLabels: string[];
+  confidenceThreshold: number;
+  faceFilter: string[];
+  licensePlateFilter: string[];
+  audioLabels: string[];
+}
+
+export interface ConditionCooldownData {
+  type: 'condition-cooldown';
+  periodMs: number;
+  key: string;
 }
 
 export interface ConditionSensorStateData {
@@ -173,8 +215,18 @@ export interface ActionDelayData {
 export interface ActionVariableData {
   type: 'action-variable';
   variableName: string;
-  operator: '=' | '+=' | '-=';
+  operator: '=' | '+=' | '-=' | 'clear';
   value: string;
+  scope?: 'run' | 'automation' | 'global';
+  ttlMs?: number;
+}
+
+export interface ActionAutomationData {
+  type: 'action-automation';
+  automationId: string;
+  mode: 'run' | 'enable' | 'disable';
+  wait: boolean;
+  inputs: Array<{ key: string; value: string }>;
 }
 
 export interface ActionPluginData extends RepeatSettings {
@@ -202,6 +254,10 @@ export interface ConditionTimeData {
   type: 'condition-time';
   startTime: string;
   endTime: string;
+  startSun?: SunEvent;
+  startOffset?: number;
+  endSun?: SunEvent;
+  endOffset?: number;
   days: number[];
 }
 
@@ -235,10 +291,13 @@ export type AutomationNodeData =
   | TriggerManualData
   | TriggerGeofenceData
   | TriggerMqttData
+  | TriggerSunData
   | ConditionIfElseData
   | ConditionSwitchData
   | ConditionSensorStateData
   | ConditionTimeData
+  | ConditionWaitData
+  | ConditionCooldownData
   | ActionSnapshotData
   | ActionSensorData
   | ActionNotificationData
@@ -251,7 +310,8 @@ export type AutomationNodeData =
   | ActionPluginData
   | ActionCameraControlData
   | ActionImageInputData
-  | ActionOutputData;
+  | ActionOutputData
+  | ActionAutomationData;
 
 export type AliasedNodeData = AutomationNodeData & { alias?: string };
 
@@ -741,6 +801,39 @@ export interface ConfigTriggerManualProps {
 
 export interface ConfigTriggerGeofenceProps {
   data: TriggerGeofenceData;
+}
+
+export type DurationUnit = 'seconds' | 'minutes' | 'hours';
+
+export interface DurationInputProps {
+  modelValue?: number;
+  max?: number;
+  defaultUnit?: DurationUnit;
+  placeholder?: string;
+  disabled?: boolean;
+}
+
+export interface DurationInputEmits {
+  (e: 'update:modelValue', value: number | undefined): void;
+}
+
+export interface ConfigTriggerSunProps {
+  data: TriggerSunData;
+}
+
+export interface ConfigConditionWaitProps {
+  data: ConditionWaitData;
+  nodeId: string;
+}
+
+export interface ConfigConditionCooldownProps {
+  data: ConditionCooldownData;
+  nodeId: string;
+}
+
+export interface ConfigActionAutomationProps {
+  data: ActionAutomationData;
+  nodeId: string;
 }
 
 export interface VariableSuggestionsProps {

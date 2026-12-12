@@ -9,10 +9,13 @@ const VALID_NODE_TYPES = [
   'trigger-manual',
   'trigger-geofence',
   'trigger-mqtt',
+  'trigger-sun',
   'condition-ifelse',
   'condition-switch',
   'condition-sensorstate',
   'condition-time',
+  'condition-wait',
+  'condition-cooldown',
   'action-snapshot',
   'action-sensor',
   'action-notification',
@@ -26,6 +29,7 @@ const VALID_NODE_TYPES = [
   'action-image-input',
   'action-output',
   'action-assistant',
+  'action-automation',
 ] as const;
 
 const automationNodeSchema = zod.object({
@@ -120,7 +124,14 @@ export const bulkDeleteAutomationsSchema = zod.object({
   ids: zod.array(zod.string().min(1)).min(1).max(10000),
 });
 
+export const clearAutomationVariableSchema = zod.object({
+  scope: zod.enum(['automation', 'global']),
+  flowId: zod.string().max(64).optional(),
+  name: zod.string().min(1).max(128),
+});
+
 export type CreateAutomationInput = zod.output<typeof createAutomationSchema>;
+export type ClearAutomationVariableInput = zod.output<typeof clearAutomationVariableSchema>;
 export type PatchAutomationInput = zod.output<typeof patchAutomationSchema>;
 export type BulkPatchAutomationsInput = zod.output<typeof bulkPatchAutomationsSchema>;
 export type BulkDeleteAutomationsInput = zod.output<typeof bulkDeleteAutomationsSchema>;

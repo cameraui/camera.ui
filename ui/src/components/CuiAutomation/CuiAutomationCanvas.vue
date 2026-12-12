@@ -108,10 +108,13 @@ const nodeTypes: Record<string, any> = {
   'trigger-manual': markRaw(TriggerNode),
   'trigger-geofence': markRaw(TriggerNode),
   'trigger-mqtt': markRaw(TriggerNode),
+  'trigger-sun': markRaw(TriggerNode),
   'condition-ifelse': markRaw(ConditionNode),
   'condition-switch': markRaw(SwitchNode),
   'condition-sensorstate': markRaw(ConditionNode),
   'condition-time': markRaw(ConditionNode),
+  'condition-wait': markRaw(ConditionNode),
+  'condition-cooldown': markRaw(ConditionNode),
   'action-snapshot': markRaw(ActionNode),
   'action-sensor': markRaw(ActionNode),
   'action-notification': markRaw(ActionNode),
@@ -125,6 +128,7 @@ const nodeTypes: Record<string, any> = {
   'action-camera-control': markRaw(ActionNode),
   'action-image-input': markRaw(ActionNode),
   'action-output': markRaw(ActionNode),
+  'action-automation': markRaw(ActionNode),
 };
 
 const edgeTypes: Record<string, any> = {

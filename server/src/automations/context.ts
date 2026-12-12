@@ -1,5 +1,7 @@
 export interface FlowContext {
   variables: Map<string, string>;
+  chain?: string[];
+  input?: Record<string, string>;
 
   event?: {
     id: string;
@@ -21,6 +23,7 @@ export interface FlowContext {
     sensorType: string;
     sensorId: string;
     assignedCameraIds: string[];
+    heldMs?: number;
   };
 
   webhook?: {
@@ -55,6 +58,11 @@ export interface FlowContext {
     topic: string;
     payload: string;
   };
+
+  sun?: {
+    event: string;
+    time: string;
+  };
 }
 
 export function createEmptyContext(): FlowContext {
@@ -84,6 +92,7 @@ export function seedVariables(context: FlowContext): void {
     context.variables.set('sensor.assignedCameraIds', context.sensor.assignedCameraIds.join(','));
     seedValuePaths(context.variables, 'sensor.value', context.sensor.value);
     seedValuePaths(context.variables, 'sensor.previousValue', context.sensor.previousValue);
+    if (context.sensor.heldMs !== undefined) context.variables.set('sensor.heldMs', String(context.sensor.heldMs));
   }
 
   if (context.webhook) {
@@ -132,6 +141,15 @@ export function seedVariables(context: FlowContext): void {
     }
   }
 
+  if (context.sun) {
+    context.variables.set('sun.event', context.sun.event);
+    context.variables.set('sun.time', context.sun.time);
+  }
+
+  for (const [key, value] of Object.entries(context.input ?? {})) {
+    context.variables.set(`input.${key}`, value);
+  }
+
   if (context.geofence) {
     context.variables.set('geo.user', context.geofence.user);
     context.variables.set('geo.event', context.geofence.event);
@@ -172,7 +190,7 @@ export function resolveTemplate(template: string, variables: Map<string, string>
   return result;
 }
 
-function stringifyValue(value: unknown): string {
+export function stringifyValue(value: unknown): string {
   if (value == null) return '';
   return typeof value === 'string' ? value : JSON.stringify(value);
 }

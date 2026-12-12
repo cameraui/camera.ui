@@ -38,6 +38,7 @@ import type {
 import type {
   BulkDeleteAutomationsInput,
   BulkPatchAutomationsInput,
+  ClearAutomationVariableInput,
   CreateAutomationInput,
   ImportBlueprintInput,
   PatchAutomationInput,
@@ -1576,6 +1577,10 @@ export interface WorkerRemoveRequest {
 
 export interface AutomationsParamsRequest {
   Params: { id: string };
+}
+
+export interface AutomationsClearVariableRequest {
+  Body: ClearAutomationVariableInput;
 }
 
 export interface AutomationsParamsWebhookRequest {

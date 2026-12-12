@@ -1,9 +1,11 @@
 import SensorIcon from '~icons/mdi/access-point';
 import NotificationControlIcon from '~icons/mdi/bell-cog-outline';
 import NotificationIcon from '~icons/mdi/bell-outline';
+import AutomationIcon from '~icons/mdi/call-split';
 import CameraIcon from '~icons/mdi/camera';
 import CameraControlIcon from '~icons/mdi/camera-control';
 import TimeRangeIcon from '~icons/mdi/clock-check-outline';
+import WaitIcon from '~icons/mdi/clock-fast';
 import ClockIcon from '~icons/mdi/clock-outline';
 import CodeBracesIcon from '~icons/mdi/code-braces';
 import CogIcon from '~icons/mdi/cog-outline';
@@ -11,11 +13,13 @@ import OutputIcon from '~icons/mdi/export-variant';
 import FlashIcon from '~icons/mdi/flash';
 import HandIcon from '~icons/mdi/gesture-tap';
 import ImageIcon from '~icons/mdi/image-outline';
+import CooldownIcon from '~icons/mdi/kettle-steam-outline';
 import LightbulbIcon from '~icons/mdi/lightbulb-outline';
 import MapPinIcon from '~icons/mdi/map-marker-radius';
 import PluginIcon from '~icons/mdi/puzzle-outline';
 import AssistantIcon from '~icons/mdi/robot-outline';
 import GitBranchIcon from '~icons/mdi/source-branch';
+import SunIcon from '~icons/mdi/weather-sunset';
 import TimerIcon from '~icons/mdi/timer-sand';
 import MqttIcon from '~icons/mdi/transit-connection-variant';
 import VariableIcon from '~icons/mdi/variable';
@@ -108,6 +112,15 @@ export const NODE_DEFINITIONS: NodeDefinition[] = [
     defaults: { type: 'trigger-geofence', geofenceId: '', zoneName: '', latitude: 0, longitude: 0, radius: 200, event: 'both', users: [] },
   },
   {
+    type: 'trigger-sun',
+    category: 'trigger',
+    labelKey: 'components.automation_nodes.trigger_sun',
+    descriptionKey: 'components.automation_nodes.trigger_sun_desc',
+    icon: SunIcon,
+    color: '#22c55e',
+    defaults: { type: 'trigger-sun', event: 'sunset', offsetMinutes: 0 },
+  },
+  {
     type: 'condition-ifelse',
     category: 'condition',
     labelKey: 'components.automation_nodes.condition_ifelse',
@@ -142,6 +155,38 @@ export const NODE_DEFINITIONS: NodeDefinition[] = [
     icon: TimeRangeIcon,
     color: '#f59e0b',
     defaults: { type: 'condition-time', startTime: '08:00', endTime: '18:00', days: [] },
+  },
+  {
+    type: 'condition-wait',
+    category: 'condition',
+    labelKey: 'components.automation_nodes.condition_wait',
+    descriptionKey: 'components.automation_nodes.condition_wait_desc',
+    icon: WaitIcon,
+    color: '#f59e0b',
+    defaults: {
+      type: 'condition-wait',
+      waitFor: 'sensor',
+      timeoutMs: 300_000,
+      sensorId: '',
+      sensorType: '',
+      property: '',
+      value: '',
+      cameraIds: [],
+      detectionLabels: [],
+      confidenceThreshold: 0,
+      faceFilter: [],
+      licensePlateFilter: [],
+      audioLabels: [],
+    },
+  },
+  {
+    type: 'condition-cooldown',
+    category: 'condition',
+    labelKey: 'components.automation_nodes.condition_cooldown',
+    descriptionKey: 'components.automation_nodes.condition_cooldown_desc',
+    icon: CooldownIcon,
+    color: '#f59e0b',
+    defaults: { type: 'condition-cooldown', periodMs: 900_000, key: '' },
   },
   {
     type: 'action-snapshot',
@@ -225,7 +270,16 @@ export const NODE_DEFINITIONS: NodeDefinition[] = [
     descriptionKey: 'components.automation_nodes.action_variable_desc',
     icon: VariableIcon,
     color: '#3b82f6',
-    defaults: { type: 'action-variable', variableName: '', operator: '=', value: '' },
+    defaults: { type: 'action-variable', variableName: '', operator: '=', value: '', scope: 'run' },
+  },
+  {
+    type: 'action-automation',
+    category: 'action',
+    labelKey: 'components.automation_nodes.action_automation',
+    descriptionKey: 'components.automation_nodes.action_automation_desc',
+    icon: AutomationIcon,
+    color: '#3b82f6',
+    defaults: { type: 'action-automation', automationId: '', mode: 'run', wait: false, inputs: [] },
   },
   {
     type: 'action-plugin',

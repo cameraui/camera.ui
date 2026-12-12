@@ -38,6 +38,8 @@ interface RawEdge {
   target: string;
 }
 
+export const VARIABLE_PREFIX: Record<string, string> = { run: '', automation: 'state.', global: 'global.' };
+
 export function getFlowVariables(flow: AutomationFlow | null, nodeId: string, specsOf?: SensorSpecsLookup): FlowVariable[] {
   if (!flow) return [];
 
@@ -195,8 +197,38 @@ function producersFor(node: RawNode, specsOf?: SensorSpecsLookup): FlowVariable[
       add('{{sensor.sensorType}}', 'string', 'variable_sensor_type');
       add('{{sensor.sensorId}}', 'string', 'variable_sensor_id');
       add('{{sensor.assignedCameraIds}}', 'string', 'variable_sensor_cameras');
+      if (data.forMs) add('{{sensor.heldMs}}', 'number', 'variable_sensor_held_ms');
       break;
     }
+
+    case 'trigger-sun':
+      add(
+        '{{sun.event}}',
+        'enum',
+        'variable_sun_event',
+        ['dawn', 'sunrise', 'sunset', 'dusk'].map((event) => ({ value: event, labelKey: `sun_${event}` })),
+      );
+      add('{{sun.time}}', 'string', 'variable_sun_time');
+      break;
+
+    case 'condition-wait':
+      add('{{wait.timedOut}}', 'boolean', 'variable_wait_timed_out', [{ value: 'true' }, { value: 'false' }]);
+      if (data.waitFor === 'detection') {
+        add('{{wait.label}}', 'string', 'variable_event_label');
+        add('{{wait.confidence}}', 'number', 'variable_event_confidence');
+        add('{{wait.cameraId}}', 'string', 'variable_event_camera');
+        add('{{wait.cameraName}}', 'string', 'variable_event_camera_name');
+        add('{{wait.faces}}', 'string', 'variable_event_faces');
+        add('{{wait.plates}}', 'string', 'variable_event_plates');
+        add('{{wait.eventId}}', 'string', 'variable_event_id');
+      } else {
+        add('{{wait.value}}', 'string', 'variable_wait_value');
+      }
+      break;
+
+    case 'action-automation':
+      if (data.mode === 'run' && data.wait) add('{{automation.output}}', 'object', 'variable_automation_output');
+      break;
 
     case 'trigger-webhook':
       add('{{webhook.body}}', 'string', 'variable_webhook_body');
@@ -291,8 +323,9 @@ function producersFor(node: RawNode, specsOf?: SensorSpecsLookup): FlowVariable[
     }
 
     case 'action-variable':
-      if (typeof data.variableName === 'string' && data.variableName) {
-        out.push({ template: `{{${data.variableName}}}`, valueType: 'string', label: data.variableName, sourceNodeId: node.id, sourceType: node.type });
+      if (typeof data.variableName === 'string' && data.variableName && data.operator !== 'clear') {
+        const name = `${VARIABLE_PREFIX[String(data.scope ?? 'run')] ?? ''}${data.variableName}`;
+        out.push({ template: `{{${name}}}`, valueType: 'string', label: name, sourceNodeId: node.id, sourceType: node.type });
       }
       break;
   }

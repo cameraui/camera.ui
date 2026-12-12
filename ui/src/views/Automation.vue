@@ -190,6 +190,7 @@ const { mutateAsync: createFlow } = automationsQuery.createAutomationQuery();
 const { mutateAsync: patchFlow } = automationsQuery.patchAutomationQuery();
 const { mutateAsync: removeFlow } = automationsQuery.deleteAutomationQuery();
 const { mutateAsync: triggerFlow } = automationsQuery.triggerAutomationQuery();
+const { data: automations } = automationsQuery.getAutomationsQuery();
 
 const canvasRef = useTemplateRef<InstanceType<typeof CuiAutomationCanvas>>('canvasRef');
 const showMobilePalette = ref(false);
@@ -281,7 +282,7 @@ function scheduleValidation() {
   clearTimeout(validateTimer);
   validateTimer = setTimeout(() => {
     syncDraftFromCanvas();
-    store.validationIssues = validateDraft(draft.value);
+    store.validationIssues = validateDraft(draft.value, automations.value);
   }, 300);
 }
 
@@ -576,7 +577,7 @@ watch(
   (data) => {
     if (data && !hasChanges.value) {
       draft.value = JSON.parse(JSON.stringify(data));
-      store.validationIssues = validateDraft(draft.value);
+      store.validationIssues = validateDraft(draft.value, automations.value);
     }
   },
   { immediate: true },

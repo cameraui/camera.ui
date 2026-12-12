@@ -7,6 +7,7 @@ import {
   automationStoreQuerySchema,
   bulkDeleteAutomationsSchema,
   bulkPatchAutomationsSchema,
+  clearAutomationVariableSchema,
   createAutomationSchema,
   geofenceParamsSchema,
   importBlueprintSchema,
@@ -127,6 +128,29 @@ export const AutomationsRoute: FastifyPluginAsync = async (app: FastifyInstance)
       tags: ['Automations'],
       summary: 'Delete an automation',
       params: automationParamsSchema,
+    },
+  });
+
+  app.route({
+    url: '/variables',
+    method: 'GET',
+    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    handler: controller.listVariables.bind(controller),
+    schema: {
+      tags: ['Automations'],
+      summary: 'Values automations keep between runs',
+    },
+  });
+
+  app.withTypeProvider<ZodTypeProvider>().route({
+    url: '/variables',
+    method: 'DELETE',
+    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    handler: controller.clearVariable.bind(controller),
+    schema: {
+      tags: ['Automations'],
+      summary: 'Forget a value an automation keeps between runs',
+      body: clearAutomationVariableSchema,
     },
   });
 

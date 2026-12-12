@@ -5,9 +5,10 @@ import { UsersService } from '../api/services/users.service.js';
 import { inject, provide } from '../container.js';
 import { createEmptyContext } from './context.js';
 import { haversineDistance } from './haversine.js';
+import { FlowMemory } from './memory.js';
 import { FlowRunner } from './runner.js';
 import { RunTrace } from './trace.js';
-import { registerGeofence, registerWebhook, scheduleTimer, subscribeDetection, subscribeMqtt, subscribeSensor, subscribeSystem } from './triggers/index.js';
+import { registerGeofence, registerWebhook, scheduleSun, scheduleTimer, subscribeDetection, subscribeMqtt, subscribeSensor, subscribeSystem } from './triggers/index.js';
 
 import type { Disposable } from '@camera.ui/sdk';
 import type { CameraUiAPI } from '../api.js';
@@ -23,8 +24,20 @@ interface ActiveRun {
   finished: Promise<void>;
 }
 
+interface LiveRun {
+  startedAt: number;
+  triggerType: string;
+  trace: RunTrace;
+}
+
+interface RunResult {
+  status: AutomationRun['status'];
+  error?: string;
+}
+
 const DUPLICATE_WINDOW_MS = 5000;
 const GEOFENCE_STATE_PREFIX = 'geofence:';
+const MAX_CALL_DEPTH = 5;
 
 export class AutomationEngine {
   private api: CameraUiAPI;
@@ -32,6 +45,7 @@ export class AutomationEngine {
   private userService: UsersService;
   private automationsService: AutomationsService;
   private dbs: Database;
+  private memory: FlowMemory;
 
   private subscriptions = new Map<string, Disposable[]>();
   private schedules = new Map<string, NodeJS.Timeout[]>();
@@ -40,6 +54,7 @@ export class AutomationEngine {
   private geofenceStates = new Map<string, GeofenceState>();
   private activeRuns = new Map<string, ActiveRun>();
   private lastEventData = new Map<string, { key: string; at: number }>();
+  private liveRuns = new Map<string, LiveRun>();
 
   constructor() {
     provide('automationEngine', this);
@@ -49,10 +64,13 @@ export class AutomationEngine {
     this.dbs = inject('dbs');
     this.userService = new UsersService();
     this.automationsService = new AutomationsService();
+    this.memory = new FlowMemory(this.dbs.automationStateDB);
+    provide('automationMemory', this.memory);
   }
 
   public async start(): Promise<void> {
     this.loadGeofenceStates();
+    this.memory.load();
 
     const enabledFlows = this.automationsService.list().filter((a) => a.enabled);
 
@@ -112,8 +130,39 @@ export class AutomationEngine {
     this.lastEventData.delete(flowId);
   }
 
-  public onFlowDeleted(flowId: string): void {
+  public async onFlowDeleted(flowId: string): Promise<void> {
     this.unregisterTriggers(flowId);
+    this.memory.forget(flowId);
+
+    for (const flow of await this.automationsService.disableFlowsCalling(flowId)) {
+      this.unregisterTriggers(flow._id);
+      this.logger.debug(`Automation "${flow.name}" disabled: calls a deleted automation`);
+    }
+  }
+
+  public liveRun(flowId: string): AutomationRun | undefined {
+    const live = this.liveRuns.get(flowId);
+    if (!live) return undefined;
+    return { flowId, startedAt: live.startedAt, status: 'running', triggerType: live.triggerType, entries: live.trace.snapshot, warnings: [...live.trace.warnings] };
+  }
+
+  public async callAutomation(flowId: string, inputs: Record<string, string>, chain: string[]): Promise<Record<string, string>> {
+    if (chain.includes(flowId)) throw new Error('Automations call each other in a loop');
+    if (chain.length >= MAX_CALL_DEPTH) throw new Error(`Automations call each other more than ${MAX_CALL_DEPTH} levels deep`);
+
+    const flow = this.automationsService.getById(flowId);
+    if (!flow) throw new Error('Automation not found');
+    if (!flow.enabled) throw new Error(`Automation "${flow.name}" is turned off`);
+    const triggerNode = flow.nodes.find((n) => n.type === 'trigger-manual');
+    if (!triggerNode) throw new Error(`Automation "${flow.name}" has no manual trigger`);
+
+    const context = createEmptyContext();
+    context.chain = chain;
+    context.input = inputs;
+    const result = await this.executeFlow(flow, triggerNode, context);
+    if (!result) throw new Error(`Automation "${flow.name}" is still running`);
+    if (result.status !== 'success') throw new Error(result.error ?? `Automation "${flow.name}" was stopped`);
+    return readOutput(context) ?? {};
   }
 
   public async triggerManually(flowId: string): Promise<Record<string, string> | undefined> {
@@ -131,16 +180,7 @@ export class AutomationEngine {
       if (stored) Object.assign(context, stored);
     }
     await this.executeFlow(flow, triggerNode, context);
-
-    const outputStr = context.variables.get('output');
-    if (outputStr) {
-      try {
-        return JSON.parse(outputStr) as Record<string, string>;
-      } catch {
-        // ignore
-      }
-    }
-    return undefined;
+    return readOutput(context);
   }
 
   public async triggerWebhook(webhookId: string, body: unknown, method: string, headers: Record<string, string>): Promise<{ triggered: boolean; error?: string }> {
@@ -278,7 +318,9 @@ export class AutomationEngine {
     return {
       api: this.api,
       logger: this.logger,
-      executeFlow: (flow, triggerNode, context) => this.executeFlow(flow, triggerNode, context),
+      executeFlow: async (flow, triggerNode, context) => {
+        await this.executeFlow(flow, triggerNode, context);
+      },
       addSubscription: (flowId, sub) => this.addSubscription(flowId, sub),
       addSchedule: (flowId, timer) => {
         if (!this.schedules.has(flowId)) this.schedules.set(flowId, []);
@@ -313,6 +355,9 @@ export class AutomationEngine {
           break;
         case 'trigger-mqtt':
           subscribeMqtt(ctx, flow, node);
+          break;
+        case 'trigger-sun':
+          scheduleSun(ctx, flow, node);
           break;
         case 'trigger-manual':
           break;
@@ -353,11 +398,11 @@ export class AutomationEngine {
     this.lastEventData.delete(flowId);
   }
 
-  private async executeFlow(flow: DBAutomation, triggerNode: DBAutomationNode, context: FlowContext): Promise<void> {
+  private async executeFlow(flow: DBAutomation, triggerNode: DBAutomationNode, context: FlowContext): Promise<RunResult | undefined> {
     const previous = this.activeRuns.get(flow._id);
     if (flow.singleExecution && previous) {
       this.logger.debug(`Automation "${flow.name}": trigger dropped, single execution active and a run is still in progress`);
-      return;
+      return undefined;
     }
 
     if (flow.suppressDuplicates) {
@@ -368,7 +413,7 @@ export class AutomationEngine {
         // sliding: detection keep-alives republish every second, a fixed window would expire mid-event
         if (last?.key === eventKey && now - last.at <= DUPLICATE_WINDOW_MS) {
           last.at = now;
-          return;
+          return undefined;
         }
         this.lastEventData.set(flow._id, { key: eventKey, at: now });
       }
@@ -385,23 +430,25 @@ export class AutomationEngine {
         previous.controller.abort();
         await previous.finished;
         // a newer trigger took over while this one waited
-        if (run.controller.signal.aborted) return;
+        if (run.controller.signal.aborted) return { status: 'restarted' };
       }
-      await this.runFlow(flow, triggerNode, context, run.controller.signal);
+      return await this.runFlow(flow, triggerNode, context, run.controller.signal);
     } finally {
       if (this.activeRuns.get(flow._id) === run) this.activeRuns.delete(flow._id);
       finish();
     }
   }
 
-  private async runFlow(flow: DBAutomation, triggerNode: DBAutomationNode, context: FlowContext, signal: AbortSignal): Promise<void> {
+  private async runFlow(flow: DBAutomation, triggerNode: DBAutomationNode, context: FlowContext, signal: AbortSignal): Promise<RunResult> {
     await this.updateLastRun(flow._id, 'running');
     this.saveTriggerContext(flow._id, triggerNode.type, context);
+    this.memory.seed(flow._id, context.variables);
 
     const trace = new RunTrace();
     const startedAt = Date.now();
     let status: AutomationRun['status'] = 'success';
     let errorMessage: string | undefined;
+    this.liveRuns.set(flow._id, { startedAt, triggerType: triggerNode.type, trace });
 
     try {
       const runner = new FlowRunner(this.api, this.logger, trace, signal);
@@ -419,6 +466,7 @@ export class AutomationEngine {
         this.logger.debug(`Automation "${flow.name}" failed: ${error.message}`);
       }
     } finally {
+      if (this.liveRuns.get(flow._id)?.trace === trace) this.liveRuns.delete(flow._id);
       await this.automationsService.addRun({
         flowId: flow._id,
         startedAt,
@@ -430,11 +478,12 @@ export class AutomationEngine {
         warnings: trace.warnings,
       });
     }
+    return { status, ...(errorMessage ? { error: errorMessage } : {}) };
   }
 
   private saveTriggerContext(flowId: string, triggerType: string, context: FlowContext): void {
     if (triggerType === 'trigger-manual') return;
-    const { variables, ...payload } = context;
+    const { variables, chain, input, ...payload } = context;
     if (Object.keys(payload).length === 0) return;
     this.automationsService.saveLastTriggerContext(flowId, payload);
   }
@@ -473,6 +522,16 @@ export class AutomationEngine {
       timestamp: Date.now(),
       error,
     });
+  }
+}
+
+function readOutput(context: FlowContext): Record<string, string> | undefined {
+  const output = context.variables.get('output');
+  if (!output) return undefined;
+  try {
+    return JSON.parse(output) as Record<string, string>;
+  } catch {
+    return undefined;
   }
 }
 

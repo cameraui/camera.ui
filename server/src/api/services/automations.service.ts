@@ -7,7 +7,7 @@ import { inject } from '../../container.js';
 import type { AutomationRun } from '../../automations/trace.js';
 import type { LoggerService } from '../../services/logger/index.js';
 import type { Database } from '../database/index.js';
-import type { DBAutomation } from '../database/types.js';
+import type { DBAutomation, DBAutomationNode } from '../database/types.js';
 import type { CreateAutomationInput, ImportBlueprintInput, PatchAutomationInput } from '../schemas/automations.schema.js';
 
 const RUN_PREFIX = 'run:';
@@ -147,6 +147,34 @@ export class AutomationsService {
     return affected.filter((flow): flow is DBAutomation => flow?.requiresUpdate === true);
   }
 
+  public async setEnabled(id: string, enabled: boolean): Promise<void> {
+    const automation = this.getById(id);
+    if (!automation) throw new Error('Automation not found');
+    if (enabled && automation.requiresUpdate) throw new Error(`Automation "${automation.name}" needs an edit before it can run again`);
+    if (automation.enabled === enabled) return;
+
+    await this.dbs.commit(this.dbs.automationsDB, id, (current) => current && { ...current, enabled });
+    this.notifyEngine(id);
+  }
+
+  public async disableFlowsCalling(automationId: string): Promise<DBAutomation[]> {
+    const calls = (node: DBAutomationNode) => node.type === 'action-automation' && node.data.automationId === automationId;
+    const candidates = this.list().filter((flow) => flow.nodes.some(calls));
+
+    const affected = await Promise.all(
+      candidates.map((flow) =>
+        this.dbs.commit(this.dbs.automationsDB, flow._id, (current) => {
+          if (!current) return undefined;
+          current.requiresUpdate = true;
+          current.enabled = false;
+          return current;
+        }),
+      ),
+    );
+
+    return affected.filter((flow): flow is DBAutomation => flow !== undefined);
+  }
+
   public async importBlueprint(input: ImportBlueprintInput): Promise<DBAutomation> {
     const idMap = new Map<string, string>();
     const nodes = input.nodes.map((node) => {
@@ -235,11 +263,8 @@ export class AutomationsService {
   }
 
   private notifyEngineDeleted(flowId: string): void {
-    try {
-      const engine = inject('automationEngine');
-      engine.onFlowDeleted(flowId);
-    } catch (error) {
-      this.logger.warn(`Failed to notify automation engine: ${error}`);
-    }
+    inject('automationEngine')
+      .onFlowDeleted(flowId)
+      .catch((error: unknown) => this.logger.warn(`Failed to notify automation engine: ${error}`));
   }
 }

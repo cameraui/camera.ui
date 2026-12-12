@@ -82,6 +82,17 @@ export const AUTOMATION_CATALOG: CatalogNode[] = [
     fields: [
       { name: 'sensorId', type: 'string', required: true, description: 'Sensor id from the sensors list' },
       { name: 'properties', type: 'string[]', description: 'Property names to watch, e.g. the stateProperty of the sensor; empty = any' },
+      { name: 'value', type: 'string', description: 'Fire only when the property changes to this value; empty = any change' },
+      { name: 'forMs', type: 'number', description: 'With value: fire once the property has kept the value this many ms, e.g. 600000 for "open for 10 minutes"' },
+      { name: 'throttleMs', type: 'number', description: 'Fire at most once per this many ms, for values that change many times a second' },
+    ],
+  },
+  {
+    type: 'trigger-sun',
+    description: 'Fires at sunrise, sunset, dawn or dusk at the location set under Settings, System.',
+    fields: [
+      { name: 'event', type: 'string', required: true, description: 'sunrise | sunset | dawn | dusk' },
+      { name: 'offsetMinutes', type: 'number', description: 'Minutes after the event, negative = before' },
     ],
   },
   {
@@ -117,9 +128,39 @@ export const AUTOMATION_CATALOG: CatalogNode[] = [
     type: 'condition-time',
     description: 'Continues on "true" inside the time window, "false" outside. Overnight windows like 22:00 to 06:00 work.',
     fields: [
-      { name: 'startTime', type: 'string', required: true, description: 'HH:MM' },
-      { name: 'endTime', type: 'string', required: true, description: 'HH:MM' },
+      { name: 'startTime', type: 'string', description: 'HH:MM, when startSun is not set' },
+      { name: 'endTime', type: 'string', description: 'HH:MM, when endSun is not set' },
+      { name: 'startSun', type: 'string', description: 'sunrise | sunset | dawn | dusk instead of startTime' },
+      { name: 'startOffset', type: 'number', description: 'Minutes added to startSun, negative = before' },
+      { name: 'endSun', type: 'string', description: 'sunrise | sunset | dawn | dusk instead of endTime, e.g. startSun sunset and endSun sunrise for "while dark"' },
+      { name: 'endOffset', type: 'number', description: 'Minutes added to endSun' },
       { name: 'days', type: 'number[]', description: 'Weekdays 0 (Sunday) to 6; empty = every day' },
+    ],
+    handles: ['true', 'false'],
+  },
+  {
+    type: 'condition-wait',
+    description:
+      'Pauses the run until a sensor property has a value or a new detection happens, at most timeoutMs. ' +
+      'Continues on "true" when it happened, on "false" when the time ran out.',
+    fields: [
+      { name: 'waitFor', type: 'string', required: true, description: 'sensor | detection' },
+      { name: 'timeoutMs', type: 'number', required: true, description: 'Longest wait in ms, at most 86400000 (24 hours)' },
+      { name: 'sensorId', type: 'string', description: 'With sensor: sensor id' },
+      { name: 'property', type: 'string', description: 'With sensor: property to watch, e.g. the stateProperty' },
+      { name: 'value', type: 'string', description: 'With sensor: the value to wait for, templates allowed' },
+      { name: 'cameraIds', type: 'string[]', description: 'With detection: camera ids; empty = every camera' },
+      { name: 'detectionLabels', type: 'string[]', description: `With detection: ${DETECTION_KINDS.join(', ')}; empty = any` },
+      { name: 'confidenceThreshold', type: 'number', description: 'With detection: 0 to 1' },
+    ],
+    handles: ['true', 'false'],
+  },
+  {
+    type: 'condition-cooldown',
+    description: 'Lets the run through at most once per period and continues on "true", otherwise on "false". The time is kept across restarts.',
+    fields: [
+      { name: 'periodMs', type: 'number', required: true, description: 'Length of the period in ms, e.g. 900000 for 15 minutes' },
+      { name: 'key', type: 'string', description: 'Template for a separate period per value, e.g. {{event.cameraId}} for once per camera; empty = one period' },
     ],
     handles: ['true', 'false'],
   },
@@ -233,11 +274,25 @@ export const AUTOMATION_CATALOG: CatalogNode[] = [
   },
   {
     type: 'action-variable',
-    description: 'Stores a value under a name for later templates {{name}}.',
+    description:
+      'Stores a value under a name. scope run: read with {{name}} in this run. automation: kept between runs, read with {{state.name}}. ' +
+      'global: shared by all automations, read with {{global.name}}.',
     fields: [
       { name: 'variableName', type: 'string', required: true, description: 'Letters, digits and underscore only' },
-      { name: 'value', type: 'string', required: true, description: 'Value or template' },
-      { name: 'operator', type: 'string', description: '= (set) | += (add) | -= (subtract), default =' },
+      { name: 'value', type: 'string', description: 'Value or template, not needed for clear' },
+      { name: 'operator', type: 'string', description: '= (set) | += (add) | -= (subtract) | clear (remove), default =' },
+      { name: 'scope', type: 'string', description: 'run | automation | global, default run' },
+      { name: 'ttlMs', type: 'number', description: 'With automation or global: forget the value after this many ms' },
+    ],
+  },
+  {
+    type: 'action-automation',
+    description: 'Runs another automation from its manual trigger, or turns it on or off.',
+    fields: [
+      { name: 'automationId', type: 'string', required: true, description: 'Automation id from the automations list' },
+      { name: 'mode', type: 'string', description: 'run | enable | disable, default run' },
+      { name: 'wait', type: 'boolean', description: 'With run: wait until it finished and read its output as {{automation.output.<label>}}' },
+      { name: 'inputs', type: '{key: string, value: string}[]', description: 'With run: values the other automation reads as {{input.<key>}}, templates allowed' },
     ],
   },
 ];
@@ -255,7 +310,12 @@ export const AUTOMATION_VARIABLES: Record<string, string[]> = {
     '{{event.cameraId}}',
     '{{event.cameraName}}',
   ],
-  'trigger-sensor': ['{{sensor.value}}', '{{sensor.previousValue}}', '{{sensor.property}}', '{{sensor.sensorType}}'],
+  'trigger-sensor': ['{{sensor.value}}', '{{sensor.previousValue}}', '{{sensor.property}}', '{{sensor.sensorType}}', '{{sensor.heldMs}}'],
+  'trigger-sun': ['{{sun.event}}', '{{sun.time}}'],
+  'trigger-manual': ['{{input.<key>}} when started by action-automation'],
+  'condition-wait': ['{{wait.timedOut}}', '{{wait.value}}', '{{wait.label}}', '{{wait.cameraName}}', '{{wait.cameraId}}', '{{wait.faces}}', '{{wait.plates}}'],
+  'action-variable': ['{{state.<name>}} with scope automation', '{{global.<name>}} with scope global'],
+  'action-automation': ['{{automation.output.<label>}} with wait'],
   'trigger-system': [
     '{{system.pluginName}}',
     '{{system.cameraName}}',
@@ -385,7 +445,7 @@ export function completeSensorNodes(nodes: FlowNodeInput[], findSensor: (id: str
   const errors: string[] = [];
   const completed = nodes.map((node) => {
     const sensorId = node.data?.sensorId;
-    if (!['action-sensor', 'condition-sensorstate', 'trigger-sensor'].includes(node.type) || typeof sensorId !== 'string' || !sensorId) return node;
+    if (!['action-sensor', 'condition-sensorstate', 'trigger-sensor', 'condition-wait'].includes(node.type) || typeof sensorId !== 'string' || !sensorId) return node;
 
     const sensor = findSensor(sensorId);
     if (!sensor) {
@@ -412,6 +472,8 @@ export function completeSensorNodes(nodes: FlowNodeInput[], findSensor: (id: str
         property: text(entry.property),
         expectedValue: checkedValue(sensor, entry.property, entry.expectedValue, observable, fail),
       }));
+    } else if (node.type === 'condition-wait') {
+      if (!observable.includes(text(data.property))) fail(`property ${JSON.stringify(data.property)} cannot be watched, use one of ${observable.join(', ')}.`);
     } else {
       const unwatchable = (Array.isArray(data.properties) ? data.properties : []).map(text).filter((property) => !observable.includes(property));
       if (unwatchable.length) fail(`${unwatchable.join(', ')} cannot be watched, use one of ${observable.join(', ')}.`);
@@ -427,7 +489,7 @@ export function completeDetectionNodes(
 ): { nodes: FlowNodeInput[] } | { errors: string[] } {
   const errors: string[] = [];
   const completed = nodes.map((node) => {
-    if (node.type !== 'trigger-detection') return node;
+    if (node.type !== 'trigger-detection' && !(node.type === 'condition-wait' && node.data?.waitFor === 'detection')) return node;
 
     const data = withCameraList(node.data ?? {});
     const fail = (message: string) => errors.push(`Node "${node.id}" (${node.type}): ${message}`);

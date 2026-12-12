@@ -66,11 +66,13 @@ const automationCatalog = toolDefinition({
       'Templates like {{event.label}} are resolved at run time; wrap values in double curly braces.',
       'For a notification with a picture put action-snapshot before action-notification and set image to {{snapshot.base64}}.',
       'A trigger-detection without cameraIds watches every camera: name the camera with {{event.cameraName}} and take the picture with cameraId {{event.cameraId}}.',
+      'action-automation can only run automations with manual: true.',
     ],
     nodes: AUTOMATION_CATALOG,
     variables: AUTOMATION_VARIABLES,
     cameras,
     sensors,
+    automations: new AutomationsService().list().map((flow) => ({ id: flow._id, name: flow.name, manual: flow.nodes.some((node) => node.type === 'trigger-manual') })),
   };
 });
 

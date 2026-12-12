@@ -3,6 +3,7 @@ export { registerGeofence } from './geofence.js';
 export { subscribeMqtt } from './mqtt.js';
 export { scheduleTimer } from './schedule.js';
 export { subscribeSensor } from './sensor.js';
+export { scheduleSun } from './sun.js';
 export { subscribeSystem } from './system.js';
 export { registerWebhook } from './webhook.js';
 

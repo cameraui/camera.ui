@@ -1,4 +1,5 @@
 import { actionAssistant } from './assistant.js';
+import { actionAutomation } from './automation.js';
 import { actionCameraControl } from './cameraControl.js';
 import { actionDelay } from './delay.js';
 import { actionHttp } from './http.js';
@@ -24,6 +25,7 @@ export const ACTION_HANDLERS: Record<string, ActionHandler> = {
   'action-plugin': actionPlugin,
   'action-camera-control': actionCameraControl,
   'action-assistant': actionAssistant,
+  'action-automation': actionAutomation,
 };
 
 export { clearCachedPluginCall } from './plugin.js';

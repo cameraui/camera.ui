@@ -18,7 +18,7 @@
             <span v-tooltip="{ value: new Date(run.startedAt).toLocaleString() }" class="text-sm text-color truncate">
               {{ formatTimeAgo(new Date(run.startedAt)) }}
             </span>
-            <span class="text-xs text-muted truncate">{{ nodeLabel(run.triggerType) }} · {{ formatDuration(run.finishedAt - run.startedAt) }}</span>
+            <span class="text-xs text-muted truncate">{{ nodeLabel(run.triggerType) }} · {{ formatDuration((run.finishedAt ?? now) - run.startedAt) }}</span>
           </div>
 
           <Tag v-if="run.warnings.length" severity="warn" class="shrink-0">
@@ -68,12 +68,19 @@ const automationsQuery = new AutomationsQuery();
 const props = defineProps<CuiAutomationRunsDialogProps>();
 
 const { t } = useI18n();
+const now = ref(Date.now());
 
-const { data: runsData, isBusy } = automationsQuery.getAutomationRunsQuery(props.flowId);
+const { data: runsData, isBusy, refetch } = automationsQuery.getAutomationRunsQuery(props.flowId);
 
 const expanded = ref(new Set<number>());
 
 const runs = computed(() => [...(runsData.value ?? [])].sort((a, b) => b.startedAt - a.startedAt));
+
+useIntervalFn(() => {
+  if (!runs.value.some((run) => run.status === 'running')) return;
+  now.value = Date.now();
+  refetch();
+}, 2000);
 
 function toggle(index: number) {
   const next = new Set(expanded.value);
@@ -94,6 +101,8 @@ function runSeverity(status: AutomationRun['status']): string {
   switch (status) {
     case 'success':
       return 'success';
+    case 'running':
+      return 'warn';
     case 'restarted':
       return 'secondary';
     default:
@@ -107,6 +116,8 @@ function runStatusLabel(status: AutomationRun['status']): string {
       return t('views.automations.run_success');
     case 'restarted':
       return t('views.automations.run_restarted');
+    case 'running':
+      return t('views.automations.run_running');
     default:
       return t('views.automations.run_error');
   }
@@ -120,6 +131,8 @@ function entryStatusLabel(status: RunTraceEntry['status']): string {
       return t('views.automations.run_skipped');
     case 'stopped':
       return t('views.automations.run_stopped');
+    case 'running':
+      return t('views.automations.run_running');
     default:
       return t('views.automations.run_error');
   }
@@ -131,6 +144,8 @@ function entryDotClass(status: RunTraceEntry['status']): string {
       return 'bg-green-500';
     case 'error':
       return 'bg-red-500';
+    case 'running':
+      return 'bg-amber-500 animate-pulse';
     default:
       return 'bg-surface-400';
   }

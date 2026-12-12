@@ -1,5 +1,6 @@
-import { getFlowVariables } from './flowSchema.js';
+import { getFlowVariables, VARIABLE_PREFIX } from './flowSchema.js';
 
+import type { DBAutomation } from '@shared/types';
 import type { AutomationFlow } from '../types.js';
 
 export interface FlowIssue {
@@ -22,7 +23,10 @@ const REQUIRED_FIELDS: Record<string, string[]> = {
   'condition-switch': ['variable'],
   'condition-ifelse': ['leftOperand', 'operator'],
   'condition-sensorstate': ['sensorId'],
-  'condition-time': ['startTime', 'endTime'],
+  'condition-wait': ['timeoutMs'],
+  'condition-cooldown': ['periodMs'],
+  'trigger-sun': ['event'],
+  'action-automation': ['automationId'],
   'action-snapshot': ['cameraId'],
   'action-sensor': ['sensorId'],
   'action-notification': ['title'],
@@ -35,10 +39,13 @@ const REQUIRED_FIELDS: Record<string, string[]> = {
   'action-image-input': ['source'],
 };
 
-const DYNAMIC_FAMILIES = new Set(['http', 'mqtt', 'webhook', 'sensor', 'system', 'repeat', 'previous', 'plugin', 'camera', 'geo', 'event']);
+const DYNAMIC_FAMILIES = new Set(['http', 'mqtt', 'webhook', 'sensor', 'system', 'repeat', 'previous', 'plugin', 'camera', 'geo', 'event', 'automation']);
 const GLOBAL_VARIABLES = new Set(['time.now', 'flow.startMs', 'snapshot', 'snapshot.base64', 'output']);
+// other automations write globals, a manual trigger receives inputs from the calling automation
+const OPEN_FAMILIES = new Set(['global', 'input']);
+const RESERVED_PREFIXES = new Set(['wait', 'state', 'global', 'input', 'automation', 'sun']);
 
-export function validateDraft(flow: AutomationFlow | null): FlowIssue[] {
+export function validateDraft(flow: AutomationFlow | null, automations: DBAutomation[] = []): FlowIssue[] {
   if (!flow) return [];
 
   const issues: FlowIssue[] = [];
@@ -90,10 +97,34 @@ export function validateDraft(flow: AutomationFlow | null): FlowIssue[] {
       issues.push({ nodeId: node.id, messageKey: 'validation_invalid_variable_name' });
     }
 
+    if (node.type === 'action-variable' && (data.scope ?? 'run') === 'run' && RESERVED_PREFIXES.has(String(data.variableName ?? '').split('.')[0])) {
+      issues.push({ nodeId: node.id, messageKey: 'validation_reserved_variable_name', params: { name: data.variableName } });
+    }
+
+    if (node.type === 'condition-time' && ((!data.startSun && !data.startTime) || (!data.endSun && !data.endTime))) {
+      issues.push({ nodeId: node.id, messageKey: 'validation_missing_fields' });
+    }
+
+    if (node.type === 'condition-wait' && (data.waitFor ?? 'sensor') === 'sensor' && (!data.sensorId || !data.property)) {
+      issues.push({ nodeId: node.id, messageKey: 'validation_missing_fields' });
+    }
+
+    if (node.type === 'action-automation' && data.automationId) issues.push(...checkAutomationTarget(node, data, automations));
+
     issues.push(...checkTemplates(flow, node));
   }
 
   return issues;
+}
+
+function checkAutomationTarget(node: RawNode, data: Record<string, unknown>, automations: DBAutomation[]): FlowIssue[] {
+  if (automations.length === 0) return [];
+  const target = automations.find((flow) => flow._id === data.automationId);
+  if (!target) return [{ nodeId: node.id, messageKey: 'validation_automation_missing' }];
+  if ((data.mode ?? 'run') === 'run' && !target.nodes.some((n) => n.type === 'trigger-manual')) {
+    return [{ nodeId: node.id, messageKey: 'validation_automation_no_manual', params: { name: target.name } }];
+  }
+  return [];
 }
 
 function checkTemplates(flow: AutomationFlow, node: RawNode): FlowIssue[] {
@@ -112,6 +143,7 @@ function checkTemplates(flow: AutomationFlow, node: RawNode): FlowIssue[] {
       if (known.has(name) || GLOBAL_VARIABLES.has(name) || userVariables.has(name) || flagged.has(name)) continue;
       const family = name.split('.')[0];
       if (DYNAMIC_FAMILIES.has(family) && knownFamilies.has(family)) continue;
+      if (OPEN_FAMILIES.has(family)) continue;
       if (userVariables.has(family)) continue;
       flagged.add(name);
       issues.push({ nodeId: node.id, messageKey: 'validation_unknown_variable', params: { name } });
@@ -125,7 +157,9 @@ function collectUserVariableNames(flow: AutomationFlow): Set<string> {
   const names = new Set<string>();
   for (const node of flow.nodes as unknown as RawNode[]) {
     const data = node.data ?? {};
-    if (node.type === 'action-variable' && typeof data.variableName === 'string' && data.variableName) names.add(data.variableName);
+    if (node.type === 'action-variable' && typeof data.variableName === 'string' && data.variableName) {
+      names.add(`${VARIABLE_PREFIX[String(data.scope ?? 'run')] ?? ''}${data.variableName}`);
+    }
     if (node.type === 'action-image-input') names.add(typeof data.variableName === 'string' && data.variableName ? data.variableName : 'image');
     if (typeof data.alias === 'string' && data.alias) names.add(data.alias);
   }

@@ -9,6 +9,8 @@ export interface ActionContext {
   suppressVariableWrites: boolean;
   flowId: string;
   flowName: string;
+  nodeId: string;
+  chain: string[];
   signal?: AbortSignal;
   resolve: (template: string) => string;
   getCamera: (cameraId: string) => CameraController;

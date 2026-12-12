@@ -34,6 +34,11 @@ class AliasedVariables extends Map<string, string> {
     this.base.set(this.prefix + key, value);
     return this;
   }
+
+  override delete(key: string): boolean {
+    this.base.delete(this.prefix + key);
+    return this.base.delete(key);
+  }
 }
 
 export class FlowRunner {
@@ -108,7 +113,14 @@ export class FlowRunner {
     const conditionHandler = CONDITION_HANDLERS[node.type];
     if (conditionHandler) {
       const startedAt = Date.now();
-      const result = await conditionHandler(this.createActionContext(), node.data);
+      this.trace?.begin(nodeId, node.type);
+      let result: Awaited<ReturnType<typeof conditionHandler>>;
+      try {
+        result = await conditionHandler(this.createActionContext(nodeId), node.data);
+      } catch (error) {
+        this.recordFailure(nodeId, node.type, startedAt, error);
+        throw error;
+      }
       this.completed.add(nodeId);
       this.pending.delete(nodeId);
       this.trace?.addEntry({
@@ -130,18 +142,11 @@ export class FlowRunner {
     }
 
     const startedAt = Date.now();
+    this.trace?.begin(nodeId, node.type);
     try {
-      await this.executeAction(node.type, node.data);
+      await this.executeAction(nodeId, node.type, node.data);
     } catch (error) {
-      const stopped = this.signal?.aborted === true;
-      this.trace?.addEntry({
-        nodeId,
-        nodeType: node.type,
-        status: stopped ? 'stopped' : 'error',
-        ...(stopped ? {} : { error: error instanceof Error ? error.message : String(error) }),
-        startedAt,
-        durationMs: Date.now() - startedAt,
-      });
+      this.recordFailure(nodeId, node.type, startedAt, error);
       throw error;
     }
 
@@ -151,6 +156,18 @@ export class FlowRunner {
 
     const outEdges = this.getOutgoingEdges(flow, nodeId);
     await Promise.all(outEdges.map((edge) => this.executeNode(flow, edge.target)));
+  }
+
+  private recordFailure(nodeId: string, nodeType: string, startedAt: number, error: unknown): void {
+    const stopped = this.signal?.aborted === true;
+    this.trace?.addEntry({
+      nodeId,
+      nodeType,
+      status: stopped ? 'stopped' : 'error',
+      ...(stopped ? {} : { error: error instanceof Error ? error.message : String(error) }),
+      startedAt,
+      durationMs: Date.now() - startedAt,
+    });
   }
 
   private markSkipped(flow: DBAutomation, nodeId: string): void {
@@ -165,7 +182,7 @@ export class FlowRunner {
     }
   }
 
-  private async executeAction(type: string, data: Record<string, unknown>): Promise<void> {
+  private async executeAction(nodeId: string, type: string, data: Record<string, unknown>): Promise<void> {
     const repeat = (data.repeat as number) ?? 1;
     const repeatDelayMs = (data.repeatDelayMs as number) ?? 0;
     const concurrency = (data.repeatConcurrency as number) ?? 1;
@@ -183,7 +200,7 @@ export class FlowRunner {
         const streams = Array.from({ length: concurrency }, async () => {
           for (let i = 0; i < repeat; i++) {
             this.signal?.throwIfAborted();
-            await this.runAction(type, data, alias);
+            await this.runAction(nodeId, type, data, alias);
             if (repeatDelayMs > 0 && i < repeat - 1) {
               await setTimeout(repeatDelayMs, undefined, { signal: this.signal });
             }
@@ -197,7 +214,7 @@ export class FlowRunner {
           if (i === repeat - 1) this.suppressVariableWrites = false;
           this.context.variables.set('repeat.index', String(i));
           this.context.variables.set('repeat.iteration', String(i + 1));
-          await this.runAction(type, data, alias);
+          await this.runAction(nodeId, type, data, alias);
           if (repeatDelayMs > 0 && i < repeat - 1) {
             await setTimeout(repeatDelayMs, undefined, { signal: this.signal });
           }
@@ -213,20 +230,20 @@ export class FlowRunner {
       this.context.variables.set('repeat.totalCalls', String(totalCalls));
       this.logger.trace(`[action] ${type} repeat done: ${totalCalls} calls in ${elapsedMs}ms`);
     } else {
-      await this.runAction(type, data, alias);
+      await this.runAction(nodeId, type, data, alias);
     }
   }
 
-  private async runAction(type: string, data: Record<string, unknown>, alias?: string): Promise<void> {
+  private async runAction(nodeId: string, type: string, data: Record<string, unknown>, alias?: string): Promise<void> {
     const handler = ACTION_HANDLERS[type] ?? UTILITY_HANDLERS[type];
     if (!handler) {
       this.logger.warn(`Automation "${this.flow?.name ?? ''}": unknown node type "${type}" skipped`);
       return;
     }
-    await handler(this.createActionContext(alias), data);
+    await handler(this.createActionContext(nodeId, alias), data);
   }
 
-  private createActionContext(alias?: string): ActionContext {
+  private createActionContext(nodeId: string, alias?: string): ActionContext {
     const variables = alias ? new AliasedVariables(this.context.variables, `${alias}.`) : this.context.variables;
     return {
       variables,
@@ -237,6 +254,8 @@ export class FlowRunner {
       getCamera: (cameraId: string) => this.getCamera(cameraId),
       flowId: this.flow?._id ?? '',
       flowName: this.flow?.name ?? '',
+      nodeId,
+      chain: [...(this.context.chain ?? []), ...(this.flow ? [this.flow._id] : [])],
       signal: this.signal,
     };
   }

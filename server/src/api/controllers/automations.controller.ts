@@ -11,6 +11,7 @@ import type {
   AuthLoginRequest,
   AutomationsBulkDeleteRequest,
   AutomationsBulkPatchRequest,
+  AutomationsClearVariableRequest,
   AutomationsCreateRequest,
   AutomationsImportRequest,
   AutomationsParamsGeofenceRequest,
@@ -178,6 +179,16 @@ export class AutomationsController {
     }
   }
 
+  public listVariables(_req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): FastifyReply {
+    return reply.code(200).send(inject('automationMemory').entries());
+  }
+
+  public clearVariable(req: FastifyRequest<AuthLoginRequest & AutomationsClearVariableRequest>, reply: FastifyReply): FastifyReply {
+    const { scope, flowId, name } = req.body;
+    const cleared = inject('automationMemory').clear(scope, flowId ?? '', name);
+    return reply.code(cleared ? 204 : 404).send(cleared ? undefined : { statusCode: 404, message: 'Variable not found' });
+  }
+
   public pluginMethods(_req: FastifyRequest, reply: FastifyReply): FastifyReply {
     return reply.code(200).send(getPluginMethodsForClient());
   }
@@ -188,7 +199,8 @@ export class AutomationsController {
       if (!automation) {
         return reply.code(404).send({ statusCode: 404, message: 'Automation not found' });
       }
-      return reply.code(200).send(this.service.listRuns(req.params.id));
+      const live = inject('automationEngine').liveRun(req.params.id);
+      return reply.code(200).send([...(live ? [live] : []), ...this.service.listRuns(req.params.id)]);
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
     }

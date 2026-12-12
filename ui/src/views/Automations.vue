@@ -32,6 +32,11 @@
           <i-carbon:download class="w-4.5 h-4.5" />
         </template>
       </Button>
+      <Button v-if="isAdmin" v-tooltip="{ value: t('views.automations.variables') }" severity="secondary" outlined class="cui-button shrink-0" @click="openVariables">
+        <template #icon>
+          <i-mdi:variable-box class="w-4.5 h-4.5" />
+        </template>
+      </Button>
       <input ref="fileInputRef" type="file" accept=".json" class="hidden" @change="onFileSelected" />
     </div>
 
@@ -140,6 +145,7 @@ import type { MenuItem } from '@/components/CuiMenu/types.js';
 
 const AutomationStoreDialog = asyncComponent(() => import('@/components/CuiDialog/templates/AutomationStore/AutomationStore.vue'));
 const AutomationImportDialog = asyncComponent(() => import('@/components/CuiDialog/templates/AutomationImport/AutomationImport.vue'));
+const CuiAutomationVariablesDialog = asyncComponent(() => import('@/components/CuiAutomation/CuiAutomationVariablesDialog.vue'));
 
 const automationsQuery = new AutomationsQuery();
 
@@ -286,6 +292,16 @@ function openImportWizard(blueprint: AutomationStoreBlueprint) {
       title: t('components.automation_import.title'),
       confirmText: t('components.automation_import.import'),
       contentProps: { blueprint },
+    },
+  });
+}
+
+function openVariables() {
+  dialog.openComponentDialog(CuiAutomationVariablesDialog, {
+    data: {
+      title: t('views.automations.variables'),
+      contentProps: {},
+      hideConfirmButton: true,
     },
   });
 }

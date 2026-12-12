@@ -1,0 +1,96 @@
+import type { Database as DB } from 'lmdb';
+
+export type MemoryScope = 'automation' | 'global';
+
+export interface StoredVariable {
+  scope: MemoryScope;
+  flowId?: string;
+  name: string;
+  value: string;
+  updatedAt: number;
+  expiresAt?: number;
+}
+
+const VARIABLE_PREFIX = 'var:';
+const COOLDOWN_PREFIX = 'cooldown:';
+
+export class FlowMemory {
+  private variables = new Map<string, StoredVariable>();
+  private cooldowns = new Map<string, number>();
+
+  constructor(private db: DB<unknown, string>) {}
+
+  public load(): void {
+    for (const { key, value } of this.db.getRange({ start: VARIABLE_PREFIX, end: `${VARIABLE_PREFIX}￿` })) {
+      this.variables.set(key, value as StoredVariable);
+    }
+    for (const { key, value } of this.db.getRange({ start: COOLDOWN_PREFIX, end: `${COOLDOWN_PREFIX}￿` })) {
+      this.cooldowns.set(key, value as number);
+    }
+  }
+
+  public get(scope: MemoryScope, flowId: string, name: string): string | undefined {
+    return this.read(variableKey(scope, flowId, name))?.value;
+  }
+
+  public set(scope: MemoryScope, flowId: string, name: string, value: string, ttlMs?: number): void {
+    const now = Date.now();
+    const entry: StoredVariable = { scope, ...(scope === 'automation' ? { flowId } : {}), name, value, updatedAt: now, ...(ttlMs ? { expiresAt: now + ttlMs } : {}) };
+    const key = variableKey(scope, flowId, name);
+    this.variables.set(key, entry);
+    this.db.put(key, entry);
+  }
+
+  public clear(scope: MemoryScope, flowId: string, name: string): boolean {
+    return this.remove(variableKey(scope, flowId, name));
+  }
+
+  public seed(flowId: string, variables: Map<string, string>): void {
+    for (const entry of this.list('automation', flowId)) variables.set(`state.${entry.name}`, entry.value);
+    for (const entry of this.list('global')) variables.set(`global.${entry.name}`, entry.value);
+  }
+
+  public entries(): StoredVariable[] {
+    return [...this.variables.keys()].flatMap((key) => this.read(key) ?? []);
+  }
+
+  public list(scope: MemoryScope, flowId = ''): StoredVariable[] {
+    const prefix = variableKey(scope, flowId, '');
+    return [...this.variables.keys()].filter((key) => key.startsWith(prefix)).flatMap((key) => this.read(key) ?? []);
+  }
+
+  public pass(flowId: string, nodeId: string, key: string, periodMs: number): boolean {
+    const id = `${COOLDOWN_PREFIX}${flowId}:${nodeId}:${key}`;
+    const now = Date.now();
+    if (now - (this.cooldowns.get(id) ?? 0) < periodMs) return false;
+    this.cooldowns.set(id, now);
+    this.db.put(id, now);
+    return true;
+  }
+
+  public forget(flowId: string): void {
+    const prefixes = [variableKey('automation', flowId, ''), `${COOLDOWN_PREFIX}${flowId}:`];
+    for (const key of [...this.variables.keys(), ...this.cooldowns.keys()]) {
+      if (prefixes.some((prefix) => key.startsWith(prefix))) this.remove(key);
+    }
+  }
+
+  private read(key: string): StoredVariable | undefined {
+    const entry = this.variables.get(key);
+    if (entry?.expiresAt && entry.expiresAt <= Date.now()) {
+      this.remove(key);
+      return undefined;
+    }
+    return entry;
+  }
+
+  private remove(key: string): boolean {
+    const known = this.variables.delete(key) || this.cooldowns.delete(key);
+    if (known) this.db.remove(key);
+    return known;
+  }
+}
+
+function variableKey(scope: MemoryScope, flowId: string, name: string): string {
+  return scope === 'global' ? `${VARIABLE_PREFIX}g:${name}` : `${VARIABLE_PREFIX}a:${flowId}:${name}`;
+}

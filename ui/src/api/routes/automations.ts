@@ -2,7 +2,7 @@ import { i18n } from '@/i18n/index.js';
 import { axiosInstance as api } from '..';
 
 import type { AutomationInputType, AutomationStoreBlueprint } from '@/components/CuiAutomation/types.js';
-import type { AutomationRun, BulkResult, DBAutomation, MethodKeys } from '@shared/types';
+import type { AutomationRun, BulkResult, DBAutomation, MemoryScope, MethodKeys, StoredVariable } from '@shared/types';
 import type { AxiosResponse } from 'axios';
 
 export interface PluginMethodParam {
@@ -91,6 +91,15 @@ export async function importBlueprintFn({ blueprint }: { blueprint: Record<strin
 export async function exportBlueprintFn({ id, signal }: { id: string; signal: AbortSignal }): Promise<Record<string, unknown>> {
   const response: AxiosResponse<Record<string, unknown>> = await api.get(`/automations/${id}/export`, { signal });
   return response.data;
+}
+
+export async function getAutomationVariablesFn({ signal }: { signal: AbortSignal }): Promise<StoredVariable[]> {
+  const response: AxiosResponse<StoredVariable[]> = await api.get('/automations/variables', { signal });
+  return response.data;
+}
+
+export async function clearAutomationVariableFn(variable: { scope: MemoryScope; flowId?: string; name: string }): Promise<void> {
+  await api.delete('/automations/variables', { data: variable });
 }
 
 export async function getPluginMethodsFn({ signal }: { signal: AbortSignal }): Promise<PluginMethodsResponse> {
@@ -200,6 +209,22 @@ export class AutomationsQuery {
       onSuccess: async (_data, variables) => {
         await this._queryClient.refetchQueries({ queryKey: ['automationsList'] });
         await this._queryClient.refetchQueries({ queryKey: ['automation', variables.id] });
+      },
+    });
+  }
+
+  public getAutomationVariablesQuery() {
+    return useQueryEnhanced({
+      queryKey: ['automationVariables'],
+      queryFn: ({ signal }) => getAutomationVariablesFn({ signal }),
+    });
+  }
+
+  public clearAutomationVariableQuery() {
+    return useMutation({
+      mutationFn: clearAutomationVariableFn,
+      onSuccess: async () => {
+        await this._queryClient.refetchQueries({ queryKey: ['automationVariables'] });
       },
     });
   }
