@@ -5,16 +5,8 @@
 
   <div v-else class="overview-container">
     <div class="relative bg-black" :style="{ aspectRatio: cameraAspectRatio(camera) }">
-      <div v-if="cameraObject?.disabled" class="absolute top-2 left-2 z-3 flex items-center gap-1 px-2 py-1 bg-black/60 rounded-full pointer-events-none">
-        <i-fluent:video-off-32-filled class="w-3.5 h-3.5 text-red-400" />
-        <span class="text-xs text-white/80">{{ $t('views.camera.camera_disabled') }}</span>
-      </div>
-      <div v-else-if="isPrivate" class="absolute top-2 left-2 z-2 flex items-center gap-1 px-2 py-1 bg-black/60 rounded-full pointer-events-none">
-        <i-mdi:eye-off class="w-3.5 h-3.5 text-violet-400" />
-        <span class="text-xs text-white/80">{{ privacyLabel }}</span>
-      </div>
       <div
-        v-else-if="cameraObject?.detectionSettings?.snooze"
+        v-if="cameraObject?.detectionSettings?.snooze && !cameraObject.disabled && !isPrivate"
         class="absolute top-2 left-2 z-2 flex items-center gap-1 px-2 py-1 bg-black/60 rounded-full pointer-events-none"
       >
         <i-solar:moon-sleep-bold class="w-3.5 h-3.5 text-amber-400" />
@@ -111,7 +103,7 @@ import { isReactiveMotionSensor, useSensors } from '@camera.ui/browser';
 import { MotionProperty } from '@camera.ui/sdk';
 import { chosenSensorId, isSingleProviderType } from '@shared/types';
 
-import { usePrivacyActive, usePrivacyLabel } from '@/common/cameraPrivacy.js';
+import { usePrivacyActive } from '@/common/cameraPrivacy.js';
 import { cameraPath } from '@/common/entryMenu.js';
 import { cameraAspectRatio, formatDayTime } from '@/common/utils.js';
 import CuiSensorTile from '@/components/CuiSensorTile/CuiSensorTile.vue';
@@ -145,7 +137,6 @@ connectStreamStatus();
 
 const cameraObject = computed<Camera>(() => cameraDevice.value?.camera.value);
 const isPrivate = usePrivacyActive(cameraObject);
-const privacyLabel = usePrivacyLabel(cameraObject);
 
 const cameraStatus = computed<StreamStatus>(() => getCameraStatus(cameraObject.value?._id));
 const snoozedLabel = computed(() => {

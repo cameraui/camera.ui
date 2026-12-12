@@ -9,6 +9,7 @@ export interface EntryMenuPreview {
   height?: number;
   title?: string;
   subtitle?: string;
+  text?: string;
   facts?: EntryFact[];
   content?: { component: Component; props: Record<string, unknown> };
   loading?: () => boolean;

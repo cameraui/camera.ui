@@ -12,6 +12,9 @@
           <div v-if="imageSrc" class="w-14 h-10 rounded-lg overflow-hidden shrink-0 self-center bg-black">
             <CuiImage v-if="seen" :src="imageSrc" alt="" :image-style="{ objectFit: 'cover' }" image-container-class="w-full h-full" />
           </div>
+          <div v-else class="flex items-center justify-center w-14 h-10 rounded-lg shrink-0 self-center" :class="tileClass(notification)">
+            <component :is="sourceOf(notification).icon" class="w-4.5 h-4.5" />
+          </div>
           <div class="flex-1 min-w-0">
             <div class="flex justify-between items-center gap-2">
               <h4 class="text-sm truncate max-w-[200px]" :class="notification.seenAt == null ? 'font-semibold text-color' : 'font-medium text-muted'">
@@ -23,6 +26,7 @@
               </div>
             </div>
             <p class="text-xs text-muted mt-1 text-left line-clamp-2 overflow-hidden" data-lift-full>{{ summaryOf(notification) }}</p>
+            <p v-if="detailOf(notification)" hidden class="text-xs text-muted mt-1 text-left whitespace-pre-line" data-lift-reveal>{{ detailOf(notification) }}</p>
           </div>
         </div>
       </Button>
@@ -43,7 +47,7 @@ const props = defineProps<CuiNotificationItemProps>();
 
 const emit = defineEmits<CuiNotificationItemEmits>();
 
-const { summaryOf, shownSeverity } = useNotificationDisplay();
+const { summaryOf, detailOf, shownSeverity, sourceOf, tileClass } = useNotificationDisplay();
 const seen = ref(false);
 
 const imageSrc = computed(() => notificationImageUrl(props.notification.imageUrl));

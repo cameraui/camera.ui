@@ -1,5 +1,6 @@
 <template>
   <div
+    ref="rootRef"
     class="bg-black aspect-video flex items-center justify-center"
     :class="{ relative: showTimestamp }"
     :style="{
@@ -16,13 +17,23 @@
         height: `calc(${height} / 2)`,
       }"
     />
+    <CuiMediaNotice
+      v-else-if="(isDisabled || isPrivate) && fullNotice"
+      :title="isDisabled ? $t('views.camera.camera_disabled') : privacyLabel"
+      :hint="isDisabled ? $t('views.camera.camera_disabled_hint') : $t('components.player.privacy_hint')"
+    >
+      <template #icon>
+        <i-fluent:video-off-32-filled v-if="isDisabled" />
+        <i-mdi:eye-off v-else />
+      </template>
+    </CuiMediaNotice>
     <i-fluent:video-off-32-filled
       v-else-if="isDisabled"
       role="img"
       :aria-label="$t('views.camera.camera_disabled')"
-      class="w-[min(2rem,25%)] h-auto aspect-square text-white/80"
+      class="w-[min(50px,25%)] h-auto aspect-square text-white/80"
     />
-    <i-mdi:eye-off v-else-if="isPrivate" role="img" :aria-label="$t('views.camera.camera_privacy')" class="w-[min(2rem,25%)] h-auto aspect-square text-white/80" />
+    <i-mdi:eye-off v-else-if="isPrivate" role="img" :aria-label="privacyLabel" class="w-[min(50px,25%)] h-auto aspect-square text-white/80" />
     <CuiImage
       v-else
       ref="cuiImageRef"
@@ -43,7 +54,8 @@
 </template>
 
 <script setup lang="ts">
-import { usePrivacyActive } from '@/common/cameraPrivacy.js';
+import { usePrivacyActive, usePrivacyLabel } from '@/common/cameraPrivacy.js';
+import { MEDIA_NOTICE_FULL_WIDTH } from '@/components/CuiMediaNotice/types.js';
 
 import type { HTMLAttributes } from 'vue';
 import type { CuiCameraSnapshotProps } from './types.js';
@@ -77,6 +89,11 @@ let lastRefreshAt = 0;
 
 const isDisabled = computed(() => typeof camera.value === 'object' && camera.value?.disabled === true);
 const isPrivate = usePrivacyActive(() => (typeof camera.value === 'object' ? camera.value : undefined));
+const privacyLabel = usePrivacyLabel(() => (typeof camera.value === 'object' ? camera.value : undefined));
+
+const rootRef = useTemplateRef<HTMLElement>('rootRef');
+const rootSize = useElementSize(() => (isDisabled.value || isPrivate.value ? rootRef.value : undefined));
+const fullNotice = computed(() => rootSize.width.value >= MEDIA_NOTICE_FULL_WIDTH);
 const onDemandOnly = computed(() => typeof camera.value === 'object' && camera.value.snapshotSettings?.mode === 'onDemand');
 
 const snapshotSrc = computed(() => src.value || cachedSnapshotSrc.value);

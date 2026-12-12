@@ -12,10 +12,12 @@ import PluginIcon from '~icons/mdi/puzzle-outline';
 import SystemIcon from '~icons/mdi/server-outline';
 import AssistantIcon from '~icons/tabler/sparkles';
 
+import { sensorStateIcon } from '@/common/sensorDisplay.js';
 import { notificationImageUrl } from '@/common/utils.js';
 
 import type { StoredNotification } from '@shared/types';
 import type { Component } from 'vue';
+import type { EntryMenuPreview } from '@/components/CuiEntryMenu/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 
 const DAY = 24 * 60 * 60_000;
@@ -26,7 +28,11 @@ export function useNotificationDisplay() {
   function sourceOf(item: StoredNotification): { icon: Component; label: string } {
     const pluginId = notificationPluginId(item);
     if (item.source.kind === 'automation') return { icon: AutomationIcon, label: item.sourceName ?? t('views.notifications.source_automation') };
-    if (item.source.kind === 'sensor') return { icon: SensorIcon, label: item.sourceName ?? t('views.notifications.source_sensor') };
+    if (item.source.kind === 'sensor') {
+      const { sensorType, state } = item.data ?? {};
+      const icon = typeof sensorType === 'string' && typeof state === 'string' ? sensorStateIcon(sensorType, state) : SensorIcon;
+      return { icon, label: item.sourceName ?? t('views.notifications.source_sensor') };
+    }
     if (item.source.id === 'assistant') return { icon: AssistantIcon, label: t('views.notifications.source_assistant') };
     if (pluginId) return { icon: notificationCameraId(item) ? CameraIcon : PluginIcon, label: item.sourceName ?? pluginId };
     return { icon: SystemIcon, label: t('views.notifications.source_system') };
@@ -38,6 +44,8 @@ export function useNotificationDisplay() {
   }
 
   function summaryOf(item: StoredNotification): string | undefined {
+    // a sensor push carries the room as subtitle, the state is in the body
+    if (item.source.kind === 'sensor') return [item.body, item.subtitle].filter(Boolean).join(' · ') || undefined;
     return item.subtitle || item.body || item.log?.messages[0]?.text;
   }
 
@@ -60,6 +68,27 @@ export function useNotificationDisplay() {
 
   function imageOf(item: StoredNotification): string | undefined {
     return notificationImageUrl(item.imageUrl);
+  }
+
+  function detailOf(item: StoredNotification): string | undefined {
+    if (item.log || item.source.kind === 'sensor' || !item.subtitle) return undefined;
+    return item.body;
+  }
+
+  function menuPreview(item: StoredNotification, entry: HTMLElement): EntryMenuPreview | undefined {
+    const poster = imageOf(item);
+    const text = fullTextOf(item, entry);
+    if (!poster && !text) return undefined;
+    const thumbnail = entry.querySelector('img');
+    return { poster, text, aspect: thumbnail?.naturalHeight ? thumbnail.naturalWidth / thumbnail.naturalHeight : undefined };
+  }
+
+  function fullTextOf(item: StoredNotification, entry: HTMLElement): string | undefined {
+    const summary = entry.querySelector<HTMLElement>('[data-lift-full]');
+    const clamped = !!summary && summary.scrollHeight > summary.clientHeight;
+    const detail = detailOf(item);
+    if (!clamped && !detail) return undefined;
+    return [summaryOf(item), detail].filter(Boolean).join('\n\n');
   }
 
   function videoOf(item: StoredNotification): string | undefined {
@@ -140,6 +169,8 @@ export function useNotificationDisplay() {
     occurrenceLabel,
     showsSource,
     imageOf,
+    detailOf,
+    menuPreview,
     videoOf,
     isError,
     isAlarm,

@@ -960,7 +960,7 @@ import { enterNativePip, nativePipActive, registerAutoPipCandidate, unregisterAu
 import { randomLetter } from '@/common/utils.js';
 import { FindObjectKey } from '@/components/CuiFindObjectView/types.js';
 import { GridSearchKey } from '@/components/CuiGridSearch/types.js';
-import { PLAYBACK_NOTICES } from '@/components/CuiMediaNotice/types.js';
+import { MEDIA_NOTICE_FULL_WIDTH, PLAYBACK_NOTICES } from '@/components/CuiMediaNotice/types.js';
 import { useCameraPtz } from '@/components/CuiPTZControl/useCameraPtz.js';
 import { resolveEventIcons } from '@/utils/eventIcons.js';
 import { frozenReaction } from '@/utils/frozenPicture.js';
@@ -1077,7 +1077,6 @@ const { data: cameraObj, isBusy: cameraLoading } = camerasQuery.getCameraQuery(t
 
 const UNIFIED_MAX_ZOOM = 5;
 const PLAYER_TINY_BREAKPOINT = 200;
-const PLAYER_FULL_BREAKPOINT = 350;
 const HORIZONTAL_TIMELINE_HEIGHT = 200;
 const STREAM_WAKE_TIMEOUT_MS = 10_000;
 const EMBEDDED_TIMELINE_VIEWS: TimelineSegment[] = ['timeline'];
@@ -1651,7 +1650,7 @@ const cardPt = computed<PassThrough<CardPassThroughOptions>>(() => {
 });
 
 const isTinyPlayer = computed(() => playerContainer.width.value < PLAYER_TINY_BREAKPOINT);
-const isFullPlayer = computed(() => playerContainer.width.value >= PLAYER_FULL_BREAKPOINT);
+const isFullPlayer = computed(() => playerContainer.width.value >= MEDIA_NOTICE_FULL_WIDTH);
 const tapsForRedirect = computed(() => cardClickAction.value === 'redirect' && routerLink.value !== undefined);
 const tapsForExpand = computed(() => cardClickAction.value === 'expand' && expandableCard.value);
 const cardIsTappable = computed(() => tapsForRedirect.value || tapsForExpand.value);

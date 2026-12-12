@@ -104,7 +104,7 @@ export class SensorNotifier {
           body: t(`sensors.${state.state}` as Parameters<typeof t>[0]),
           severity: state.severity,
           deepLink: `/home?sensorHistory=${encodeURIComponent(record._id)}`,
-          data: { sensorId: record._id, sensorType: record.type },
+          data: { sensorId: record._id, sensorType: record.type, state: state.state },
         },
         source: { kind: 'sensor', id: record._id },
       })

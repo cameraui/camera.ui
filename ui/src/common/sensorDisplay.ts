@@ -282,6 +282,11 @@ export function sensorTypeIcon(type: string, active = false): Component {
   return active && look.activeIcon ? look.activeIcon : look.icon;
 }
 
+export function sensorStateIcon(type: string, state: string): Component {
+  if (type === SensorType.Lock && state === 'jammed') return LockAlertIcon;
+  return sensorTypeIcon(type, state !== lookOf(type).states?.[0]);
+}
+
 export function sensorIcon(type: string, sensor: AnySensor | undefined): Component {
   if (type === SensorType.Battery) return batteryIcon(sensor);
   if (type === SensorType.SecuritySystem) return securityIcon(sensor);

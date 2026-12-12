@@ -31,7 +31,7 @@
               <span v-if="severityIcon(item)" v-tooltip.top="{ value: severityLabel(item) }" class="flex shrink-0">
                 <component :is="severityIcon(item)" class="w-4 h-4" :class="severityTextClass(item)" />
               </span>
-              <span v-if="nested" class="text-sm truncate text-color">{{ item.subtitle || item.body || item.title }}</span>
+              <span v-if="nested" class="text-sm truncate text-color">{{ summaryOf(item) || item.title }}</span>
               <span v-else class="text-sm truncate text-color" :class="item.seenAt == null ? 'font-semibold' : 'font-medium'">{{ item.title }}</span>
               <span v-if="hasUnread(item, series)" class="w-2 h-2 rounded-full bg-primary-500 shrink-0" />
               <span class="ml-auto pl-2 flex items-center gap-1 shrink-0 text-xs text-muted">
@@ -44,6 +44,7 @@
             </div>
             <template v-if="!nested">
               <p v-if="summaryOf(item)" class="text-[13px] text-muted line-clamp-2 mt-0.5" data-lift-full>{{ summaryOf(item) }}</p>
+              <p v-if="detailOf(item)" hidden class="text-[13px] text-muted whitespace-pre-line mt-1" data-lift-reveal>{{ detailOf(item) }}</p>
               <p v-if="occurrencesOf(item)" class="text-xs text-muted mt-0.5">{{ occurrencesOf(item) }}</p>
               <span
                 v-if="series?.length"
@@ -262,6 +263,7 @@ import PluginIcon from '~icons/mdi/puzzle-outline';
 import { isSelectClick } from '@/common/entryMenu.js';
 import CuiMenu from '@/components/CuiMenu/CuiMenu.vue';
 
+import type { EntryMenuPreview } from '@/components/CuiEntryMenu/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { NotificationFilter, StoredNotification } from '@shared/types';
 
@@ -289,6 +291,8 @@ const {
   occurrencesOf,
   showsSource,
   imageOf,
+  detailOf,
+  menuPreview,
   videoOf,
   isAlarm,
   severityLabel,
@@ -455,6 +459,8 @@ useEntryMenu(listRef, {
   selector: '[data-notification-id]',
   enabled: () => !selectionMode.value,
   items: notificationMenuItems,
+  preview: notificationPreview,
+  previewAbove: true,
 });
 
 useSwipeActions(listRef, {
@@ -467,6 +473,11 @@ useSwipeActions(listRef, {
 function withNotification(entry: HTMLElement, action: (item: StoredNotification) => void) {
   const item = items.value.find((candidate) => candidate.id === entry.dataset.notificationId);
   if (item) action(item);
+}
+
+function notificationPreview(entry: HTMLElement): EntryMenuPreview | undefined {
+  const item = items.value.find((candidate) => candidate.id === entry.dataset.notificationId);
+  return item && menuPreview(item, entry);
 }
 
 function notificationMenuItems(entry: HTMLElement): MenuItem[] {

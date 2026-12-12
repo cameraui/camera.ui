@@ -10,7 +10,12 @@
       <div class="cui-entry-menu__backdrop absolute inset-0" @click="close" @wheel.passive="close" @contextmenu="passOn" />
 
       <DefinePreview v-slot="{ preview }">
-        <div class="cui-entry-menu__media" :class="{ 'cui-entry-menu__media--content': preview.content }" :style="{ height: `${mediaHeight}px` }">
+        <div
+          v-if="hasMedia(preview)"
+          class="cui-entry-menu__media"
+          :class="{ 'cui-entry-menu__media--content': preview.content }"
+          :style="{ height: `${mediaHeight}px` }"
+        >
           <component :is="preview.content.component" v-if="preview.content" v-bind="preview.content.props" class="absolute inset-0" inert />
           <template v-else>
             <img v-if="preview.poster" :src="preview.poster" alt="" class="absolute inset-0 w-full h-full object-cover" />
@@ -26,6 +31,7 @@
           <span v-if="preview.subtitle" class="text-xs text-muted-color truncate">{{ preview.subtitle }}</span>
         </div>
         <CuiEntryFacts v-if="preview.facts?.length" :facts="preview.facts" class="cui-entry-menu__facts" :style="{ height: `${factsHeight(preview.facts.length)}px` }" />
+        <p v-if="preview.text && !request.touch" class="cui-entry-menu__text">{{ preview.text }}</p>
       </DefinePreview>
 
       <div v-if="request.touch" class="cui-entry-menu__lift" :style="liftStyle">
@@ -33,7 +39,7 @@
         <div v-else ref="cloneRef" class="absolute inset-0" inert />
       </div>
 
-      <div v-if="peekPreview" class="cui-entry-menu__peek" :style="peekStyle">
+      <div v-if="peekPreview" ref="peekRef" class="cui-entry-menu__peek" :style="peekStyle">
         <ReusePreview :preview="peekPreview" />
       </div>
 
@@ -108,6 +114,7 @@ const panelStyle = ref<CSSProperties>({});
 const peekStyle = ref<CSSProperties>({});
 const panelRef = useTemplateRef<HTMLElement>('panelRef');
 const cloneRef = useTemplateRef<HTMLElement>('cloneRef');
+const peekRef = useTemplateRef<HTMLElement>('peekRef');
 const canvasRef = useTemplateRef<HTMLCanvasElement>('canvasRef');
 const sheetRef = useTemplateRef('sheetRef');
 const sheetItems = shallowRef<MenuItem[]>([]);
@@ -116,7 +123,10 @@ const [DefinePreview, ReusePreview] = createReusableTemplate<{ preview: EntryMen
 
 const items = computed(() => request.value?.items.filter((item) => !item.hide) ?? []);
 const cardPreview = computed(() => (request.value?.previewAbove ? undefined : request.value?.preview));
-const peekPreview = computed(() => (request.value?.previewAbove ? request.value.preview : undefined));
+const peekPreview = computed(() => {
+  const { previewAbove, preview, touch } = request.value ?? {};
+  return previewAbove && preview && (hasMedia(preview) || !touch) ? preview : undefined;
+});
 const progress = computed(() => request.value?.preview?.progress?.());
 
 let liftBox: Box = { left: 0, top: 0, width: 0, height: 0 };
@@ -237,8 +247,10 @@ function mountClone(source: HTMLElement, box: Box): number {
   cloneRef.value?.replaceChildren(context);
 
   const full = clone.querySelectorAll<HTMLElement>('[data-lift-full]');
-  if (!full.length) return rect.height;
+  const revealed = clone.querySelectorAll<HTMLElement>('[data-lift-reveal]');
+  if (!full.length && !revealed.length) return rect.height;
   full.forEach((el) => el.style.setProperty('-webkit-line-clamp', 'unset'));
+  revealed.forEach((el) => el.removeAttribute('hidden'));
   frame.style.height = '';
   return Math.max(rect.height, frame.offsetHeight);
 }
@@ -246,7 +258,7 @@ function mountClone(source: HTMLElement, box: Box): number {
 function dropHidden(source: Element, clone: Element): void {
   const clones = Array.from(clone.children);
   Array.from(source.children).forEach((child, index) => {
-    if (getComputedStyle(child).display === 'none') clones[index]?.remove();
+    if (getComputedStyle(child).display === 'none' && !child.hasAttribute('data-lift-reveal')) clones[index]?.remove();
     else if (clones[index]) dropHidden(child, clones[index]);
   });
 }
@@ -316,12 +328,13 @@ function placeLift(next: EntryMenuRequest, source: Box, entryHeight: number): vo
     width = media * aspect;
     height = media + caption;
   } else {
-    const below = (room - GAP - menuHeight) / LIFTED_SCALE;
-    if (source.height > below) side = sideFor(scaleBox(source, LIFTED_SCALE), area);
+    scale = Math.min(LIFTED_SCALE, (area.right - area.left) / source.width);
+    const below = (room - GAP - menuHeight) / scale;
+    if (source.height > below) side = sideFor(scaleBox(source, scale), area);
     if (source.height > below && !side) {
       const besideScale = Math.min((area.right - area.left - GAP - PANEL_WIDTH) / source.width, room / source.height);
       const aboveScale = Math.min((room - GAP - menuHeight) / source.height, (area.right - area.left) / source.width);
-      scale = Math.min(LIFTED_SCALE, Math.max(besideScale, aboveScale));
+      scale = Math.min(scale, Math.max(besideScale, aboveScale));
       if (besideScale >= aboveScale) side = 'right';
     }
     const most = side ? room * FULL_HEIGHT_SHARE : Math.min(room * FULL_HEIGHT_SHARE, below);
@@ -337,6 +350,7 @@ function placeLift(next: EntryMenuRequest, source: Box, entryHeight: number): vo
   let left = source.left;
   if (card) left = side ? (area.left + area.right - width - GAP - PANEL_WIDTH) / 2 : (vw - width) / 2;
   else if (scale < 1) left = (area.left + area.right - width * scale - (side ? GAP + PANEL_WIDTH : 0)) / 2 + (width * (scale - 1)) / 2;
+  else left = clamp(left, area.left + (width * (scale - 1)) / 2, area.right - width * scale + (width * (scale - 1)) / 2);
   liftBox = { left, top, width, height };
   liftTo = card
     ? { transform: 'translate(0px, 0px) scale(1)', clipPath: `inset(-${SHADOW_ROOM_PX}px round 0px)` }
@@ -440,7 +454,7 @@ function placePopup(next: EntryMenuRequest): void {
   const anchor = next.anchor?.getBoundingClientRect();
   const screen = screenArea();
   const preview = anchor ? undefined : peekPreview.value;
-  const peek = preview ? peekSize(preview, screen, (screen.bottom - screen.top) * PEEK_HEIGHT_SHARE, preview.width ?? PEEK_WIDTH) : undefined;
+  const peek = preview ? withText(peekSize(preview, screen, (screen.bottom - screen.top) * PEEK_HEIGHT_SHARE, preview.width ?? PEEK_WIDTH)) : undefined;
   const panelWidth = Math.max(PANEL_WIDTH, peek?.width ?? 0);
   const above = peek ? peek.height + (panelHeight ? GAP : 0) : 0;
   const stack = above + panelHeight;
@@ -472,12 +486,26 @@ function screenArea(): Area {
 function peekSize(preview: EntryMenuPreview, area: Area, maxHeight: number, maxWidth: number): PeekSize {
   const aspect = preview.aspect ?? 16 / 9;
   const caption = chromeHeight(preview);
+  if (!hasMedia(preview)) return { width: Math.min(preview.width ?? maxWidth, area.right - area.left), height: caption, media: 0 };
   if (preview.height) {
     const media = Math.min(preview.height, maxHeight - caption);
     return { width: Math.min(maxWidth, area.right - area.left), height: media + caption, media };
   }
   const media = Math.min(Math.min(preview.width ?? maxWidth, area.right - area.left) / aspect, maxHeight - caption);
   return { width: media * aspect, height: media + caption, media };
+}
+
+function withText(size: PeekSize): PeekSize {
+  const text = peekRef.value?.querySelector<HTMLElement>('.cui-entry-menu__text');
+  if (!text) return size;
+  text.style.width = `${size.width}px`;
+  const height = text.offsetHeight;
+  text.style.width = '';
+  return { ...size, height: size.height + height };
+}
+
+function hasMedia(preview: EntryMenuPreview): boolean {
+  return !!(preview.poster || preview.content || preview.start);
 }
 
 function chromeHeight(preview: EntryMenuPreview): number {
@@ -642,6 +670,23 @@ function clamp(value: number, min: number, max: number): number {
   height: 100%;
   background: #fff;
   transform-origin: left;
+}
+
+.cui-entry-menu__text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 14;
+  overflow: hidden;
+  padding: 0.75rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  white-space: pre-line;
+  color: var(--p-text-color);
+}
+
+.cui-entry-menu__media + .cui-entry-menu__text,
+.cui-entry-menu__caption + .cui-entry-menu__text {
+  border-top: 1px solid var(--border-color);
 }
 
 .cui-entry-menu__caption {

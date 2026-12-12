@@ -5,6 +5,8 @@ import NoRecordingIcon from '~icons/mdi/video-off';
 
 import type { Component } from 'vue';
 
+export const MEDIA_NOTICE_FULL_WIDTH = 350;
+
 export interface CuiMediaNoticeProps {
   title?: string;
   hint?: string;

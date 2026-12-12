@@ -129,7 +129,7 @@ import type { NotificationDetailEvents } from './types.js';
 const router = useRouter();
 const dialog = useCuiDialog();
 const { t } = useI18n();
-const { entryItems } = useNotificationDisplay();
+const { entryItems, menuPreview } = useNotificationDisplay();
 const { isElectronApp, electron } = useElectron();
 const { mdBreakpoint } = useSharedCuiBreakpoint();
 useDesktopCastTarget();
@@ -170,6 +170,11 @@ useEntryMenu(listRef, {
     const notification = notifications.value.find((item) => item.id === entry.dataset.notificationId);
     return notification ? entryItems(notification, { toggleSeen, remove: removeNotification }) : [];
   },
+  preview: (entry) => {
+    const notification = notifications.value.find((item) => item.id === entry.dataset.notificationId);
+    return notification && menuPreview(notification, entry);
+  },
+  previewAbove: true,
 });
 
 function withNotification(entry: HTMLElement, action: (notification: StoredNotification) => void) {
