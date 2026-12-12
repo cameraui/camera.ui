@@ -97,7 +97,14 @@ import type {
 } from '../schemas/plugins.schema.js';
 import type { CloudflareManagedConnectInput, PairInitInput, PairPollInput, PatchRemoteInput, PutRelayInput, PutWebrtcInput } from '../schemas/remote.schema.js';
 import type { CreateSensorDeviceInput, CreateVirtualSensorInput, PatchSensorDeviceInput, PatchSensorInput, SensorCommandInput } from '../schemas/sensors.schema.js';
-import type { PatchServerInput, ServerChangelogQueryInput, ServerLanguageInput, ServerUnitSystemInput, UpdateServerInput } from '../schemas/server.schema.js';
+import type {
+  PatchServerInput,
+  ServerChangelogQueryInput,
+  ServerLanguageInput,
+  ServerLocationInput,
+  ServerUnitSystemInput,
+  UpdateServerInput,
+} from '../schemas/server.schema.js';
 import type { SettingsPatchInput } from '../schemas/settings.schema.js';
 import type { PatchStorateInput, SetStorageInput, SubmitStorageInput } from '../schemas/storage.schema.js';
 import type { RunUpdatesInput } from '../schemas/updates.schema.js';
@@ -682,6 +689,10 @@ export interface ServerLanguageRequest {
 
 export interface ServerUnitSystemRequest {
   Body: ServerUnitSystemInput;
+}
+
+export interface ServerLocationRequest {
+  Body: ServerLocationInput;
 }
 
 export interface ServerUpdateRequest {

@@ -136,6 +136,12 @@ export interface DBSettings {
   lastBackupAt?: number;
   language?: LanguageAbbreviations;
   unitSystem?: UnitSystem;
+  location?: DBLocation;
+}
+
+export interface DBLocation {
+  latitude: number;
+  longitude: number;
 }
 
 export interface DBKnownWorker {

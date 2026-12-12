@@ -8,7 +8,7 @@ import { axiosInstance as api } from '..';
 import type { TunnelAddresses } from '@/connection/types.js';
 import type { UpdateServerInput } from '@/schemas/server.schema.js';
 import type { UnitSystem } from '@camera.ui/sdk';
-import type { CustomCertificateState, DBServer, Go2RtcInfo, LanguageAbbreviations, MethodKeys, ServerInfo } from '@shared/types';
+import type { CustomCertificateState, DBLocation, DBServer, Go2RtcInfo, LanguageAbbreviations, MethodKeys, ServerInfo } from '@shared/types';
 import type { AxiosResponse } from 'axios';
 import type { AckResponse } from '..';
 
@@ -39,6 +39,15 @@ export async function loadUnitSystem(): Promise<void> {
 export async function setUnitSystem(system: UnitSystem): Promise<UnitSystem> {
   const response: AxiosResponse<{ unitSystem: UnitSystem }> = await api.put('/server/unit-system', { unitSystem: system });
   return response.data.unitSystem;
+}
+
+export async function getServerLocation({ signal }: { signal: AbortSignal }): Promise<DBLocation | null> {
+  const response: AxiosResponse<{ location: DBLocation | null }> = await api.get('/server/location', { signal });
+  return response.data.location;
+}
+
+export async function setServerLocation(location: DBLocation | null): Promise<void> {
+  await api.put('/server/location', { location });
 }
 
 export async function getCertificate(): Promise<CustomCertificateState> {
@@ -169,14 +178,23 @@ export class ServerQuery {
 
   public setInstanceQuery() {
     return useMutation({
-      mutationFn: async ({ language, system }: { language?: LanguageAbbreviations; system?: UnitSystem }) => {
+      mutationFn: async ({ language, system, location }: { language?: LanguageAbbreviations; system?: UnitSystem; location?: DBLocation | null }) => {
         if (language) await setServerLanguage(language);
         if (system) unitSystem.value = await setUnitSystem(system);
+        if (location !== undefined) await setServerLocation(location);
       },
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['server'], exact: true });
+        await this._queryClient.refetchQueries({ queryKey: ['serverLocation'], exact: true });
         this.toast.add({ severity: 'success', detail: this.t('components.toast.server_updated'), life: 3000 });
       },
+    });
+  }
+
+  public getServerLocationQuery() {
+    return useQueryEnhanced({
+      queryKey: ['serverLocation'],
+      queryFn: ({ signal }) => getServerLocation({ signal }),
     });
   }
 

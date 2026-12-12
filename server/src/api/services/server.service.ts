@@ -14,7 +14,7 @@ import { updatesService } from './updates.service.js';
 
 import type { UnitSystem } from '@camera.ui/sdk';
 import type { Database } from '../database/index.js';
-import type { DBServer } from '../database/types.js';
+import type { DBLocation, DBServer } from '../database/types.js';
 import type { LanguageAbbreviations } from '../schemas/users.schema.js';
 
 export class ServerService {
@@ -87,6 +87,10 @@ export class ServerService {
     inject('proxy').coreManager?.publishCoreManagerEvent('languageChanged', { language });
     const assistant = inject('assistantManager');
     if (!assistant.settings().language) assistant.announceAccess();
+  }
+
+  public async setLocation(location: DBLocation | undefined): Promise<void> {
+    await this.dbs.commit(this.dbs.settingsDB, 'settings', (current) => current && { ...current, location });
   }
 
   public async setUnitSystem(unitSystem: UnitSystem): Promise<void> {

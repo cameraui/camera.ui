@@ -32,6 +32,15 @@ export const serverUnitSystemSchema = zod
   })
   .strict();
 
+export const serverLocationSchema = zod
+  .object({
+    location: zod
+      .object({ latitude: zod.number().min(-90).max(90), longitude: zod.number().min(-180).max(180) })
+      .strict()
+      .nullable(),
+  })
+  .strict();
+
 export const serverChangelogQuerySchema = zod
   .object({
     version: zod.string().trim(),
@@ -42,4 +51,5 @@ export type PatchServerInput = zod.output<typeof patchServerSchema>;
 export type UpdateServerInput = zod.output<typeof updateServerSchema>;
 export type ServerLanguageInput = zod.output<typeof serverLanguageSchema>;
 export type ServerUnitSystemInput = zod.output<typeof serverUnitSystemSchema>;
+export type ServerLocationInput = zod.output<typeof serverLocationSchema>;
 export type ServerChangelogQueryInput = zod.output<typeof serverChangelogQuerySchema>;

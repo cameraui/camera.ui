@@ -3,6 +3,7 @@ import { APP_SERVER_NAME, isEqual } from '@camera.ui/common/utils';
 import { readFile } from 'node:fs';
 import { join } from 'node:path';
 
+import { instanceLocation } from '../../automations/sun.js';
 import { inject } from '../../container.js';
 import { instanceLanguage, instanceUnitSystem } from '../../i18n/index.js';
 import { ConfigService } from '../../services/config/index.js';
@@ -29,6 +30,7 @@ import type {
   ServerInfo,
   ServerLanguageRequest,
   ServerUnitSystemRequest,
+  ServerLocationRequest,
   ServerPatchRequest,
   ServerUpdateRequest,
 } from '../types/index.js';
@@ -204,6 +206,22 @@ export class ServerController {
     try {
       await this.service.setLanguage(req.body.language);
       return reply.code(200).send({ language: req.body.language });
+    } catch (error: any) {
+      return reply.code(500).send({
+        statusCode: 500,
+        message: error.message,
+      });
+    }
+  }
+
+  public getLocation(_req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): FastifyReply {
+    return reply.code(200).send({ location: instanceLocation() ?? null });
+  }
+
+  public async setLocation(req: FastifyRequest<AuthLoginRequest & ServerLocationRequest>, reply: FastifyReply): Promise<FastifyReply> {
+    try {
+      await this.service.setLocation(req.body.location ?? undefined);
+      return reply.code(200).send({ location: req.body.location });
     } catch (error: any) {
       return reply.code(500).send({
         statusCode: 500,

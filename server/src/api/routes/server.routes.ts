@@ -1,7 +1,14 @@
 import { ServerController } from '../controllers/server.controller.js';
 import { onlyAdminCanDoThisAction, onlyMasterCanDoThisAction } from '../middlewares/authPermission.middleware.js';
 import { validJWTNeeded } from '../middlewares/authValidation.middleware.js';
-import { patchServerSchema, serverChangelogQuerySchema, serverLanguageSchema, serverUnitSystemSchema, updateServerSchema } from '../schemas/server.schema.js';
+import {
+  patchServerSchema,
+  serverChangelogQuerySchema,
+  serverLanguageSchema,
+  serverLocationSchema,
+  serverUnitSystemSchema,
+  updateServerSchema,
+} from '../schemas/server.schema.js';
 
 import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
@@ -64,6 +71,29 @@ export const ServerRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
       tags: ['Server'],
       summary: 'Set the units readings are shown in, metric or imperial',
       body: serverUnitSystemSchema,
+    },
+  });
+
+  app.route({
+    url: '/location',
+    method: 'GET',
+    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    handler: serverController.getLocation.bind(serverController),
+    schema: {
+      tags: ['Server'],
+      summary: 'Location used for sunrise and sunset in automations',
+    },
+  });
+
+  app.withTypeProvider<ZodTypeProvider>().route({
+    url: '/location',
+    method: 'PUT',
+    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    handler: serverController.setLocation.bind(serverController),
+    schema: {
+      tags: ['Server'],
+      summary: 'Set the location used for sunrise and sunset in automations, null removes it',
+      body: serverLocationSchema,
     },
   });
 

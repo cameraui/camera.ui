@@ -87,6 +87,36 @@
                 </div>
               </div>
 
+              <div class="flex flex-col field-gap">
+                <div class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] sm:items-end gap-2">
+                  <div class="flex flex-col field-gap min-w-0">
+                    <label for="instanceLatitude" class="cui-label">{{ $t('views.settings.system.latitude') }}</label>
+                    <CuiNumberStepper v-model="instanceLatitude" input-id="instanceLatitude" :min="-90" :max="90" :max-fraction-digits="4" :show-buttons="false" fluid />
+                  </div>
+                  <div class="flex flex-col field-gap min-w-0">
+                    <label for="instanceLongitude" class="cui-label">{{ $t('views.settings.system.longitude') }}</label>
+                    <CuiNumberStepper
+                      v-model="instanceLongitude"
+                      input-id="instanceLongitude"
+                      :min="-180"
+                      :max="180"
+                      :max-fraction-digits="4"
+                      :show-buttons="false"
+                      fluid
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    severity="secondary"
+                    class="cui-button-medium shrink-0"
+                    :label="$t('views.settings.system.location_device')"
+                    :loading="locating"
+                    @click="useDeviceLocation"
+                  />
+                </div>
+                <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.system.location_hint') }}</Message>
+              </div>
+
               <div class="flex">
                 <Button
                   type="button"
@@ -401,6 +431,7 @@ const { data: serverInfo } = serverQuery.getServerInfoQuery();
 const { mutate: restartServer, isPending: restartServerLoading } = serverQuery.restartServerQuery();
 const { mutateAsync: resetServer, isPending: resetServerLoading } = serverQuery.resetServerQuery();
 const { mutate: setInstance, isPending: instanceSaving } = serverQuery.setInstanceQuery();
+const { data: serverLocation } = serverQuery.getServerLocationQuery();
 
 const LOG_LEVELS = ['error', 'warn', 'info', 'debug', 'trace'];
 const STREAMING_LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace'];
@@ -415,6 +446,9 @@ const certificateBusy = ref(false);
 const lastBackupAt = ref<number | null>();
 const instanceLanguage = ref<LanguageAbbreviations>();
 const instanceUnits = ref(unitSystem.value);
+const instanceLatitude = ref<number | null>(null);
+const instanceLongitude = ref<number | null>(null);
+const locating = ref(false);
 
 let refreshRun = 0;
 
@@ -450,7 +484,13 @@ const hostOptions = computed(() => {
   return options;
 });
 
-const instanceDirty = computed(() => instanceLanguage.value !== serverInfo.value?.language || instanceUnits.value !== unitSystem.value);
+const instanceLocation = computed(() =>
+  instanceLatitude.value === null || instanceLongitude.value === null ? null : { latitude: instanceLatitude.value, longitude: instanceLongitude.value },
+);
+const locationDirty = computed(
+  () => instanceLocation.value?.latitude !== serverLocation.value?.latitude || instanceLocation.value?.longitude !== serverLocation.value?.longitude,
+);
+const instanceDirty = computed(() => instanceLanguage.value !== serverInfo.value?.language || instanceUnits.value !== unitSystem.value || locationDirty.value);
 
 const instanceLanguageOptions = computed(() => languageOptions(locale.value));
 const unitSystemOptions = computed(() => Object.values(UnitSystem).map((value) => ({ value, label: t(`views.settings.system.units_${value}`) })));
@@ -466,7 +506,28 @@ function saveInstance(): void {
   setInstance({
     language: instanceLanguage.value !== serverInfo.value?.language ? instanceLanguage.value : undefined,
     system: instanceUnits.value !== unitSystem.value ? instanceUnits.value : undefined,
+    location: locationDirty.value ? instanceLocation.value : undefined,
   });
+}
+
+function useDeviceLocation(): void {
+  if (!navigator.geolocation) {
+    toast.add({ severity: 'warn', detail: t('views.settings.system.location_unavailable'), life: 4000 });
+    return;
+  }
+  locating.value = true;
+  navigator.geolocation.getCurrentPosition(
+    (position) => {
+      locating.value = false;
+      instanceLatitude.value = Math.round(position.coords.latitude * 10_000) / 10_000;
+      instanceLongitude.value = Math.round(position.coords.longitude * 10_000) / 10_000;
+    },
+    () => {
+      locating.value = false;
+      toast.add({ severity: 'warn', detail: t('views.settings.system.location_unavailable'), life: 4000 });
+    },
+    { timeout: 15_000 },
+  );
 }
 
 function confirmServerSave(): void {
@@ -732,6 +793,15 @@ watch(
 watch(unitSystem, (system) => {
   instanceUnits.value = system;
 });
+
+watch(
+  serverLocation,
+  (location) => {
+    instanceLatitude.value = location?.latitude ?? null;
+    instanceLongitude.value = location?.longitude ?? null;
+  },
+  { immediate: true },
+);
 
 watch(
   apiInfo,
