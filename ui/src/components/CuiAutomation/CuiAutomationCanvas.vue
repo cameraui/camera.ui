@@ -16,7 +16,7 @@
       v-model:edges="edges"
       :node-types="nodeTypes"
       :edge-types="edgeTypes"
-      :default-viewport="{ zoom: mobile ? 0.7 : 0.9, x: 0, y: 0 }"
+      :default-viewport="{ zoom: defaultZoom, x: 0, y: 0 }"
       :snap-to-grid="true"
       :snap-grid="[16, 16]"
       :is-valid-connection="isValidConnection"
@@ -67,8 +67,8 @@ import TriggerNode from './nodes/TriggerNode.vue';
 import { useFlowHistory } from './useFlowHistory.js';
 import { inheritFieldsFromSource, initNodeData } from './utils.js';
 
-import type { Connection, NodeChange, NodeMouseEvent, XYPosition } from '@vue-flow/core';
 import type { PaletteDragPoint } from '@/composables/usePaletteDrag.js';
+import type { Connection, NodeChange, NodeMouseEvent, XYPosition } from '@vue-flow/core';
 import type { CuiCanvasControl } from '../CuiCanvasControls/types.js';
 import type { AutomationEdge, AutomationNode, AutomationNodeData, AutomationNodeType, CuiAutomationCanvasEmits, CuiAutomationCanvasProps } from './types.js';
 import type { FlowSnapshot } from './useFlowHistory.js';
@@ -95,6 +95,8 @@ const {
   nodesConnectable,
   elementsSelectable,
   setInteractive,
+  onPaneReady,
+  onNodesInitialized,
 } = useVueFlow();
 const history = useFlowHistory();
 const { canUndo, canRedo } = history;
@@ -135,6 +137,7 @@ const edgeTypes: Record<string, any> = {
   default: markRaw(DeletableEdge),
 };
 
+const defaultZoom = computed(() => (props.mobile ? 0.7 : 0.9));
 const nodes = ref([...props.flow.nodes]) as Ref<AutomationNode[]>;
 const edges = ref([...props.flow.edges]) as Ref<AutomationEdge[]>;
 
@@ -161,6 +164,8 @@ const historyControls = computed<CuiCanvasControl[]>(() => [
 ]);
 
 let pointer: XYPosition | null = null;
+let nodesReady = false;
+let viewFitted = false;
 
 function pushHistory() {
   history.push(nodes.value, edges.value);
@@ -389,6 +394,11 @@ function clearAll() {
   emit('change');
 }
 
+async function fitOnOpen() {
+  if (viewFitted || !nodesReady) return;
+  viewFitted = await fitView({ maxZoom: defaultZoom.value, padding: 0.2 });
+}
+
 function replaceAll(nextNodes: AutomationNode[], nextEdges: AutomationEdge[]) {
   pushHistory();
   nodes.value = nextNodes;
@@ -457,8 +467,16 @@ watch(
     nodes.value = [...props.flow.nodes];
     edges.value = [...props.flow.edges];
     history.clear();
+    nodesReady = false;
+    viewFitted = false;
   },
 );
+
+onNodesInitialized(() => {
+  nodesReady = true;
+  fitOnOpen();
+});
+onPaneReady(fitOnOpen);
 
 onMounted(() => window.addEventListener('keydown', onKeyDown));
 onUnmounted(() => window.removeEventListener('keydown', onKeyDown));
