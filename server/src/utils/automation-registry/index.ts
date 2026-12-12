@@ -1,3 +1,6 @@
+import { coerce, gte } from 'semver';
+
+import { ConfigService } from '../../services/config/index.js';
 import { TtlCache } from '../ttl-cache.js';
 
 export interface AutomationCatalogEntry {
@@ -9,6 +12,7 @@ export interface AutomationCatalogEntry {
   tags?: string[];
   requiredPlugins?: string[];
   requiredInputs?: { type: string; count?: number }[];
+  minVersion?: string;
   blueprint: string;
 }
 
@@ -42,17 +46,26 @@ export async function getAutomationCatalog(): Promise<Record<string, AutomationC
   }
 
   try {
-    const data = await fetchJson<Record<string, AutomationCatalogEntry>>(`${BASE_URL}catalog.json`);
+    // store.json lists every blueprint with the version it needs, catalog.json only those every server can import
+    const data =
+      (await fetchJson<Record<string, AutomationCatalogEntry>>(`${BASE_URL}store.json`)) ??
+      (await fetchJson<Record<string, AutomationCatalogEntry>>(`${BASE_URL}catalog.json`));
     if (data) {
-      lastGoodCatalog = data;
-      catalogCache.set('catalog', data, { ttl: CATALOG_TTL_MS });
-      return data;
+      const supported = supportedEntries(data, ConfigService.RUNNING_VERSION);
+      lastGoodCatalog = supported;
+      catalogCache.set('catalog', supported, { ttl: CATALOG_TTL_MS });
+      return supported;
     }
   } catch {
     // fail open to the last good copy
   }
 
   return lastGoodCatalog;
+}
+
+export function supportedEntries(catalog: Record<string, AutomationCatalogEntry>, version: string): Record<string, AutomationCatalogEntry> {
+  const running = coerce(version);
+  return Object.fromEntries(Object.entries(catalog).filter(([, entry]) => !entry.minVersion || !running || gte(running, entry.minVersion)));
 }
 
 export async function getAutomationBlueprint(file: string): Promise<unknown | undefined> {

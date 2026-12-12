@@ -89,7 +89,7 @@ const { userOptions } = useUserOptions();
 
 const { data: pluginsData } = pluginsQuery.getPluginsQuery({ page: 1, pageSize: -1 });
 
-const { sensorOptions, sensorById, isLoading: sensorsLoading } = useSensorOptions();
+const { sensorOptions, sensorById, isLoading: sensorsLoading } = useSensorOptions((sensor) => props.input.sensorTypes?.includes(String(sensor.type)) ?? true);
 
 const pluginOptions = computed(() => {
   const required = props.input.interface;

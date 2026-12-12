@@ -384,7 +384,7 @@ function openDraftDialog() {
     data: {
       title: t('views.automation.draft'),
       contentProps: { onDraft: applyDraft },
-      hideConfirmButton: true,
+      confirmText: t('views.automation.draft_create'),
     },
   });
 }

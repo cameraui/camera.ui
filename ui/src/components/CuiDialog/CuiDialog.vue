@@ -153,6 +153,7 @@ const {
   mobileEdgeToEdge,
 } = props;
 provide('dialogRefProps', props);
+provide('dialogConfirm', onConfirm);
 
 const headerActionToggles = reactive<Record<number, boolean>>({});
 provide('dialogHeaderToggles', headerActionToggles);

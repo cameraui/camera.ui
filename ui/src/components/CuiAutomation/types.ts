@@ -357,6 +357,7 @@ export interface AutomationBlueprintInput {
   type: AutomationInputType;
   label?: string;
   interface?: string;
+  sensorTypes?: string[];
   multiple?: boolean;
   placeholder?: string;
   default?: string;
