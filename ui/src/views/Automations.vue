@@ -130,6 +130,7 @@
 import SelectAllIcon from '~icons/fluent/select-all-on-20-filled';
 import CheckCircleIcon from '~icons/mdi/check-circle-outline';
 import TrashIcon from '~icons/mdi/delete-outline';
+import HistoryIcon from '~icons/mdi/history';
 import EditIcon from '~icons/mdi/pencil-outline';
 import PauseIcon from '~icons/mdi/pause';
 import PlayIcon from '~icons/mdi/play';
@@ -140,12 +141,13 @@ import { asyncComponent } from '@/common/asyncComponent.js';
 import { isSelectClick } from '@/common/entryMenu.js';
 import { useCardSelection } from '@/composables/useCardSelection.js';
 
-import type { AutomationStoreBlueprint } from '@/components/CuiAutomation/types.js';
+import type { AutomationStoreBlueprint, CuiAutomationRunsDialogProps } from '@/components/CuiAutomation/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 
 const AutomationStoreDialog = asyncComponent(() => import('@/components/CuiDialog/templates/AutomationStore/AutomationStore.vue'));
 const AutomationImportDialog = asyncComponent(() => import('@/components/CuiDialog/templates/AutomationImport/AutomationImport.vue'));
 const CuiAutomationVariablesDialog = asyncComponent(() => import('@/components/CuiAutomation/CuiAutomationVariablesDialog.vue'));
+const CuiAutomationRunsDialog = asyncComponent(() => import('@/components/CuiAutomation/CuiAutomationRunsDialog.vue'));
 
 const automationsQuery = new AutomationsQuery();
 
@@ -202,6 +204,7 @@ function flowMenuItems(entry: HTMLElement): MenuItem[] {
   if (!id) return [];
   return [
     { key: 'edit', label: t('components.form.button.edit'), icon: EditIcon, onClick: () => openFlow(id) },
+    { key: 'history', label: t('views.automations.run_history'), icon: HistoryIcon, onClick: () => openRunHistory(id) },
     { key: 'select', label: t('components.form.button.select'), icon: CheckCircleIcon, onClick: () => selectFlow(id) },
     { key: 'delete', label: t('views.automations.delete'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => confirmDelete([id]) },
   ];
@@ -292,6 +295,16 @@ function openImportWizard(blueprint: AutomationStoreBlueprint) {
       title: t('components.automation_import.title'),
       confirmText: t('components.automation_import.import'),
       contentProps: { blueprint },
+    },
+  });
+}
+
+function openRunHistory(flowId: string) {
+  dialog.openComponentDialog<CuiAutomationRunsDialogProps>(CuiAutomationRunsDialog, {
+    data: {
+      title: t('views.automations.run_history'),
+      contentProps: { flowId },
+      hideConfirmButton: true,
     },
   });
 }

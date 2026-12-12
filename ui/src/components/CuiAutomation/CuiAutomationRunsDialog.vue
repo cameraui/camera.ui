@@ -71,6 +71,8 @@ const automationsQuery = new AutomationsQuery();
 const props = defineProps<CuiAutomationRunsDialogProps>();
 
 const { t } = useI18n();
+const route = useRoute();
+const router = useRouter();
 const store = useAutomationsStore();
 const dialogRef = inject<Ref<DynamicDialogInstance>>('dialogRef')!;
 const now = ref(Date.now());
@@ -90,6 +92,7 @@ useIntervalFn(() => {
 function showOnCanvas(run: AutomationRun) {
   store.shownRun = run;
   dialogRef.value.close();
+  if (route.params.id !== run.flowId) router.push(`/automations/${run.flowId}`);
 }
 
 function toggle(index: number) {

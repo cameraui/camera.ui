@@ -650,7 +650,7 @@ watch(
     store.activeFlowId = id === 'new' ? null : (id ?? null);
     store.selectedNodeId = null;
     store.lastOutput = null;
-    store.shownRun = null;
+    if (store.shownRun?.flowId !== id) store.shownRun = null;
     hasChanges.value = false;
     editing.value = id === 'new';
 
@@ -684,6 +684,10 @@ watch(
     }
   },
 );
+
+onBeforeUnmount(() => {
+  store.shownRun = null;
+});
 
 onBeforeRouteLeave((to) => {
   if (!hasChanges.value || leaveConfirmed) return true;
