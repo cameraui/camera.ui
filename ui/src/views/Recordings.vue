@@ -291,10 +291,7 @@ import SparklesIcon from '~icons/tabler/sparkles';
 import { AssistantQuery, searchAssistantFilters } from '@/api/routes/assistant.js';
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { UsersQuery } from '@/api/routes/users.js';
-import CameraEventDialog from '@/components/CuiDialog/templates/CameraStreamEvent/CameraStreamEvent.vue';
-import ClipReindexDialog from '@/components/CuiDialog/templates/ClipReindex/ClipReindex.vue';
-import ExportRecordings from '@/components/CuiDialog/templates/ExportRecordings/ExportRecordings.vue';
-import SimilarImageSearchDialog from '@/components/CuiDialog/templates/SimilarImageSearch/SimilarImageSearch.vue';
+import { asyncComponent } from '@/common/asyncComponent.js';
 import { boxOverlapsRegions } from '@/components/CuiGridSearch/utils.js';
 import CuiMenu from '@/components/CuiMenu/CuiMenu.vue';
 import RecordingsFilterSidebar from '@/components/CuiRecordings/RecordingsFilterSidebar.vue';
@@ -312,6 +309,11 @@ import type { RecordingsFilterState } from '@/components/CuiRecordings/types.js'
 import type { UngroupedItem } from '@/components/CuiRecordings/ungrouped.js';
 import type { GetEventsOptions, RecordedEvent, SimilarOptions, TextSearchOptions } from '@camera.ui/nvr';
 import type { DBCamera, DBRecordingsFilters } from '@shared/types';
+
+const CameraEventDialog = asyncComponent(() => import('@/components/CuiDialog/templates/CameraStreamEvent/CameraStreamEvent.vue'));
+const ClipReindexDialog = asyncComponent(() => import('@/components/CuiDialog/templates/ClipReindex/ClipReindex.vue'));
+const ExportRecordings = asyncComponent(() => import('@/components/CuiDialog/templates/ExportRecordings/ExportRecordings.vue'));
+const SimilarImageSearchDialog = asyncComponent(() => import('@/components/CuiDialog/templates/SimilarImageSearch/SimilarImageSearch.vue'));
 
 const assistantQuery = new AssistantQuery();
 const camerasQuery = new CamerasQuery();

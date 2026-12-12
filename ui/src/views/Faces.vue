@@ -436,16 +436,18 @@ import SpinnerIcon from '~icons/svg-spinners/ring-resize';
 import RemoveIcon from '~icons/tabler/minus';
 import PlusIcon from '~icons/typcn/plus';
 
+import { asyncComponent } from '@/common/asyncComponent.js';
 import { countUnassignedMarks } from '@/common/faceMarks.js';
-import FaceDetailDialog from '@/components/CuiDialog/templates/FaceDetail/FaceDetail.vue';
-import FaceNewPersonDialog from '@/components/CuiDialog/templates/FaceNewPerson/FaceNewPerson.vue';
-import FacesReindexDialog from '@/components/CuiDialog/templates/FacesReindex/FacesReindex.vue';
-import FaceUploadDialog from '@/components/CuiDialog/templates/FaceUpload/FaceUpload.vue';
 import { useCardSelection } from '@/composables/useCardSelection.js';
 
 import type { FaceDetailFaceImage } from '@/components/CuiDialog/templates/FaceDetail/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { FaceImageData, FaceProfile, IgnoredFace, UnknownFace } from '@camera.ui/nvr';
+
+const FaceDetailDialog = asyncComponent(() => import('@/components/CuiDialog/templates/FaceDetail/FaceDetail.vue'));
+const FaceNewPersonDialog = asyncComponent(() => import('@/components/CuiDialog/templates/FaceNewPerson/FaceNewPerson.vue'));
+const FacesReindexDialog = asyncComponent(() => import('@/components/CuiDialog/templates/FacesReindex/FacesReindex.vue'));
+const FaceUploadDialog = asyncComponent(() => import('@/components/CuiDialog/templates/FaceUpload/FaceUpload.vue'));
 
 const dialog = useCuiDialog();
 const toast = useCuiToast();

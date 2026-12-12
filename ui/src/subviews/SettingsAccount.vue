@@ -331,7 +331,14 @@
                     <span class="text-muted text-sm">{{ $t('views.settings.active_sessions.empty') }}</span>
                   </template>
 
-                  <Column field="device" :header="$t('views.settings.title_device')" header-class="p-2 h-7 min-h-7 max-h-7" class="p-2 h-7 min-h-7 max-h-7">
+                  <Column
+                    field="device"
+                    sortable
+                    sort-field="device.name"
+                    :header="$t('views.settings.title_device')"
+                    header-class="p-2 h-7 min-h-7 max-h-7"
+                    class="p-2 h-7 min-h-7 max-h-7"
+                  >
                     <template #body="{ data }">
                       <div class="flex items-center gap-3" :data-row-id="data.id">
                         <component :is="iconForKind(data.device.kind)" class="cui-session-icon" />
@@ -387,18 +394,11 @@ import TvIcon from '~icons/mdi/television';
 import TrashIcon from '~icons/mdi/delete-outline';
 
 import { AuthQuery } from '@/api/routes/auth.js';
+import { asyncComponent } from '@/common/asyncComponent.js';
 import { isHaIngress, isProxySignIn } from '@/common/base.js';
 import { entryRowId } from '@/common/entryMenu.js';
 import { formatRelativeTime, readImgUpload } from '@/common/utils.js';
 import { CUI_DATA_TABLE_PT } from '@/components/CuiDataTable/types.js';
-import ChangePasswordDialog from '@/components/CuiDialog/templates/ChangePassword/ChangePassword.vue';
-import ChangeUsernameDialog from '@/components/CuiDialog/templates/ChangeUsername/ChangeUsername.vue';
-import CreateApiTokenDialog from '@/components/CuiDialog/templates/CreateApiToken/CreateApiToken.vue';
-import SecretCreatedDialog from '@/components/CuiDialog/templates/SecretCreated/SecretCreated.vue';
-import TwoFactorBackupCodesDialog from '@/components/CuiDialog/templates/TwoFactorBackupCodes/TwoFactorBackupCodes.vue';
-import TwoFactorDisableDialog from '@/components/CuiDialog/templates/TwoFactorDisable/TwoFactorDisable.vue';
-import TwoFactorRegenerateDialog from '@/components/CuiDialog/templates/TwoFactorRegenerate/TwoFactorRegenerate.vue';
-import TwoFactorSetupDialog from '@/components/CuiDialog/templates/TwoFactorSetup/TwoFactorSetup.vue';
 import { checkBiometryAvailable, clearCredentials, hasStoredCredentials } from '@/composables/useBiometricCredentials.js';
 import { getServerKey } from '@/connection/index.js';
 import { userPasswordSchema } from '@/schemas/users.schema.js';
@@ -413,6 +413,15 @@ import type { TwoFactorRegenerateProps } from '@/components/CuiDialog/templates/
 import type { TwoFactorSetupProps } from '@/components/CuiDialog/templates/TwoFactorSetup/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { ApiTokenInfo, ClientKind, ConnectedAppInfo } from '@shared/types';
+
+const ChangePasswordDialog = asyncComponent(() => import('@/components/CuiDialog/templates/ChangePassword/ChangePassword.vue'));
+const ChangeUsernameDialog = asyncComponent(() => import('@/components/CuiDialog/templates/ChangeUsername/ChangeUsername.vue'));
+const CreateApiTokenDialog = asyncComponent(() => import('@/components/CuiDialog/templates/CreateApiToken/CreateApiToken.vue'));
+const SecretCreatedDialog = asyncComponent(() => import('@/components/CuiDialog/templates/SecretCreated/SecretCreated.vue'));
+const TwoFactorBackupCodesDialog = asyncComponent(() => import('@/components/CuiDialog/templates/TwoFactorBackupCodes/TwoFactorBackupCodes.vue'));
+const TwoFactorDisableDialog = asyncComponent(() => import('@/components/CuiDialog/templates/TwoFactorDisable/TwoFactorDisable.vue'));
+const TwoFactorRegenerateDialog = asyncComponent(() => import('@/components/CuiDialog/templates/TwoFactorRegenerate/TwoFactorRegenerate.vue'));
+const TwoFactorSetupDialog = asyncComponent(() => import('@/components/CuiDialog/templates/TwoFactorSetup/TwoFactorSetup.vue'));
 
 const authQuery = new AuthQuery();
 

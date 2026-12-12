@@ -218,8 +218,8 @@ import { getFloorPlan, putFloorPlan } from '@/api/routes/floorplan.js';
 import { getRooms } from '@/api/routes/rooms.js';
 import { useAllSensors } from '@camera.ui/browser';
 
+import { asyncComponent } from '@/common/asyncComponent.js';
 import { extractErrorMessage, randomId } from '@/common/utils.js';
-import FloorplanLevelDialog from '@/components/CuiDialog/templates/FloorplanLevel/FloorplanLevel.vue';
 import { passageOn, planRemovals, sharedWall, withoutRemovals } from '@/components/CuiFloorplan/utils.js';
 import { TILE_HOVER_PT } from '@/components/CuiSensorTile/hover.js';
 import { SENSOR_SHORTCUTABLE_TYPES } from '@/components/CuiShortcuts/types.js';
@@ -245,6 +245,8 @@ import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { ReactiveSensor } from '@camera.ui/browser';
 import type { DBFloorPlan, DBRoomCatalog, PutFloorPlanInput, SensorShortcutType } from '@shared/types';
 import type { Popover } from 'openvue';
+
+const FloorplanLevelDialog = asyncComponent(() => import('@/components/CuiDialog/templates/FloorplanLevel/FloorplanLevel.vue'));
 
 type PlanDrop = FloorplanPaletteItem & { x: number; y: number };
 

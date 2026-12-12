@@ -1,7 +1,9 @@
 import { RoomsQuery } from '@/api/routes/rooms.js';
-import CreateRoomDialog from '@/components/CuiDialog/templates/CreateRoom/CreateRoom.vue';
+import { asyncComponent } from '@/common/asyncComponent.js';
 
 import type { DBRoom } from '@shared/types';
+
+const CreateRoomDialog = asyncComponent(() => import('@/components/CuiDialog/templates/CreateRoom/CreateRoom.vue'));
 
 export function useCreateRoom() {
   const dialog = useCuiDialog();

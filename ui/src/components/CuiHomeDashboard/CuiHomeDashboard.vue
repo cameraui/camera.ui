@@ -206,10 +206,10 @@ import PencilIcon from '~icons/mdi/pencil-outline';
 import PinIcon from '~icons/mdi/pin-outline';
 import PlusIcon from '~icons/mdi/plus';
 
+import { asyncComponent } from '@/common/asyncComponent.js';
 import { sensorIcon } from '@/common/sensorDisplay.js';
 import { slideTab } from '@/common/tabSlide.js';
 import { randomId } from '@/common/utils.js';
-import HomeProfileDialog from '@/components/CuiDialog/templates/HomeProfile/HomeProfile.vue';
 import { cameraActivity } from '@/components/CuiFloorplan/utils.js';
 
 import { allowedActions, HOME_ACTION_LOOKS } from './actions.js';
@@ -275,6 +275,8 @@ import type {
   HomeWidgetPatch,
   HomeWidgetSpec,
 } from './types.js';
+
+const HomeProfileDialog = asyncComponent(() => import('@/components/CuiDialog/templates/HomeProfile/HomeProfile.vue'));
 
 const route = useRoute();
 const router = useRouter();

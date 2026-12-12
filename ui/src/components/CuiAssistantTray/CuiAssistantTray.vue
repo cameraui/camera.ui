@@ -158,13 +158,15 @@ import TrashIcon from '~icons/mdi/delete-outline';
 
 import { AssistantQuery } from '@/api/routes/assistant.js';
 import { capabilityTags } from '@/common/assistantModels.js';
-import AssistantProfileName from '@/components/CuiDialog/templates/AssistantProfileName/AssistantProfileName.vue';
+import { asyncComponent } from '@/common/asyncComponent.js';
 
 import type { AssistantCapabilityTag } from '@/common/assistantModels.js';
 import type { AssistantProfileNameProps } from '@/components/CuiDialog/templates/AssistantProfileName/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { AssistantModelView, DBAssistantProfile } from '@shared/types';
 import type { CuiAssistantTrayEmits, CuiAssistantTrayProps } from './types.js';
+
+const AssistantProfileName = asyncComponent(() => import('@/components/CuiDialog/templates/AssistantProfileName/AssistantProfileName.vue'));
 
 const assistantQuery = new AssistantQuery();
 

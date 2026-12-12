@@ -13,6 +13,8 @@ interface TableHeaderBase {
   headerTooltip?: string;
   props?: HTMLAttributes;
   columnProps?: ColumnProps;
+  sortable?: boolean;
+  sortValue?: (item: any) => number | string | undefined;
 }
 
 export type TableHeaderType = 'action' | 'category' | 'chart' | 'indicator';

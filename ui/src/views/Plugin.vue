@@ -202,11 +202,13 @@ import PlateIcon from '~icons/solar/plate-bold';
 
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { PluginsQuery } from '@/api/routes/plugins.js';
-import PluginSchemaDialog from '@/components/CuiDialog/templates/PluginSchema/PluginSchema.vue';
+import { asyncComponent } from '@/common/asyncComponent.js';
 
 import type { PluginSchemaProps } from '@/components/CuiDialog/templates/PluginSchema/types.js';
 import type { PluginConfig } from '@camera.ui/sdk';
 import type { PlacementInfo, PluginContractCamera } from '@shared/types';
+
+const PluginSchemaDialog = asyncComponent(() => import('@/components/CuiDialog/templates/PluginSchema/PluginSchema.vue'));
 
 interface SegmentItem {
   name: string;

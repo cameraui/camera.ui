@@ -18,7 +18,7 @@
       <Column field="expiresAt" sortable :header="$t('shares.expires')">
         <template #body="{ data }">{{ formatDate(data.expiresAt) }}</template>
       </Column>
-      <Column :header="$t('shares.viewers')">
+      <Column field="currentViewers" sortable :header="$t('shares.viewers')">
         <template #body="{ data }"> {{ data.currentViewers }}{{ data.maxViewers > 0 ? ` / ${data.maxViewers}` : '' }} </template>
       </Column>
       <Column header-class="p-0 pr-2" class="p-0 pr-2 cui-entry-cell">

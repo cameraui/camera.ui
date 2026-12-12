@@ -150,9 +150,9 @@ import DownloadIcon from '~icons/tabler/download';
 import TraceIcon from '~icons/tabler/list-search';
 import FaceEditIcon from '~icons/tabler/user-edit';
 
+import { asyncComponent } from '@/common/asyncComponent.js';
 import { isSelectClick } from '@/common/entryMenu.js';
 import { cameraAspectRatio, extractErrorMessage, formatCardTime, spanProgress } from '@/common/utils.js';
-import FaceReassignDialog from '@/components/CuiDialog/templates/FaceReassign/FaceReassign.vue';
 import { eventAnchorTime, segmentLabel } from '@/utils/eventAnchor.js';
 import { resolveEventIcons } from '@/utils/eventIcons.js';
 
@@ -160,6 +160,8 @@ import type { FaceReassignProps } from '@/components/CuiDialog/templates/FaceRea
 import type { EntryMenuPreview } from '@/components/CuiEntryMenu/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { FaceTarget, RecordingCardEmits, RecordingCardProps } from './types.js';
+
+const FaceReassignDialog = asyncComponent(() => import('@/components/CuiDialog/templates/FaceReassign/FaceReassign.vue'));
 
 const props = defineProps<RecordingCardProps>();
 

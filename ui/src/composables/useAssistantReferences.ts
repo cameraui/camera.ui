@@ -1,11 +1,13 @@
 import { useEventStore } from '@camera.ui/nvr';
 
 import { getCamerasFn } from '@/api/routes/cameras.js';
-import CameraEventDialog from '@/components/CuiDialog/templates/CameraStreamEvent/CameraStreamEvent.vue';
+import { asyncComponent } from '@/common/asyncComponent.js';
 
 import type { AssistantReference } from '@/components/CuiAssistantReferences/types.js';
 import type { CameraStreamEventProps } from '@/components/CuiDialog/templates/CameraStreamEvent/types.js';
 import type { DBCamera } from '@shared/types';
+
+const CameraEventDialog = asyncComponent(() => import('@/components/CuiDialog/templates/CameraStreamEvent/CameraStreamEvent.vue'));
 
 export function useAssistantReferences() {
   const router = useRouter();

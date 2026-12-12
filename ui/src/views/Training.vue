@@ -228,17 +228,19 @@ import TrashIcon from '~icons/mdi/delete-outline';
 
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { TrainingQuery } from '@/api/routes/training.js';
+import { asyncComponent } from '@/common/asyncComponent.js';
 import { detectionStyle } from '@/common/detectionLabels';
 import { isSelectClick } from '@/common/entryMenu.js';
 import { formatRelativeTime, notificationImageUrl } from '@/common/utils';
-import TrainingBoxEditor from '@/components/CuiDialog/templates/TrainingBoxEditor/TrainingBoxEditor.vue';
 import { TRAINING_BOX_EDITOR_DIALOG_SIZE } from '@/components/CuiDialog/templates/TrainingBoxEditor/types';
-import TrainingSubmissions from '@/components/CuiDialog/templates/TrainingSubmissions/TrainingSubmissions.vue';
 import { TRAINING_SUBMISSIONS_DIALOG_SIZE } from '@/components/CuiDialog/templates/TrainingSubmissions/types';
 import CuiMenu from '@/components/CuiMenu/CuiMenu.vue';
 
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { DBTrainingCandidate, DBTrainingCandidateBox } from '@shared/types';
+
+const TrainingBoxEditor = asyncComponent(() => import('@/components/CuiDialog/templates/TrainingBoxEditor/TrainingBoxEditor.vue'));
+const TrainingSubmissions = asyncComponent(() => import('@/components/CuiDialog/templates/TrainingSubmissions/TrainingSubmissions.vue'));
 
 const camerasQuery = new CamerasQuery();
 const trainingQuery = new TrainingQuery();

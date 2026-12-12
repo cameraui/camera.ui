@@ -301,7 +301,14 @@
                 <Column field="size" sortable :header="$t('views.settings.backup_col_size')" header-class="p-2" class="p-2 text-sm whitespace-nowrap tabular-nums">
                   <template #body="{ data }">{{ formatBytes(data.size) }}</template>
                 </Column>
-                <Column field="encrypted" :header="$t('views.settings.backup_col_encryption')" header-class="p-2" class="p-2 text-sm whitespace-nowrap">
+                <Column
+                  field="encrypted"
+                  sortable
+                  :sort-field="encryptionLabel"
+                  :header="$t('views.settings.backup_col_encryption')"
+                  header-class="p-2"
+                  class="p-2 text-sm whitespace-nowrap"
+                >
                   <template #body="{ data }">{{ encryptionLabel(data) }}</template>
                 </Column>
                 <Column field="actions" header-class="p-0 pr-2" class="p-0 pr-2 cui-entry-cell">

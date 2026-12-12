@@ -722,13 +722,12 @@ import { axiosInstance } from '@/api/index.js';
 import { AssistantQuery } from '@/api/routes/assistant.js';
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { ASSISTANT_PROVIDERS, capabilityTags, defaultModel, enabledModels, modelInput } from '@/common/assistantModels.js';
+import { asyncComponent } from '@/common/asyncComponent.js';
 import { NVR_PLUGIN_NAME } from '@/common/constants.js';
 import { languageOptions } from '@/common/languageOptions.js';
 import { deepToRaw, randomId } from '@/common/utils.js';
 import { toolDisplayName } from '@/components/CuiAssistantToolCall/types.js';
 import { CUI_DATA_TABLE_PT } from '@/components/CuiDataTable/types.js';
-import AssistantModelDialog from '@/components/CuiDialog/templates/AssistantModel/AssistantModel.vue';
-import AssistantScheduleModel from '@/components/CuiDialog/templates/AssistantScheduleModel/AssistantScheduleModel.vue';
 
 import type { AssistantScheduleRow } from '@/api/routes/assistant.js';
 import type { AssistantModelFormProps } from '@/components/CuiDialog/templates/AssistantModel/types.js';
@@ -746,6 +745,9 @@ import type {
   DBAssistantScheduleDelivery,
   PatchAssistantInput,
 } from '@shared/types';
+
+const AssistantModelDialog = asyncComponent(() => import('@/components/CuiDialog/templates/AssistantModel/AssistantModel.vue'));
+const AssistantScheduleModel = asyncComponent(() => import('@/components/CuiDialog/templates/AssistantScheduleModel/AssistantScheduleModel.vue'));
 
 type SchedulePreset = 'daily' | 'weekdays' | 'weekends' | 'weekly' | 'hourly' | 'custom';
 type ToolSource = { key: string; label: string; serverId?: string; tools: AssistantToolInfo[] };

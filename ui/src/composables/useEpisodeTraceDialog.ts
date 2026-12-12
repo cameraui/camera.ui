@@ -1,9 +1,11 @@
-import EpisodeTraceDialog from '@/components/CuiDialog/templates/EpisodeTrace/EpisodeTrace.vue';
+import { asyncComponent } from '@/common/asyncComponent.js';
 
 import type { EpisodeTraceProps } from '@/components/CuiDialog/templates/EpisodeTrace/types.js';
 import type { RecordedEpisode } from '@camera.ui/nvr';
 import type { DBCamera } from '@shared/types';
 import type { DynamicDialogInstance } from 'openvue/dynamicdialogoptions';
+
+const EpisodeTraceDialog = asyncComponent(() => import('@/components/CuiDialog/templates/EpisodeTrace/EpisodeTrace.vue'));
 
 export function useEpisodeTraceDialog() {
   const dialog = useCuiDialog();

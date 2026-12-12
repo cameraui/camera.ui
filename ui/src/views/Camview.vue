@@ -356,12 +356,12 @@ import NewViewIcon from '~icons/typcn/plus';
 
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { UsersQuery } from '@/api/routes/users.js';
+import { asyncComponent } from '@/common/asyncComponent.js';
 import { deepToRaw } from '@/common/utils.js';
 import CuiCameraViewDnD from '@/components/CuiCameraViewDnD/CuiCameraViewDnD.vue';
 import { framesOf, freeFrame, isTemplate, placeCards, smallestFrame, templateCards, tileCameras, tileOf, viewCards } from '@/components/CuiCameraViewDnD/tiles.js';
 import { GRID_SCALE, MAX_VIEW_TILES, VIEW_GRID_INFO } from '@/components/CuiCameraViewDnD/types.js';
 import { ACTIVITY_MODE_ITEMS, useTileOptions } from '@/components/CuiCameraViewDnD/useTileOptions.js';
-import CamviewFormDialog from '@/components/CuiDialog/templates/CamviewForm/CamviewForm.vue';
 import { FindObjectKey } from '@/components/CuiFindObjectView/types.js';
 import { TOPNAVBAR_HEIGHT } from '@/components/CuiTopNavbar/types.js';
 
@@ -379,6 +379,8 @@ import type { TimelineSegment } from '@camera.ui/nvr';
 import type { CameraActivityMode, StreamingRole } from '@camera.ui/sdk';
 import type { CamviewTileFrame, DBCamera, DBCamviewCardFit, DBCamviewLayout, DBCamviewLayoutCamera, DBCamviewViewSize } from '@shared/types';
 import type { HTMLAttributes } from 'vue';
+
+const CamviewFormDialog = asyncComponent(() => import('@/components/CuiDialog/templates/CamviewForm/CamviewForm.vue'));
 
 interface PlayerControls {
   muted: boolean;

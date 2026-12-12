@@ -217,15 +217,12 @@ import PencilIcon from '~icons/mdi/pencil-outline';
 import PlusIcon from '~icons/typcn/plus';
 
 import { CamerasQuery, removeCameraFn } from '@/api/routes/cameras.js';
+import { asyncComponent } from '@/common/asyncComponent.js';
 import { cameraPath, isSelectClick } from '@/common/entryMenu.js';
 import { cameraAspectRatio, keepUnchangedItems } from '@/common/utils.js';
 import CuiCameraSnapshot from '@/components/CuiCameraSnapshot/CuiCameraSnapshot.vue';
 import { CAMERA_SETUP_DIALOG_SIZE } from '@/components/CuiCameraSetup/types.js';
 import { CUI_DATA_TABLE_PT } from '@/components/CuiDataTable/types.js';
-import AddCameraDialog from '@/components/CuiDialog/templates/AddCamera/AddCamera.vue';
-import ConfirmCameraDialog from '@/components/CuiDialog/templates/ConfirmCamera/ConfirmCamera.vue';
-import ConnectionSchemaDialog from '@/components/CuiDialog/templates/ConnectionSchema/ConnectionSchema.vue';
-import DeleteCameraDialog from '@/components/CuiDialog/templates/DeleteCamera/DeleteCamera.vue';
 import { useBulkReport } from '@/composables/useBulkReport.js';
 import { useCardSelection } from '@/composables/useCardSelection.js';
 
@@ -237,6 +234,11 @@ import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { PassThrough } from '@openvue/core';
 import type { DBCamera, DeviceListItem, DeviceStatus } from '@shared/types';
 import type { DataTablePassThroughOptions, DataTableRowClickEvent } from 'openvue';
+
+const AddCameraDialog = asyncComponent(() => import('@/components/CuiDialog/templates/AddCamera/AddCamera.vue'));
+const ConfirmCameraDialog = asyncComponent(() => import('@/components/CuiDialog/templates/ConfirmCamera/ConfirmCamera.vue'));
+const ConnectionSchemaDialog = asyncComponent(() => import('@/components/CuiDialog/templates/ConnectionSchema/ConnectionSchema.vue'));
+const DeleteCameraDialog = asyncComponent(() => import('@/components/CuiDialog/templates/DeleteCamera/DeleteCamera.vue'));
 
 const camerasQuery = new CamerasQuery();
 

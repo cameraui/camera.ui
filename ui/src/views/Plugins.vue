@@ -149,7 +149,7 @@
               </template>
             </Column>
 
-            <Column field="installedVersion" :header="t('views.plugins.version')" header-class="p-2" class="p-2">
+            <Column field="installedVersion" sortable :header="t('views.plugins.version')" header-class="p-2" class="p-2">
               <template #body="{ data }">
                 <div class="flex flex-col">
                   <span class="text-sm">v{{ data.installedVersion || data.latestVersion }}</span>
@@ -264,12 +264,14 @@ import type { DataTableRowClickEvent } from 'openvue';
 
 import { ConfigQuery } from '@/api/routes/config.js';
 import { bulkDisablePluginsFn, bulkEnablePluginsFn, bulkInstallPluginsFn, bulkUninstallPluginsFn, getPluginUpdateFn, PluginsQuery } from '@/api/routes/plugins.js';
+import { asyncComponent } from '@/common/asyncComponent.js';
 import { isSelectClick } from '@/common/entryMenu.js';
-import PluginSearchDialog from '@/components/CuiDialog/templates/PluginSearch/PluginSearch.vue';
 import { PLUGIN_CARD_SIZE } from '@/components/CuiPluginCard/types.js';
 import { useBulkReport } from '@/composables/useBulkReport.js';
 import { useCardSelection } from '@/composables/useCardSelection.js';
 import { usePluginUpdates } from '@/composables/usePluginUpdates.js';
+
+const PluginSearchDialog = asyncComponent(() => import('@/components/CuiDialog/templates/PluginSearch/PluginSearch.vue'));
 
 const pluginsQuery = new PluginsQuery();
 const configQuery = new ConfigQuery();

@@ -1,10 +1,12 @@
-import EventTraceDialog from '@/components/CuiDialog/templates/EventTrace/EventTrace.vue';
+import { asyncComponent } from '@/common/asyncComponent.js';
 
 import type { EventTraceProps } from '@/components/CuiDialog/templates/EventTrace/types.js';
 import type { RecordedEvent } from '@camera.ui/nvr';
 import type { DBCamera } from '@shared/types';
 import type { DynamicDialogInstance } from 'openvue/dynamicdialogoptions';
 import type { Ref } from 'vue';
+
+const EventTraceDialog = asyncComponent(() => import('@/components/CuiDialog/templates/EventTrace/EventTrace.vue'));
 
 export function useEventTraceDialog() {
   const dialog = useCuiDialog();

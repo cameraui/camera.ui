@@ -4,14 +4,16 @@ import UnpinIcon from '~icons/mdi/pin-off-outline';
 import PinIcon from '~icons/mdi/pin-outline';
 
 import { AssistantQuery } from '@/api/routes/assistant.js';
+import { asyncComponent } from '@/common/asyncComponent.js';
 import CuiAssistantThreadPreview from '@/components/CuiAssistantThreadPreview/CuiAssistantThreadPreview.vue';
-import AssistantProfileName from '@/components/CuiDialog/templates/AssistantProfileName/AssistantProfileName.vue';
 
 import type { AssistantProfileNameProps } from '@/components/CuiDialog/templates/AssistantProfileName/types.js';
 import type { EntryMenuPreview } from '@/components/CuiEntryMenu/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { AssistantThreadSummary } from '@shared/types';
 import type { MaybeElementRef } from '@vueuse/core';
+
+const AssistantProfileName = asyncComponent(() => import('@/components/CuiDialog/templates/AssistantProfileName/AssistantProfileName.vue'));
 
 const PREVIEW_WIDTH = 340;
 

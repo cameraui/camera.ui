@@ -119,8 +119,8 @@ import {
 import PlayIcon from '~icons/mdi/play-circle-outline';
 import SparklesIcon from '~icons/tabler/sparkles';
 
+import { asyncComponent } from '@/common/asyncComponent.js';
 import { cameraAspectRatio, spanProgress } from '@/common/utils.js';
-import CameraEventDialog from '@/components/CuiDialog/templates/CameraStreamEvent/CameraStreamEvent.vue';
 import { eventAnchorTime, segmentLabel } from '@/utils/eventAnchor.js';
 import { resolveEventIcons } from '@/utils/eventIcons.js';
 
@@ -129,6 +129,8 @@ import type { EntryMenuPreview } from '@/components/CuiEntryMenu/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { DynamicDialogInstance } from 'openvue/dynamicdialogoptions';
 import type { CameraEventProps } from './types.js';
+
+const CameraEventDialog = asyncComponent(() => import('@/components/CuiDialog/templates/CameraStreamEvent/CameraStreamEvent.vue'));
 
 const props = defineProps<CameraEventProps>();
 

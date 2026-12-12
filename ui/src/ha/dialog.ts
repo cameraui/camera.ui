@@ -1,8 +1,10 @@
-import CameraEventDialog from '@/components/CuiDialog/templates/CameraStreamEvent/CameraStreamEvent.vue';
+import { asyncComponent } from '@/common/asyncComponent.js';
 
 import type { CameraStreamEventProps } from '@/components/CuiDialog/templates/CameraStreamEvent/types.js';
 import type { useCuiDialog } from '@/composables/useCuiDialog.js';
 import type { DBCamera } from '@shared/types';
+
+const CameraEventDialog = asyncComponent(() => import('@/components/CuiDialog/templates/CameraStreamEvent/CameraStreamEvent.vue'));
 
 type CuiDialog = ReturnType<typeof useCuiDialog>;
 

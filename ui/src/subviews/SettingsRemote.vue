@@ -805,9 +805,9 @@ import LanIcon from '~icons/mdi/lan';
 
 import { RemoteQuery } from '@/api/routes/remote.js';
 import { ServerQuery } from '@/api/routes/server.js';
+import { asyncComponent } from '@/common/asyncComponent.js';
 import { CLOUD_SERVICE_URL, PROXY_SERVICE_HOST } from '@/common/constants.js';
 import { deepToRaw } from '@/common/utils.js';
-import ConnectionDetailsDialog from '@/components/CuiDialog/templates/ConnectionDetails/ConnectionDetails.vue';
 import { isInCloudSession } from '@/connection/index.js';
 import { remotePatchSchema } from '@/schemas/remote.schema.js';
 import { serverPatchSchema } from '@/schemas/server.schema.js';
@@ -816,6 +816,8 @@ import type { ConnectionDetailsProps } from '@/components/CuiDialog/templates/Co
 import type { PatchRemoteInput } from '@/schemas/remote.schema.js';
 import type { PatchServerInput } from '@/schemas/server.schema.js';
 import type { DBCloudflareMode, DBRemote, DBRemoteDirectMode, DBServer, SettingsPatchInput, SettingsView } from '@shared/types';
+
+const ConnectionDetailsDialog = asyncComponent(() => import('@/components/CuiDialog/templates/ConnectionDetails/ConnectionDetails.vue'));
 
 type SignIn = NonNullable<SettingsView['proxy']['proxyAuth']>;
 type SignInPatch = NonNullable<SettingsPatchInput['proxy']>['proxyAuth'];

@@ -119,15 +119,17 @@ import EditIcon from '~icons/mdi/account-edit';
 
 import { AuthQuery } from '@/api/routes/auth.js';
 import { UsersQuery } from '@/api/routes/users.js';
+import { asyncComponent } from '@/common/asyncComponent.js';
 import { entryRowId } from '@/common/entryMenu.js';
 import { CUI_DATA_TABLE_PT } from '@/components/CuiDataTable/types.js';
-import SecretCreatedDialog from '@/components/CuiDialog/templates/SecretCreated/SecretCreated.vue';
-import UserFormDialog from '@/components/CuiDialog/templates/UserForm/UserForm.vue';
 
 import type { SecretCreatedProps } from '@/components/CuiDialog/templates/SecretCreated/types.js';
 import type { UserFormProps } from '@/components/CuiDialog/templates/UserForm/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { DBUser, PaginationQuery } from '@shared/types';
+
+const SecretCreatedDialog = asyncComponent(() => import('@/components/CuiDialog/templates/SecretCreated/SecretCreated.vue'));
+const UserFormDialog = asyncComponent(() => import('@/components/CuiDialog/templates/UserForm/UserForm.vue'));
 
 const authQuery = new AuthQuery();
 const usersQuery = new UsersQuery();

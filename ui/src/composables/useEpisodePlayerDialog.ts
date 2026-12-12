@@ -1,9 +1,11 @@
-import EpisodePlayerDialog from '@/components/CuiDialog/templates/EpisodePlayer/EpisodePlayer.vue';
+import { asyncComponent } from '@/common/asyncComponent.js';
 
 import type { EpisodePlayerProps } from '@/components/CuiDialog/templates/EpisodePlayer/types.js';
 import type { RecordedEpisode } from '@camera.ui/nvr';
 import type { DBCamera } from '@shared/types';
 import type { DynamicDialogInstance } from 'openvue/dynamicdialogoptions';
+
+const EpisodePlayerDialog = asyncComponent(() => import('@/components/CuiDialog/templates/EpisodePlayer/EpisodePlayer.vue'));
 
 export function useEpisodePlayerDialog() {
   const dialog = useCuiDialog();

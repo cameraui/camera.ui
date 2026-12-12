@@ -97,7 +97,14 @@
     >
       <Button v-if="!hideCancelButton" v-bind="cancelProps" :loading="isLoading" class="cui-button-medium" @click="onCancel" />
       <div class="ml-auto" />
-      <Button v-if="!hideConfirmButton" v-bind="confirmProps" :loading="isLoading" :disabled="disabled" class="cui-button-medium" @click="onConfirm" />
+      <Button
+        v-if="!hideConfirmButton"
+        v-bind="confirmProps"
+        :loading="isLoading"
+        :disabled="disabled || contentPending || isLoading"
+        class="cui-button-medium"
+        @click="onConfirm"
+      />
     </div>
   </div>
 </template>
@@ -106,9 +113,9 @@
 import { appRootElement } from '@/common/appRoot.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
 
+import type { CuiButtonAttrs } from '@/components/CuiButton/types.js';
 import type { ContentProps, CustomDialogComponent, DeepShallowRef, DialogTemplates } from '@/composables/useCuiDialog.js';
 import type { DynamicDialogInstance } from 'openvue/dynamicdialogoptions';
-import type { CuiButtonAttrs } from '@/components/CuiButton/types.js';
 
 const CuiMarkdownContent = asyncComponent(() => import('@/components/CuiMarkdownContent/CuiMarkdownContent.vue'));
 
@@ -205,6 +212,7 @@ const maxY = computed(() => {
   return appEl.height.value - dialogHeight;
 });
 
+const contentPending = computed(() => Boolean(templates?.content && !contentText?.value && !src?.value && !componentRef.value));
 const isLoading = computed(() => Boolean(componentIsLoading.value || loading?.value || toValue(componentRef.value?.isLoading)));
 
 const floating = computed(() => !fullscreen?.value && !mdBreakpoint.value);
@@ -266,6 +274,7 @@ async function onCancel() {
 }
 
 async function onConfirm() {
+  if (contentPending.value || isLoading.value) return;
   try {
     componentIsLoading.value = true;
     const data = await componentRef.value?.onConfirm?.();

@@ -949,15 +949,15 @@ import {
   useTopmostFullscreenElement,
 } from '@camera.ui/browser';
 import { mergeWith } from '@camera.ui/common/utils';
-import { CuiTimeline, NvrPlaybackKey, NvrPlaybackMapKey, playheadUs } from '@camera.ui/nvr';
+import { NvrPlaybackKey, NvrPlaybackMapKey, playheadUs } from '@camera.ui/nvr';
 
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { castFn } from '@/api/routes/cast.js';
+import { asyncComponent } from '@/common/asyncComponent.js';
 import { usePrivacyActive, usePrivacyLabel, usePrivacySwitch } from '@/common/cameraPrivacy.js';
 import { hapticImpact } from '@/common/haptics.js';
 import { enterNativePip, nativePipActive, registerAutoPipCandidate, unregisterAutoPipCandidate } from '@/common/pipService.js';
 import { randomLetter } from '@/common/utils.js';
-import ShareForm from '@/components/CuiDialog/templates/ShareForm/ShareForm.vue';
 import { FindObjectKey } from '@/components/CuiFindObjectView/types.js';
 import { GridSearchKey } from '@/components/CuiGridSearch/types.js';
 import { PLAYBACK_NOTICES } from '@/components/CuiMediaNotice/types.js';
@@ -977,7 +977,7 @@ import type CuiMenu from '@/components/CuiMenu/CuiMenu.vue';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { SimilarResultOpen } from '@/components/CuiSimilarResults/types.js';
 import type { VideoStreamingMode } from '@camera.ui/browser';
-import type { NvrPlayback, TimelineSegment } from '@camera.ui/nvr';
+import type { CuiTimeline as CuiTimelineComponent, NvrPlayback, TimelineSegment } from '@camera.ui/nvr';
 import type { Detection, DetectionLabel, FaceDetection, StreamingRole, TrackedDetection } from '@camera.ui/sdk';
 import type { PassThrough } from '@openvue/core';
 import type { DBCamera } from '@shared/types';
@@ -985,6 +985,11 @@ import type { CardPassThroughOptions, Popover } from 'openvue';
 import type { CSSProperties, WatchHandle } from 'vue';
 import type { ZoomableEvent } from 'vue-zoomable';
 import type { CuiCameraCardEmits, CuiCameraCardModels, CuiCameraCardProps } from './types.js';
+
+const ShareForm = asyncComponent(() => import('@/components/CuiDialog/templates/ShareForm/ShareForm.vue'));
+// through a module of its own, import('@camera.ui/nvr') would keep the timeline in the start bundle
+const CuiTimeline = asyncComponent(() => import('./embeddedTimeline.js'));
+const CuiFindObjectView = asyncComponent(() => import('@/components/CuiFindObjectView/CuiFindObjectView.vue'));
 
 const camerasQuery = new CamerasQuery();
 
@@ -1089,7 +1094,7 @@ const castMenuRef = useTemplateRef<InstanceType<typeof CuiMenu>>('castMenuRef');
 const ptzPresetMenuRef = useTemplateRef<InstanceType<typeof CuiMenu>>('ptzPresetMenuRef');
 const fullscreenMenuRef = useTemplateRef<InstanceType<typeof CuiMenu>>('fullscreenMenuRef');
 const detectionCanvasRef = useTemplateRef<InstanceType<typeof CuiBBoxPlayground>>('detectionCanvasRef');
-const embeddedTimelineRef = useTemplateRef<InstanceType<typeof CuiTimeline>>('embeddedTimelineRef');
+const embeddedTimelineRef = useTemplateRef<InstanceType<typeof CuiTimelineComponent>>('embeddedTimelineRef');
 const playerContainerRef = useTemplateRef('playerContainerRef');
 const timelineDockRef = useTemplateRef<HTMLElement>('timelineDockRef');
 const nativePipMode = ref(false);

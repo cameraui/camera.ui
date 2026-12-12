@@ -267,12 +267,12 @@
                         {{ data.bandwidthMBh > 0 ? formatRate(data.bandwidthMBh) : '-' }}
                       </template>
                     </Column>
-                    <Column field="recordingMode" :header="$t('views.metrics.col_mode')">
+                    <Column field="recordingMode" sortable :sort-field="modeLabel" :header="$t('views.metrics.col_mode')">
                       <template #body="{ data }">
-                        <Chip :label="data.recordingEnabled ? data.recordingMode : $t('views.metrics.mode_off')" class="text-xs" />
+                        <Chip :label="modeLabel(data)" class="text-xs" />
                       </template>
                     </Column>
-                    <Column field="limits" :header="$t('views.metrics.col_limits')">
+                    <Column field="limits" sortable :header="$t('views.metrics.col_limits')">
                       <template #body="{ data }">
                         <span :class="{ 'text-muted': !data.ownLimits }">{{ data.limits }}</span>
                       </template>
@@ -315,12 +315,10 @@ import { CamerasQuery } from '@/api/routes/cameras.js';
 import { FrameWorkerQuery } from '@/api/routes/frameWorkers.js';
 import { PluginsQuery } from '@/api/routes/plugins.js';
 import { ServerQuery } from '@/api/routes/server.js';
+import { asyncComponent } from '@/common/asyncComponent.js';
 import { cameraPath } from '@/common/entryMenu.js';
 import { slideTab } from '@/common/tabSlide.js';
 import { isHeaderChart } from '@/components/CuiChartTable/types.js';
-import DeleteCameraRecordingsDialog from '@/components/CuiDialog/templates/DeleteCameraRecordings/DeleteCameraRecordings.vue';
-import BenchmarkDialog from '@/components/CuiDialog/templates/DetectionBenchmark/DetectionBenchmark.vue';
-import ProcessHistoryDialog from '@/components/CuiDialog/templates/ProcessHistory/ProcessHistory.vue';
 import { factsPreview } from '@/components/CuiEntryFacts/preview.js';
 import { DEFAULT_PROCESS_LOAD, MAX_METRICS_DATA_POINTS } from '@/composables/sockets/useMetricsSocket.js';
 
@@ -332,6 +330,10 @@ import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { PaginationQuery, PlacementInfo, ProcessInfo, StreamStatsRow } from '@shared/types';
 import type { ChartData, ChartOptions } from 'chart.js';
 import type { DataTablePassThroughOptions } from 'openvue';
+
+const DeleteCameraRecordingsDialog = asyncComponent(() => import('@/components/CuiDialog/templates/DeleteCameraRecordings/DeleteCameraRecordings.vue'));
+const BenchmarkDialog = asyncComponent(() => import('@/components/CuiDialog/templates/DetectionBenchmark/DetectionBenchmark.vue'));
+const ProcessHistoryDialog = asyncComponent(() => import('@/components/CuiDialog/templates/ProcessHistory/ProcessHistory.vue'));
 
 ChartJS.register(DoughnutController, ArcElement);
 
@@ -473,6 +475,7 @@ const currentTab = computed({
 
 const headers = computed<(type: 'system' | 'core' | 'frameworker' | 'plugins') => TableHeader[]>(() => {
   return (type) => {
+    const sortable = type !== 'system';
     let headersObj: TableHeader[] = [
       {
         type: 'indicator',
@@ -495,6 +498,7 @@ const headers = computed<(type: 'system' | 'core' | 'frameworker' | 'plugins') =
         field: type === 'plugins' ? (item: ProcessInfo) => pluginLabel(item.name) : 'name',
         altName: type === 'system' ? t('components.process_table.system') : undefined,
         name: t('components.process_table.title_name'),
+        sortable,
         columnProps: {
           alignFrozen: 'left',
           frozen: !mdBreakpoint.value,
@@ -510,6 +514,7 @@ const headers = computed<(type: 'system' | 'core' | 'frameworker' | 'plugins') =
         type: 'category',
         field: 'pid',
         name: t('components.process_table.title_pid'),
+        sortable,
         columnProps: {
           headerClass: 'min-w-20',
           class: 'min-w-20',
@@ -521,6 +526,7 @@ const headers = computed<(type: 'system' | 'core' | 'frameworker' | 'plugins') =
         suffix: '%',
         name: t('components.process_table.title_cpu'),
         asChip: true,
+        sortable,
         columnProps: {
           headerClass: 'min-w-30',
           class: 'min-w-30',
@@ -541,6 +547,7 @@ const headers = computed<(type: 'system' | 'core' | 'frameworker' | 'plugins') =
         suffix: '%',
         name: t('components.process_table.title_memory'),
         asChip: true,
+        sortable,
         columnProps: {
           headerClass: 'min-w-30',
           class: 'min-w-30',
@@ -614,6 +621,7 @@ const analysisCameraColumn = computed<TableHeader>(() => ({
   type: 'category',
   field: 'name',
   name: t('views.metrics.col_camera'),
+  sortable: true,
   columnProps: {
     alignFrozen: 'left',
     frozen: !mdBreakpoint.value,
@@ -630,6 +638,8 @@ const analysisInferenceHeaders = computed<TableHeader[]>(() => {
     field: (item: ProcessInfo) => ms(detector(item, type)?.inferenceMs),
     name,
     headerTooltip: info,
+    sortable: true,
+    sortValue: (item: ProcessInfo) => positive(detector(item, type)?.inferenceMs),
     columnProps: first ? analysisFirstColumnProps : analysisColumnProps,
     tooltip: (item: ProcessInfo) => detectorTooltip(item, type),
   });
@@ -652,6 +662,8 @@ const analysisPerformanceHeaders = computed<TableHeader[]>(() => {
       type: 'category',
       field: (item: ProcessInfo) => `${ms(item.perf?.decodeMs)} / ${ms(item.perf?.mainDecodeMs)}`,
       name: t('views.metrics.col_decode'),
+      sortable: true,
+      sortValue: (item: ProcessInfo) => positive(item.perf?.decodeMs),
       headerTooltip: t('views.metrics.info_decode'),
       columnProps: analysisFirstColumnProps,
       tooltip: () => `${t('views.metrics.tip_analysis_stream')} / ${t('views.metrics.tip_main')}`,
@@ -660,6 +672,8 @@ const analysisPerformanceHeaders = computed<TableHeader[]>(() => {
       type: 'category',
       field: (item: ProcessInfo) => ms(item.perf?.processingMs),
       name: t('views.metrics.col_processing'),
+      sortable: true,
+      sortValue: (item: ProcessInfo) => positive(item.perf?.processingMs),
       headerTooltip: t('views.metrics.info_processing'),
       columnProps: analysisColumnProps,
       tooltip: (item: ProcessInfo) =>
@@ -673,6 +687,8 @@ const analysisPerformanceHeaders = computed<TableHeader[]>(() => {
       type: 'category',
       field: (item: ProcessInfo) => ms(item.perf?.transportMs),
       name: t('views.metrics.col_transport'),
+      sortable: true,
+      sortValue: (item: ProcessInfo) => positive(item.perf?.transportMs),
       headerTooltip: t('views.metrics.info_transport'),
       columnProps: analysisColumnProps,
     },
@@ -680,6 +696,8 @@ const analysisPerformanceHeaders = computed<TableHeader[]>(() => {
       type: 'category',
       field: (item: ProcessInfo) => bitrate((item.perf?.crossHostBytesPerSec ?? 0) * 8),
       name: t('views.metrics.col_cross_host'),
+      sortable: true,
+      sortValue: (item: ProcessInfo) => positive(item.perf?.crossHostBytesPerSec),
       headerTooltip: t('views.metrics.info_cross_host'),
       columnProps: analysisColumnProps,
       tooltip: (item: ProcessInfo) => (item.perf?.crossHostPlugins?.length ? item.perf.crossHostPlugins.join(' · ') : undefined),
@@ -688,6 +706,8 @@ const analysisPerformanceHeaders = computed<TableHeader[]>(() => {
       type: 'category',
       field: (item: ProcessInfo) => `${fps(item.perf?.analysedFps)} / ${fps(item.perf?.mainFps)}`,
       name: t('views.metrics.col_analysed'),
+      sortable: true,
+      sortValue: (item: ProcessInfo) => positive(item.perf?.analysedFps),
       headerTooltip: t('views.metrics.info_analysed'),
       columnProps: analysisColumnProps,
       tooltip: () => `${t('views.metrics.tip_analysis_stream')} / ${t('views.metrics.tip_main')}`,
@@ -696,6 +716,8 @@ const analysisPerformanceHeaders = computed<TableHeader[]>(() => {
       type: 'category',
       field: (item: ProcessInfo) => (item.perf ? item.perf.objectsPerFrame.toFixed(1) : '-'),
       name: t('views.metrics.col_detections'),
+      sortable: true,
+      sortValue: (item: ProcessInfo) => item.perf?.objectsPerFrame,
       headerTooltip: t('views.metrics.info_detections'),
       columnProps: analysisColumnProps,
       tooltip: (item: ProcessInfo) => `${t('views.metrics.tip_hit_rate')}: ${item.perf ? `${item.perf.hitPercent}%` : '-'}`,
@@ -704,6 +726,8 @@ const analysisPerformanceHeaders = computed<TableHeader[]>(() => {
       type: 'category',
       field: (item: ProcessInfo) => (item.perf ? `${item.perf.zoomPercent}%` : '-'),
       name: t('views.metrics.col_zoom'),
+      sortable: true,
+      sortValue: (item: ProcessInfo) => item.perf?.zoomPercent,
       headerTooltip: t('views.metrics.info_zoom'),
       columnProps: analysisColumnProps,
       tooltip: (item: ProcessInfo) => `${t('views.metrics.tip_zoom_windows')}: ${item.perf && item.perf.zoomWindows > 0 ? item.perf.zoomWindows.toFixed(1) : '-'}`,
@@ -712,6 +736,8 @@ const analysisPerformanceHeaders = computed<TableHeader[]>(() => {
       type: 'category',
       field: (item: ProcessInfo) => (item.perf ? `${item.perf.activePercent}%` : '-'),
       name: t('views.metrics.col_active'),
+      sortable: true,
+      sortValue: (item: ProcessInfo) => item.perf?.activePercent,
       headerTooltip: t('views.metrics.info_active'),
       columnProps: analysisColumnProps,
     },
@@ -723,6 +749,7 @@ const streamHeaders = computed<TableHeader[]>(() => [
     type: 'category',
     field: 'cameraName',
     name: t('views.metrics.col_camera'),
+    sortable: true,
     columnProps: {
       alignFrozen: 'left',
       frozen: !mdBreakpoint.value,
@@ -731,11 +758,12 @@ const streamHeaders = computed<TableHeader[]>(() => [
     },
     props: { class: 'font-bold text-color' },
   },
-  { type: 'category', field: 'sourceName', name: t('views.metrics.col_source'), columnProps: analysisFirstColumnProps },
+  { type: 'category', field: 'sourceName', name: t('views.metrics.col_source'), sortable: true, columnProps: analysisFirstColumnProps },
   {
     type: 'category',
     field: 'connections',
     name: t('views.metrics.col_connections'),
+    sortable: true,
     headerTooltip: t('views.metrics.info_connections'),
     columnProps: analysisColumnProps,
   },
@@ -743,6 +771,8 @@ const streamHeaders = computed<TableHeader[]>(() => [
     type: 'category',
     field: (item: StreamStatsRow) => bitrate(item.bitrateIn),
     name: t('views.metrics.col_bitrate_in'),
+    sortable: true,
+    sortValue: (item: StreamStatsRow) => positive(item.bitrateIn),
     headerTooltip: t('views.metrics.info_bitrate_in'),
     columnProps: analysisColumnProps,
   },
@@ -750,6 +780,8 @@ const streamHeaders = computed<TableHeader[]>(() => [
     type: 'category',
     field: (item: StreamStatsRow) => bitrate(item.bitrateOut),
     name: t('views.metrics.col_bitrate_out'),
+    sortable: true,
+    sortValue: (item: StreamStatsRow) => positive(item.bitrateOut),
     headerTooltip: t('views.metrics.info_bitrate_out'),
     columnProps: analysisColumnProps,
   },
@@ -757,6 +789,7 @@ const streamHeaders = computed<TableHeader[]>(() => [
     type: 'category',
     field: 'drops',
     name: t('views.metrics.col_drops'),
+    sortable: true,
     headerTooltip: t('views.metrics.info_drops'),
     columnProps: analysisColumnProps,
   },
@@ -766,6 +799,10 @@ const analysisHeaders = computed<TableHeader[]>(() => [
   analysisCameraColumn.value,
   ...(showInference.value ? analysisInferenceHeaders.value : analysisPerformanceHeaders.value),
 ]);
+
+function positive(value?: number): number | undefined {
+  return value && value > 0 ? value : undefined;
+}
 
 function ms(value?: number): string {
   return value && value > 0 ? `${value.toFixed(1)} ms` : '-';
@@ -1174,6 +1211,10 @@ function statusFromFlags(isRecording: boolean, enabled: boolean, mode: string): 
   return mode === 'continuous' ? 'stopped' : 'idle';
 }
 
+function modeLabel(row: CameraStorageRow): string {
+  return row.recordingEnabled ? row.recordingMode : t('views.metrics.mode_off');
+}
+
 function storagePreview(entry: HTMLElement): EntryMenuPreview | undefined {
   const row = storageRowOf(entry);
   return (
@@ -1182,7 +1223,7 @@ function storagePreview(entry: HTMLElement): EntryMenuPreview | undefined {
       { label: t('views.metrics.col_size'), value: formatBytes(row.usedBytes) },
       { label: t('views.metrics.col_days'), value: String(row.daysCount) },
       { label: t('views.metrics.col_rate'), value: row.bandwidthMBh > 0 ? formatRate(row.bandwidthMBh) : '' },
-      { label: t('views.metrics.col_mode'), value: row.recordingEnabled ? row.recordingMode : t('views.metrics.mode_off') },
+      { label: t('views.metrics.col_mode'), value: modeLabel(row) },
       { label: t('views.metrics.col_limits'), value: row.limits },
     ])
   );

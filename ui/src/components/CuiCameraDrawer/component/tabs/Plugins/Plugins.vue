@@ -289,7 +289,7 @@ import {
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { PluginsQuery } from '@/api/routes/plugins.js';
 import { SensorsQuery } from '@/api/routes/sensors.js';
-import PluginSchemaDialog from '@/components/CuiDialog/templates/PluginSchema/PluginSchema.vue';
+import { asyncComponent } from '@/common/asyncComponent.js';
 import CuiSchema from '@/components/CuiSchema/CuiSchema.vue';
 
 import type { PluginSchemaProps } from '@/components/CuiDialog/templates/PluginSchema/types.js';
@@ -297,6 +297,8 @@ import type { ReactiveSensor } from '@camera.ui/browser';
 import type { AssignedPlugin, PluginConfig } from '@camera.ui/sdk';
 import type { PluginExtension } from '@shared/types';
 import type { CameraOptionsTabEmits, CameraOptionsTabProps } from '../../types.js';
+
+const PluginSchemaDialog = asyncComponent(() => import('@/components/CuiDialog/templates/PluginSchema/PluginSchema.vue'));
 
 type ExtensionTypes = 'hub' | 'detection' | 'core' | 'accessories' | 'cameraController' | 'more';
 type SensorCategory = 'detection' | 'core' | 'accessories';

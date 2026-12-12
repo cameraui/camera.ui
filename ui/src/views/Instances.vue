@@ -103,14 +103,16 @@ import TwoFactorIcon from '~icons/mdi/two-factor-authentication';
 import PlusIcon from '~icons/typcn/plus';
 
 import { InstancesQuery, isUntrustedCertificate } from '@/api/routes/instances.js';
+import { asyncComponent } from '@/common/asyncComponent.js';
 import { isSelectClick } from '@/common/entryMenu.js';
 import { useCardSelection } from '@/composables/useCardSelection.js';
-import EditInstanceDialog from '@/components/CuiDialog/templates/EditInstanceDialog/EditInstanceDialog.vue';
 
 import type { ServerStatus } from '@/api/routes/instances.js';
 import type { InstanceInfo } from '@/components/CuiInstanceCard/types.js';
 import type { InstanceEntry, InstanceReachability } from '@/components/CuiInstanceSwitcher/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
+
+const EditInstanceDialog = asyncComponent(() => import('@/components/CuiDialog/templates/EditInstanceDialog/EditInstanceDialog.vue'));
 
 const instancesQuery = new InstancesQuery();
 

@@ -11,8 +11,12 @@
 </template>
 
 <script setup lang="ts">
+import { asyncComponent } from '@/common/asyncComponent.js';
+
 import type { DrawerProps } from 'openvue';
 import type { CameraOptionsProps } from './component/types.js';
+
+const CameraOptions = asyncComponent(() => import('./component/CameraOptions.vue'));
 
 const router = useRouter();
 const drawer = useCuiCameraDrawer();

@@ -1965,12 +1965,10 @@ import { ErrorMessage, Field } from 'vee-validate';
 
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { ConfigQuery } from '@/api/routes/config.js';
+import { asyncComponent } from '@/common/asyncComponent.js';
 import { ACTIVITY_MODE_KEYS, CAMERA_TYPE_KEYS, labeledOptions, RECORDING_MODE_KEYS, SNAPSHOT_MODE_KEYS } from '@/common/cameraOptions.js';
 import { audioLabelKey, NOTIFY_SENSOR_TYPES, sensorLabelKey } from '@/common/eventLabels.js';
 import { formatDayTime } from '@/common/utils.js';
-import AspectRatioDialog from '@/components/CuiDialog/templates/AspectRatio/AspectRatio.vue';
-import DeleteCameraDialog from '@/components/CuiDialog/templates/DeleteCamera/DeleteCamera.vue';
-import ZoneEditorDialog from '@/components/CuiDialog/templates/ZoneEditor/ZoneEditor.vue';
 import { actionDurations } from '@/components/CuiHomeDashboard/actions.js';
 
 import type { AspectRatioProps } from '@/components/CuiDialog/templates/AspectRatio/types.js';
@@ -1992,6 +1990,10 @@ import { createSourceName, defaultCameraSettings, SENSOR_TYPE_CONFIG, streamSour
 
 import type { DBCamera } from '@shared/types';
 import type { CameraOptionsTabEmits, CameraOptionsTabProps, StreamAddress, ZoneEntry } from '../../types.js';
+
+const AspectRatioDialog = asyncComponent(() => import('@/components/CuiDialog/templates/AspectRatio/AspectRatio.vue'));
+const DeleteCameraDialog = asyncComponent(() => import('@/components/CuiDialog/templates/DeleteCamera/DeleteCamera.vue'));
+const ZoneEditorDialog = asyncComponent(() => import('@/components/CuiDialog/templates/ZoneEditor/ZoneEditor.vue'));
 
 const camerasQuery = new CamerasQuery();
 const configQuery = new ConfigQuery();

@@ -304,9 +304,9 @@ import { ApiQuery } from '@/api/routes/api.js';
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { PluginsQuery } from '@/api/routes/plugins.js';
 import { WorkersQuery } from '@/api/routes/workers.js';
+import { asyncComponent } from '@/common/asyncComponent.js';
 import { cameraPath } from '@/common/entryMenu.js';
 import { formatCardTime, formatTimestamp } from '@/common/utils.js';
-import EditWorkerDialog from '@/components/CuiDialog/templates/EditWorker/EditWorker.vue';
 
 import type { TableHeader } from '@/components/CuiChartTable/types.js';
 import type { EditWorkerProps, EditWorkerResult } from '@/components/CuiDialog/templates/EditWorker/types.js';
@@ -314,6 +314,8 @@ import type { PassThrough } from '@openvue/core';
 import type { CameraUiPlugin, DBCamera, PlacementInfo, WorkerInfo, WorkerPairingResponse } from '@shared/types';
 import type { ChartData } from 'chart.js';
 import type { DataTablePassThroughOptions } from 'openvue';
+
+const EditWorkerDialog = asyncComponent(() => import('@/components/CuiDialog/templates/EditWorker/EditWorker.vue'));
 
 interface Assignment {
   agentId: string | null;
@@ -451,6 +453,7 @@ const workerHeaders = computed<TableHeader[]>(() => [
     type: 'category',
     field: 'name',
     name: t('views.workers.name'),
+    sortable: true,
     columnProps: {
       headerClass: 'w-40 min-w-40 max-w-40',
       class: 'w-40 min-w-40 max-w-40',
@@ -463,6 +466,7 @@ const workerHeaders = computed<TableHeader[]>(() => [
     type: 'category',
     field: (item: WorkerInfo) => stateLabel(item),
     name: t('views.workers.status'),
+    sortable: true,
     tooltip: (item: WorkerInfo) => stateDetail(item),
     columnProps: {
       headerClass: 'min-w-48',
@@ -473,6 +477,8 @@ const workerHeaders = computed<TableHeader[]>(() => [
     type: 'category',
     field: (item: WorkerInfo) => workloadSummary(item),
     name: t('views.workers.workloads'),
+    sortable: true,
+    sortValue: (item: WorkerInfo) => item.workloads?.filter((workload) => workload.phase === 'running').length,
     tooltip: (item: WorkerInfo) => workloadDetail(item),
     asChip: true,
     columnProps: {
@@ -484,6 +490,8 @@ const workerHeaders = computed<TableHeader[]>(() => [
     type: 'category',
     field: (item: WorkerInfo) => (item.version ? `v${item.version}` : '—'),
     name: t('views.workers.version'),
+    sortable: true,
+    sortValue: (item: WorkerInfo) => item.version,
     hint: (item: WorkerInfo) => {
       if (!item.version || !isBehind(item) || !masterVersion.value) return undefined;
       return { icon: UpdateAvailableIcon, tooltip: t('views.workers.version_update', { version: masterVersion.value }), class: 'text-green-500' };
@@ -498,6 +506,8 @@ const workerHeaders = computed<TableHeader[]>(() => [
     type: 'category',
     field: (item: WorkerInfo) => (item.platform ? [item.platform.os, item.platform.arch, item.platform.libc].filter(Boolean).join('/') : '—'),
     name: t('views.workers.platform'),
+    sortable: true,
+    sortValue: (item: WorkerInfo) => item.platform?.os,
     asChip: true,
     columnProps: {
       headerClass: 'min-w-40',
@@ -508,6 +518,8 @@ const workerHeaders = computed<TableHeader[]>(() => [
     type: 'category',
     field: (item: WorkerInfo) => item.pid?.toString() ?? '—',
     name: t('views.workers.pid'),
+    sortable: true,
+    sortValue: (item: WorkerInfo) => item.pid,
     columnProps: {
       headerClass: 'min-w-20',
       class: 'min-w-20',
@@ -518,6 +530,8 @@ const workerHeaders = computed<TableHeader[]>(() => [
     field: (item: WorkerInfo) => (item.cpuLoad !== undefined ? `${item.cpuLoad}%` : '—'),
     name: t('views.workers.cpu'),
     asChip: true,
+    sortable: true,
+    sortValue: (item: WorkerInfo) => item.cpuLoad,
     columnProps: {
       headerClass: 'min-w-30',
       class: 'min-w-30',
@@ -537,6 +551,8 @@ const workerHeaders = computed<TableHeader[]>(() => [
     field: (item: WorkerInfo) => (item.memLoad !== undefined ? `${item.memLoad}%` : '—'),
     name: t('views.workers.memory'),
     asChip: true,
+    sortable: true,
+    sortValue: (item: WorkerInfo) => item.memLoad,
     columnProps: {
       headerClass: 'min-w-30',
       class: 'min-w-30',

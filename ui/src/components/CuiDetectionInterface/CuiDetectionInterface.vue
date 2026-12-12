@@ -104,12 +104,7 @@ import {
   MAX_MOTION_FILE_SIZE,
 } from '@shared/types';
 
-import PluginClipInterfaceDialog from '@/components/CuiDialog/templates/PluginClipInterface/PluginClipInterface.vue';
-import PluginFaceRecognitionDialog from '@/components/CuiDialog/templates/PluginFaceRecognition/PluginFaceRecognition.vue';
-import PluginMotionInterfaceDialog from '@/components/CuiDialog/templates/PluginMotionInterface/PluginMotionInterface.vue';
-import PluginObjectInterfaceDialog from '@/components/CuiDialog/templates/PluginObjectInterface/PluginObjectInterface.vue';
-import PluginPersonEmbeddingDialog from '@/components/CuiDialog/templates/PluginPersonEmbedding/PluginPersonEmbedding.vue';
-import PluginSegmentationInterfaceDialog from '@/components/CuiDialog/templates/PluginSegmentationInterface/PluginSegmentationInterface.vue';
+import { asyncComponent } from '@/common/asyncComponent.js';
 import { cropImage } from '@/utils/imageCrop.js';
 import { segmentPicture } from '@/utils/segmentPicture.js';
 
@@ -122,6 +117,13 @@ import type { AudioMetadata, ImageMetadata, JsonSchema } from '@camera.ui/sdk';
 import type { PluginClipInterfaceProps } from '../CuiDialog/templates/PluginClipInterface/types.js';
 import type { PluginFaceRecognitionProps } from '../CuiDialog/templates/PluginFaceRecognition/types.js';
 import type { CuiDetectionInterfaceEmits, CuiDetectionInterfaceProps } from './types.js';
+
+const PluginClipInterfaceDialog = asyncComponent(() => import('@/components/CuiDialog/templates/PluginClipInterface/PluginClipInterface.vue'));
+const PluginFaceRecognitionDialog = asyncComponent(() => import('@/components/CuiDialog/templates/PluginFaceRecognition/PluginFaceRecognition.vue'));
+const PluginMotionInterfaceDialog = asyncComponent(() => import('@/components/CuiDialog/templates/PluginMotionInterface/PluginMotionInterface.vue'));
+const PluginObjectInterfaceDialog = asyncComponent(() => import('@/components/CuiDialog/templates/PluginObjectInterface/PluginObjectInterface.vue'));
+const PluginPersonEmbeddingDialog = asyncComponent(() => import('@/components/CuiDialog/templates/PluginPersonEmbedding/PluginPersonEmbedding.vue'));
+const PluginSegmentationInterfaceDialog = asyncComponent(() => import('@/components/CuiDialog/templates/PluginSegmentationInterface/PluginSegmentationInterface.vue'));
 
 const DETECTION_TEST_TIMEOUT_MS = 120_000;
 

@@ -12,7 +12,7 @@ import {
   toggleFavoriteFn,
   updateInstanceFn,
 } from '@/api/routes/instances.js';
-import InstanceTwoFactorPrompt from '@/components/CuiDialog/templates/InstanceTwoFactorPrompt/InstanceTwoFactorPrompt.vue';
+import { asyncComponent } from '@/common/asyncComponent.js';
 import { createStorageAdapter } from '@/connection/adapters/storage.js';
 import { getServerKey } from '@/connection/cloudHandoff.js';
 import { getConnection, instanceOverride } from '@/connection/instance.js';
@@ -24,6 +24,8 @@ import type { InstanceEntry, InstanceReachability, InstanceTokenEntry, InstanceT
 import type { CuiToastMessage } from '@/components/CuiToast/types.js';
 import type { Endpoint, Tokens } from '@camera.ui/transport';
 import type { DBInstance, UserData } from '@shared/types';
+
+const InstanceTwoFactorPrompt = asyncComponent(() => import('@/components/CuiDialog/templates/InstanceTwoFactorPrompt/InstanceTwoFactorPrompt.vue'));
 
 const SWITCH_TIMEOUT_MS = 30_000;
 const PROBE_TIMEOUT_MS = 5_000;

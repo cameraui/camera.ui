@@ -147,10 +147,12 @@
 <script setup lang="ts">
 import RefreshIcon from '~icons/mdi/refresh';
 
-import UpdateChangelogDialog from '@/components/CuiDialog/templates/UpdateChangelog/UpdateChangelog.vue';
+import { asyncComponent } from '@/common/asyncComponent.js';
 
 import type { UpdateChangelogProps } from '@/components/CuiDialog/templates/UpdateChangelog/types.js';
 import type { UpdateItem, UpdateKind } from '@/stores/updates.js';
+
+const UpdateChangelogDialog = asyncComponent(() => import('@/components/CuiDialog/templates/UpdateChangelog/UpdateChangelog.vue'));
 
 const { t } = useI18n();
 const router = useRouter();
