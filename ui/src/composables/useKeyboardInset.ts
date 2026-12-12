@@ -1,7 +1,6 @@
 import { absolutePosition } from '@openuxkit/utils/dom';
 
 import { isPageHeld, isPageParked, parkPage, pinPage, unparkPage, unpinPage } from '@/common/pageScroll.js';
-import { isCapacitor } from '@/connection/index.js';
 
 const NON_TEXT_INPUT_TYPES = new Set(['button', 'checkbox', 'radio', 'range', 'submit', 'reset', 'file', 'color', 'image']);
 const OVERLAY_MASK = '.p-dialog-mask, .p-drawer-mask';
@@ -42,7 +41,7 @@ export function registerKeyboardInset(): void {
 
   fitOverlaysAboveKeyboard();
 
-  if (isCapacitor) {
+  if (__CAPACITOR__) {
     let nativeHeight = 0;
     let baseline = window.innerHeight;
 

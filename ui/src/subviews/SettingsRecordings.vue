@@ -79,7 +79,6 @@ import { useStorageStats } from '@camera.ui/nvr';
 import { BILLING_SERVICE_URL, NVR_PLUGIN_NAME } from '@/common/constants.js';
 import CuiPluginOAuthButton from '@/components/CuiPluginCard/CuiPluginOAuthButton.vue';
 import CuiSchema from '@/components/CuiSchema/CuiSchema.vue';
-import { isCapacitor } from '@/connection/index.js';
 
 const PLAN_URL = `${BILLING_SERVICE_URL}/?from=app`;
 
@@ -116,7 +115,7 @@ const licenseStatus = computed(() => {
 });
 
 // store rules: the apps must not lead to the purchase
-const planLinkVisible = computed(() => !isCapacitor && oauthState.value.status === 'connected');
+const planLinkVisible = computed(() => !__CAPACITOR__ && oauthState.value.status === 'connected');
 
 async function onAction(state: { key: string }): Promise<void> {
   try {

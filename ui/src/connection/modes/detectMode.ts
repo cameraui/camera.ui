@@ -4,7 +4,6 @@ import { homeOrigin } from '@/common/base.js';
 import { CLOUD_SERVICE_URL, PROXY_SERVICE_HOST } from '@/common/constants.js';
 
 import { loadSelectedDirectServer } from '../directServer.js';
-import { isCapacitor } from '../runtime.js';
 
 import type { DirectServer } from '../directServer.js';
 import type { CloudSession, ConnectionMode } from '../types.js';
@@ -20,7 +19,7 @@ export interface DetectedMode {
 }
 
 export async function detectMode(): Promise<DetectedMode> {
-  if (isCapacitor) {
+  if (__CAPACITOR__) {
     return detectCapacitorMode();
   }
   if (isOnCloudProxyHost()) {

@@ -962,7 +962,6 @@ import { FindObjectKey } from '@/components/CuiFindObjectView/types.js';
 import { GridSearchKey } from '@/components/CuiGridSearch/types.js';
 import { PLAYBACK_NOTICES } from '@/components/CuiMediaNotice/types.js';
 import { useCameraPtz } from '@/components/CuiPTZControl/useCameraPtz.js';
-import { isCapacitor } from '@/connection/runtime.js';
 import { resolveEventIcons } from '@/utils/eventIcons.js';
 import { frozenReaction } from '@/utils/frozenPicture.js';
 import { createLongPress } from '@/utils/longPress.js';
@@ -2063,7 +2062,7 @@ async function toggleStreamingMode(state?: VideoStreamingMode) {
 }
 
 async function togglePictureInPicture() {
-  if (isCapacitor && isAndroid.value) {
+  if (__CAPACITOR__ && isAndroid.value) {
     const video = cameraStream.videoElement.value;
     nativePipMode.value = true;
     const entered = await enterNativePip(video?.videoWidth || 16, video?.videoHeight || 9);
@@ -2248,7 +2247,7 @@ watch(nativePipActive, (active) => {
 });
 
 watchEffect(() => {
-  if (!isCapacitor || !isAndroid.value) return;
+  if (!__CAPACITOR__ || !isAndroid.value) return;
   const video = cameraStream.videoElement.value;
   if (video && !cameraStream.paused.value && !inStandby.value && !liveBlocked.value) {
     registerAutoPipCandidate(randomId, {

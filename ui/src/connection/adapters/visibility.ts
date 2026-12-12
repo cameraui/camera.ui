@@ -1,9 +1,7 @@
-import { isCapacitor } from '../runtime.js';
-
 import type { VisibilitySource } from '@camera.ui/transport';
 
 export function createVisibilitySource(): VisibilitySource {
-  if (isCapacitor) {
+  if (__CAPACITOR__) {
     return createCapacitorVisibilitySource();
   }
   return globalThis.document as unknown as VisibilitySource;

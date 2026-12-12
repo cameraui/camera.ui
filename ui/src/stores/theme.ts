@@ -1,5 +1,4 @@
 import { isHaCards } from '@/common/base.js';
-import { isCapacitor } from '@/connection/index.js';
 
 import type { SupportedThemes, ThemeLocalStorage } from '@shared/types';
 
@@ -8,7 +7,7 @@ interface NativeAppearancePlugin {
 }
 
 async function syncNativeTheme(t: SupportedThemes, followSystem: boolean): Promise<void> {
-  if (!isCapacitor) return;
+  if (!__CAPACITOR__) return;
   const [{ StatusBar, Style }, { registerPlugin }] = await Promise.all([import('@capacitor/status-bar'), import('@capacitor/core')]);
   await StatusBar.setStyle({ style: t === 'dark' ? Style.Dark : Style.Light });
   // app builds without the plugin reject the call

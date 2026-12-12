@@ -1,5 +1,3 @@
-import { isCapacitor } from '@/connection/index.js';
-
 const LOCK_AFTER_BG_MS = 5 * 60 * 1000;
 const SETTINGS_PREFS_KEY = 'cameraui:settings-prefs:v1';
 const UNLOCKED_FLAG = 'cameraui:unlocked';
@@ -46,7 +44,7 @@ export function useAppLock() {
 }
 
 export async function unlock(): Promise<boolean> {
-  if (!isCapacitor) {
+  if (!__CAPACITOR__) {
     _isLocked.value = false;
     markUnlocked();
     return true;
@@ -63,7 +61,7 @@ export async function unlock(): Promise<boolean> {
 }
 
 async function initOnce(): Promise<void> {
-  if (_initialised || !isCapacitor) return;
+  if (_initialised || !__CAPACITOR__) return;
   _initialised = true;
 
   _isAvailable.value = (await checkBiometryAvailable()).available;

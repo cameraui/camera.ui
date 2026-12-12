@@ -2,7 +2,7 @@ import { CLOUD_SERVICE_URL, PROXY_SERVICE_HOST } from '@/common/constants.js';
 
 import { getBootResult } from './bootApp.js';
 import { forgetSelectedDirectServer, getDirectServer } from './directServer.js';
-import { isCapacitor, showSplashScreen } from './runtime.js';
+import { showSplashScreen } from './runtime.js';
 
 let _bouncing = false;
 
@@ -34,7 +34,7 @@ export function isInAppSession(): boolean {
 }
 
 export async function clearCapacitorCloudPreferences(): Promise<void> {
-  if (!isCapacitor) return;
+  if (!__CAPACITOR__) return;
   try {
     const [{ Preferences }, { SecureStorage }] = await Promise.all([import('@capacitor/preferences'), import('@aparajita/capacitor-secure-storage')]);
     await Promise.all([
@@ -77,7 +77,7 @@ export async function bounceToCloudFrontend(): Promise<void> {
   await showSplashScreen();
   await clearCloudHandoff();
 
-  if (isCapacitor) {
+  if (__CAPACITOR__) {
     window.location.replace('../index.html');
     return;
   }

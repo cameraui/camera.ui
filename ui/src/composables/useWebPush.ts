@@ -1,7 +1,6 @@
 import { WEB_PUSH_NOTIFIER } from '@shared/types';
 
 import { getWebPushKeyFn, registerNotifierDeviceFn, revokeNotifierDeviceFn } from '@/api/routes/notifications.js';
-import { isCapacitor } from '@/connection/runtime.js';
 
 import type { SocketChannel } from '@/connection/composables/useSocket.js';
 
@@ -117,7 +116,7 @@ async function currentSubscription(): Promise<PushSubscription | null | undefine
 
 function browserSupport(): WebPushSupport {
   const { isElectronApp } = useElectron();
-  if (isCapacitor || isElectronApp) return 'unsupported';
+  if (__CAPACITOR__ || isElectronApp) return 'unsupported';
   const { isIos, isPWA } = useCuiUserAgent();
   if (isIos.value && !isPWA.value) return 'home-screen';
   return window.isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && typeof Notification !== 'undefined' ? 'supported' : 'unsupported';

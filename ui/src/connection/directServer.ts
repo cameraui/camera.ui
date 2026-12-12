@@ -32,7 +32,7 @@ export async function loadSelectedDirectServer(): Promise<DirectServer | null> {
 }
 
 export async function updateDirectServer(patch: Partial<Omit<DirectServer, 'id' | 'url'>>): Promise<void> {
-  if (!current) return;
+  if (!__CAPACITOR__ || !current) return;
   const updated = { ...current, ...patch };
   current = updated;
   const servers = await readServers();

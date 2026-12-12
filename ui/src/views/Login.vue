@@ -154,7 +154,7 @@ import { getDeviceId, getDeviceName } from '@/composables/useDeviceIdentity.js';
 import { redirectOrigin } from '@/connection/authParamHandoff.js';
 import { clearCapacitorCloudPreferences, getServerKey, getServerName } from '@/connection/cloudHandoff.js';
 import { getDirectServer, useBootMode } from '@/connection/index.js';
-import { isCapacitor, showSplashScreen } from '@/connection/runtime.js';
+import { showSplashScreen } from '@/connection/runtime.js';
 import { authValidationSchema } from '@/schemas/users.schema.js';
 
 import type { RestoreNotice, RestoreStatus } from '@shared/types';
@@ -205,7 +205,7 @@ const connectingText = computed(() => {
 // a remote instance logs in under its own name, the saved one belongs to the home server
 const serverName = computed(() => (instanceStore.isHomeActive ? (getServerName() ?? undefined) : undefined));
 
-const biometricButtonVisible = computed(() => isCapacitor && biometryAvailable.value && hasCredsForServer.value);
+const biometricButtonVisible = computed(() => __CAPACITOR__ && biometryAvailable.value && hasCredsForServer.value);
 
 const restoreNoticeSeverity = computed(() => {
   switch (restoreNotice.value?.state) {
@@ -262,8 +262,8 @@ async function performLogin(creds: { username: string; password: string }): Prom
     await authStore.login({
       username: creds.username,
       password: creds.password,
-      kind: isCapacitor ? 'native' : 'web',
-      persistent: isCapacitor ? true : rememberMe.value,
+      kind: __CAPACITOR__ ? 'native' : 'web',
+      persistent: __CAPACITOR__ ? true : rememberMe.value,
       device: { id: deviceId, name: deviceName },
     });
     return true;
@@ -305,12 +305,12 @@ async function onBiometricLogin(): Promise<void> {
 
 function credentialsServerKey(): string | null {
   // saved credentials belong to the home server, a remote must not use or replace them
-  if (!isCapacitor || !instanceStore.isHomeActive) return null;
+  if (!__CAPACITOR__ || !instanceStore.isHomeActive) return null;
   return getServerKey();
 }
 
 async function maybePromptSaveCredentials(creds: { username: string; password: string }): Promise<void> {
-  if (!isCapacitor) return;
+  if (!__CAPACITOR__) return;
   if (!biometryAvailable.value) return;
   const serverId = credentialsServerKey();
   if (!serverId) return;
@@ -354,7 +354,7 @@ function onBack(): void {
 }
 
 async function goToCloud(): Promise<void> {
-  if (isCapacitor) {
+  if (__CAPACITOR__) {
     await showSplashScreen();
     // otherwise the next launch skips the server pick
     await clearCapacitorCloudPreferences();
@@ -404,7 +404,7 @@ watch(
 );
 
 onMounted(async () => {
-  if (!isCapacitor) return;
+  if (!__CAPACITOR__) return;
   const serverId = credentialsServerKey();
   const [biometry, hasCreds] = await Promise.all([checkBiometryAvailable(), hasStoredCredentials(serverId)]);
   biometryAvailable.value = biometry.available;

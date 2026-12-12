@@ -23,7 +23,7 @@ import { attemptChunkReload, markLoadStable } from '@/common/chunkReload.js';
 import { installSwitchHaptics } from '@/common/haptics.js';
 import { initHostSync, reportHostRoute } from '@/common/hostSync.js';
 import { logLastReload, noteReload } from '@/common/reloadReason.js';
-import { bootApp, consumeAuthParam, consumeEmbedSession, isCapacitor } from '@/connection/index.js';
+import { bootApp, consumeAuthParam, consumeEmbedSession } from '@/connection/index.js';
 import { instanceOverride } from '@/connection/instance.js';
 import { registerEcosystemPlugins } from '@/plugins/cameraui.js';
 import { registerCapacitor } from '@/plugins/capacitor/index.js';
@@ -100,7 +100,7 @@ app.mount('#app');
 
 markLoadStable();
 
-if (isCapacitor) {
+if (__CAPACITOR__) {
   registerCapacitor();
 }
 

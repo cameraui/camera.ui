@@ -808,7 +808,7 @@ import { ServerQuery } from '@/api/routes/server.js';
 import { CLOUD_SERVICE_URL, PROXY_SERVICE_HOST } from '@/common/constants.js';
 import { deepToRaw } from '@/common/utils.js';
 import ConnectionDetailsDialog from '@/components/CuiDialog/templates/ConnectionDetails/ConnectionDetails.vue';
-import { isCapacitor, isInCloudSession } from '@/connection/index.js';
+import { isInCloudSession } from '@/connection/index.js';
 import { remotePatchSchema } from '@/schemas/remote.schema.js';
 import { serverPatchSchema } from '@/schemas/server.schema.js';
 
@@ -822,7 +822,7 @@ type SignInPatch = NonNullable<SettingsPatchInput['proxy']>['proxyAuth'];
 
 const serverQuery = new ServerQuery();
 const remoteQuery = new RemoteQuery();
-const cloudPageUrl = isCapacitor ? CLOUD_SERVICE_URL : `${CLOUD_SERVICE_URL}/?from=app`;
+const cloudPageUrl = __CAPACITOR__ ? CLOUD_SERVICE_URL : `${CLOUD_SERVICE_URL}/?from=app`;
 
 const dialog = useCuiDialog();
 const toast = useCuiToast();
@@ -1107,7 +1107,7 @@ async function onStartPairing() {
 }
 
 function onToggleCloud(enabled: boolean, afterPairing = false) {
-  const isRemoteSession = window.location.host === PROXY_SERVICE_HOST || (isCapacitor && isInCloudSession());
+  const isRemoteSession = window.location.host === PROXY_SERVICE_HOST || (__CAPACITOR__ && isInCloudSession());
 
   let messageKey: string;
   if (afterPairing) {

@@ -1,5 +1,4 @@
 import { checkMicrophonePermission } from '@/common/intercomService.js';
-import { isCapacitor } from '@/connection/runtime.js';
 
 export type AppPermissionState = 'granted' | 'denied' | 'prompt' | 'unknown';
 export type AppPermissionName = 'microphone' | 'location' | 'notifications';
@@ -17,7 +16,7 @@ const states = reactive<Record<AppPermissionName, AppPermissionState>>({
 export function usePermissions() {
   const { isElectronApp, electron } = useElectron();
 
-  const canOpenSettings = isCapacitor || isElectronApp;
+  const canOpenSettings = __CAPACITOR__ || isElectronApp;
 
   async function refresh(): Promise<void> {
     await Promise.all([refreshMicrophone(), refreshLocation(), refreshNotifications()]);
@@ -28,7 +27,7 @@ export function usePermissions() {
       states.microphone = ((await electron.invoke('get-mic-access')) as AppPermissionState | undefined) ?? 'unknown';
       return;
     }
-    if (isCapacitor) {
+    if (__CAPACITOR__) {
       const native = await checkMicrophonePermission();
       if (native) {
         states.microphone = native;
@@ -39,7 +38,7 @@ export function usePermissions() {
   }
 
   async function refreshLocation(): Promise<void> {
-    if (isCapacitor) {
+    if (__CAPACITOR__) {
       try {
         const { Geolocation } = await import('@capacitor/geolocation');
         states.location = mapPluginState((await Geolocation.checkPermissions()).location);
@@ -52,7 +51,7 @@ export function usePermissions() {
   }
 
   async function refreshNotifications(): Promise<void> {
-    if (isCapacitor) {
+    if (__CAPACITOR__) {
       try {
         const { FirebaseMessaging } = await import('@capacitor-firebase/messaging');
         states.notifications = mapPluginState((await FirebaseMessaging.checkPermissions()).receive);
@@ -85,7 +84,7 @@ export function usePermissions() {
     }
 
     if (name === 'location') {
-      if (isCapacitor) {
+      if (__CAPACITOR__) {
         try {
           const { Geolocation } = await import('@capacitor/geolocation');
           await Geolocation.requestPermissions({ permissions: ['location'] });
@@ -105,7 +104,7 @@ export function usePermissions() {
       return;
     }
 
-    if (isCapacitor) {
+    if (__CAPACITOR__) {
       try {
         const { FirebaseMessaging } = await import('@capacitor-firebase/messaging');
         await FirebaseMessaging.requestPermissions();
@@ -119,7 +118,7 @@ export function usePermissions() {
   }
 
   async function openSettings(): Promise<void> {
-    if (isCapacitor) {
+    if (__CAPACITOR__) {
       const { registerPlugin } = await import('@capacitor/core');
       const nativeSettings = registerPlugin<NativeSettingsPlugin>('NativeSettings');
       await nativeSettings.open({ optionAndroid: 'application_details', optionIOS: 'app' });

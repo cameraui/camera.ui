@@ -1,5 +1,3 @@
-import { isCapacitor } from '@/connection/runtime.js';
-
 interface IntercomServicePlugin {
   start(): Promise<{ started: boolean }>;
   stop(): Promise<{ stopped: boolean }>;
@@ -12,7 +10,7 @@ let pluginPromise: Promise<{ plugin: IntercomServicePlugin | null }> | null = nu
 
 function getPlugin(): Promise<{ plugin: IntercomServicePlugin | null }> {
   pluginPromise ??= (async () => {
-    if (!isCapacitor) return { plugin: null };
+    if (!__CAPACITOR__) return { plugin: null };
     const { Capacitor, registerPlugin } = await import('@capacitor/core');
     if (Capacitor.getPlatform() !== 'android') return { plugin: null };
     return { plugin: registerPlugin<IntercomServicePlugin>('IntercomService') };

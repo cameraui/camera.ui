@@ -20,7 +20,7 @@
 
     <CuiCameraDrawer />
 
-    <CuiAssistantDrawer v-if="showTopbar" />
+    <CuiAssistantDrawer v-if="showTopbar && assistantDrawerOpened" />
 
     <CuiTopbar v-if="showTopbar" ref="topbarRef" class="z-2 top-0" :offset-left="mdBreakpoint ? 0 : navbarTargetWidth" :animate="layoutReady" />
 
@@ -100,12 +100,14 @@
 <script setup lang="ts">
 import { TimelineOverlayKey } from '@camera.ui/nvr';
 
+import { loadUnitSystem } from '@/api/routes/server.js';
 import { clearPendingIntent, readPendingIntent } from '@/common/pushIntent';
 import { BOTTOMBAR_SIZE } from '@/components/CuiBottombar/types.js';
 import { NAVBAR_SIZE } from '@/components/CuiNavbar/types.js';
 import CuiPopoverSheet from '@/components/CuiPopoverSheet/CuiPopoverSheet.vue';
-import { loadUnitSystem } from '@/api/routes/server.js';
-import { getConnection, isCapacitor, isConnectionBooted } from '@/connection/index.js';
+import { getConnection, isConnectionBooted } from '@/connection/index.js';
+
+const CuiAssistantDrawer = defineAsyncComponent(() => import('@/components/CuiAssistantDrawer/CuiAssistantDrawer.vue'));
 
 const { navbarState, subbarState, showBottombar, showNavbar, showTopbar } = useSharedCuiStates();
 const routeMeta = useRouteMeta();
@@ -117,6 +119,7 @@ const { t } = useI18n();
 const log = useLogger('App');
 const connection = useConnection();
 const { isElectronApp } = useElectron();
+const assistantDrawer = useCuiAssistantDrawer();
 
 useLocaleStore();
 setupAppUpdate();
@@ -146,6 +149,7 @@ const navbarRef = useTemplateRef<HTMLElement>('navbarRef');
 const topbarRef = useTemplateRef<HTMLElement>('topbarRef');
 const loading = ref(true);
 const layoutReady = ref(false);
+const assistantDrawerOpened = ref(assistantDrawer.visible.value);
 
 const topbar = useElementSize(topbarRef, { width: 0, height: 0 }, { box: 'border-box' });
 
@@ -203,7 +207,7 @@ const switchingText = computed(() => {
 });
 
 async function consumePendingIntent(): Promise<void> {
-  if (!isCapacitor || !isConnectionBooted()) return;
+  if (!__CAPACITOR__ || !isConnectionBooted()) return;
   let intent;
   try {
     intent = await readPendingIntent();
@@ -262,6 +266,10 @@ watch(
   },
   { immediate: true },
 );
+
+watch(assistantDrawer.visible, (visible) => {
+  if (visible) assistantDrawerOpened.value = true;
+});
 
 watch(
   () => routeMeta.disableScroll.value,

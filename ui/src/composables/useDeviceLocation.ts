@@ -1,5 +1,3 @@
-import { isCapacitor } from '@/connection/index.js';
-
 export interface GeoCoords {
   latitude: number;
   longitude: number;
@@ -7,7 +5,7 @@ export interface GeoCoords {
 
 export function useDeviceLocation() {
   const getCurrentPosition = async (): Promise<GeoCoords> => {
-    if (isCapacitor) {
+    if (__CAPACITOR__) {
       const { Geolocation } = await import('@capacitor/geolocation');
       const status = await Geolocation.requestPermissions({ permissions: ['location'] });
       if (status.location !== 'granted') {

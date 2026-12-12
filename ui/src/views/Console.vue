@@ -106,7 +106,6 @@ import RefreshIcon from '~icons/lucide/refresh-cw';
 
 import { copyToClipboard } from '@/common/utils.js';
 import { TOPNAVBAR_HEIGHT } from '@/components/CuiTopNavbar/types.js';
-import { isCapacitor } from '@/connection/index.js';
 import { getConnection, isConnectionBooted } from '@/connection/instance.js';
 
 import type CuiMenu from '@/components/CuiMenu/CuiMenu.vue';
@@ -160,7 +159,7 @@ const debugOn = ref(Logger.isDebug());
 const stickToBottom = ref(true);
 const nativePlatform = ref('web');
 
-if (isCapacitor) {
+if (__CAPACITOR__) {
   import('@capacitor/core').then(({ Capacitor }) => (nativePlatform.value = Capacitor.getPlatform())).catch(() => {});
 }
 

@@ -10,7 +10,6 @@ import { createRefresh } from '../auth/refresh.js';
 import { bounceToCloudFrontend } from '../cloudHandoff.js';
 import { createCloudSession } from '../cloudSession.js';
 import { createCloudSessionLifecycle } from '../cloudSessionLifecycle.js';
-import { isCapacitor } from '../runtime.js';
 
 import type { Logger } from '@camera.ui/logger';
 import type { CloudSessionLifecycle } from '../cloudSessionLifecycle.js';
@@ -36,8 +35,8 @@ export function buildCloudMode(options: CloudModeOptions): CloudModeBundle {
   const cloudSessionLifecycle = createCloudSessionLifecycle({
     api,
     cloudSession,
-    readL1AccessToken: isCapacitor ? readL1AccessTokenFromSecureStorage : undefined,
-    onL1Unavailable: isCapacitor
+    readL1AccessToken: __CAPACITOR__ ? readL1AccessTokenFromSecureStorage : undefined,
+    onL1Unavailable: __CAPACITOR__
       ? bounceToCloudFrontend
       : async () => {
           window.location.href = options.initialSession.cloudApiBase ? `${options.initialSession.cloudApiBase}/` : '/';
@@ -45,7 +44,7 @@ export function buildCloudMode(options: CloudModeOptions): CloudModeBundle {
     logger: options.logger,
   });
 
-  if (isCapacitor) {
+  if (__CAPACITOR__) {
     watch(cloudSession.state, (session, previous) => {
       if (session && session.proxyToken !== previous?.proxyToken) storeRotatedPair(cloudSession, session);
     });

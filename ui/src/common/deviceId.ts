@@ -1,12 +1,10 @@
 import { uuidv4 } from '@camera.ui/common/utils';
 
-import { isCapacitor } from '@/connection/index.js';
-
 const PUSH_ID_KEY = 'cui.device.pushId';
 const WEB_PUSH_ID_KEY = 'cameraui:web-push-id';
 
 export async function getPushDeviceId(): Promise<string> {
-  if (isCapacitor) {
+  if (__CAPACITOR__) {
     const { Capacitor } = await import('@capacitor/core');
     if (Capacitor.getPlatform() === 'android') {
       const { Device } = await import('@capacitor/device');

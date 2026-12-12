@@ -1,5 +1,3 @@
-import { isCapacitor } from '../runtime.js';
-
 export const NETWORK_PATH_EVENT = 'path';
 
 export interface NetworkAdapters {
@@ -8,7 +6,7 @@ export interface NetworkAdapters {
 }
 
 export function createNetworkAdapters(): NetworkAdapters {
-  if (isCapacitor) {
+  if (__CAPACITOR__) {
     return createCapacitorNetworkAdapters();
   }
   return { networkSource: window };

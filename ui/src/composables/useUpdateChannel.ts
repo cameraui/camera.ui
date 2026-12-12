@@ -1,13 +1,12 @@
 import { ConfigQuery } from '@/api/routes/config.js';
 import { CLOUD_SERVICE_URL } from '@/common/constants.js';
-import { isCapacitor } from '@/connection/index.js';
 
 import type { IConfig } from '@shared/types';
 
 const BASE_URL = `${CLOUD_SERVICE_URL}/api/updates/latest`;
 
 async function applyNativeUrl(beta: boolean): Promise<void> {
-  if (!isCapacitor) return;
+  if (!__CAPACITOR__) return;
 
   try {
     const { CapacitorUpdater } = await import('@capgo/capacitor-updater');

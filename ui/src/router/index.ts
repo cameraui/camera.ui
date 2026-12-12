@@ -63,7 +63,7 @@ import { noteReload } from '@/common/reloadReason.js';
 import { animateSwipeBack, takeSwipeBack } from '@/common/swipeBack.js';
 import { isAppPath, isWebUrl } from '@/common/utils.js';
 import { scrollPageToTop } from '@/composables/useCuiTopbarSlots.js';
-import { isCapacitor, isInAppSession, useConnection } from '@/connection/index.js';
+import { isInAppSession, useConnection } from '@/connection/index.js';
 import Home from '@/views/Home.vue';
 import Login from '@/views/Login.vue';
 
@@ -1529,7 +1529,7 @@ function cameraMorphReady(queryClient: ReturnType<typeof useQueryClient>): Promi
 }
 
 const router = createRouter({
-  history: isCapacitor ? createWebHashHistory() : createWebHistory(runtimeBase()),
+  history: __CAPACITOR__ ? createWebHashHistory() : createWebHistory(runtimeBase()),
   routes,
   scrollBehavior: async (to, from) => {
     if (activeMorphs || isPageHeld()) return false;
@@ -1572,7 +1572,7 @@ router.openLink = (url: string): void => {
 };
 
 router.beforeEach(async (to, from) => {
-  if (isCapacitor && !isInAppSession()) {
+  if (__CAPACITOR__ && !isInAppSession()) {
     window.location.replace(`${window.location.origin}/`);
     return false;
   }

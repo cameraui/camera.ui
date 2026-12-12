@@ -42,7 +42,6 @@ export {
 export { getDirectServer, routeNoteFor, updateDirectServer } from './directServer.js';
 export { trustDirectServer } from './certTrust.js';
 export { screenTunnelAddresses } from './auth/api.js';
-export { isCapacitor } from './runtime.js';
 
 export type {
   AuthApi,

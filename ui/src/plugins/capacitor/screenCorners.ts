@@ -7,6 +7,7 @@ interface ScreenCornersPlugin {
 }
 
 export async function registerScreenCorners() {
+  if (!__CAPACITOR__) return;
   const { registerPlugin } = await import('@capacitor/core');
   const corners = await registerPlugin<ScreenCornersPlugin>('ScreenCorners')
     .get()

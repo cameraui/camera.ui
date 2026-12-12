@@ -1,11 +1,11 @@
 import { getServerIdentityFn } from '@/api/routes/instances.js';
 import { getServerEndpointsFn } from '@/api/routes/server.js';
-import { getDirectServer, isCapacitor, routeNoteFor, screenTunnelAddresses, trustDirectServer, updateDirectServer } from '@/connection/index.js';
+import { getDirectServer, routeNoteFor, screenTunnelAddresses, trustDirectServer, updateDirectServer } from '@/connection/index.js';
 
 const log = useLogger('DirectServer');
 
 export function useDirectServerSync() {
-  if (!isCapacitor || !getDirectServer()) return;
+  if (!__CAPACITOR__ || !getDirectServer()) return;
 
   const { t } = useI18n();
   const toast = useCuiToast();

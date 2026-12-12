@@ -1,7 +1,7 @@
 import { entryScriptSrc } from '@/common/appEntry.js';
 import { isEmbedded, runtimeBase } from '@/common/base.js';
 import { noteReload } from '@/common/reloadReason.js';
-import { isCapacitor, useConnection } from '@/connection/index.js';
+import { useConnection } from '@/connection/index.js';
 import { i18n } from '@/i18n/index.js';
 import { useRegisterSW } from 'virtual:pwa-register/vue';
 
@@ -79,7 +79,7 @@ export function adoptUpdateIfPending(): void {
 }
 
 export function setupAppUpdate() {
-  if (isCapacitor) {
+  if (__CAPACITOR__) {
     setupCapacitorUpdates();
   } else if (!isEmbedded()) {
     setupServiceWorkerUpdates();
@@ -180,6 +180,6 @@ function setupServiceWorkerUpdates(): void {
 }
 
 export function checkAppUpdate(): void {
-  if (isCapacitor) return;
+  if (__CAPACITOR__) return;
   checkSWForUpdate();
 }

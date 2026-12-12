@@ -1,5 +1,3 @@
-import { isCapacitor } from '@/connection/index.js';
-
 export const useKioskMode = createSharedComposable(() => {
   const route = useRoute();
   const router = useRouter();
@@ -20,7 +18,7 @@ export const useKioskMode = createSharedComposable(() => {
   watch(
     active,
     (on, was) => {
-      if (isCapacitor && (on || was)) setStatusBar(!on);
+      if (__CAPACITOR__ && (on || was)) setStatusBar(!on);
     },
     { immediate: true },
   );

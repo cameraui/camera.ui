@@ -1,5 +1,3 @@
-import { isCapacitor } from '@/connection/index.js';
-
 const PENDING_INTENT_KEY = 'cui.pending.notificationIntent';
 
 export const AUTH_EVENT_TYPES = new Set(['new_login', 'family_compromised', 'logout_all', 'device_revoked']);
@@ -22,13 +20,13 @@ export function intentFromTapData(data: Record<string, string>): PendingNotifica
 }
 
 export async function writePendingIntent(intent: PendingNotificationIntent): Promise<void> {
-  if (!isCapacitor) return;
+  if (!__CAPACITOR__) return;
   const { Preferences } = await import('@capacitor/preferences');
   await Preferences.set({ key: PENDING_INTENT_KEY, value: JSON.stringify(intent) });
 }
 
 export async function readPendingIntent(): Promise<PendingNotificationIntent | null> {
-  if (!isCapacitor) return null;
+  if (!__CAPACITOR__) return null;
   const { Preferences } = await import('@capacitor/preferences');
   const { value } = await Preferences.get({ key: PENDING_INTENT_KEY });
   if (!value) return null;
@@ -40,7 +38,7 @@ export async function readPendingIntent(): Promise<PendingNotificationIntent | n
 }
 
 export async function clearPendingIntent(): Promise<void> {
-  if (!isCapacitor) return;
+  if (!__CAPACITOR__) return;
   const { Preferences } = await import('@capacitor/preferences');
   await Preferences.remove({ key: PENDING_INTENT_KEY });
 }

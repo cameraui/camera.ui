@@ -1,8 +1,5 @@
-import { Badge } from '@capawesome/capacitor-badge';
-
 import { listCastTargetsFn } from '@/api/routes/cast.js';
 import { clearBellFn, deleteNotificationFn, listNotificationsFn, markBellSeenFn, markNotificationSeenFn } from '@/api/routes/notifications.js';
-import { isCapacitor } from '@/connection/index.js';
 import { setFaviconBadge } from '@/utils/faviconBadge.js';
 import { dropNotifications, insertNewest, markRead, replaceNotification } from '@/utils/notificationList.js';
 
@@ -119,8 +116,9 @@ function forwardToDesktop(n: StoredNotification): void {
 }
 
 async function setNativeBadge(count: number): Promise<void> {
-  if (isCapacitor) {
+  if (__CAPACITOR__) {
     try {
+      const { Badge } = await import('@capawesome/capacitor-badge');
       await Badge.set({ count });
     } catch {
       // ignore

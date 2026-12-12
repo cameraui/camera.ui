@@ -1,9 +1,7 @@
-import { isCapacitor } from '@/connection/runtime.js';
-
 let haptics: typeof import('@capacitor/haptics') | undefined;
 let tickSession: ReturnType<typeof setTimeout> | undefined;
 
-if (isCapacitor) {
+if (__CAPACITOR__) {
   Promise.all([import('@capacitor/core'), import('@capacitor/haptics')])
     .then(([{ Capacitor }, module]) => {
       if (Capacitor.isPluginAvailable('Haptics')) haptics = module;

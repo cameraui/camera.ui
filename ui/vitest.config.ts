@@ -6,7 +6,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   plugins: [AutoImport({ imports: ['vue'], dts: false }), Icons({ compiler: 'vue3' })],
   define: {
-    __CAPACITOR__: 'false',
+    __CAPACITOR__: 'globalThis.__CAPACITOR__',
     __UI_VERSION__: '"test"',
   },
   resolve: {

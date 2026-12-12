@@ -1,5 +1,3 @@
-import { isCapacitor } from '@/connection/runtime.js';
-
 interface PipChangedEvent {
   active: boolean;
 }
@@ -28,7 +26,7 @@ let armedId: string | null = null;
 
 function getPlugin(): Promise<{ plugin: PipPlugin | null }> {
   pluginPromise ??= (async () => {
-    if (!isCapacitor) return { plugin: null };
+    if (!__CAPACITOR__) return { plugin: null };
     const { Capacitor, registerPlugin } = await import('@capacitor/core');
     if (Capacitor.getPlatform() !== 'android') return { plugin: null };
     return { plugin: registerPlugin<PipPlugin>('Pip') };

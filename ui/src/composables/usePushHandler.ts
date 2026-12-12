@@ -1,6 +1,6 @@
 import { CLOUD_SERVICE_URL } from '@/common/constants.js';
 import { intentFromTapData, writePendingIntent } from '@/common/pushIntent';
-import { bounceToCloudFrontend, getCurrentServerId, isCapacitor } from '@/connection/index.js';
+import { bounceToCloudFrontend, getCurrentServerId } from '@/connection/index.js';
 
 const log = useLogger('PushHandler');
 
@@ -29,7 +29,7 @@ async function muteFromAction(actionId: string, data: Record<string, string>): P
 }
 
 export function usePushHandler(): void {
-  if (!isCapacitor) return;
+  if (!__CAPACITOR__) return;
 
   const router = useRouter();
 

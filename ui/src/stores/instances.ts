@@ -16,7 +16,6 @@ import InstanceTwoFactorPrompt from '@/components/CuiDialog/templates/InstanceTw
 import { createStorageAdapter } from '@/connection/adapters/storage.js';
 import { getServerKey } from '@/connection/cloudHandoff.js';
 import { getConnection, instanceOverride } from '@/connection/instance.js';
-import { isCapacitor } from '@/connection/runtime.js';
 import { i18n } from '@/i18n/index.js';
 import router, { resolveLandingPage } from '@/router/index.js';
 
@@ -34,7 +33,7 @@ const LOCALHOST_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
 const SLOT_SECRET_PREFIX = 'instanceTokens.';
 
 const log = useLogger('Instances');
-const slotSecrets = isCapacitor ? createStorageAdapter() : null;
+const slotSecrets = __CAPACITOR__ ? createStorageAdapter() : null;
 
 async function probeInstanceReachability(url: string, externalSignal?: AbortSignal): Promise<InstanceReachability> {
   const timeout = AbortSignal.timeout(PROBE_TIMEOUT_MS);

@@ -400,7 +400,7 @@ import TwoFactorDisableDialog from '@/components/CuiDialog/templates/TwoFactorDi
 import TwoFactorRegenerateDialog from '@/components/CuiDialog/templates/TwoFactorRegenerate/TwoFactorRegenerate.vue';
 import TwoFactorSetupDialog from '@/components/CuiDialog/templates/TwoFactorSetup/TwoFactorSetup.vue';
 import { checkBiometryAvailable, clearCredentials, hasStoredCredentials } from '@/composables/useBiometricCredentials.js';
-import { getServerKey, isCapacitor } from '@/connection/index.js';
+import { getServerKey } from '@/connection/index.js';
 import { userPasswordSchema } from '@/schemas/users.schema.js';
 
 import type { ChangePasswordProps } from '@/components/CuiDialog/templates/ChangePassword/types.js';
@@ -477,7 +477,7 @@ const tokenMenu = useEntryMenu(tokensTableRef, { selector: '.p-datatable-tbody >
 const appMenu = useEntryMenu(appsTableRef, { selector: '.p-datatable-tbody > tr', items: appMenuItems });
 const sessionMenu = useEntryMenu(sessionsTableRef, { selector: '.p-datatable-tbody > tr', items: sessionMenuItems });
 
-const biometricCardVisible = computed(() => isCapacitor && biometryAvailable.value && !firststeps.value);
+const biometricCardVisible = computed(() => __CAPACITOR__ && biometryAvailable.value && !firststeps.value);
 const apiTokensVisible = computed(() => !isIngress || user.value?.role === 'master');
 
 const otherSessionsCount = computed(() => (sessions.value ?? []).filter((s) => !s.is_current && !s.managed).length);
@@ -766,7 +766,7 @@ async function changeInput(event: any): Promise<void> {
 }
 
 async function refreshBiometricState(): Promise<void> {
-  if (!isCapacitor) return;
+  if (!__CAPACITOR__) return;
   const [biometry, hasCreds] = await Promise.all([checkBiometryAvailable(), hasStoredCredentials(getServerKey())]);
   biometryAvailable.value = biometry.available;
   biometricEnabled.value = hasCreds;

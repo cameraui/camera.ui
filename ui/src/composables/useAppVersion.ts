@@ -1,5 +1,3 @@
-import { isCapacitor } from '@/connection/index.js';
-
 export function useAppVersion() {
   const { electron } = useElectron();
 
@@ -8,7 +6,7 @@ export function useAppVersion() {
   const nativeVersion = ref<string | null>(null);
 
   const refreshAppVersion = async (): Promise<void> => {
-    if (isCapacitor) {
+    if (__CAPACITOR__) {
       try {
         const { CapacitorUpdater } = await import('@capgo/capacitor-updater');
         const current = await CapacitorUpdater.current();

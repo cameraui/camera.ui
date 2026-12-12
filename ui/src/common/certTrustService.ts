@@ -1,5 +1,4 @@
 import { setCertTrustInstaller } from '@/connection/index.js';
-import { isCapacitor } from '@/connection/runtime.js';
 
 import type { CertTrustPayload } from '@/types/electron.js';
 
@@ -23,7 +22,7 @@ export function installCertTrustBridge(): void {
     return;
   }
 
-  if (!isCapacitor) return;
+  if (!__CAPACITOR__) return;
 
   setCertTrustInstaller(async ({ hosts, ...trust }) => {
     if (!plugin) {

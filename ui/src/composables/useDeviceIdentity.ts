@@ -1,7 +1,6 @@
 import { uuidv4 } from '@camera.ui/common/utils';
 
 import { keychainId } from '@/common/deviceId.js';
-import { isCapacitor } from '@/connection/runtime.js';
 
 const DEVICE_ID_KEY = 'cui_device_id';
 const SESSION_ID_KEY = 'cui.device.sessionId';
@@ -12,7 +11,7 @@ let _cachedName: string | null = null;
 export async function getDeviceId(): Promise<string> {
   if (_cachedId) return _cachedId;
 
-  if (isCapacitor) {
+  if (__CAPACITOR__) {
     try {
       const { Capacitor } = await import('@capacitor/core');
       const { Device } = await import('@capacitor/device');
@@ -39,7 +38,7 @@ export async function getDeviceId(): Promise<string> {
 export async function getDeviceName(): Promise<string> {
   if (_cachedName) return _cachedName;
 
-  if (isCapacitor) {
+  if (__CAPACITOR__) {
     try {
       const { Device } = await import('@capacitor/device');
       const info = await Device.getInfo();

@@ -1,5 +1,4 @@
 import { holdSwipeBack, takeSwipeBack } from '@/common/swipeBack.js';
-import { isCapacitor } from '@/connection/index.js';
 
 const EDGE_PX = 24;
 const DECIDE_PX = 10;
@@ -17,7 +16,7 @@ export function useSwipeBack(onBack: () => void): void {
   const router = useRouter();
   const routerStore = useRouterStore();
 
-  const enabled = isIos.value && (isCapacitor || isPWA.value);
+  const enabled = isIos.value && (__CAPACITOR__ || isPWA.value);
 
   let start: { x: number; y: number } | undefined;
   let dragging = false;

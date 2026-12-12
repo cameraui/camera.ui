@@ -1,8 +1,7 @@
 import { SHARE_SERVICE_URL } from '@/common/constants.js';
-import { isCapacitor } from '@/connection/index.js';
 
 export function registerDeepLinks(): void {
-  if (!isCapacitor) return;
+  if (!__CAPACITOR__) return;
 
   let shareHost: string;
   try {

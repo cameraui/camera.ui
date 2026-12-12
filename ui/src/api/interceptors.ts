@@ -1,7 +1,6 @@
 import { getBootResult } from '@/connection/bootApp.js';
 import { bounceToCloudFrontend } from '@/connection/cloudHandoff.js';
 import { getConnection } from '@/connection/instance.js';
-import { isCapacitor } from '@/connection/runtime.js';
 
 import { resolveAxiosClient } from './client.js';
 import { isRemoteDisabledError, isServerGoneError, isTunnelPendingError, readErrorBody } from './errors.js';
@@ -44,7 +43,7 @@ async function doRemintProxy(): Promise<string | null> {
     }
   }
 
-  if (!minted && isCapacitor && session.serverId && session.cloudApiBase) {
+  if (!minted && __CAPACITOR__ && session.serverId && session.cloudApiBase) {
     try {
       const { SecureStorage } = await import('@aparajita/capacitor-secure-storage');
       const l1 = await SecureStorage.get('accessToken');

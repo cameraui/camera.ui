@@ -11,3 +11,9 @@ declare global {
     __CUI_HA_CSS__?: string;
   }
 }
+
+declare module 'vue' {
+  interface ComponentCustomProperties {
+    isCapacitor: boolean;
+  }
+}

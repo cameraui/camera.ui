@@ -61,7 +61,7 @@
 <script lang="ts" setup>
 import { canSignOut } from '@/common/base.js';
 import { reloadFromMenu } from '@/common/reloadReason.js';
-import { bounceToCloudFrontend, isCapacitor } from '@/connection/index.js';
+import { bounceToCloudFrontend } from '@/connection/index.js';
 import { routes } from '@/router/index.js';
 
 import type { RouteRecordRaw } from 'vue-router';

@@ -1,6 +1,6 @@
 import { NotificationsQuery } from '@/api/routes/notifications.js';
 import { serverFlags } from '@/common/serverFlags.js';
-import { getCurrentServerId, isCapacitor } from '@/connection/index.js';
+import { getCurrentServerId } from '@/connection/index.js';
 
 import type { NotifierDeviceWithSource } from '@shared/types';
 
@@ -26,14 +26,14 @@ export function usePushSync() {
   const notificationsQuery = new NotificationsQuery();
   const { queryClient } = notificationsQuery;
   const { data: settings } = notificationsQuery.getSettingsQuery();
-  const { data: devices } = notificationsQuery.listDevicesQuery(() => isCapacitor && isLoggedIn.value);
+  const { data: devices } = notificationsQuery.listDevicesQuery(() => __CAPACITOR__ && isLoggedIn.value);
 
   let pending = false;
   let retries = 0;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
   // the push keys belong to the home server, a remote's device list says nothing about them
-  const active = computed(() => isCapacitor && isLoggedIn.value && instanceStore.isHomeActive && settings.value?.enabled === true);
+  const active = computed(() => __CAPACITOR__ && isLoggedIn.value && instanceStore.isHomeActive && settings.value?.enabled === true);
 
   async function evaluate(list: NotifierDeviceWithSource[] | undefined = devices.value): Promise<void> {
     if (!active.value || evaluating) return;
@@ -72,6 +72,7 @@ export function usePushSync() {
   }
 
   async function registerSilently(): Promise<boolean> {
+    if (!__CAPACITOR__) return false;
     pending = true;
     try {
       const { FirebaseMessaging } = await import('@capacitor-firebase/messaging');

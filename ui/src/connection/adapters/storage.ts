@@ -1,11 +1,9 @@
 import { localStorageAdapter } from '@camera.ui/transport';
 
-import { isCapacitor } from '../runtime.js';
-
 import type { StorageAdapter } from '@camera.ui/transport';
 
 export function createStorageAdapter(): StorageAdapter {
-  if (isCapacitor) {
+  if (__CAPACITOR__) {
     return createSecureStorageAdapter();
   }
   return localStorageAdapter();

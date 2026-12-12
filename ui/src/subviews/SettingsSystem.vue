@@ -381,7 +381,6 @@ import { asyncComponent } from '@/common/asyncComponent.js';
 import { languageOptions } from '@/common/languageOptions.js';
 import { unitSystem } from '@/common/units.js';
 import { formatRelativeTime } from '@/common/utils.js';
-import { isCapacitor } from '@/connection/index.js';
 
 import type { CertificateUploadResult } from '@/components/CuiDialog/templates/CertificateUpload/types.js';
 import type { VersionsHandlerProps } from '@/components/CuiDialog/templates/VersionsHandler/types.js';
@@ -559,7 +558,7 @@ async function saveAndRestart(patch: ReturnType<typeof serverChanges>, target: s
 
 function movedPageUrl(port: number | undefined): string | undefined {
   // only a page served straight from the HTTPS port moves with it
-  if (!port || isCapacitor || isElectronApp || window.location.port !== String(settings.value!.server.port)) return undefined;
+  if (!port || __CAPACITOR__ || isElectronApp || window.location.port !== String(settings.value!.server.port)) return undefined;
   const url = new URL(window.location.href);
   url.port = String(port);
   return url.href;
@@ -827,7 +826,7 @@ onBeforeUnmount(() => {
 });
 
 onMounted(() => {
-  if (isCapacitor) {
+  if (__CAPACITOR__) {
     refreshAppVersion();
   }
   if (isElectronApp) {

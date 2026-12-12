@@ -470,7 +470,7 @@ import { cameraPath, entryRowId } from '@/common/entryMenu.js';
 import { sensorTypeIcon } from '@/common/sensorDisplay.js';
 import { CUI_DATA_TABLE_PT } from '@/components/CuiDataTable/types.js';
 import { factsPreview } from '@/components/CuiEntryFacts/preview.js';
-import { bounceToCloudFrontend, getCurrentServerId, getDirectServer, isCapacitor } from '@/connection/index.js';
+import { bounceToCloudFrontend, getCurrentServerId, getDirectServer } from '@/connection/index.js';
 import { claimPress } from '@/utils/longPress.js';
 
 import type { UpdateNotifierDevicePatch } from '@/api/routes/notifications.js';
@@ -862,7 +862,7 @@ async function saveDevices() {
 
 watch(settings, (saved, previous) => syncDraft(saved, previous), { immediate: true });
 
-watch(devices, () => isCapacitor && refreshDeviceSync(), { immediate: true });
+watch(devices, () => __CAPACITOR__ && refreshDeviceSync(), { immediate: true });
 
 watch(webPushDeviceId, () => notificationsQuery.queryClient.invalidateQueries({ queryKey: ['notifications', 'devices'] }));
 
@@ -872,7 +872,7 @@ watch(sensorCardRef, (card) => {
 
 onMounted(() => {
   if (isElectronApp) refreshDesktopEnabled();
-  else if (!isCapacitor) refreshWebPush();
+  else if (!__CAPACITOR__) refreshWebPush();
   refreshPermissions();
 });
 </script>

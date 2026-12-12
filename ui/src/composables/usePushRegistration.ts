@@ -2,7 +2,7 @@ import { registerNotifierDeviceFn } from '@/api/routes/notifications.js';
 import { NVR_PLUGIN_NAME } from '@/common/constants.js';
 import { getPushDeviceId } from '@/common/deviceId';
 import { serverFlags } from '@/common/serverFlags.js';
-import { getCurrentServerId, isCapacitor } from '@/connection/index.js';
+import { getCurrentServerId } from '@/connection/index.js';
 
 import type { NotifierDeviceWithSource } from '@shared/types';
 
@@ -36,7 +36,7 @@ let _pushCrypto: Promise<{ plugin: PushCryptoPlugin | null }> | null = null;
 
 export function usePushRegistration() {
   const registerForPush = async (): Promise<void> => {
-    if (!isCapacitor || _registering.value) return;
+    if (!__CAPACITOR__ || _registering.value) return;
     _registering.value = true;
 
     try {
@@ -82,7 +82,7 @@ export function usePushRegistration() {
   };
 
   const getSyncState = async (serverId: string, devices: NotifierDeviceWithSource[] | undefined): Promise<PushSyncState> => {
-    if (!isCapacitor || !serverId || !devices) return { status: 'unknown' };
+    if (!__CAPACITOR__ || !serverId || !devices) return { status: 'unknown' };
 
     const deviceHash = await fingerprint(await getPushDeviceId());
     if (!deviceHash) return { status: 'unknown' };
@@ -123,6 +123,7 @@ async function fingerprint(value: string): Promise<string> {
 }
 
 async function readRegistrations(): Promise<PushRegistrations> {
+  if (!__CAPACITOR__) return {};
   try {
     const { Preferences } = await import('@capacitor/preferences');
     const { value } = await Preferences.get({ key: PREF_KEY_REGISTRATIONS });
@@ -134,6 +135,7 @@ async function readRegistrations(): Promise<PushRegistrations> {
 }
 
 async function writeRegistrations(regs: PushRegistrations): Promise<void> {
+  if (!__CAPACITOR__) return;
   try {
     const { Preferences } = await import('@capacitor/preferences');
     await Preferences.set({ key: PREF_KEY_REGISTRATIONS, value: JSON.stringify(regs) });
@@ -162,6 +164,7 @@ async function removeRegistration(serverId: string): Promise<void> {
 
 function pushCrypto(): Promise<{ plugin: PushCryptoPlugin | null }> {
   _pushCrypto ??= (async () => {
+    if (!__CAPACITOR__) return { plugin: null };
     try {
       const { Capacitor, registerPlugin } = await import('@capacitor/core');
       if (!Capacitor.isPluginAvailable('PushCrypto')) return { plugin: null };

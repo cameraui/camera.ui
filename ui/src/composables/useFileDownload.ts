@@ -3,7 +3,6 @@ import { isPublicFqdnUrl } from '@camera.ui/transport/transports/nativeHttp';
 import { isPinnedUrl } from '@/connection/certTrust.js';
 import { fetchAuthHeaders } from '@/connection/fetchAuth.js';
 import { getConnection } from '@/connection/instance.js';
-import { isCapacitor } from '@/connection/runtime.js';
 
 interface DownloadFromBlob {
   blob: Blob;
@@ -39,7 +38,7 @@ export function useFileDownload() {
 export async function download(options: DownloadOptions): Promise<void> {
   options = { ...options, filename: sanitizeFilename(options.filename) };
 
-  if (isCapacitor) {
+  if (__CAPACITOR__) {
     await downloadViaCapacitor(options);
     return;
   }

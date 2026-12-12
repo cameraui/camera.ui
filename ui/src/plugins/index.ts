@@ -90,6 +90,7 @@ function buildPrimeVueOptions() {
 
 export function registerUiPlugins(app: App): void {
   app.directive('tooltip', tooltip).directive('focustrap', FocusTrap);
+  app.config.globalProperties.isCapacitor = __CAPACITOR__;
 
   app.use(PrimeVue, buildPrimeVueOptions()).use(i18n).use(ViewTransitionsPlugin()).use(VueQueryPlugin, buildVueQueryOptions()).use(Pinia);
   // the primevue install drops every theme listener, so this comes after it
