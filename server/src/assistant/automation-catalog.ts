@@ -312,6 +312,7 @@ export function buildFlow(nodes: FlowNodeInput[], edges: FlowEdgeInput[]): { flo
       errors.push(`Edge from "${edge.source}" needs sourceHandle ${spec.handles.map((h) => `"${h}"`).join(' or ')}.`);
     }
     if (source && !spec?.handles && edge.sourceHandle) errors.push(`Edge from "${edge.source}" must not carry a sourceHandle.`);
+    if (nodes.find((node) => node.id === edge.target)?.type.startsWith('trigger-')) errors.push(`Edge into "${edge.target}": a trigger has no input.`);
   }
 
   const reachable = new Set<string>();
