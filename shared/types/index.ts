@@ -41,6 +41,7 @@ export type * from '../../server/src/api/websocket/types.js';
 export type * from '../../server/src/assistant/types.js';
 export type { AutomationRun, RunTraceEntry } from '../../server/src/automations/trace.js';
 export type { MemoryScope, StoredVariable } from '../../server/src/automations/memory.js';
+export type { AutomationDraft } from '../../server/src/assistant/automation-draft.js';
 export * from '../../server/src/go2rtc/types.js';
 export type * from '../../server/src/manager/types.js';
 export {

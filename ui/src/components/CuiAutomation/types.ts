@@ -2,7 +2,7 @@ import { BASE_AUDIO_LABELS, OBJECT_DETECTION_LABELS } from '@camera.ui/sdk';
 
 import { audioLabelKey, detectionLabelKey } from '@/common/eventLabels.js';
 
-import type { DBAutomation } from '@shared/types';
+import type { AutomationDraft, DBAutomation } from '@shared/types';
 import type { Edge, Node } from '@vue-flow/core';
 
 import type { PaletteDragPoint } from '@/composables/usePaletteDrag.js';
@@ -423,6 +423,10 @@ export interface CuiAutomationFlowCardEmits {
 
 export interface CuiAutomationRunsDialogProps {
   flowId: string;
+}
+
+export interface CuiAutomationDraftDialogProps {
+  onDraft: (draft: AutomationDraft) => void;
 }
 
 export interface CuiAutomationNodeConfigProps {

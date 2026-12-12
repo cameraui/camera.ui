@@ -108,6 +108,7 @@ declare module 'vue' {
     CuiAudioMeter: typeof import('./../components/CuiSensorTile/detection/CuiAudioMeter.vue')['default']
     CuiAutomationCanvas: typeof import('./../components/CuiAutomation/CuiAutomationCanvas.vue')['default']
     CuiAutomationCategoryChip: typeof import('./../components/CuiAutomationCategoryChip/CuiAutomationCategoryChip.vue')['default']
+    CuiAutomationDraftDialog: typeof import('./../components/CuiAutomation/CuiAutomationDraftDialog.vue')['default']
     CuiAutomationFlowCard: typeof import('./../components/CuiAutomation/CuiAutomationFlowCard.vue')['default']
     CuiAutomationMobileNodeConfig: typeof import('./../components/CuiAutomation/mobile/CuiAutomationMobileNodeConfig.vue')['default']
     CuiAutomationNodeConfig: typeof import('./../components/CuiAutomation/CuiAutomationNodeConfig.vue')['default']

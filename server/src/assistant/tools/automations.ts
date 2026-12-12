@@ -26,7 +26,7 @@ const edgeSchema = zod.object({
   sourceHandle: zod.string().optional().describe('"true" or "false" when the source is a condition'),
 });
 
-function checkedFlow(nodes: FlowNodeInput[], edges: FlowEdgeInput[]): ReturnType<typeof buildFlow> {
+export function checkedFlow(nodes: FlowNodeInput[], edges: FlowEdgeInput[]): ReturnType<typeof buildFlow> {
   const sensors = new SensorsService();
   const api = inject('api');
   const detection = completeDetectionNodes(nodes, (idOrName) => api.getCamera(idOrName));
@@ -35,13 +35,7 @@ function checkedFlow(nodes: FlowNodeInput[], edges: FlowEdgeInput[]): ReturnType
   return 'errors' in completed ? completed : buildFlow(completed.nodes, edges);
 }
 
-const automationCatalog = toolDefinition({
-  name: 'automation_catalog',
-  lazy: true,
-  description: 'Node types, cameras, writable sensors and template variables for building an automation. Call it before create_automation.',
-  inputSchema: zod.object({}),
-  metadata: { adminOnly: true },
-}).server<ToolContext['context']>(() => {
+export function automationCatalogData(): Record<string, unknown> {
   const rooms = new RoomsService();
   const cameras = new CamerasService().list().map((camera) => ({ id: camera._id, name: camera.name, room: rooms.label(camera.roomId) ?? camera.room ?? undefined }));
   const sensors = new SensorsService()
@@ -74,7 +68,15 @@ const automationCatalog = toolDefinition({
     sensors,
     automations: new AutomationsService().list().map((flow) => ({ id: flow._id, name: flow.name, manual: flow.nodes.some((node) => node.type === 'trigger-manual') })),
   };
-});
+}
+
+const automationCatalog = toolDefinition({
+  name: 'automation_catalog',
+  lazy: true,
+  description: 'Node types, cameras, writable sensors and template variables for building an automation. Call it before create_automation.',
+  inputSchema: zod.object({}),
+  metadata: { adminOnly: true },
+}).server<ToolContext['context']>(() => automationCatalogData());
 
 const createInput = zod.object({
   name: zod.string().min(1).max(200).describe('Short descriptive name'),

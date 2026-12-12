@@ -2,7 +2,7 @@ import { i18n } from '@/i18n/index.js';
 import { axiosInstance as api } from '..';
 
 import type { AutomationInputType, AutomationStoreBlueprint } from '@/components/CuiAutomation/types.js';
-import type { AutomationRun, BulkResult, DBAutomation, MemoryScope, MethodKeys, StoredVariable } from '@shared/types';
+import type { AutomationDraft, AutomationRun, BulkResult, DBAutomation, MemoryScope, MethodKeys, StoredVariable } from '@shared/types';
 import type { AxiosResponse } from 'axios';
 
 export interface PluginMethodParam {
@@ -100,6 +100,11 @@ export async function getAutomationVariablesFn({ signal }: { signal: AbortSignal
 
 export async function clearAutomationVariableFn(variable: { scope: MemoryScope; flowId?: string; name: string }): Promise<void> {
   await api.delete('/automations/variables', { data: variable });
+}
+
+export async function draftAutomationFn({ text, language }: { text: string; language?: string }): Promise<AutomationDraft> {
+  const response: AxiosResponse<AutomationDraft> = await api.post('/automations/draft', { text, language });
+  return response.data;
 }
 
 export async function getPluginMethodsFn({ signal }: { signal: AbortSignal }): Promise<PluginMethodsResponse> {
@@ -227,6 +232,10 @@ export class AutomationsQuery {
         await this._queryClient.refetchQueries({ queryKey: ['automationVariables'] });
       },
     });
+  }
+
+  public draftAutomationQuery() {
+    return useMutation({ mutationFn: draftAutomationFn });
   }
 
   public getPluginMethodsQuery() {

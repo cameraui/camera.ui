@@ -13,6 +13,7 @@ import type {
   AutomationsBulkPatchRequest,
   AutomationsClearVariableRequest,
   AutomationsCreateRequest,
+  AutomationsDraftRequest,
   AutomationsImportRequest,
   AutomationsParamsGeofenceRequest,
   AutomationsParamsRequest,
@@ -187,6 +188,15 @@ export class AutomationsController {
     const { scope, flowId, name } = req.body;
     const cleared = inject('automationMemory').clear(scope, flowId ?? '', name);
     return reply.code(cleared ? 204 : 404).send(cleared ? undefined : { statusCode: 404, message: 'Variable not found' });
+  }
+
+  public async draft(req: FastifyRequest<AuthLoginRequest & AutomationsDraftRequest>, reply: FastifyReply): Promise<FastifyReply> {
+    try {
+      const draft = await inject('assistantManager').draftAutomation(req.locals.user!, req.body.text, { language: req.body.language });
+      return reply.code(200).send(draft);
+    } catch (error: any) {
+      return reply.code(400).send({ statusCode: 400, message: error.message });
+    }
   }
 
   public pluginMethods(_req: FastifyRequest, reply: FastifyReply): FastifyReply {

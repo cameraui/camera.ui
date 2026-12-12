@@ -93,6 +93,14 @@
             @click="onRun"
           />
           <CuiFloatingButton
+            v-if="assistantReady"
+            :tooltip-props="{ value: t('views.automation.draft') }"
+            :button-props="{ severity: 'secondary' }"
+            :icon="SparklesIcon"
+            :icon-props="{ width: '100%', height: '100%' }"
+            @click="openDraftDialog"
+          />
+          <CuiFloatingButton
             tonal
             :tooltip-props="{ value: t('views.automation.add_step') }"
             :button-props="{ severity: 'secondary', 'aria-expanded': smBreakpoint ? showMobilePalette : paletteOpen }"
@@ -150,7 +158,9 @@ import PlayIcon from '~icons/basil/play-solid';
 import ShareIcon from '~icons/carbon/share';
 import PencilIcon from '~icons/mdi/pencil-outline';
 import PlusIcon from '~icons/mdi/plus';
+import SparklesIcon from '~icons/mingcute/sparkles-line';
 
+import { AssistantQuery } from '@/api/routes/assistant.js';
 import { AutomationsQuery, getAutomationRunsFn } from '@/api/routes/automations.js';
 import { getSensorFn } from '@/api/routes/sensors.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
@@ -163,12 +173,25 @@ import CuiAutomationToolbar from '@/components/CuiAutomation/CuiAutomationToolba
 import { validateDraft } from '@/components/CuiAutomation/config/flowValidation.js';
 import CuiAutomationMobileNodeConfig from '@/components/CuiAutomation/mobile/CuiAutomationMobileNodeConfig.vue';
 import { getNodeDefinition } from '@/components/CuiAutomation/nodeDefinitions.js';
+import { initNodeData } from '@/components/CuiAutomation/utils.js';
 import { TOPNAVBAR_HEIGHT } from '@/components/CuiTopNavbar/types.js';
 
-import type { AutomationBlueprint, AutomationFlow, AutomationNode, AutomationNodeType, CuiAutomationMobileNodeConfigProps } from '@/components/CuiAutomation/types.js';
+import type { AutomationDraft } from '@shared/types';
+
+import type {
+  AutomationBlueprint,
+  AutomationEdge,
+  AutomationFlow,
+  AutomationNode,
+  AutomationNodeData,
+  AutomationNodeType,
+  CuiAutomationDraftDialogProps,
+  CuiAutomationMobileNodeConfigProps,
+} from '@/components/CuiAutomation/types.js';
 import type { PaletteDragPoint } from '@/composables/usePaletteDrag.js';
 
 const CuiAutomationRunsDialog = asyncComponent(() => import('@/components/CuiAutomation/CuiAutomationRunsDialog.vue'));
+const CuiAutomationDraftDialog = asyncComponent(() => import('@/components/CuiAutomation/CuiAutomationDraftDialog.vue'));
 
 const automationsQuery = new AutomationsQuery();
 
@@ -203,6 +226,7 @@ const { mutateAsync: patchFlow } = automationsQuery.patchAutomationQuery();
 const { mutateAsync: removeFlow } = automationsQuery.deleteAutomationQuery();
 const { mutateAsync: triggerFlow } = automationsQuery.triggerAutomationQuery();
 const { data: automations } = automationsQuery.getAutomationsQuery();
+const { data: assistantStatus } = new AssistantQuery().getAssistantStatusQuery();
 
 const canvasRef = useTemplateRef<InstanceType<typeof CuiAutomationCanvas>>('canvasRef');
 const showMobilePalette = ref(false);
@@ -235,6 +259,8 @@ const fabRight = computed(() => {
 });
 
 const hasManualTrigger = computed(() => draft.value?.nodes.some((n) => n.type === 'trigger-manual') ?? false);
+
+const assistantReady = computed(() => isAdmin.value && assistantStatus.value?.state === 'ready');
 
 const shownRunDot = computed(() => {
   switch (store.shownRun?.status) {
@@ -351,6 +377,35 @@ function markDirty() {
   hasChanges.value = true;
   store.shownRun = null;
   scheduleValidation();
+}
+
+function openDraftDialog() {
+  dialog.openComponentDialog<CuiAutomationDraftDialogProps>(CuiAutomationDraftDialog, {
+    data: {
+      title: t('views.automation.draft'),
+      contentProps: { onDraft: applyDraft },
+      hideConfirmButton: true,
+    },
+  });
+}
+
+function applyDraft(result: AutomationDraft) {
+  const ids = new Map(result.nodes.map((node) => [node.id, randomLetter(12)]));
+  // the model leaves out fields it does not need, the config panels expect every default
+  const nodes = result.nodes.map((node) => ({
+    ...node,
+    id: ids.get(node.id)!,
+    data: initNodeData({ ...getNodeDefinition(node.type)?.defaults, ...node.data } as AutomationNodeData),
+  })) as unknown as AutomationNode[];
+  const edges = result.edges.map((edge) => {
+    const source = ids.get(edge.source)!;
+    const target = ids.get(edge.target)!;
+    return { ...edge, id: `e-${source}-${edge.sourceHandle ?? 'out'}-${target}`, source, target };
+  }) as AutomationEdge[];
+
+  if (draft.value && draft.value.name === t('views.automation.untitled')) draft.value.name = result.name;
+  canvasRef.value?.replaceAll(nodes, edges);
+  toast.add({ severity: 'success', detail: t('views.automation.draft_added'), life: 5000 });
 }
 
 function openRunHistory() {

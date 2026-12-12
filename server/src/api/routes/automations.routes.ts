@@ -9,6 +9,7 @@ import {
   bulkPatchAutomationsSchema,
   clearAutomationVariableSchema,
   createAutomationSchema,
+  draftAutomationSchema,
   geofenceParamsSchema,
   importBlueprintSchema,
   locationBodySchema,
@@ -151,6 +152,18 @@ export const AutomationsRoute: FastifyPluginAsync = async (app: FastifyInstance)
       tags: ['Automations'],
       summary: 'Forget a value an automation keeps between runs',
       body: clearAutomationVariableSchema,
+    },
+  });
+
+  app.withTypeProvider<ZodTypeProvider>().route({
+    url: '/draft',
+    method: 'POST',
+    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    handler: controller.draft.bind(controller),
+    schema: {
+      tags: ['Automations'],
+      summary: 'Let the assistant draft an automation from a description, nothing is saved',
+      body: draftAutomationSchema,
     },
   });
 

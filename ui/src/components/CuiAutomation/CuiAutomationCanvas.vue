@@ -389,6 +389,15 @@ function clearAll() {
   emit('change');
 }
 
+function replaceAll(nextNodes: AutomationNode[], nextEdges: AutomationEdge[]) {
+  pushHistory();
+  nodes.value = nextNodes;
+  edges.value = nextEdges;
+  emit('node-select', null);
+  emit('change');
+  nextTick(() => fitView());
+}
+
 function getNodes() {
   return [...nodes.value] as AutomationNode[];
 }
@@ -460,6 +469,7 @@ defineExpose({
   addNodeAtCenter,
   dropNodeAt,
   clearAll,
+  replaceAll,
   getNodes,
   getEdges,
   updateNodeData,

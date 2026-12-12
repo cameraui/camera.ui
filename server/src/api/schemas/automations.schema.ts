@@ -130,7 +130,13 @@ export const clearAutomationVariableSchema = zod.object({
   name: zod.string().min(1).max(128),
 });
 
+export const draftAutomationSchema = zod.object({
+  text: zod.string().trim().min(1).max(2000),
+  language: zod.string().max(10).optional(),
+});
+
 export type CreateAutomationInput = zod.output<typeof createAutomationSchema>;
+export type DraftAutomationInput = zod.output<typeof draftAutomationSchema>;
 export type ClearAutomationVariableInput = zod.output<typeof clearAutomationVariableSchema>;
 export type PatchAutomationInput = zod.output<typeof patchAutomationSchema>;
 export type BulkPatchAutomationsInput = zod.output<typeof bulkPatchAutomationsSchema>;

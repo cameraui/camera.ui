@@ -27,6 +27,7 @@ import { UsersService } from '../api/services/users.service.js';
 import { decryptPassword, encryptPassword } from '../api/utils/encryption.js';
 import { inject, provide } from '../container.js';
 import { instanceLanguage } from '../i18n/index.js';
+import { DRAFT_SCHEMA, draftPrompt, toDraft } from './automation-draft.js';
 import { ALWAYS_EAGER, planRun, promote, toolTokens } from './budget.js';
 import { clearDiscoveryResults, estimateMessage, keepQuestion, keepSkills, PICTURE_TOKENS, trimToolResults } from './compaction.js';
 import { secretGuard } from './guard.js';
@@ -57,6 +58,7 @@ import { describeUploads, extractUploads, messagesForModel } from './uploads.js'
 import { AssistantUsageStore } from './usage.js';
 
 import type { AssistantAccess, AssistantAskResult, AssistantModelSpec } from '@camera.ui/sdk';
+import type { AutomationDraft } from './automation-draft.js';
 import type { ChatMiddleware, ChatMiddlewareConfig, FetchWrapper, Interrupt, ModelMessage, RunErrorEvent, StreamChunk, StreamDurability, UIMessage } from '@tanstack/ai';
 import type { MemoryAdapter, MemoryTurn } from '@tanstack/ai-memory';
 import type { FastifyReply, FastifyRequest } from 'fastify';
@@ -172,6 +174,7 @@ const EXTRACT_PROMPT =
 const REPLAY_RETENTION_MS = 5 * 60_000;
 const NO_MIDDLEWARE: ChatMiddleware = { name: 'camera.ui-memory-off' };
 const SEARCH_TIMEOUT_MS = 45_000;
+const DRAFT_TIMEOUT_MS = 120_000;
 const REFERENCE_KINDS = new Set(['event', 'episode', 'camera', 'download']);
 // prettier-ignore
 const FINAL_TURN_PROMPT =
@@ -912,6 +915,53 @@ export class AssistantManager {
         abortController,
       });
       return toSearchResult(output, cameras);
+    } finally {
+      clearTimeout(timer);
+      this.recordUsage(user._id, model, stats);
+    }
+  }
+
+  public async draftAutomation(user: DBUser, text: string, opts: { language?: string }): Promise<AutomationDraft> {
+    const settings = this.settings();
+    if (!settings.enabled || this.status(user.role).state !== 'ready') throw new Error('The assistant is not ready');
+    const entry = this.resolveModel(user)!;
+    await this.ensureModel(entry);
+    const model = this.modelSettings(settings, entry);
+
+    const language = opts.language ?? settings.language ?? instanceLanguage();
+    const ctx: AssistantRunContext = {
+      userId: user._id,
+      role: user.role,
+      language,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      sendImages: false,
+    };
+    const messages: ModelMessage[] = [{ role: 'user', content: text }];
+    const abortController = new AbortController();
+    const timer = setTimeout(() => abortController.abort(), DRAFT_TIMEOUT_MS);
+    const stats = newStats();
+    try {
+      // one more round with the errors when the first draft does not validate
+      for (let round = 0; ; round++) {
+        const output = await chat({
+          adapter: this.baseAdapter(model, entry, 'en'),
+          threadId: randomUUID(),
+          systemPrompts: [draftPrompt(language === 'auto' ? 'en' : language)],
+          messages,
+          outputSchema: DRAFT_SCHEMA,
+          ...contextOf(model),
+          context: ctx,
+          middleware: [countUsage(stats)],
+          abortController,
+        });
+        const result = toDraft(output);
+        if ('draft' in result) return result.draft;
+        if (round > 0) throw new Error(result.errors.join(' '));
+        messages.push(
+          { role: 'assistant', content: JSON.stringify(output) },
+          { role: 'user', content: `Fix these problems and answer again: ${result.errors.join(' ')}` },
+        );
+      }
     } finally {
       clearTimeout(timer);
       this.recordUsage(user._id, model, stats);

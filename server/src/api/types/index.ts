@@ -40,6 +40,7 @@ import type {
   BulkPatchAutomationsInput,
   ClearAutomationVariableInput,
   CreateAutomationInput,
+  DraftAutomationInput,
   ImportBlueprintInput,
   PatchAutomationInput,
 } from '../schemas/automations.schema.js';
@@ -1577,6 +1578,10 @@ export interface WorkerRemoveRequest {
 
 export interface AutomationsParamsRequest {
   Params: { id: string };
+}
+
+export interface AutomationsDraftRequest {
+  Body: DraftAutomationInput;
 }
 
 export interface AutomationsClearVariableRequest {
