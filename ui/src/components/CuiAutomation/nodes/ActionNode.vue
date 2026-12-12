@@ -7,6 +7,7 @@
       :color="definition?.color ?? '#3b82f6'"
       :selected="selected"
       :warning="nodeWarning"
+      :run-status="runStatus"
       :show-input="true"
       :show-output="true"
     />
@@ -30,6 +31,7 @@
 import { useNodeIssues } from '../config/flowValidation.js';
 import { getNodeDefinition } from '../nodeDefinitions.js';
 import BaseNode from './BaseNode.vue';
+import { useNodeRunStatus } from './useNodeRunStatus.js';
 import { useNodeSummary } from './useNodeSummary.js';
 
 import type { NodeProps } from '@vue-flow/core';
@@ -43,6 +45,7 @@ const automationsStore = useAutomationsStore();
 const { lastOutput } = storeToRefs(automationsStore);
 
 const nodeWarning = useNodeIssues(() => props.id);
+const runStatus = useNodeRunStatus(() => props.id);
 
 const definition = computed(() => getNodeDefinition(props.type));
 const label = computed(() => (definition.value ? t(definition.value.labelKey) : props.type));

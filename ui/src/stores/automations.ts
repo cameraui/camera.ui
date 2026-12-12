@@ -1,3 +1,5 @@
+import type { AutomationRun } from '@shared/types';
+
 import type { FlowIssue } from '@/components/CuiAutomation/config/flowValidation.js';
 import type { AutomationFlow, AutomationNode } from '@/components/CuiAutomation/types.js';
 
@@ -8,6 +10,7 @@ export const useAutomationsStore = defineStore('automations', () => {
   const draftDirty = ref(false);
   const lastOutput = ref<Record<string, string> | null>(null);
   const validationIssues = ref<FlowIssue[]>([]);
+  const shownRun = ref<AutomationRun | null>(null);
 
   function getDraftSourceNode(nodeId: string): AutomationNode | undefined {
     if (!draft.value) return undefined;
@@ -24,6 +27,7 @@ export const useAutomationsStore = defineStore('automations', () => {
     draftDirty,
     lastOutput,
     validationIssues,
+    shownRun,
     getDraftSourceNode,
   };
 });

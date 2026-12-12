@@ -48,6 +48,8 @@
             <span class="text-xs font-medium text-color">{{ t('views.automations.run_warnings') }}</span>
             <span v-for="warning in run.warnings" :key="warning" class="text-xs text-muted break-words">{{ warning }}</span>
           </div>
+
+          <Button severity="secondary" class="cui-button-small self-start mt-1" :label="t('views.automations.run_show_path')" @click="showOnCanvas(run)" />
         </div>
       </div>
     </template>
@@ -61,6 +63,7 @@ import { AutomationsQuery } from '@/api/routes/automations.js';
 import { getNodeDefinition } from './nodeDefinitions.js';
 
 import type { AutomationRun, RunTraceEntry } from '@shared/types';
+import type { DynamicDialogInstance } from 'openvue/dynamicdialogoptions';
 import type { CuiAutomationRunsDialogProps } from './types.js';
 
 const automationsQuery = new AutomationsQuery();
@@ -68,6 +71,8 @@ const automationsQuery = new AutomationsQuery();
 const props = defineProps<CuiAutomationRunsDialogProps>();
 
 const { t } = useI18n();
+const store = useAutomationsStore();
+const dialogRef = inject<Ref<DynamicDialogInstance>>('dialogRef')!;
 const now = ref(Date.now());
 
 const { data: runsData, isBusy, refetch } = automationsQuery.getAutomationRunsQuery(props.flowId);
@@ -81,6 +86,11 @@ useIntervalFn(() => {
   now.value = Date.now();
   refetch();
 }, 2000);
+
+function showOnCanvas(run: AutomationRun) {
+  store.shownRun = run;
+  dialogRef.value.close();
+}
 
 function toggle(index: number) {
   const next = new Set(expanded.value);

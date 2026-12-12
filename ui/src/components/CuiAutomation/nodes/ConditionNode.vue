@@ -6,6 +6,7 @@
     :color="definition?.color ?? '#f59e0b'"
     :selected="selected"
     :warning="nodeWarning"
+    :run-status="runStatus"
     :show-input="true"
     :show-output="false"
     :max-inputs="1"
@@ -35,6 +36,7 @@ import { Handle, Position } from '@vue-flow/core';
 import { useNodeIssues } from '../config/flowValidation.js';
 import { getNodeDefinition } from '../nodeDefinitions.js';
 import BaseNode from './BaseNode.vue';
+import { useNodeRunStatus } from './useNodeRunStatus.js';
 import { useNodeSummary } from './useNodeSummary.js';
 
 import type { NodeProps } from '@vue-flow/core';
@@ -49,6 +51,7 @@ const handleStyle = {
 };
 
 const nodeWarning = useNodeIssues(() => props.id);
+const runStatus = useNodeRunStatus(() => props.id);
 
 const definition = computed(() => getNodeDefinition(props.type));
 const label = computed(() => (definition.value ? t(definition.value.labelKey) : props.type));

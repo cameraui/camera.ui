@@ -1,7 +1,7 @@
 <template>
   <div
     class="automation-node relative card-background rounded-lg border-2 shadow-lg min-w-[180px] max-w-[220px] select-none"
-    :class="{ 'ring-2 ring-primary': selected }"
+    :class="[{ 'ring-2 ring-primary': selected }, runStatus && RUN_STATUS_CLASS[runStatus]]"
     :style="{ borderColor: color }"
   >
     <div v-if="warning" v-tooltip.top="warning" class="absolute -top-2 -right-2 z-10 flex items-center justify-center w-5 h-5 rounded-full bg-amber-500 text-white">
@@ -30,7 +30,16 @@ import { Handle, Position } from '@vue-flow/core';
 
 import { BASE_NODE_DEFAULTS } from './types.js';
 
-import type { BaseNodeProps } from './types.js';
+import type { BaseNodeProps, NodeRunStatus } from './types.js';
+
+const RUN_STATUS_CLASS: Record<NodeRunStatus, string> = {
+  completed: 'ring-4 ring-green-500/70',
+  error: 'ring-4 ring-red-500/70',
+  running: 'ring-4 ring-amber-500/70 animate-pulse',
+  stopped: 'ring-4 ring-surface-400/70',
+  skipped: 'opacity-40',
+  idle: 'opacity-40',
+};
 
 withDefaults(defineProps<BaseNodeProps>(), BASE_NODE_DEFAULTS);
 

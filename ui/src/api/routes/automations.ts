@@ -49,7 +49,7 @@ export async function getAutomationFn({ id, signal }: { id: string; signal: Abor
   return response.data;
 }
 
-export async function getAutomationRunsFn({ id, signal }: { id: string; signal: AbortSignal }): Promise<AutomationRun[]> {
+export async function getAutomationRunsFn({ id, signal }: { id: string; signal?: AbortSignal }): Promise<AutomationRun[]> {
   const response: AxiosResponse<AutomationRun[]> = await api.get(`/automations/${id}/runs`, { signal });
   return response.data;
 }

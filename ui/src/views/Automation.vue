@@ -49,6 +49,18 @@
           @clear="confirmClearFlow"
         />
 
+        <div
+          v-if="store.shownRun"
+          class="absolute left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 rounded-full card-background border border-surface shadow-lg pl-3 pr-1 py-1 text-sm max-w-[90%]"
+          :style="{ top: `${TOPNAVBAR_HEIGHT + 12}px` }"
+        >
+          <span class="w-2 h-2 rounded-full shrink-0" :class="shownRunDot" />
+          <span class="truncate">{{ t('views.automation.run_shown', { time: new Date(store.shownRun.startedAt).toLocaleTimeString() }) }}</span>
+          <Button v-tooltip="t('views.automation.run_hide')" severity="secondary" text rounded class="cui-icon-sm shrink-0" @click="store.shownRun = null">
+            <template #icon><i-mdi:close width="100%" height="100%" /></template>
+          </Button>
+        </div>
+
         <div v-if="!smBreakpoint" class="shrink-0 overflow-hidden transition-[width] duration-200 ease-in-out" :style="{ width: selectedNode ? '300px' : '0px' }">
           <CuiAutomationNodeConfig
             v-if="selectedNode"
@@ -139,7 +151,7 @@ import ShareIcon from '~icons/carbon/share';
 import PencilIcon from '~icons/mdi/pencil-outline';
 import PlusIcon from '~icons/mdi/plus';
 
-import { AutomationsQuery } from '@/api/routes/automations.js';
+import { AutomationsQuery, getAutomationRunsFn } from '@/api/routes/automations.js';
 import { getSensorFn } from '@/api/routes/sensors.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
 import { stripBlueprintSecrets } from '@/common/automationBlueprint.js';
@@ -223,6 +235,27 @@ const fabRight = computed(() => {
 });
 
 const hasManualTrigger = computed(() => draft.value?.nodes.some((n) => n.type === 'trigger-manual') ?? false);
+
+const shownRunDot = computed(() => {
+  switch (store.shownRun?.status) {
+    case 'success':
+      return 'bg-green-500';
+    case 'running':
+      return 'bg-amber-500 animate-pulse';
+    case 'error':
+      return 'bg-red-500';
+    default:
+      return 'bg-surface-400';
+  }
+});
+
+useIntervalFn(async () => {
+  const shown = store.shownRun;
+  if (shown?.status !== 'running') return;
+  const runs = await getAutomationRunsFn({ id: shown.flowId }).catch(() => undefined);
+  const latest = runs?.find((run) => run.startedAt === shown.startedAt);
+  if (latest && store.shownRun === shown) store.shownRun = latest;
+}, 2000);
 
 function loadNewDraft() {
   draft.value = {
@@ -316,6 +349,7 @@ async function toggleEnabled() {
 
 function markDirty() {
   hasChanges.value = true;
+  store.shownRun = null;
   scheduleValidation();
 }
 
@@ -495,6 +529,8 @@ async function onRun() {
       store.lastOutput = result.output;
     }
     toast.add({ severity: 'success', detail: t('views.automation.triggered'), life: 3000 });
+    const runs = await getAutomationRunsFn({ id: draft.value._id }).catch(() => undefined);
+    store.shownRun = runs?.[0] ?? null;
   } catch {
     toast.add({ severity: 'error', detail: t('views.automation.trigger_failed'), life: 3000 });
   }
@@ -559,6 +595,7 @@ watch(
     store.activeFlowId = id === 'new' ? null : (id ?? null);
     store.selectedNodeId = null;
     store.lastOutput = null;
+    store.shownRun = null;
     hasChanges.value = false;
     editing.value = id === 'new';
 
