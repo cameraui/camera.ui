@@ -9,7 +9,7 @@ import { onClientEvent } from '../client-events.js';
 import { deriveWorkerPerf } from './worker-perf.js';
 
 import type { Namespace, Server, Socket } from 'socket.io';
-import type { Systeminformation } from 'systeminformation';
+import type { ProcessesProcessData } from 'systeminformation/common/types';
 import type { CameraUiAPI } from '../../../api.js';
 import type { Go2Rtc } from '../../../go2rtc/index.js';
 import type { Go2RtcState, Go2RtcStreamStats } from '../../../go2rtc/state.js';
@@ -203,7 +203,7 @@ export class MetricsNamespace {
     const currentTime = Date.now();
     const processList = allProcesses.list;
 
-    const createProcessInfo = (process: Systeminformation.ProcessesProcessData, name: string, type: ProcessType): ProcessInfo => ({
+    const createProcessInfo = (process: ProcessesProcessData, name: string, type: ProcessType): ProcessInfo => ({
       name,
       type,
       pid: process.pid,

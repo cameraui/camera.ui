@@ -285,7 +285,7 @@ export class LinuxInstaller extends BasePlatform {
 
     try {
       const os = await osInfo();
-      if (os.distro === 'Raspbian GNU/Linux') {
+      if (os.distro === 'Raspbian GNU/Linux' || os.distro === 'Raspberry Pi OS') {
         execSync(`usermod -a -G audio,bluetooth,dialout,gpio,video ${this.cli.asUser} 2> /dev/null`);
         execSync(`usermod -a -G input,i2c,spi ${this.cli.asUser} 2> /dev/null`);
       }

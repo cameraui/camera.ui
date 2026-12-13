@@ -26,29 +26,29 @@
     "watch:alt2": "CAMERA_UI_PORT=6443 nodemon src/cameraui.ts --worker -H ../.camera.ui.alt.2 run"
   },
   "dependencies": {
-    "@camera.ui/common": "~0.0.63",
+    "@camera.ui/common": "~0.0.64",
     "commander": "^15.1.0",
-    "js-yaml": "^5.5.1",
-    "systeminformation": "^5.33.32"
+    "js-yaml": "^5.6.0",
+    "systeminformation": "^6.0.2"
   },
   "devDependencies": {
     "@stylistic/eslint-plugin": "5.10.0",
     "@types/fs-extra": "^11.0.4",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@types/tail": "^2.2.3",
-    "@typescript-eslint/parser": "^8.74.0",
+    "@typescript-eslint/parser": "^8.75.0",
     "eslint": "9.39.2",
     "fs-extra": "^11.4.1",
     "globals": "^17.15.0",
     "nodemon": "^3.1.14",
     "ora": "^10.0.0",
     "prettier": "^3.10.2",
-    "rimraf": "^6.1.4",
+    "rimraf": "^6.1.5",
     "tail": "^2.2.6",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "tsyringe": "^4.10.0",
     "typescript": "5.9.3",
-    "typescript-eslint": "^8.74.0",
+    "typescript-eslint": "^8.75.0",
     "updates": "^20.1.0",
     "vitest": "^5.1.2"
   },
