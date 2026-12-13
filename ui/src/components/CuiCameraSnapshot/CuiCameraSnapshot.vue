@@ -67,7 +67,8 @@ const props = withDefaults(defineProps<CuiCameraSnapshotProps>(), {
   objectFit: 'cover',
 });
 
-const { camera, loading, src, width, height, showLoadingScreen, objectFit, aspectRatio, imageStyle, imageClass, showTimestamp, refreshEvery } = toRefs(props);
+const { camera, loading, src, width, height, showLoadingScreen, objectFit, aspectRatio, imageStyle, imageClass, showTimestamp, compactNotice, refreshEvery } =
+  toRefs(props);
 
 const { snapshotSrc: cachedSnapshotSrc, isLoading: snapshotLoading, isRefreshing, snapshotTimestamp, refresh } = useSnapshot(camera);
 const { isVisible: tabVisible } = useTabVisibility();
@@ -92,8 +93,8 @@ const isPrivate = usePrivacyActive(() => (typeof camera.value === 'object' ? cam
 const privacyLabel = usePrivacyLabel(() => (typeof camera.value === 'object' ? camera.value : undefined));
 
 const rootRef = useTemplateRef<HTMLElement>('rootRef');
-const rootSize = useElementSize(() => (isDisabled.value || isPrivate.value ? rootRef.value : undefined));
-const fullNotice = computed(() => rootSize.width.value >= MEDIA_NOTICE_FULL_WIDTH);
+const rootSize = useElementSize(() => (!compactNotice.value && (isDisabled.value || isPrivate.value) ? rootRef.value : undefined));
+const fullNotice = computed(() => !compactNotice.value && rootSize.width.value >= MEDIA_NOTICE_FULL_WIDTH);
 const onDemandOnly = computed(() => typeof camera.value === 'object' && camera.value.snapshotSettings?.mode === 'onDemand');
 
 const snapshotSrc = computed(() => src.value || cachedSnapshotSrc.value);

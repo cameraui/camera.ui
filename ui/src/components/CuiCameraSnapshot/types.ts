@@ -13,5 +13,6 @@ export interface CuiCameraSnapshotProps {
   imageStyle?: HTMLAttributes['style'];
   imageClass?: HTMLAttributes['class'];
   showTimestamp?: boolean;
+  compactNotice?: boolean;
   refreshEvery?: number;
 }

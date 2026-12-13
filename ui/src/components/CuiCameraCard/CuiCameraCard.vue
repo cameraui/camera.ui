@@ -40,13 +40,13 @@
         >
           <TransitionGroup name="fade">
             <div v-if="cameraDisabled && !nvrPlaybackVisible" key="disabled" class="absolute inset-0 bg-black flex items-center justify-center z-8 pointer-events-none">
-              <CuiMediaNotice :title="$t('views.camera.camera_disabled')" :hint="$t('views.camera.camera_disabled_hint')" :compact="!isFullPlayer">
+              <CuiMediaNotice :title="$t('views.camera.camera_disabled')" :hint="$t('views.camera.camera_disabled_hint')" :compact="!fullNotice">
                 <template #icon><i-fluent:video-off-32-filled /></template>
               </CuiMediaNotice>
             </div>
 
             <div v-if="isPrivate && !nvrPlaybackVisible" key="privacy" class="absolute inset-0 bg-black flex items-center justify-center z-5 pointer-events-none">
-              <CuiMediaNotice :title="privacyText" :hint="$t('components.player.privacy_hint')" :compact="!isFullPlayer">
+              <CuiMediaNotice :title="privacyText" :hint="$t('components.player.privacy_hint')" :compact="!fullNotice">
                 <template #icon><i-mdi:eye-off /></template>
                 <Button
                   v-if="hasPermission(undefined, 'admin')"
@@ -65,7 +65,7 @@
               key="sleep"
               class="absolute inset-0 bg-black/80 flex items-center justify-center z-7 pointer-events-none"
             >
-              <CuiMediaNotice :title="$t('components.player.stream_paused')" :hint="$t('components.player.stream_paused_hint')" :compact="!isFullPlayer">
+              <CuiMediaNotice :title="$t('components.player.stream_paused')" :hint="$t('components.player.stream_paused_hint')" :compact="!fullNotice">
                 <template #icon><i-solar:moon-sleep-bold /></template>
               </CuiMediaNotice>
             </div>
@@ -355,7 +355,7 @@
                   <CuiCameraSnapshot v-if="camera" :camera :show-loading-screen="false" :image-style="{ objectFit: 'fill' }" />
                 </div>
                 <div class="absolute inset-0 flex items-center justify-center bg-black/60">
-                  <CuiMediaNotice :title="$t(playbackNotice.title)" :hint="$t(playbackNotice.hint)" :compact="!isFullPlayer">
+                  <CuiMediaNotice :title="$t(playbackNotice.title)" :hint="$t(playbackNotice.hint)" :compact="!fullNotice">
                     <template #icon><component :is="playbackNotice.icon" /></template>
                   </CuiMediaNotice>
                 </div>
@@ -1039,6 +1039,7 @@ const {
   detectionIconsOverlay,
   boundingBoxOverlay,
   privacyOverlay,
+  compactNotice,
   control,
   controlFastForwardButton,
   controlFsButton,
@@ -1651,6 +1652,7 @@ const cardPt = computed<PassThrough<CardPassThroughOptions>>(() => {
 
 const isTinyPlayer = computed(() => playerContainer.width.value < PLAYER_TINY_BREAKPOINT);
 const isFullPlayer = computed(() => playerContainer.width.value >= MEDIA_NOTICE_FULL_WIDTH);
+const fullNotice = computed(() => isFullPlayer.value && !compactNotice.value);
 const tapsForRedirect = computed(() => cardClickAction.value === 'redirect' && routerLink.value !== undefined);
 const tapsForExpand = computed(() => cardClickAction.value === 'expand' && expandableCard.value);
 const cardIsTappable = computed(() => tapsForRedirect.value || tapsForExpand.value);

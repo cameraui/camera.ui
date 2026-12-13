@@ -62,6 +62,7 @@ export interface CuiCameraCardProps {
   detectionIconsOverlay?: boolean;
   boundingBoxOverlay?: boolean;
   privacyOverlay?: boolean;
+  compactNotice?: boolean;
   showShortcuts?: boolean;
 
   toolbar?: boolean;

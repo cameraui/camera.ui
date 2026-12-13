@@ -21,6 +21,7 @@
       :double-click-zoom="false"
       :camera-name-overlay="fullscreen"
       :bounding-box-overlay="false"
+      :compact-notice="!fullscreen"
       detection-indicator-overlay
       :detection-icons-overlay="fullscreen"
       fullscreen-shortcuts
@@ -31,7 +32,7 @@
       @fullscreen="onFullscreen"
     />
     <RouterLink v-else :key="shown._id" :to="cameraPath" class="home-camera__view block w-full h-full" :data-enter="direction">
-      <CuiCameraSnapshot :camera="shown" width="100%" height="100%" :object-fit="pictureFit" show-timestamp />
+      <CuiCameraSnapshot :camera="shown" width="100%" height="100%" :object-fit="pictureFit" show-timestamp compact-notice />
     </RouterLink>
 
     <div class="home-camera__top">
