@@ -74,6 +74,8 @@ export class SensorsService {
 
   public async createVirtual(input: CreateVirtualSensorInput): Promise<TransformedSensor> {
     if (input.cameraId) this.assertCameraExists(input.cameraId);
+    if (input.roomId && !this.roomsService.byId(input.roomId)) throw new Error(`Room "${input.roomId}" not found`);
+    const deviceRoomId = input.deviceId ? this.registry.getDeviceMembers(input.deviceId)[0]?.roomId : undefined;
     const record = await this.registry.createVirtualSensor({
       type: input.type,
       name: input.name,
@@ -83,6 +85,7 @@ export class SensorsService {
       kind: input.kind,
       exposed: input.exposed,
       deviceId: input.deviceId,
+      roomId: input.roomId ?? deviceRoomId ?? (await this.roomsService.fallback()).id,
     });
     return this.transform(record._id)!;
   }
@@ -234,8 +237,17 @@ export class SensorsService {
     };
   }
 
-  private async setRoom(sensorIds: string[], roomId: string | null): Promise<void> {
-    if (roomId && !this.roomsService.byId(roomId)) throw new Error(`Room "${roomId}" not found`);
+  public async moveRoom(fromRoomId: string, toRoomId: string): Promise<void> {
+    const sensorIds = this.registry
+      .getRecords()
+      .filter((record) => record.roomId === fromRoomId)
+      .map((record) => record._id);
+    if (sensorIds.length) await this.setRoom(sensorIds, toRoomId);
+  }
+
+  private async setRoom(sensorIds: string[], wanted: string | null): Promise<void> {
+    if (wanted && !this.roomsService.byId(wanted)) throw new Error(`Room "${wanted}" not found`);
+    const roomId = wanted ?? (await this.roomsService.fallback()).id;
 
     // a camera's own sensor sits in its camera's room
     const movable = sensorIds.filter((sensorId) => !this.registry.getRecord(sensorId)?.boundCameraId);

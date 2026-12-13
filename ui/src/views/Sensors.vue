@@ -628,8 +628,10 @@ const typeMenuItems = computed<MenuItem[]>(() => [
 const cameraOptions = computed(() => (camerasData.value?.result ?? []).map((camera) => ({ label: camera.name, value: camera._id })));
 
 const virtualDevices = computed(() => {
-  const devices = new Map(sensors.value.filter((sensor) => sensor.virtual && sensor.device).map((sensor) => [sensor.device!.id, sensor.device!.name]));
-  return [...devices].map(([value, label]) => ({ label, value })).sort((a, b) => a.label.localeCompare(b.label));
+  const devices = new Map(
+    sensors.value.filter((sensor) => sensor.virtual && sensor.device).map((sensor) => [sensor.device!.id, { label: sensor.device!.name, roomId: sensor.roomId }]),
+  );
+  return [...devices].map(([value, device]) => ({ value, ...device })).sort((a, b) => a.label.localeCompare(b.label));
 });
 
 const cameraById = computed(() => new Map((camerasData.value?.result ?? []).map((camera) => [camera._id, camera])));

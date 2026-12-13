@@ -3746,7 +3746,6 @@ export default {
       assigned_cameras_placeholder: 'Select cameras',
       assigned_cameras_hint: 'The sensor shows up on these cameras and can trigger their detection.',
       assigned_cameras_locked_hint: 'Registered on this camera by its plugin. The assignment cannot be changed.',
-      no_room: 'No room',
       room_hint: 'Where the sensor is. Placing it on the floor plan sets the room too.',
       room_locked_hint: "A camera's sensor is in its camera's room.",
       device_room_hint: 'Applies to all its sensors.',

@@ -3,7 +3,7 @@ import type { VirtualSensorType } from '@shared/types';
 
 export interface VirtualSensorCreateProps {
   cameraId?: string;
-  devices: { label: string; value: string }[];
+  devices: { label: string; value: string; roomId?: string }[];
 }
 
 export interface VirtualSensorCreateResult {
@@ -14,5 +14,6 @@ export interface VirtualSensorCreateResult {
   sources?: string[];
   kind?: string;
   exposed: boolean;
+  roomId?: string;
   device: VirtualDeviceChoice;
 }

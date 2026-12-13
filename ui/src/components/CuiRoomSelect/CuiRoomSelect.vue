@@ -8,8 +8,6 @@
       :option-group-label="grouped ? 'label' : undefined"
       :option-group-children="grouped ? 'items' : undefined"
       :loading="roomsLoading"
-      :placeholder
-      :show-clear="clearable"
       :disabled
       :invalid
       class="min-w-0"
@@ -44,7 +42,7 @@
 
 <script setup lang="ts">
 import { RoomsQuery } from '@/api/routes/rooms.js';
-import { buildRoomOptions, NEW_ROOM } from './rooms.js';
+import { buildRoomOptions, findDefaultRoom, NEW_ROOM } from './rooms.js';
 import { useCreateRoom } from './useCreateRoom.js';
 
 import type { RoomOption, RoomOptionGroup } from './rooms.js';
@@ -52,7 +50,7 @@ import type { CuiRoomSelectProps } from './types.js';
 
 const roomsQuery = new RoomsQuery();
 
-const props = withDefaults(defineProps<CuiRoomSelectProps>(), { clearable: false, disabled: false, invalid: false });
+const props = withDefaults(defineProps<CuiRoomSelectProps>(), { disabled: false, invalid: false });
 const roomId = defineModel<string | null>({ required: true });
 
 const dialog = useCuiDialog();
@@ -75,7 +73,7 @@ const roomOptions = computed<RoomOption[] | RoomOptionGroup[]>(() => {
   if (!grouped.value) return [{ label: t('components.form.label.room_new', { name }), value: NEW_ROOM }, ...(options as RoomOption[])];
   return [{ label: t('components.form.label.room_new_group'), items: [{ label: name, value: NEW_ROOM }] }, ...(options as RoomOptionGroup[])];
 });
-const defaultRoom = computed(() => catalog.value?.rooms.find((room) => room.name === 'Default'));
+const defaultRoom = computed(() => findDefaultRoom(catalog.value));
 const deletableRoom = computed(() => catalog.value?.rooms.find((room) => room.id === roomId.value && room.id !== defaultRoom.value?.id));
 
 function confirmDeleteRoom() {
@@ -90,7 +88,7 @@ function confirmDeleteRoom() {
     },
     onConfirm: async () => {
       await deleteRoom(room.id);
-      if (roomId.value === room.id) roomId.value = props.clearable ? null : (defaultRoom.value?.id ?? null);
+      if (roomId.value === room.id) roomId.value = defaultRoom.value?.id ?? null;
     },
   });
 }

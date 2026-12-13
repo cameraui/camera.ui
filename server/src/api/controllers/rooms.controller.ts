@@ -1,6 +1,7 @@
 import { CamerasService } from '../services/cameras.service.js';
 import { FloorPlanService } from '../services/floorplan.service.js';
 import { RoomsService } from '../services/rooms.service.js';
+import { SensorsService } from '../services/sensors.service.js';
 
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { CreateRoomInput } from '../schemas/rooms.schema.js';
@@ -10,11 +11,13 @@ export class RoomsController {
   private service: RoomsService;
   private floorPlanService: FloorPlanService;
   private camerasService: CamerasService;
+  private sensorsService: SensorsService;
 
   constructor() {
     this.service = new RoomsService();
     this.floorPlanService = new FloorPlanService();
     this.camerasService = new CamerasService();
+    this.sensorsService = new SensorsService();
   }
 
   public list(_req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): FastifyReply {
@@ -46,6 +49,7 @@ export class RoomsController {
       for (const camera of this.camerasService.list()) {
         if (camera.roomId === room.id) await this.camerasService.assignRoom(camera._id, fallback.id);
       }
+      await this.sensorsService.moveRoom(room.id, fallback.id);
 
       return reply.code(204).send();
     } catch (error: any) {

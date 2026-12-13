@@ -87,9 +87,9 @@ export class SensorDiscoveryManager {
       throw new Error('Plugin not found or not running');
     }
 
-    // without a choice the sensor takes the room its source puts it in
-    const room = roomId === undefined && sensor.room?.trim() ? await this.roomsService.resolveByName(sensor.room.trim()) : undefined;
-    const record = this.registry.createAdoptedSensor(pluginId, sensor, room?.id ?? roomId ?? undefined);
+    // without a choice the sensor takes the room its source puts it in, else the Default room
+    const named = roomId === undefined && sensor.room?.trim() ? await this.roomsService.resolveByName(sensor.room.trim()) : undefined;
+    const record = this.registry.createAdoptedSensor(pluginId, sensor, named?.id ?? roomId ?? (await this.roomsService.fallback()).id);
 
     const items = this.cache.get(pluginId);
     if (items) {

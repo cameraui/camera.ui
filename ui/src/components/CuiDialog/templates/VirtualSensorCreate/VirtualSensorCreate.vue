@@ -41,6 +41,12 @@
 
     <CuiVirtualDeviceField v-model="device" :devices="devices" />
 
+    <div class="flex flex-col field-gap">
+      <label class="cui-label">{{ $t('components.form.label.room') }}</label>
+      <CuiRoomSelect v-model="roomId" />
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.sensors.room_hint') }}</Message>
+    </div>
+
     <CuiToggleRow :label="$t('views.sensors.exposed')" :hint="$t('views.sensors.exposed_hint')">
       <ToggleSwitch v-model="exposed" />
     </CuiToggleRow>
@@ -52,6 +58,8 @@ import { ErrorMessage, Field, Form } from 'vee-validate';
 
 import { createVirtualSensorSchema, VIRTUAL_SENSOR_CAPABILITIES, VIRTUAL_SENSOR_TYPES } from '@shared/types';
 
+import { RoomsQuery } from '@/api/routes/rooms.js';
+import { findDefaultRoom } from '@/components/CuiRoomSelect/rooms.js';
 import CuiVirtualCapabilitiesField from '@/components/CuiVirtualCapabilitiesField/CuiVirtualCapabilitiesField.vue';
 import CuiVirtualDeviceField from '@/components/CuiVirtualDeviceField/CuiVirtualDeviceField.vue';
 import { isIncompleteChoice } from '@/components/CuiVirtualDeviceField/types.js';
@@ -79,6 +87,9 @@ const sources = ref<string[]>([]);
 const kind = ref<string>();
 const device = ref<VirtualDeviceChoice>({ deviceId: null, newName: null });
 const exposed = ref(true);
+const roomId = ref<string | null>(null);
+
+const { data: catalog } = new RoomsQuery().getRoomsQuery();
 
 const typeOptions = computed(() => VIRTUAL_SENSOR_TYPES.map((sensorType) => ({ label: t(`components.camera_options.sensor_type_${sensorType}`), value: sensorType })));
 
@@ -91,6 +102,22 @@ function pickType(sensorType: VirtualSensorType) {
   capabilities.value = defaultCapabilities(sensorType);
   kind.value = undefined;
 }
+
+whenever(
+  catalog,
+  (value) => {
+    roomId.value ??= findDefaultRoom(value)?.id ?? null;
+  },
+  { immediate: true, once: true },
+);
+
+watch(
+  () => device.value.deviceId,
+  (deviceId) => {
+    const deviceRoomId = props.devices.find((entry) => entry.value === deviceId)?.roomId;
+    if (deviceRoomId) roomId.value = deviceRoomId;
+  },
+);
 
 defineExpose<CustomDialogComponent>({
   onConfirm: async (): Promise<VirtualSensorCreateResult | null> => {
@@ -109,6 +136,7 @@ defineExpose<CustomDialogComponent>({
       sources: offersSources(type.value, capabilities.value) ? sources.value : undefined,
       kind: kind.value,
       exposed: exposed.value,
+      roomId: roomId.value ?? undefined,
       device: device.value,
     };
   },

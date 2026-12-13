@@ -17,6 +17,7 @@ export const createVirtualSensorSchema = zod.object({
   kind: zod.string().min(1).max(32).optional(),
   exposed: zod.boolean().optional(),
   deviceId: zod.string().min(1).optional(),
+  roomId: zod.string().min(1).max(100).optional(),
 });
 
 export const patchSensorSchema = zod

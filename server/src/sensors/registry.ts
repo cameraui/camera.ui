@@ -432,6 +432,7 @@ export class SensorRegistry {
     kind?: string;
     exposed?: boolean;
     deviceId?: string;
+    roomId?: string;
   }): Promise<DBSensor> {
     const duplicate = this.getRecords().find((r) => r.pluginInfo.id === VIRTUAL_SENSOR_OWNER_ID && r.type === input.type && r.name === input.name);
     if (duplicate) {
@@ -448,6 +449,7 @@ export class SensorRegistry {
       assignedCameraIds: input.assignCameraId ? [input.assignCameraId] : [],
       deviceId: device?._id,
       primary: device ? true : undefined,
+      roomId: input.roomId,
       exposed: input.exposed ?? true,
       state: virtualSensorStartState(input.type, capabilities),
       capabilities,
@@ -536,14 +538,13 @@ export class SensorRegistry {
     }
   }
 
-  public setRoom(sensorId: string, roomId: string | null): void {
+  public setRoom(sensorId: string, roomId: string): void {
     const record = this.records.get(sensorId);
     if (!record) throw new Error(`Sensor ${sensorId} not found`);
-    if ((record.roomId ?? null) === roomId) return;
+    if (record.roomId === roomId) return;
 
     this.persistRecord(sensorId, (current) => {
-      if (roomId) current.roomId = roomId;
-      else delete current.roomId;
+      current.roomId = roomId;
     });
     this.announceRoom(record);
   }

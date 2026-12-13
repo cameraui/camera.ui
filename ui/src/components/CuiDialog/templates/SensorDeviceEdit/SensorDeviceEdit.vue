@@ -10,7 +10,7 @@
 
     <div class="flex flex-col field-gap">
       <label class="cui-label">{{ $t('components.form.label.room') }}</label>
-      <CuiRoomSelect v-model="roomId" clearable :placeholder="$t('views.sensors.no_room')" />
+      <CuiRoomSelect v-model="roomId" />
       <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
         {{ $t('views.sensors.device_room_hint') }}
       </Message>

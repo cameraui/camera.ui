@@ -33,7 +33,7 @@
 
     <div class="flex flex-col field-gap">
       <label class="cui-label">{{ $t('components.form.label.room') }}</label>
-      <CuiRoomSelect v-model="roomId" clearable :disabled="sensor.assignmentLocked" :placeholder="$t('views.sensors.no_room')" />
+      <CuiRoomSelect v-model="roomId" :disabled="sensor.assignmentLocked" />
       <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
         {{ sensor.assignmentLocked ? $t('views.sensors.room_locked_hint') : $t('views.sensors.room_hint') }}
       </Message>

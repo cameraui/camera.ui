@@ -3764,7 +3764,6 @@ export default {
       assigned_cameras_placeholder: 'Kameras auswählen',
       assigned_cameras_hint: 'Der Sensor erscheint bei diesen Kameras und kann deren Erkennung auslösen.',
       assigned_cameras_locked_hint: 'Vom Plugin auf dieser Kamera registriert. Die Zuweisung kann nicht geändert werden.',
-      no_room: 'Kein Raum',
       room_hint: 'Wo der Sensor ist. Setzt du ihn im Grundriss, wird der Raum mitgesetzt.',
       room_locked_hint: 'Ein Sensor der Kamera ist im Raum seiner Kamera.',
       device_room_hint: 'Gilt für alle seine Sensoren.',

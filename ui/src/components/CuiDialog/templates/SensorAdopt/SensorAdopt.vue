@@ -9,7 +9,7 @@
 
     <div class="flex flex-col field-gap">
       <label class="cui-label">{{ $t('components.form.label.room') }}</label>
-      <CuiRoomSelect v-model="roomId" clearable :new-room="area" :placeholder="$t('views.sensors.no_room')" />
+      <CuiRoomSelect v-model="roomId" :new-room="area" />
       <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ roomHint }}</Message>
     </div>
 
@@ -34,7 +34,7 @@
 
 <script setup lang="ts">
 import { RoomsQuery } from '@/api/routes/rooms.js';
-import { NEW_ROOM } from '@/components/CuiRoomSelect/rooms.js';
+import { findDefaultRoom, NEW_ROOM } from '@/components/CuiRoomSelect/rooms.js';
 
 import type { CustomDialogComponent } from '@/composables/useCuiDialog.js';
 import type { AdoptSensorSettings } from '@shared/types';
@@ -65,7 +65,10 @@ const roomHint = computed(() => {
 whenever(
   catalog,
   (value) => {
-    if (!area) return;
+    if (!area) {
+      roomId.value = findDefaultRoom(value)?.id ?? null;
+      return;
+    }
     const match = value.rooms.find((room) => room.name.toLowerCase() === area.toLowerCase());
     roomId.value = match?.id ?? NEW_ROOM;
   },

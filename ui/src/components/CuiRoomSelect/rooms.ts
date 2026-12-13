@@ -12,6 +12,10 @@ export interface RoomOptionGroup {
   items: RoomOption[];
 }
 
+export function findDefaultRoom(catalog: DBRoomCatalog | undefined) {
+  return catalog?.rooms.find((room) => room.name === 'Default');
+}
+
 export function buildRoomOptions(catalog: DBRoomCatalog | undefined, t: (key: string) => string): RoomOption[] | RoomOptionGroup[] {
   const rooms = catalog?.rooms ?? [];
   const levels = [...(catalog?.levels ?? [])].sort((a, b) => a.order - b.order);
