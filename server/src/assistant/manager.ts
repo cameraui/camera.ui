@@ -372,9 +372,8 @@ export class AssistantManager {
     }
     if (input.push) {
       const manager = inject('proxy').notificationManager;
-      const devices = await manager.listAllDevices(user._id, user.role);
-      const targets = devices.filter((device) => device.ownerUserId === user._id).map((device) => device.id);
-      if (!targets.length) throw new Error('The user has no notification devices');
+      const targets = await manager.ownActiveDeviceIds(user._id, user.role);
+      if (!targets.length) throw new Error('The user has no active notification devices');
       await manager.notify({
         notification: {
           title: input.title,

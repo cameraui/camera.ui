@@ -65,9 +65,8 @@ export function createNotificationTools(registry: AssistantToolRegistry): CoreTo
       thumbnail = new Uint8Array(snapshot.data);
     }
 
-    const devices = await manager.listAllDevices(ctx.context.userId, ctx.context.role);
-    const own = devices.filter((d) => d.ownerUserId === ctx.context.userId).map((d) => d.id);
-    if (own.length === 0) return toolError('The user has no registered notification devices.');
+    const own = await manager.ownActiveDeviceIds(ctx.context.userId, ctx.context.role);
+    if (own.length === 0) return toolError('The user has no active notification devices.');
 
     const results = await manager.notify({
       notification: {

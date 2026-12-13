@@ -138,6 +138,11 @@ export class NotificationManager {
     this.floods.clear();
   }
 
+  public async ownActiveDeviceIds(userId: string, userRole: DBRoles): Promise<string[]> {
+    const devices = await this.listAllDevices(userId, userRole);
+    return devices.filter((device) => device.ownerUserId === userId && device.active).map((device) => device.id);
+  }
+
   public async listAllDevices(userId: string, userRole: DBRoles): Promise<NotifierDeviceWithSource[]> {
     const isAdmin = isAdminRole(userRole);
     const ownerFilter = isAdmin ? [] : [userId];
@@ -361,11 +366,18 @@ export class NotificationManager {
     const unbadged: ResolvedNotification = { ...pushed, data: { ...pushed.data, noBadge: '1' } };
     const pushFor = (device: NotifierDevice) => (device.ownerUserId && outsideBell.has(device.ownerUserId) ? unbadged : pushed);
 
+    const eligibleSet = new Set(eligibleUserIds);
+    const adminEligible = this.adminUserIds().some((id) => eligibleSet.has(id));
+    const wanted = (device: NotifierDevice) => device.active && (device.ownerUserId ? eligibleSet.has(device.ownerUserId) : adminEligible);
+    const inPage = (device: NotifierDevice, proxy: NotifierProxy) => proxy === this.webPush && this.webPush.inForeground(device.id);
+
     if (targets && targetDevices) {
       return Promise.all(
         targets.map(async (deviceId): Promise<NotifyResult> => {
           const target = targetDevices.get(deviceId);
           if (!target) return { pluginName: '', deviceId, ok: false, error: 'device not found' };
+          if (!wanted(target.device)) return { pluginName: target.pluginName, deviceId, ok: false, error: 'device off or muted' };
+          if (inPage(target.device, target.proxy)) return { pluginName: target.pluginName, deviceId, ok: true };
           const [result] = await this.dispatchBatch(target.pluginName, target.proxy, [deviceId], pushFor(target.device));
           return result;
         }),
@@ -374,9 +386,6 @@ export class NotificationManager {
 
     if (eligibleUserIds.length === 0) return [];
 
-    const eligibleSet = new Set(eligibleUserIds);
-    // an instance device follows the admins' settings
-    const adminEligible = this.adminUserIds().some((id) => eligibleSet.has(id));
     const tasks: Promise<NotifyResult[]>[] = [];
     for (const notifier of this.notifiers()) {
       let devices: NotifierDevice[];
@@ -386,13 +395,7 @@ export class NotificationManager {
         this.logger.warn(`getDevices failed for "${notifier.name}": ${(err as Error).message}`);
         continue;
       }
-      const active = devices.filter(
-        (d) =>
-          d.active &&
-          (d.ownerUserId ? eligibleSet.has(d.ownerUserId) : adminEligible) &&
-          // the open page shows it already
-          !(notifier.proxy === this.webPush && this.webPush.inForeground(d.id)),
-      );
+      const active = devices.filter((d) => wanted(d) && !inPage(d, notifier.proxy));
       for (const push of [pushed, unbadged]) {
         const deviceIds = active.filter((d) => pushFor(d) === push).map((d) => d.id);
         if (deviceIds.length > 0) tasks.push(this.dispatchBatch(notifier.name, notifier.proxy, deviceIds, push));
