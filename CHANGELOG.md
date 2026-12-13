@@ -2,6 +2,38 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.6.6]
+
+### Added
+
+- **Metrics → Storage shows whether the disk keeps up.** **Health** warns per camera and for the whole NVR when the disk falls behind, before anything is lost, and turns critical when recording was lost. The overview also shows the write rate and what a slow disk cost in the last 7 days. Needs NVR plugin 1.9.0. See [Storage & retention](https://docs.cameraui.com/recording/storage#keeping-an-eye-on-usage).
+
+### Changed
+
+- **camera.ui starts faster in the browser and in the app.** Less loads at start: dialogs, the camera settings and recording playback load when you open them.
+
+- **Holding a notification shows all of it.** Hold a notification on a phone or right-click it on a computer, and its picture and full text appear above the menu, like a camera's snapshot.
+
+- **Every sensor has a room.** Adding a sensor or creating a virtual one offers a room, **Default** unless you pick another, and the sensors of a deleted room go to **Default** too. Sensors that had no room are in **Default** after the update. See [Setting up sensors](https://docs.cameraui.com/sensors/setup).
+
+### Fixed
+
+- **A device you switched off gets no pushes from the assistant.** Scheduled prompts like a daily summary and pushes from the chat reached every device, also one switched off under **Settings → Notifications → Devices**. Pushes to chosen devices now also keep to your mute and quiet hours.
+
+- **Tapping a push opens its event again when the iPhone app was closed.** The app stayed on Home instead of opening the event or the sensor history. Comes with the next iPhone app update.
+
+- **Smaller fixes in the interface.**
+  - The tables on the Metrics and Workers pages sort by a click on a column title, like the other tables
+  - The charts on the Metrics page show the current value as their last bar, and Storage updates every 10 seconds while it is open
+  - Metrics opens the same tab again after a reload
+  - The storage overview shows used and free space as a bar, a hover or tap on a part shows its size
+  - Cameras with the same size no longer swap places in the Camera Storage table
+  - The stream list in Metrics → Cameras marks streams that are not running and lists them last
+  - The viewers of a share, the device of a session, the encryption of a backup and the plugin version sort too
+  - The camera drawer and camera snapshots show a disabled or private camera like the live camera tiles
+  - Sensor notifications show the new state and the sensor's icon in the list and the bell
+  - A held list entry on a phone no longer reaches the screen edges
+
 ## [2.6.5]
 
 ### Added
