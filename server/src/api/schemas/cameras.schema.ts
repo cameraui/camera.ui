@@ -827,11 +827,11 @@ export const bulkPatchCamerasSchema = zod.object({
       detectionSettings: zod.object({ snooze: zod.boolean(), snoozeUntil: zod.number().int().positive().optional() }).optional(),
       recordingSettings: zod
         .object({ enabled: zod.boolean().optional(), paused: zod.boolean().optional(), pausedUntil: zod.number().int().positive().optional() })
-        .refine((data) => data.enabled !== undefined || data.paused !== undefined, { message: 'Nothing to update' })
+        .refine((data) => data.enabled !== undefined || data.paused !== undefined, { error: 'Nothing to update' })
         .optional(),
     })
     .refine((data) => data.disabled !== undefined || data.privacy !== undefined || data.detectionSettings !== undefined || data.recordingSettings !== undefined, {
-      message: 'Nothing to update',
+      error: 'Nothing to update',
     }),
 });
 

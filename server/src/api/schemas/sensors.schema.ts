@@ -31,7 +31,7 @@ export const patchSensorSchema = zod
     kind: zod.string().min(1).max(32).optional(),
   })
   .refine((body) => Object.values(body).some((value) => value !== undefined), {
-    message: 'Nothing to update',
+    error: 'Nothing to update',
   });
 
 export const createSensorDeviceSchema = zod.object({
@@ -46,7 +46,7 @@ export const patchSensorDeviceSchema = zod
     roomId: zod.string().min(1).max(100).nullable().optional(),
   })
   .refine((body) => Object.values(body).some((value) => value !== undefined), {
-    message: 'Nothing to update',
+    error: 'Nothing to update',
   });
 
 export const adoptSensorSettingsSchema = zod.object({
