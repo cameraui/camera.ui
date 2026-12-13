@@ -49,7 +49,7 @@
                 v-else
                 :key="ri"
                 class="text-sm text-secondary"
-                :class="{ 'cui-chart-row-alt': groups?.alt[ri], 'cui-chart-row-link': onRowClick }"
+                :class="[rowClass?.(data), { 'cui-chart-row-alt': groups?.alt[ri], 'cui-chart-row-link': onRowClick }]"
                 :data-entry="ri"
                 @click="clickRow($event, data)"
               >

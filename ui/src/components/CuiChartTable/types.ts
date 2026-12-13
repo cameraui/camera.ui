@@ -83,6 +83,7 @@ export interface CuiChartTableProps {
   groupBy?: string;
   entryMenu?: boolean;
   onRowClick?: (item: any) => void;
+  rowClass?: (item: any) => string | undefined;
   menuItems?: (item: any) => MenuItem[];
 }
 

@@ -69,15 +69,16 @@
               <span class="card-title">{{ $t('views.metrics.cameras') }}</span>
               <CuiChartTable
                 :key="showStreams ? 'streams' : 'processes'"
-                :items="showStreams ? streamStats : frameworkerItems"
+                :items="showStreams ? streamRows : frameworkerItems"
                 :headers="showStreams ? streamHeaders : headers('frameworker')"
                 :chart-data="showStreams ? undefined : frameworkerChartData"
                 :loading="frameWorkersLoading"
                 paginator
                 :pagination="{ page: showStreams ? tablePages.streams : tablePages.frameworker }"
-                :total-records="showStreams ? streamStats.length : frameworkerItems.length"
+                :total-records="showStreams ? streamRows.length : frameworkerItems.length"
                 :empty-message="$t('views.metrics.no_cameras')"
                 :group-by="showStreams ? 'cameraName' : undefined"
+                :row-class="showStreams ? streamRowClass : undefined"
                 :entry-menu="!showStreams"
                 @update:page="onPage($event, showStreams ? 'streams' : 'frameworker')"
                 :on-row-click="showStreams ? undefined : (item: ProcessInfo) => openHistory('frameworker', item)"
@@ -199,23 +200,61 @@
                   <div v-else-if="!stats" class="text-sm text-muted text-center py-8">
                     {{ $t('views.metrics.storage_not_available') }}
                   </div>
-                  <div v-else class="flex flex-col sm:flex-row items-center gap-6">
-                    <div class="shrink-0" style="width: 180px; height: 180px" v-on="storageListeners">
-                      <Doughnut ref="storageChart" :data="storageChartData" :options="storageChartOptions" />
-                      <CuiChartTooltip :anchor="storageTip && storageAnchor" :rows="storageTip" />
-                    </div>
-                    <CuiDataTable :value="overviewRows" :pt="tablePtOptions" striped-rows :show-headers="false" class="w-full">
-                      <Column field="label">
-                        <template #body="{ data }">
-                          <span class="text-color">{{ data.label }}</span>
-                        </template>
-                      </Column>
-                      <Column field="value" style="text-align: right">
-                        <template #body="{ data }">
-                          <span class="font-medium">{{ data.value }}</span>
-                        </template>
-                      </Column>
-                    </CuiDataTable>
+                  <div v-else class="grid" :class="{ 'md:grid-cols-2': stats.health }">
+                    <section class="flex flex-col gap-3" :class="{ 'md:pr-7': stats.health }">
+                      <span class="text-sm font-bold text-color">{{ $t('views.metrics.space') }}</span>
+                      <div class="flex flex-wrap items-baseline gap-x-2">
+                        <span class="text-3xl font-semibold text-color">{{ formatGB(stats.diskFreeGB) }}</span>
+                        <span class="text-sm text-secondary">
+                          {{ $t('views.metrics.free_of', { total: formatGB(stats.diskTotalGB), percent: stats.diskFreePercent.toFixed(1) }) }}
+                        </span>
+                      </div>
+                      <div class="-my-2 py-2" v-on="segmentListeners">
+                        <div ref="storageBar" class="storage-bar" role="img" :aria-label="storageBarLabel">
+                          <span
+                            v-for="segment in shownSegments"
+                            :key="segment.key"
+                            :data-segment="segment.key"
+                            :class="{ 'storage-segment-dim': activeSegment && activeSegment !== segment.key }"
+                            :style="{ flexGrow: segment.value, background: segment.color }"
+                          />
+                        </div>
+                      </div>
+                      <CuiChartTooltip :anchor="segmentAnchor" :title="segmentTip?.title" :rows="segmentTip?.rows" />
+                      <dl class="storage-facts">
+                        <div v-for="fact in spaceFacts" :key="fact.label" class="storage-row">
+                          <dt class="flex items-center gap-2" :class="fact.segment && fact.segment === activeSegment ? 'text-color' : 'text-secondary'">
+                            <span v-if="fact.swatch" class="storage-swatch" :style="{ background: fact.swatch }" />
+                            {{ fact.label }}
+                          </dt>
+                          <dd class="font-medium text-color">{{ fact.value }}</dd>
+                        </div>
+                      </dl>
+                    </section>
+                    <section v-if="overallHealth" class="storage-health flex flex-col gap-3">
+                      <CuiToggleRow plain :label="$t('views.metrics.health')" :hint="overallHealth.tip">
+                        <Tag :severity="overallHealth.severity" :value="overallHealth.label" />
+                      </CuiToggleRow>
+                      <div>
+                        <div v-for="meter in healthMeters" :key="meter.label" class="storage-row flex flex-col">
+                          <div class="flex justify-between gap-3 text-sm">
+                            <span class="text-secondary">{{ meter.label }}</span>
+                            <span class="font-medium text-color">{{ meter.value }}</span>
+                          </div>
+                          <div class="health-meter mt-2.5" :class="{ 'health-meter-over': meter.over }" role="img" :aria-label="`${meter.value}, ${meter.hint}`">
+                            <span class="health-meter-fill" :style="{ width: meter.fill }" />
+                            <span class="health-meter-mark" :style="{ left: `${meter.mark}%` }" />
+                          </div>
+                          <span class="mt-2 text-xs text-muted">{{ meter.hint }}</span>
+                        </div>
+                        <dl class="storage-facts">
+                          <div v-for="fact in healthFacts" :key="fact.label" class="storage-row">
+                            <dt class="text-secondary">{{ fact.label }}</dt>
+                            <dd class="font-medium text-color">{{ fact.value }}</dd>
+                          </div>
+                        </dl>
+                      </div>
+                    </section>
                   </div>
                 </template>
               </Card>
@@ -254,6 +293,12 @@
                           class="cui-row-link font-bold text-color block whitespace-normal break-all hyphens-auto"
                           >{{ data.name }}</RouterLink
                         >
+                      </template>
+                    </Column>
+                    <Column field="health" sortable sort-field="healthRank" :header="$t('views.metrics.health')">
+                      <template #body="{ data }">
+                        <Tag v-if="data.health" v-tooltip="data.health.tip" :severity="data.health.severity" :value="data.health.label" />
+                        <span v-else class="text-muted">-</span>
                       </template>
                     </Column>
                     <Column field="size" sortable sort-field="usedBytes" :header="$t('views.metrics.col_size')">
@@ -304,8 +349,6 @@
 <script setup lang="ts">
 import { useStorageStats } from '@camera.ui/nvr';
 import { PLUGIN_STATUS, RUNTIME_STATUS } from '@shared/types';
-import { ArcElement, Chart as ChartJS, DoughnutController } from 'chart.js';
-import { Doughnut } from 'vue-chartjs';
 import RestartIcon from '~icons/ic/round-restart-alt';
 import CameraIcon from '~icons/mdi/cctv';
 import TrashIcon from '~icons/mdi/delete-outline';
@@ -327,17 +370,24 @@ import type { DeleteCameraRecordingsProps } from '@/components/CuiDialog/templat
 import type { ProcessHistoryKind, ProcessHistoryProps } from '@/components/CuiDialog/templates/ProcessHistory/types.js';
 import type { EntryMenuPreview } from '@/components/CuiEntryMenu/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
+import type { PointerTooltipHit } from '@/composables/usePointerTooltip.js';
+import type { DiskHealth } from '@camera.ui/nvr';
 import type { PaginationQuery, PlacementInfo, ProcessInfo, StreamStatsRow } from '@shared/types';
-import type { ChartData, ChartOptions } from 'chart.js';
+import type { ChartData } from 'chart.js';
 import type { DataTablePassThroughOptions } from 'openvue';
 
 const DeleteCameraRecordingsDialog = asyncComponent(() => import('@/components/CuiDialog/templates/DeleteCameraRecordings/DeleteCameraRecordings.vue'));
 const BenchmarkDialog = asyncComponent(() => import('@/components/CuiDialog/templates/DetectionBenchmark/DetectionBenchmark.vue'));
 const ProcessHistoryDialog = asyncComponent(() => import('@/components/CuiDialog/templates/ProcessHistory/ProcessHistory.vue'));
 
-ChartJS.register(DoughnutController, ArcElement);
-
 type RecordingStatus = 'recording' | 'idle' | 'no_slot' | 'off' | 'stopped' | 'paused';
+type StreamState = 'running' | 'dropping' | 'stopped';
+
+interface HealthTag {
+  severity: 'success' | 'warn' | 'danger';
+  label: string;
+  tip: string;
+}
 
 interface CameraStorageRow {
   id: string;
@@ -352,11 +402,24 @@ interface CameraStorageRow {
   limits: string;
   deleting: boolean;
   removed: boolean;
+  health?: HealthTag;
+  healthRank: number;
 }
 
-interface OverviewRow {
+interface StorageFact {
   label: string;
   value: string;
+  segment?: string;
+  swatch?: string;
+}
+
+interface HealthMeter {
+  label: string;
+  value: string;
+  hint: string;
+  fill: string;
+  mark: number;
+  over: boolean;
 }
 
 const camerasQuery = new CamerasQuery();
@@ -372,11 +435,13 @@ const metricsSocket = useMetricsSocket();
 const { mdBreakpoint, smBreakpoint, xsBreakpoint } = useSharedCuiBreakpoint();
 const { beginServerRestart } = useServerRestart();
 const { statusWithPlacement } = usePlacementLabel();
-const { stats, isLoading: storageStatsLoading, canDeleteRecordings, deleteCameraRecordings } = useStorageStats();
-const { active: storageActive, anchor: storageAnchor, listeners: storageListeners } = useChartTooltip(() => storageChart.value?.chart, 'element');
 
 const METRICS_TABS = ['overview', 'cameras', 'storage'];
-const STORAGE_COLORS = ['#df2a4c', 'rgba(223,42,76,0.35)', 'rgba(223,42,76,0.10)'];
+const STORAGE_POLL_SHOWN = 10_000;
+const STORAGE_POLL_HIDDEN = 60_000;
+const HEALTH_SEVERITY: Record<DiskHealth['status'], HealthTag['severity']> = { healthy: 'success', warning: 'warn', critical: 'danger' };
+const HEALTH_RANK: Record<DiskHealth['status'], number> = { healthy: 0, warning: 1, critical: 2 };
+const STREAM_STATE_COLORS: Record<StreamState, string> = { running: 'green', dropping: 'orange', stopped: 'gray' };
 const RECORDING_STATUS_COLORS: Record<RecordingStatus, string> = {
   recording: 'green',
   idle: 'steelblue',
@@ -384,17 +449,6 @@ const RECORDING_STATUS_COLORS: Record<RecordingStatus, string> = {
   off: 'gray',
   stopped: 'red',
   paused: 'goldenrod',
-};
-
-const storageChartOptions: ChartOptions<'doughnut'> = {
-  responsive: true,
-  maintainAspectRatio: true,
-  cutout: '65%',
-  animation: false,
-  events: [],
-  plugins: {
-    legend: { display: false },
-  },
 };
 
 const tablePtOptions: DataTablePassThroughOptions = {
@@ -410,8 +464,19 @@ const tablePtOptions: DataTablePassThroughOptions = {
 
 const containerRef = useTemplateRef('containerRef');
 const storageTableRef = useTemplateRef('storageTableRef');
-const storageChart = useTemplateRef<{ chart: ChartJS<'doughnut'> | null }>('storageChart');
-const shownTab = ref('overview');
+const storageBar = useTemplateRef('storageBar');
+const route = useRoute();
+const router = useRouter();
+const shownTab = ref(typeof route.query.tab === 'string' && METRICS_TABS.includes(route.query.tab) ? route.query.tab : 'overview');
+// the poll reads shownTab as soon as it starts
+const {
+  stats,
+  isLoading: storageStatsLoading,
+  canDeleteRecordings,
+  refresh: refreshStorageStats,
+  deleteCameraRecordings,
+} = useStorageStats({ interval: () => (shownTab.value === 'storage' ? STORAGE_POLL_SHOWN : STORAGE_POLL_HIDDEN) });
+const { active: activeSegment, anchor: segmentAnchor, listeners: segmentListeners } = usePointerTooltip(locateSegment, (a, b) => a === b);
 const showInference = ref(false);
 const showStreams = ref(false);
 const tablePages = ref({ frameworker: 1, plugins: 1, streams: 1 });
@@ -614,8 +679,8 @@ const headers = computed<(type: 'system' | 'core' | 'frameworker' | 'plugins') =
 
 const analysisItems = computed(() => frameworkerItems.value);
 
-const analysisColumnProps = { headerClass: 'min-w-24', class: 'min-w-24' };
-const analysisFirstColumnProps = { headerClass: 'min-w-24 pl-4', class: 'min-w-24 pl-4' };
+const analysisColumnProps = { headerClass: 'min-w-24', class: 'min-w-24 tabular-nums' };
+const analysisFirstColumnProps = { headerClass: 'min-w-24 pl-4', class: 'min-w-24 pl-4 tabular-nums' };
 
 const analysisCameraColumn = computed<TableHeader>(() => ({
   type: 'category',
@@ -758,10 +823,25 @@ const streamHeaders = computed<TableHeader[]>(() => [
     },
     props: { class: 'font-bold text-color' },
   },
-  { type: 'category', field: 'sourceName', name: t('views.metrics.col_source'), sortable: true, columnProps: analysisFirstColumnProps },
+  {
+    type: 'indicator',
+    field: 'status',
+    columnProps: { headerClass: 'w-5 max-w-5 pl-4', class: 'w-5 max-w-5 pl-4' },
+    color: (item: StreamStatsRow) => STREAM_STATE_COLORS[streamState(item)],
+    tooltip: (item: StreamStatsRow) => t(`views.metrics.stream_${streamState(item)}`),
+  },
   {
     type: 'category',
-    field: 'connections',
+    field: 'sourceName',
+    name: t('views.metrics.col_source'),
+    sortable: true,
+    columnProps: analysisColumnProps,
+    props: { class: 'whitespace-nowrap' },
+  },
+  {
+    type: 'category',
+    field: (item: StreamStatsRow) => (item.connections > 0 ? String(item.connections) : '-'),
+    sortValue: (item: StreamStatsRow) => item.connections,
     name: t('views.metrics.col_connections'),
     sortable: true,
     headerTooltip: t('views.metrics.info_connections'),
@@ -787,7 +867,8 @@ const streamHeaders = computed<TableHeader[]>(() => [
   },
   {
     type: 'category',
-    field: 'drops',
+    field: (item: StreamStatsRow) => (item.connections > 0 ? String(item.drops) : '-'),
+    sortValue: (item: StreamStatsRow) => item.drops,
     name: t('views.metrics.col_drops'),
     sortable: true,
     headerTooltip: t('views.metrics.info_drops'),
@@ -795,10 +876,25 @@ const streamHeaders = computed<TableHeader[]>(() => [
   },
 ]);
 
+// cameras with a running stream first, the order within stays the server's
+const streamRows = computed(() => {
+  const running = new Set(streamStats.value.filter((row) => row.connections > 0).map((row) => row.cameraId));
+  return [...streamStats.value].sort((a, b) => Number(running.has(b.cameraId)) - Number(running.has(a.cameraId)));
+});
+
 const analysisHeaders = computed<TableHeader[]>(() => [
   analysisCameraColumn.value,
   ...(showInference.value ? analysisInferenceHeaders.value : analysisPerformanceHeaders.value),
 ]);
+
+function streamState(row: StreamStatsRow): StreamState {
+  if (row.connections === 0) return 'stopped';
+  return row.drops > 0 ? 'dropping' : 'running';
+}
+
+function streamRowClass(row: StreamStatsRow): string | undefined {
+  return row.connections === 0 ? 'stream-stopped' : undefined;
+}
 
 function positive(value?: number): number | undefined {
   return value && value > 0 ? value : undefined;
@@ -834,7 +930,7 @@ function detectorTooltip(item: ProcessInfo, type: string): string {
 
 async function copyCameras() {
   const processHeaders = headers.value('frameworker').filter((header) => header.type === 'category' && header.field !== 'name');
-  const sourceHeaders = streamHeaders.value.slice(2);
+  const sourceHeaders = streamHeaders.value.filter((header) => header.type === 'category' && header.field !== 'cameraName' && header.field !== 'sourceName');
 
   const names = [...new Set([...frameworkerItems.value.map((item) => item.name), ...streamStats.value.map((row) => row.cameraName)])];
 
@@ -920,10 +1016,10 @@ const pluginItems = computed(() =>
     .filter(Boolean),
 );
 
-const systemChartData = computed(() => buildChartData('system', { system: systemProcessInfo.value }));
-const coreChartData = computed(() => buildChartData('core', coreProcessInfos.value as unknown as Record<string, ProcessInfo[]>));
-const frameworkerChartData = computed(() => buildChartData('frameworker', frameWorkersProcessInfos.value));
-const pluginsChartData = computed(() => buildChartData('plugins', pluginsProcessInfos.value));
+const systemChartData = computed(() => buildChartData('system', { system: systemProcessInfo.value }, { system: systemProcess.value[0] }));
+const coreChartData = computed(() => buildChartData('core', coreProcessInfos.value as unknown as Record<string, ProcessInfo[]>, coreProcesses.value));
+const frameworkerChartData = computed(() => buildChartData('frameworker', frameWorkersProcessInfos.value, frameWorkersProcess.value));
+const pluginsChartData = computed(() => buildChartData('plugins', pluginsProcessInfos.value, pluginsProcesses.value));
 
 const pluginRestarting = computed<(pluginName: string) => boolean>(() => {
   return (pluginName: string) => {
@@ -948,79 +1044,117 @@ const cameraNameMap = computed(() => {
 const cameraRows = computed<CameraStorageRow[]>(() => {
   if (!stats.value?.cameras) return [];
   return Object.entries(stats.value.cameras)
-    .map(([id, cam]) => ({
-      id,
-      name: cameraNameMap.value.get(id) || (cam.released ? t('views.metrics.removed_camera') : id),
-      usedBytes: cam.usedBytes,
-      daysCount: cam.daysCount,
-      bandwidthMBh: cam.bandwidthMBh,
-      recordingMode: cam.recordingMode,
-      recordingEnabled: cam.recordingEnabled !== false,
-      status: cam.recordingStatus ?? statusFromFlags(cam.isRecording, cam.recordingEnabled !== false, cam.recordingMode),
-      ownLimits: cam.ownLimits === true,
-      limits: cam.ownLimits ? cameraLimits(cam.retentionDays ?? 0, cam.maxStorageGB ?? 0) : t('views.metrics.limits_global'),
-      deleting: cam.deleting === true,
-      removed: cam.released === true && !cameraNameMap.value.has(id),
-    }))
-    .sort((a, b) => b.usedBytes - a.usedBytes);
-});
-
-const overviewRows = computed<OverviewRow[]>(() => {
-  if (!stats.value) return [];
-  return [
-    { label: t('views.metrics.disk_total'), value: formatGB(stats.value.diskTotalGB) },
-    { label: t('views.metrics.nvr_usage'), value: formatGB(stats.value.nvrUsedGB) },
-    { label: t('views.metrics.quota'), value: stats.value.nvrQuotaGB > 0 ? formatGB(stats.value.nvrQuotaGB) : t('views.metrics.unlimited') },
-    {
-      label: t('views.metrics.retention'),
-      value: stats.value.retentionDays > 0 ? t('views.metrics.days_count', { count: stats.value.retentionDays }) : t('views.metrics.unlimited'),
-    },
-    { label: t('views.metrics.disk_free'), value: `${formatGB(stats.value.diskFreeGB)} (${stats.value.diskFreePercent.toFixed(1)}%)` },
-  ];
+    .map(([id, cam]) => {
+      const health = shownHealth(cam.health, cam.released === true || cam.recordingEnabled === false);
+      return {
+        id,
+        name: cameraNameMap.value.get(id) || (cam.released ? t('views.metrics.removed_camera') : id),
+        usedBytes: cam.usedBytes,
+        daysCount: cam.daysCount,
+        bandwidthMBh: cam.bandwidthMBh,
+        recordingMode: cam.recordingMode,
+        recordingEnabled: cam.recordingEnabled !== false,
+        status: cam.recordingStatus ?? statusFromFlags(cam.isRecording, cam.recordingEnabled !== false, cam.recordingMode),
+        ownLimits: cam.ownLimits === true,
+        limits: cam.ownLimits ? cameraLimits(cam.retentionDays ?? 0, cam.maxStorageGB ?? 0) : t('views.metrics.limits_global'),
+        deleting: cam.deleting === true,
+        removed: cam.released === true && !cameraNameMap.value.has(id),
+        health: cameraHealthTag(health),
+        healthRank: health ? HEALTH_RANK[health.status] : -1,
+      };
+    })
+    .sort((a, b) => b.usedBytes - a.usedBytes || a.name.localeCompare(b.name));
 });
 
 const storageSegments = computed(() => {
   const nvrUsed = stats.value?.nvrUsedGB ?? 0;
   return [
-    { label: t('views.metrics.chart_nvr'), value: nvrUsed },
-    { label: t('views.metrics.chart_other'), value: Math.max(0, (stats.value?.diskUsedGB ?? 0) - nvrUsed) },
-    { label: t('views.metrics.chart_free'), value: stats.value?.diskFreeGB ?? 0 },
+    { key: 'nvr', label: t('views.metrics.nvr_usage'), value: nvrUsed, color: 'var(--p-primary-color)' },
+    {
+      key: 'other',
+      label: t('views.metrics.chart_other'),
+      value: Math.max(0, (stats.value?.diskUsedGB ?? 0) - nvrUsed),
+      color: 'var(--text-secondary-color)',
+    },
+    { key: 'free', label: t('views.metrics.chart_free'), value: stats.value?.diskFreeGB ?? 0, color: 'var(--border-color-inner)' },
   ];
 });
 
-const storageChartData = computed<ChartData<'doughnut'>>(() => {
-  const values = storageSegments.value.map((segment) => segment.value);
+const shownSegments = computed(() => storageSegments.value.filter((segment) => segment.value > 0));
 
+const storageBarLabel = computed(() => storageSegments.value.map((segment) => `${segment.label}: ${formatGB(segment.value)}`).join(', '));
+
+const spaceFacts = computed<StorageFact[]>(() => {
+  if (!stats.value) return [];
+  const [nvr, other] = storageSegments.value;
+  return [
+    { label: nvr.label, value: formatGB(nvr.value), segment: nvr.key, swatch: nvr.color },
+    { label: other.label, value: formatGB(other.value), segment: other.key, swatch: other.color },
+    { label: t('views.metrics.quota'), value: stats.value.nvrQuotaGB > 0 ? formatGB(stats.value.nvrQuotaGB) : t('views.metrics.unlimited') },
+    {
+      label: t('views.metrics.retention'),
+      value: stats.value.retentionDays > 0 ? t('views.metrics.days_count', { count: stats.value.retentionDays }) : t('views.metrics.unlimited'),
+    },
+  ];
+});
+
+const segmentTip = computed(() => {
+  const segment = storageSegments.value.find((entry) => entry.key === activeSegment.value);
+  const total = stats.value?.diskTotalGB ?? 0;
+  if (!segment || total <= 0) return undefined;
   return {
-    labels: storageSegments.value.map((segment) => segment.label),
-    datasets: [
-      {
-        data: values.some((value) => value > 0) ? values : [0, 0, 1],
-        backgroundColor: STORAGE_COLORS,
-        borderWidth: 0,
-      },
-    ],
+    title: segment.label,
+    rows: [{ text: `${formatGB(segment.value)} · ${((segment.value / total) * 100).toFixed(1)}%`, color: segment.color }],
   };
 });
 
-const storageTip = computed(() => {
-  const index = storageActive.value?.index;
-  if (index === undefined) return undefined;
-  const { label, value } = storageSegments.value[index];
-  return [{ text: `${label}: ${formatGB(value)}`, color: STORAGE_COLORS[index] }];
+const overallHealth = computed(() => healthTag(stats.value?.health));
+
+const healthMeters = computed<HealthMeter[]>(() => {
+  const { health, waitWarnSec, bufferPeakMB = 0, bufferLimitMB, bufferWarnMB } = stats.value ?? {};
+  if (!health || !waitWarnSec || !bufferLimitMB || !bufferWarnMB) return [];
+  return [
+    healthMeter({
+      label: t('views.metrics.longest_wait'),
+      value: health.waitMaxSec,
+      max: waitWarnSec * 2,
+      warnAt: waitWarnSec,
+      shown: formatSeconds(health.waitMaxSec),
+      limit: formatSeconds(waitWarnSec),
+    }),
+    healthMeter({
+      label: t('views.metrics.buffer_peak'),
+      value: bufferPeakMB,
+      max: bufferLimitMB,
+      warnAt: bufferWarnMB,
+      shown: t('views.metrics.buffer_of', { percent: Math.round((bufferPeakMB / bufferLimitMB) * 100), limit: formatGB(bufferLimitMB / 1000) }),
+      limit: `${Math.round((bufferWarnMB / bufferLimitMB) * 100)}%`,
+    }),
+  ];
 });
 
-function buildChartData(type: 'system' | 'core' | 'frameworker' | 'plugins', processMap: Record<string, ProcessInfo[]>): Record<string, ChartData<'bar'>> {
+const healthFacts = computed<StorageFact[]>(() => {
+  const health = stats.value?.health;
+  if (!health) return [];
+  return [
+    { label: t('views.metrics.write_rate'), value: `${(stats.value?.writeMBs ?? 0).toFixed(1)} MB/s` },
+    { label: t('views.metrics.lost_week'), value: lostLabel(health) },
+  ];
+});
+
+function buildChartData(
+  type: 'system' | 'core' | 'frameworker' | 'plugins',
+  processMap: Record<string, ProcessInfo[]>,
+  live: Partial<Record<string, ProcessInfo | null>>,
+): Record<string, ChartData<'bar'>> {
   return Object.keys(processMap).reduce((acc: Record<string, ChartData<'bar'>>, key) => {
     const chartsToProcess = headers.value(type).filter(isHeaderChart) as TableHeaderChart[];
+    const points = withLivePoint(processMap[key], live[key]);
 
     chartsToProcess.forEach((chart) => {
       const valueKey = chart.for as keyof ProcessInfo;
-      const processData = processMap[key]
-        .slice(-MAX_METRICS_DATA_POINTS)
-        .filter((info) => info[valueKey] !== undefined)
-        .map((info) => parseFloat(info[valueKey] as string));
-      const timestamps = processMap[key].slice(-MAX_METRICS_DATA_POINTS).map((info) => info.timestamp);
+      const processData = points.filter((info) => info[valueKey] !== undefined).map((info) => parseFloat(info[valueKey] as string));
+      const timestamps = points.map((info) => info.timestamp);
       const data = [...processData, ...Array(MAX_METRICS_DATA_POINTS - processData.length).fill(0)];
       const labels = [...timestamps, ...Array(MAX_METRICS_DATA_POINTS - timestamps.length).fill(null)];
 
@@ -1220,6 +1354,7 @@ function storagePreview(entry: HTMLElement): EntryMenuPreview | undefined {
   return (
     row &&
     factsPreview(row.name, [
+      { label: t('views.metrics.health'), value: row.health?.label ?? '' },
       { label: t('views.metrics.col_size'), value: formatBytes(row.usedBytes) },
       { label: t('views.metrics.col_days'), value: String(row.daysCount) },
       { label: t('views.metrics.col_rate'), value: row.bandwidthMBh > 0 ? formatRate(row.bandwidthMBh) : '' },
@@ -1265,6 +1400,19 @@ function confirmDeleteRecordings(row: CameraStorageRow) {
   });
 }
 
+function withLivePoint(history: ProcessInfo[], live: ProcessInfo | null | undefined): ProcessInfo[] {
+  if (!live || live.timestamp <= (history.at(-1)?.timestamp ?? 0)) return history.slice(-MAX_METRICS_DATA_POINTS);
+  return [...history.slice(1 - MAX_METRICS_DATA_POINTS), live];
+}
+
+function locateSegment(event: PointerEvent): PointerTooltipHit<string> | undefined {
+  const segments = Array.from(storageBar.value?.children ?? []) as HTMLElement[];
+  const segment = segments.find((element) => event.clientX <= element.getBoundingClientRect().right + 2) ?? segments.at(-1);
+  if (!segment?.dataset.segment) return undefined;
+  const box = segment.getBoundingClientRect();
+  return { target: segment.dataset.segment, anchor: { x: box.left + box.width / 2, top: box.top, bottom: box.bottom } };
+}
+
 function formatGB(gb: number): string {
   if (gb >= 1000) return `${(gb / 1000).toFixed(2)} TB`;
   if (gb >= 1) return `${gb.toFixed(2)} GB`;
@@ -1283,11 +1431,61 @@ function formatBytes(bytes: number): string {
   return `${(bytes / 1e3).toFixed(0)} KB`;
 }
 
+function formatSeconds(sec: number): string {
+  if (sec < 10) return `${sec.toFixed(1)} s`;
+  if (sec < 60) return `${Math.round(sec)} s`;
+  if (sec < 3600) return `${Math.round(sec / 60)} min`;
+  return `${(sec / 3600).toFixed(1)} h`;
+}
+
+function healthTag(health: DiskHealth | undefined): HealthTag | undefined {
+  if (!health) return undefined;
+  return {
+    severity: HEALTH_SEVERITY[health.status],
+    label: t(`views.metrics.health_${health.status}`),
+    tip: t(health.reason ? `views.metrics.health_tip_${health.reason}` : 'views.metrics.health_tip_healthy'),
+  };
+}
+
+function healthMeter(meter: { label: string; value: number; max: number; warnAt: number; shown: string; limit: string }): HealthMeter {
+  const share = Math.min(meter.value / meter.max, 1) * 100;
+  return {
+    label: meter.label,
+    value: meter.shown,
+    hint: t('views.metrics.warn_above', { limit: meter.limit }),
+    fill: share > 0 ? `max(4px, ${share}%)` : '0',
+    mark: (meter.warnAt / meter.max) * 100,
+    over: meter.value > meter.warnAt,
+  };
+}
+
+function shownHealth(health: DiskHealth | undefined, idle: boolean): DiskHealth | undefined {
+  if (!health || (idle && health.status === 'healthy' && health.lostWeekSec <= 0)) return undefined;
+  return health;
+}
+
+function cameraHealthTag(health: DiskHealth | undefined): HealthTag | undefined {
+  const tag = healthTag(health);
+  if (tag && health && health.lostWeekSec > 0) tag.tip += ` ${t('views.metrics.lost_week')}: ${lostLabel(health)}`;
+  return tag;
+}
+
+function lostLabel(health: DiskHealth): string {
+  if (health.lostWeekSec <= 0) return t('views.metrics.lost_none');
+  const lost = formatSeconds(health.lostWeekSec);
+  return health.lostHighOnly ? t('views.metrics.lost_high_only', { duration: lost }) : lost;
+}
+
 function formatRate(mbPerHour: number): string {
   const gbPerDay = (mbPerHour * 24) / 1000;
   if (gbPerDay >= 1) return `${gbPerDay.toFixed(1)} GB/d`;
   return `${(gbPerDay * 1000).toFixed(0)} MB/d`;
 }
+
+watch(shownTab, (tab) => {
+  router.replace({ query: { ...route.query, tab: tab === 'overview' ? undefined : tab } });
+  if (tab === 'storage') refreshStorageStats();
+});
 
 watch(
   frameWorkersProcessInfos,
@@ -1400,5 +1598,101 @@ onUnmounted(() => {
 
 .metrics-tabs :deep(.p-tablist-active-bar) {
   display: none;
+}
+
+.storage-bar {
+  display: flex;
+  gap: 2px;
+  height: 0.5rem;
+}
+
+.storage-bar > span {
+  flex-basis: 0;
+  min-width: 4px;
+  border-radius: 4px;
+  transition: opacity 0.15s;
+}
+
+.storage-bar > .storage-segment-dim {
+  opacity: 0.35;
+}
+
+.storage-swatch {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+}
+
+.storage-row {
+  padding: 0.625rem 0;
+  border-top: 1px solid var(--border-color);
+}
+
+.storage-facts {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.storage-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.storage-facts dd {
+  margin: 0;
+  text-align: right;
+}
+
+.storage-health {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border-color);
+}
+
+@media (min-width: 48rem) {
+  .storage-health {
+    margin-top: 0;
+    padding-top: 0;
+    padding-left: 1.75rem;
+    border-top: 0;
+    border-left: 1px solid var(--border-color);
+  }
+}
+
+:deep(.stream-stopped > td:not([rowspan])) {
+  color: var(--text-muted-color);
+}
+
+.health-meter {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--p-tag-success-background);
+}
+
+.health-meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--p-tag-success-color);
+}
+
+.health-meter-over {
+  background: var(--p-tag-warn-background);
+}
+
+.health-meter-over .health-meter-fill {
+  background: var(--p-tag-warn-color);
+}
+
+.health-meter-mark {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 12px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--text-secondary-color);
 }
 </style>
