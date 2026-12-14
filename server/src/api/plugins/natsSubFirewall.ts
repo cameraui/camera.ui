@@ -2,9 +2,17 @@ import { CALLER_ROLE_HEADER } from '@camera.ui/rpc';
 
 const CRLF = Buffer.from('\r\n');
 const MAX_CONTROL_LINE = 16384;
-const VIEWER_LINE = Buffer.from(`${CALLER_ROLE_HEADER}: viewer\r\n`);
-const VIEWER_HEADERS = Buffer.concat([Buffer.from('NATS/1.0\r\n'), VIEWER_LINE, CRLF]);
-const MIN_HEADERS = Buffer.byteLength('NATS/1.0\r\n\r\n');
+const MAX_HEADERS = 65536;
+const HEADER_VERSION = 'NATS/1.0';
+const VIEWER_FIELD = `${CALLER_ROLE_HEADER}: viewer`;
+const VIEWER_HEADERS = Buffer.from(`${HEADER_VERSION}\r\n${VIEWER_FIELD}\r\n\r\n`);
+const ROLE_NAME = CALLER_ROLE_HEADER.toLowerCase();
+
+interface PendingHeaders {
+  target: string;
+  headerSize: number;
+  totalSize: number;
+}
 
 export interface NatsSubFirewallHooks {
   forward: (chunk: Buffer) => void;
@@ -17,7 +25,7 @@ export class NatsSubFirewall {
 
   private buffer: Buffer = Buffer.alloc(0);
   private payloadRemaining = 0;
-  private viewerLineAt = 0;
+  private pendingHeaders?: PendingHeaders;
   private closed = false;
   private readonly allowedPrefixes: string[];
 
@@ -52,12 +60,14 @@ export class NatsSubFirewall {
 
   private drain(): void {
     while (!this.closed && this.buffer.length > 0) {
+      if (this.pendingHeaders) {
+        if (this.buffer.length < this.pendingHeaders.headerSize) return;
+        this.forwardHeaders(this.pendingHeaders);
+        continue;
+      }
+
       if (this.payloadRemaining > 0) {
-        if (this.payloadRemaining === this.viewerLineAt) {
-          this.hooks.forward(VIEWER_LINE);
-          this.viewerLineAt = 0;
-        }
-        const take = Math.min(this.payloadRemaining - this.viewerLineAt, this.buffer.length);
+        const take = Math.min(this.payloadRemaining, this.buffer.length);
         this.hooks.forward(this.buffer.subarray(0, take));
         this.buffer = this.buffer.subarray(take);
         this.payloadRemaining -= take;
@@ -159,15 +169,26 @@ export class NatsSubFirewall {
     }
 
     const [headerSize, totalSize] = sizes;
-    if (headerSize < MIN_HEADERS || totalSize < headerSize) {
+    if (headerSize > MAX_HEADERS || totalSize < headerSize) {
       this.fail('malformed HPUB frame');
       return;
     }
 
-    this.hooks.forward(Buffer.from(`HPUB ${target} ${headerSize + VIEWER_LINE.length} ${totalSize + VIEWER_LINE.length}\r\n`));
-    this.payloadRemaining = totalSize + CRLF.length;
-    // before the blank line that ends the client's headers
-    this.viewerLineAt = this.payloadRemaining - (headerSize - CRLF.length);
+    this.pendingHeaders = { target, headerSize, totalSize };
+  }
+
+  private forwardHeaders({ target, headerSize, totalSize }: PendingHeaders): void {
+    const headers = viewerHeaders(this.buffer.subarray(0, headerSize));
+    this.buffer = this.buffer.subarray(headerSize);
+    this.pendingHeaders = undefined;
+    if (!headers) {
+      this.fail('malformed HPUB headers');
+      return;
+    }
+
+    this.hooks.forward(Buffer.from(`HPUB ${target} ${headers.length} ${headers.length + totalSize - headerSize}\r\n`));
+    this.hooks.forward(headers);
+    this.payloadRemaining = totalSize - headerSize + CRLF.length;
   }
 
   private isSubjectAllowed(subject: string): boolean {
@@ -182,4 +203,17 @@ export class NatsSubFirewall {
 
     return this.allowedPrefixes.some((prefix) => subject === prefix || subject.startsWith(`${prefix}.`));
   }
+}
+
+function viewerHeaders(block: Buffer): Buffer | undefined {
+  const text = block.toString('latin1');
+  if (!text.endsWith('\r\n\r\n')) return undefined;
+
+  const [version, ...fields] = text.slice(0, -4).split('\r\n');
+  if (version !== HEADER_VERSION && !version.startsWith(`${HEADER_VERSION} `)) return undefined;
+  if ([version, ...fields].some((line) => line.includes('\r') || line.includes('\n'))) return undefined;
+  if (fields.some((field) => field.indexOf(':') < 1)) return undefined;
+
+  const kept = fields.filter((field) => field.slice(0, field.indexOf(':')).trim().toLowerCase() !== ROLE_NAME);
+  return Buffer.from([version, ...kept, VIEWER_FIELD, '', ''].join('\r\n'), 'latin1');
 }
