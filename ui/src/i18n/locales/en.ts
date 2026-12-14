@@ -1341,8 +1341,10 @@ export default {
         uninstall_remove_storage_hint: "Permanently removes this plugin's settings, databases and caches.",
         compatibility_engine: 'Requires {engine} {required} (installed: {current})',
         confirm_unregister_server: 'Are you sure you want to unregister the server?',
-        confirm_enable_cloud: 'Turn on cloud access? Your apps then find this server from anywhere.',
-        confirm_enable_cloud_after_pairing: 'Cloud access is still off. Turn it on so your apps find this server away from home?',
+        confirm_enable_cloud:
+          'Turn on cloud access? Your apps then find this server from anywhere. Without an address of your own, the connection runs through a temporary Cloudflare tunnel.',
+        confirm_enable_cloud_after_pairing:
+          'Cloud access is still off. Turn it on so your apps find this server away from home? Without an address of your own, the connection runs through a temporary Cloudflare tunnel.',
         confirm_disable_cloud_remote: 'Disabling cloud access will end your current remote session. You will be redirected to the cloud sign-in. Continue?',
         confirm_disable_cloud_local: 'Disabling cloud access ends remote sessions that signed in with camera.ui Cloud. Local connections stay. Continue?',
       },

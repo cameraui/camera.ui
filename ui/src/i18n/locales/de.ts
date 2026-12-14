@@ -1352,8 +1352,10 @@ export default {
         uninstall_remove_storage_hint: 'Entfernt dauerhaft die Einstellungen, Datenbanken und Caches dieses Plugins.',
         compatibility_engine: 'Benötigt {engine} {required} (installiert: {current})',
         confirm_unregister_server: 'Möchtest du den Server wirklich deregistrieren?',
-        confirm_enable_cloud: 'Cloud-Zugriff einschalten? Deine Apps finden diesen Server dann von überall.',
-        confirm_enable_cloud_after_pairing: 'Der Cloud-Zugriff ist noch aus. Einschalten, damit deine Apps diesen Server auch unterwegs finden?',
+        confirm_enable_cloud:
+          'Cloud-Zugriff einschalten? Deine Apps finden diesen Server dann von überall. Ohne eigene Adresse läuft die Verbindung über einen temporären Cloudflare-Tunnel.',
+        confirm_enable_cloud_after_pairing:
+          'Der Cloud-Zugriff ist noch aus. Einschalten, damit deine Apps diesen Server auch unterwegs finden? Ohne eigene Adresse läuft die Verbindung über einen temporären Cloudflare-Tunnel.',
         confirm_disable_cloud_remote: 'Das Deaktivieren beendet deine aktuelle Remote-Sitzung. Du wirst zur Cloud-Anmeldung weitergeleitet. Fortfahren?',
         confirm_disable_cloud_local:
           'Das Deaktivieren beendet Remote-Sitzungen, die mit der camera.ui Cloud angemeldet sind. Lokale Verbindungen bleiben bestehen. Fortfahren?',
@@ -2673,7 +2675,7 @@ export default {
     appearance: 'Erscheinungsbild',
     backup: 'Backup',
     cameras: 'Kameras',
-    camview: 'Kameransicht',
+    camview: 'Camview',
     console: 'Konsole',
     logs: 'Protokolle',
     extras: 'Extras',
