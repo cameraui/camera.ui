@@ -14,3 +14,22 @@ export interface TimelineBlock {
 }
 
 export type PlayStep = 'hold' | 'follow' | 'continue' | 'switch' | 'end';
+
+export interface EpisodeChapter {
+  camera: string;
+  time: string;
+  duration: string;
+}
+
+export interface EpisodeStoryProps {
+  title?: string;
+  description?: string;
+  chapters: EpisodeChapter[];
+  active: number;
+}
+
+export interface EpisodeStoryEmits {
+  select: [index: number];
+}
+
+export type EpisodePage = 'story' | 'find';

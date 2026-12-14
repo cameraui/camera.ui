@@ -4390,6 +4390,7 @@ export default {
         bundle_failed: 'Das Support-Paket konnte nicht erstellt werden',
       },
       second_angle: 'Zweiter Winkel',
+      episode_story: 'Story',
       no_preview: 'Keine Vorschau',
       prev_image: 'Vorheriges Bild',
       next_image: 'Nächstes Bild',

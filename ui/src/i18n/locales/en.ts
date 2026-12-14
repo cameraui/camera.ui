@@ -4370,6 +4370,7 @@ export default {
         bundle_failed: 'The support bundle could not be created',
       },
       second_angle: 'Second angle',
+      episode_story: 'Story',
       no_preview: 'No preview',
       prev_image: 'Previous image',
       next_image: 'Next image',

@@ -183,12 +183,36 @@
       </div>
     </div>
 
-    <div v-if="episode.description?.description" class="w-full px-4 pb-3 flex gap-2 items-start">
-      <i-tabler:sparkles class="w-4 h-4 shrink-0 mt-0.5 text-color" />
-      <p class="flex-1 min-w-0 text-xs text-muted text-wrap">{{ episode.description.description }}</p>
-    </div>
+    <template v-if="mdBreakpoint">
+      <div ref="pagesRef" class="episode-pages" :class="{ 'episode-pages-last': pages.length < 2 }">
+        <CuiFindObjectView v-if="findOpen" layout="grid" @open="openFindMatch" @show-all="showAllSimilar" />
+        <EpisodeStory v-else :title="episode.description?.title" :description="episode.description?.description" :chapters :active="blockIndex" @select="jumpTo" />
+      </div>
 
-    <CuiFindObjectView v-if="findOpen" layout="grid" :class="mdBreakpoint ? 'similar-below' : 'similar-side'" @open="openFindMatch" @show-all="showAllSimilar" />
+      <div v-if="pages.length > 1" role="tablist" :aria-label="t('components.timeline.views')" class="episode-dots">
+        <button
+          v-for="view in pages"
+          :key="view"
+          type="button"
+          role="tab"
+          :aria-selected="view === page"
+          :aria-label="view === 'find' ? t('components.similar.search') : t('views.recordings.episode_story')"
+          class="episode-dot"
+          @click="showPage(view)"
+        >
+          <span :class="{ 'is-active': view === page, 'has-matches': view === 'find' && find.count.value }" />
+        </button>
+      </div>
+    </template>
+
+    <template v-else>
+      <div v-if="episode.description?.description" class="w-full px-4 pb-3 flex gap-2 items-start">
+        <i-tabler:sparkles class="w-4 h-4 shrink-0 mt-0.5 text-color" />
+        <p class="flex-1 min-w-0 text-xs text-muted text-wrap">{{ episode.description.description }}</p>
+      </div>
+
+      <CuiFindObjectView v-if="findOpen" layout="grid" class="similar-side" @open="openFindMatch" @show-all="showAllSimilar" />
+    </template>
   </div>
 </template>
 
@@ -206,6 +230,7 @@ import { frozenReaction } from '@/utils/frozenPicture.js';
 import { hapticImpact } from '@/common/haptics.js';
 import { createLongPress } from '@/utils/longPress.js';
 import { awaitingPicture, noticeKey, playStep, showsPosition } from './playback.js';
+import EpisodeStory from './EpisodeStory.vue';
 
 import type CameraStreamEventView from '@/components/CuiDialog/templates/CameraStreamEvent/CameraStreamEvent.vue';
 import type { FindPick } from '@/components/CuiFindObjectView/types.js';
@@ -216,7 +241,7 @@ import type { NvrPlayback } from '@camera.ui/nvr';
 import type { DBCamera } from '@shared/types';
 import type { DynamicDialogInstance } from 'openvue/dynamicdialogoptions';
 import type { Ref } from 'vue';
-import type { EpisodePlayerProps, PlayStep, TimelineBlock } from './types.js';
+import type { EpisodeChapter, EpisodePage, EpisodePlayerProps, PlayStep, TimelineBlock } from './types.js';
 
 const props = defineProps<EpisodePlayerProps>();
 
@@ -243,6 +268,8 @@ const HANDOFF_WAIT_MS = 1200;
 const TRANSITION_MAX_MS = 1500;
 const LEAD_RESYNC_MS = 1500;
 const JUMP_FRAME_TOLERANCE_MS = 5000;
+const SECONDS = new Intl.NumberFormat(undefined, { style: 'unit', unit: 'second', unitDisplay: 'narrow' });
+const MINUTES = new Intl.NumberFormat(undefined, { style: 'unit', unit: 'minute', unitDisplay: 'narrow' });
 
 const memberCameraIds = [...new Set(props.episode.members.map((m) => m.cameraId))];
 const angleBlocks = (props.episode.blocks ?? []).filter((block) => block.secondAngle);
@@ -253,10 +280,16 @@ const totalMs = Math.max(
 );
 const firstBlockMs = blocks[0]?.startMs ?? props.episode.startTime;
 const lastBlockMs = blocks[blocks.length - 1]?.endMs ?? props.episode.endTime;
+const chapters: EpisodeChapter[] = blocks.map((block) => ({
+  camera: cameraName(block.cameraId),
+  time: boundLabel(block.startMs),
+  duration: durationLabel(block.endMs - block.startMs),
+}));
 
 const stageRef = useTemplateRef('stageRef');
 const stageContentRef = useTemplateRef('stageContentRef');
 const stripRef = useTemplateRef('stripRef');
+const pagesRef = useTemplateRef('pagesRef');
 const blockIndex = ref(0);
 const playheadMs = ref(firstBlockMs);
 const angleCameraId = ref<string | null>(null);
@@ -280,12 +313,20 @@ let tapByTouch = false;
 
 const find = useFindObject();
 const findOpen = computed(() => find.segment.value === 'find');
+const page = computed<EpisodePage>(() => (findOpen.value ? 'find' : 'story'));
 
 provide(FindObjectKey, find);
 useDialogSidePanel(() => findOpen.value, SIMILAR_PANEL_WIDTH);
 
 const stageSize = useElementSize(stageRef);
 const controls = useControlsVisibility(stageRef);
+useTabSwipe(
+  pagesRef,
+  (direction) => {
+    if (pages.value.length > 1) showPage(direction === 'left' ? 'find' : 'story');
+  },
+  { exclude: ['.p-slider'] },
+);
 const stripWidth = useElementSize(stripRef).width;
 const {
   zoomingIn: stageZoomingIn,
@@ -370,6 +411,7 @@ const isPlaying = computed(() => mode.value === 'play');
 const visibleCamera = computed(() => props.cameraById.get(visibleCameraId.value));
 const isAdmin = computed(() => hasPermission(undefined, 'admin'));
 const canFind = computed(() => find.available.value && Boolean(visibleCamera.value?.assignments?.object));
+const pages = computed<EpisodePage[]>(() => (canFind.value || findOpen.value ? ['story', 'find'] : ['story']));
 
 const {
   frozen,
@@ -658,6 +700,12 @@ function boundLabel(tMs: number): string {
   return new Date(tMs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
+function durationLabel(ms: number): string {
+  const seconds = Math.max(Math.round(ms / 1000), 1);
+  if (seconds < 60) return SECONDS.format(seconds);
+  return [MINUTES.format(Math.floor(seconds / 60)), seconds % 60 ? SECONDS.format(seconds % 60) : ''].filter(Boolean).join(' ');
+}
+
 function setStageEl(id: string, el: HTMLElement | null): void {
   if (el) stageEls.set(id, el);
   else stageEls.delete(id);
@@ -862,14 +910,24 @@ function togglePlay(): void {
 function jumpBlock(dir: 1 | -1): void {
   const block = currentBlock.value;
   if (!block) return;
-  beginHandoffTransition();
 
   if (dir === -1 && playheadMs.value - block.startMs > 1500) {
+    beginHandoffTransition();
     seekTo(block.offsetMs);
     return;
   }
-  const target = blocks[blockIndex.value + dir];
-  if (target) seekTo(target.offsetMs);
+  jumpTo(blockIndex.value + dir);
+}
+
+function jumpTo(index: number): void {
+  const target = blocks[index];
+  if (!target) return;
+  beginHandoffTransition();
+  seekTo(target.offsetMs);
+}
+
+function showPage(view: EpisodePage): void {
+  find.segment.value = view === 'find' ? 'find' : 'timeline';
 }
 
 function stripPositionFromEvent(e: PointerEvent): number {
@@ -1057,11 +1115,59 @@ defineExpose({
   border-left: 1px solid var(--border-color);
 }
 
-.similar-below {
+.episode-pages {
+  display: flex;
+  flex-direction: column;
   flex: 1 1 0;
   min-height: 0;
-  padding-bottom: env(safe-area-inset-bottom);
   border-top: 1px solid var(--border-color);
+}
+
+.episode-pages-last {
+  padding-bottom: var(--safe-area-inset-bottom);
+}
+
+.episode-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: calc(35px + var(--safe-area-inset-bottom));
+  padding-bottom: var(--safe-area-inset-bottom);
+}
+
+.episode-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 100%;
+  cursor: pointer;
+}
+
+.episode-dot span {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.35;
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+}
+
+.episode-dot span.has-matches {
+  background: var(--p-primary-color);
+  opacity: 0.8;
+}
+
+.episode-dot span.is-active {
+  opacity: 1;
+  transform: scale(1.15);
+}
+
+.episode-dot:hover span:not(.is-active) {
+  opacity: 0.7;
 }
 
 .control-bar-btn {

@@ -459,6 +459,7 @@ declare module 'vue' {
     EditWorker: typeof import('./../components/CuiDialog/templates/EditWorker/EditWorker.vue')['default']
     EpisodeCard: typeof import('./../components/CuiCameraEvents/EpisodeCard.vue')['default']
     EpisodePlayer: typeof import('./../components/CuiDialog/templates/EpisodePlayer/EpisodePlayer.vue')['default']
+    EpisodeStory: typeof import('./../components/CuiDialog/templates/EpisodePlayer/EpisodeStory.vue')['default']
     EpisodeTrace: typeof import('./../components/CuiDialog/templates/EpisodeTrace/EpisodeTrace.vue')['default']
     EventTrace: typeof import('./../components/CuiDialog/templates/EventTrace/EventTrace.vue')['default']
     EventTraceScrubber: typeof import('./../components/CuiDialog/templates/EventTrace/EventTraceScrubber.vue')['default']

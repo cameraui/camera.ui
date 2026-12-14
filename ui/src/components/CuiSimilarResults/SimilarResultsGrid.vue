@@ -40,7 +40,7 @@ import { CamerasQuery } from '@/api/routes/cameras.js';
 import CuiRecordingsGrid from '@/components/CuiRecordings/CuiRecordingsGrid.vue';
 import CuiVirtualScroller from '@/components/CuiVirtualScroller/CuiVirtualScroller.vue';
 import { provideEventHoverPreview } from '@/composables/provideEventHoverPreview.js';
-import { SIMILAR_CARD_GAP } from './types.js';
+import { SIMILAR_CARD_GAP, SIMILAR_CARD_MIN_WIDTH } from './types.js';
 
 import type { RecordedEvent } from '@camera.ui/nvr';
 import type { DBCamera } from '@shared/types';
@@ -77,14 +77,13 @@ const listProps = computed(() =>
         itemKey,
         style: { '--similar-card': `${cardSize.value}px`, '--similar-gap': `${SIMILAR_CARD_GAP}px` },
       }
-    : { items: props.items, minItemWidth: 180, gap: SIMILAR_CARD_GAP, itemKey },
+    : { items: props.items, minItemWidth: SIMILAR_CARD_MIN_WIDTH, gap: SIMILAR_CARD_GAP, itemKey },
 );
 
 function itemKey(item: T): string {
   return item.key;
 }
 
-// a mouse wheel scrolls vertically, the strip runs sideways
 function onWheel(event: WheelEvent): void {
   const scroller = listRef.value?.firstElementChild;
   if (props.layout !== 'strip' || !scroller || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;

@@ -23,6 +23,7 @@ export interface SimilarResultsGridEmits<T extends SimilarResultItem> {
 export const SIMILAR_PANEL_WIDTH = 280;
 
 export const SIMILAR_CARD_GAP = 8;
+export const SIMILAR_CARD_MIN_WIDTH = 170;
 
 export interface SimilarResultItem {
   key: string;
