@@ -33,6 +33,7 @@ export interface UseConnectionReturn {
 }
 
 const IN_TROUBLE_MS = 30_000;
+const HINT_AFTER_MS = 15_000;
 
 export function useConnection(): UseConnectionReturn {
   const connection = getConnection();
@@ -62,7 +63,7 @@ export function useConnection(): UseConnectionReturn {
   });
 
   const inTrouble = computed(() => connection.troubleElapsedMs.value >= IN_TROUBLE_MS);
-  const troubleHint = computed(() => (inTrouble.value ? connection.routeHint.value : null));
+  const troubleHint = computed(() => (connection.troubleElapsedMs.value >= HINT_AFTER_MS ? connection.routeHint.value : null));
 
   const nextRetryAt = computed(() => {
     const p = connection.phase.value;
