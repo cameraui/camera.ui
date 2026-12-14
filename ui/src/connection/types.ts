@@ -21,6 +21,8 @@ import type { ConnectionAttemptLog } from './attempts.js';
 
 export type ConnectionMode = 'direct' | 'cloud';
 
+export type RouteHint = 'home_only' | 'server_offline';
+
 export type DiscoverFn = (signal: AbortSignal) => Promise<readonly Endpoint[]>;
 export type ProbeFn = (ctx: ProbeContext) => Promise<Tokens>;
 export type RefreshFn = (target: ConnectionTarget, reason: RefreshReason) => Promise<Tokens>;
@@ -62,6 +64,7 @@ export interface ConnectionOptions {
   readonly logger?: Logger;
   readonly storageNamespace?: string;
   readonly transportOptions?: TransportOptions;
+  readonly routeHint?: ShallowRef<RouteHint | null>;
 }
 
 export interface Connection {
@@ -79,6 +82,7 @@ export interface Connection {
   readonly ws: WsTransport;
 
   readonly lastReachableEndpoint: Ref<string | null>;
+  readonly routeHint: ShallowRef<RouteHint | null>;
   readonly troubleElapsedMs: ComputedRef<number>;
   readonly hasBeenOnline: Ref<boolean>;
 

@@ -13,7 +13,7 @@ import { createCloudSessionLifecycle } from '../cloudSessionLifecycle.js';
 
 import type { Logger } from '@camera.ui/logger';
 import type { CloudSessionLifecycle } from '../cloudSessionLifecycle.js';
-import type { AuthApi, CloudSession, CloudSessionHolder, ConnectionOptions } from '../types.js';
+import type { AuthApi, CloudSession, CloudSessionHolder, ConnectionOptions, RouteHint } from '../types.js';
 
 export interface CloudModeBundle {
   readonly options: ConnectionOptions;
@@ -52,7 +52,8 @@ export function buildCloudMode(options: CloudModeOptions): CloudModeBundle {
 
   const storage = createStorageAdapter();
   const serverId = options.initialSession.serverId;
-  const discover = createDiscoverCloud({ api, cloudSession, cloudSessionLifecycle, storage, serverId, logger: options.logger });
+  const routeHint = shallowRef<RouteHint | null>(null);
+  const discover = createDiscoverCloud({ api, cloudSession, cloudSessionLifecycle, storage, serverId, logger: options.logger, routeHint });
   const refresh = createRefresh(api);
 
   const connectionOptions: ConnectionOptions = {
@@ -73,6 +74,7 @@ export function buildCloudMode(options: CloudModeOptions): CloudModeBundle {
     },
     storageNamespace: serverId,
     logger: options.logger,
+    routeHint,
   };
 
   return { options: connectionOptions, api, cloudSession, cloudSessionLifecycle };

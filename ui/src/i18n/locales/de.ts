@@ -1352,10 +1352,11 @@ export default {
         uninstall_remove_storage_hint: 'Entfernt dauerhaft die Einstellungen, Datenbanken und Caches dieses Plugins.',
         compatibility_engine: 'Benötigt {engine} {required} (installiert: {current})',
         confirm_unregister_server: 'Möchtest du den Server wirklich deregistrieren?',
-        confirm_enable_cloud: 'Remote-Zugriff auf diesen Server über die camera.ui Cloud erlauben?',
-        confirm_enable_cloud_after_pairing: 'Der Cloud-Zugriff ist noch aus. Einschalten, um diesen Server über die camera.ui Cloud zu erreichen?',
+        confirm_enable_cloud: 'Cloud-Zugriff einschalten? Deine Apps finden diesen Server dann von überall.',
+        confirm_enable_cloud_after_pairing: 'Der Cloud-Zugriff ist noch aus. Einschalten, damit deine Apps diesen Server auch unterwegs finden?',
         confirm_disable_cloud_remote: 'Das Deaktivieren beendet deine aktuelle Remote-Sitzung. Du wirst zur Cloud-Anmeldung weitergeleitet. Fortfahren?',
-        confirm_disable_cloud_local: 'Das Deaktivieren trennt Remote-Sitzungen, die über die Cloud laufen. Lokale Verbindungen bleiben bestehen. Fortfahren?',
+        confirm_disable_cloud_local:
+          'Das Deaktivieren beendet Remote-Sitzungen, die mit der camera.ui Cloud angemeldet sind. Lokale Verbindungen bleiben bestehen. Fortfahren?',
       },
       title: {
         config: 'Konfiguration',
@@ -2543,7 +2544,8 @@ export default {
     connected_wan: 'Verbunden über Internet',
     unreachable: 'Server nicht erreichbar',
     pick_server: 'Anderen Server wählen',
-    direct_home_only: 'Dieser Server öffnet sich nur zu Hause oder über VPN. Fernzugriff richtest du unter Einstellungen > Remote Zugriff ein.',
+    home_only: 'Dieser Server öffnet sich nur zu Hause oder über VPN. Fernzugriff richtest du unter Einstellungen > Remote Zugriff ein.',
+    server_offline: 'Die camera.ui Cloud findet deinen Server gerade nicht. Prüf, ob er läuft.',
     direct_quick_tunnel:
       'Unterwegs läuft dieser Server über einen Quick Tunnel, dessen Adresse sich bei jedem Neustart ändert. Ein Tunnel mit Token oder eine eigene Domain behält sie.',
     not_connected: 'Nicht verbunden. Es wurde nichts gesendet.',
@@ -4809,7 +4811,7 @@ export default {
         'Lege einen benutzerdefinierten Namen für diesen Server fest. Dieser Name wird im Cloud-Dashboard angezeigt und hilft dir, diesen Server zu identifizieren.',
       server_name_label: 'Name',
       tunnel_status: 'Tunnel',
-      tunnel_status_info: 'Zeigt den Status der Remote-Tunnel-Verbindung für den Cloud-Zugriff an.',
+      tunnel_status_info: 'Zeigt, ob dieser Server mit der camera.ui Cloud verbunden ist, die deinen Apps sagt, wo er zu finden ist.',
       tunnel_connected: 'Verbunden',
       tunnel_disconnected: 'Getrennt',
       cloudflare_login_waiting: 'Warte auf Autorisierung...',

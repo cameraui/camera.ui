@@ -28,7 +28,7 @@ const NOTICE_MS = 3_000;
 const { t } = useI18n();
 const { bottombarHeight } = useSharedCuiStates();
 const connection = useConnection();
-const { bannerMode, inTrouble, isOnline, target } = connection;
+const { bannerMode, inTrouble, isOnline, target, troubleHint } = connection;
 const { restarting } = useServerRestart();
 const mode = useBootMode();
 
@@ -49,6 +49,7 @@ const statusText = computed(() => {
     return name ? t('connection.connecting_to', { name }) : t('connection.connecting_remote');
   }
   if (bannerMode.value === 'degraded') return t('connection.degraded');
+  if (troubleHint.value) return t(`connection.${troubleHint.value}`);
   if (bannerMode.value !== null) return t('connection.reconnecting');
   return t('connection.restarting');
 });
@@ -115,7 +116,7 @@ onUnmounted(() => {
   border-radius: var(--p-overlay-popover-border-radius);
   background: var(--card-background);
   border: 1px solid var(--border-color);
-  max-width: calc(100vw - 2rem);
+  max-width: min(calc(100vw - 2rem), 28rem);
 }
 
 .cui-connection-indicator__content {
@@ -127,7 +128,6 @@ onUnmounted(() => {
 .cui-connection-indicator__text {
   font-size: 0.875rem;
   color: var(--text-color);
-  white-space: nowrap;
 }
 
 .cui-connection-indicator__button {

@@ -13,7 +13,7 @@ import { instanceOverride } from '../instance.js';
 
 import type { Logger } from '@camera.ui/logger';
 import type { DirectServer } from '../directServer.js';
-import type { AuthApi, ConnectionOptions } from '../types.js';
+import type { AuthApi, ConnectionOptions, RouteHint } from '../types.js';
 
 export interface DirectModeBundle {
   readonly options: ConnectionOptions;
@@ -38,6 +38,7 @@ export function buildDirectMode(endpointUrl: string, logger?: Logger, directServ
   const network = createNetworkAdapters();
   const refresh = createRefresh(api);
   const probe = createProbe(api, refresh);
+  const routeHint = shallowRef<RouteHint | null>(null);
 
   const options: ConnectionOptions = {
     adapters: {
@@ -48,7 +49,7 @@ export function buildDirectMode(endpointUrl: string, logger?: Logger, directServ
       wakeSource: createWakeSource(),
     },
     callbacks: {
-      discover: directServer ? createDiscoverDirectServer() : createDiscoverDirect(endpointUrl),
+      discover: directServer ? createDiscoverDirectServer(routeHint) : createDiscoverDirect(endpointUrl),
       probe: embedHost() || isProxySignIn() ? createEmbedProbe(probe) : probe,
       refresh: refresh.refresh,
       bindRefresh: refresh.bindCoordination,
@@ -58,6 +59,7 @@ export function buildDirectMode(endpointUrl: string, logger?: Logger, directServ
     transportOptions: isProxySignIn() ? { http: { authorize: async () => {} } } : undefined,
     logger,
     storageNamespace: storageNamespace(directServer),
+    routeHint,
   };
 
   return { options, api };

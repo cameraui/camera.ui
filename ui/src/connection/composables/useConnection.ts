@@ -2,6 +2,7 @@ import { getConnection } from '../instance.js';
 
 import type { ConnectionPhase, ConnectionSignal, ConnectionTarget } from '@camera.ui/transport';
 import type { ComputedRef, Ref, ShallowRef } from 'vue';
+import type { RouteHint } from '../types.js';
 
 export type BannerMode = 'connecting' | 'reconnecting' | 'degraded' | null;
 
@@ -22,6 +23,7 @@ export interface UseConnectionReturn {
   readonly isOffline: ComputedRef<boolean>;
   readonly bannerMode: ComputedRef<BannerMode>;
   readonly inTrouble: ComputedRef<boolean>;
+  readonly troubleHint: ComputedRef<RouteHint | null>;
   readonly nextRetryAt: ComputedRef<number | null>;
   readonly offlineReason: ComputedRef<string | null>;
 
@@ -60,6 +62,7 @@ export function useConnection(): UseConnectionReturn {
   });
 
   const inTrouble = computed(() => connection.troubleElapsedMs.value >= IN_TROUBLE_MS);
+  const troubleHint = computed(() => (inTrouble.value ? connection.routeHint.value : null));
 
   const nextRetryAt = computed(() => {
     const p = connection.phase.value;
@@ -86,6 +89,7 @@ export function useConnection(): UseConnectionReturn {
     isOffline,
     bannerMode,
     inTrouble,
+    troubleHint,
     nextRetryAt,
     offlineReason,
     boot: (id) => connection.boot(id),

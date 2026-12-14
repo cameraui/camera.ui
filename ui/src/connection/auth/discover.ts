@@ -7,8 +7,9 @@ import { isCandidateUrl, isLanCandidate } from './api.js';
 
 import type { Logger } from '@camera.ui/logger';
 import type { Endpoint, StorageAdapter } from '@camera.ui/transport';
+import type { ShallowRef } from 'vue';
 import type { CloudSessionLifecycle } from '../cloudSessionLifecycle.js';
-import type { AuthApi, CloudSessionHolder, DiscoverFn, TunnelAddresses } from '../types.js';
+import type { AuthApi, CloudSessionHolder, DiscoverFn, RouteHint, TunnelAddresses } from '../types.js';
 
 const CACHED_POOL_TTL_MS = 24 * 60 * 60 * 1_000;
 const CACHED_POOL_KEY = 'camera.ui:connection:discoverPool';
@@ -23,6 +24,14 @@ function buildPool(addresses: TunnelAddresses): Endpoint[] {
     pool.push({ url, mode: 'direct-wan', priority: 1 });
   }
   return pool;
+}
+
+function routeHintOf(pool: readonly Endpoint[]): RouteHint | null {
+  return pool.length > 0 && pool.every((endpoint) => endpoint.mode === 'direct-lan') ? 'home_only' : null;
+}
+
+function serverNotConnected(err: unknown): boolean {
+  return axios.isAxiosError(err) && err.response?.status === 503 && err.response.headers?.['retry-after'] !== undefined;
 }
 
 function screenPersistedPool(pool: readonly Endpoint[]): Endpoint[] {
@@ -58,14 +67,16 @@ export function createDiscoverDirect(endpointUrl: string): DiscoverFn {
   return async () => overridePool() ?? defaultPool;
 }
 
-export function createDiscoverDirectServer(): DiscoverFn {
+export function createDiscoverDirectServer(routeHint: ShallowRef<RouteHint | null>): DiscoverFn {
   return async () => {
     const override = overridePool();
     if (override) return override;
     const server = getDirectServer();
     if (!server) return [];
     await trustDirectServer(server);
-    return directServerPool(server);
+    const pool = directServerPool(server);
+    routeHint.value = routeHintOf(pool);
+    return pool;
   };
 }
 
@@ -76,10 +87,11 @@ export interface DiscoverCloudOptions {
   readonly storage?: StorageAdapter;
   readonly serverId?: string;
   readonly logger?: Logger;
+  readonly routeHint?: ShallowRef<RouteHint | null>;
 }
 
 export function createDiscoverCloud(options: DiscoverCloudOptions): DiscoverFn {
-  const { api, cloudSession, cloudSessionLifecycle, storage, serverId, logger } = options;
+  const { api, cloudSession, cloudSessionLifecycle, storage, serverId, logger, routeHint } = options;
   const poolKey = serverId ? `${CACHED_POOL_KEY}:${serverId}` : CACHED_POOL_KEY;
 
   let cachedPool: Endpoint[] | null = null;
@@ -152,6 +164,7 @@ export function createDiscoverCloud(options: DiscoverCloudOptions): DiscoverFn {
         }
       }
 
+      if (routeHint) routeHint.value = routeHintOf(pool);
       if (pool.length === 0) return takeCachedPool('empty pool') ?? pool;
 
       remintedThisStreak = false;
@@ -162,6 +175,7 @@ export function createDiscoverCloud(options: DiscoverCloudOptions): DiscoverFn {
       return withTrust(pool, addresses.ca);
     } catch (err) {
       if (signal.aborted) throw err;
+      if (routeHint) routeHint.value = serverNotConnected(err) ? 'server_offline' : null;
       const status = axios.isAxiosError(err) ? err.response?.status : undefined;
 
       if (status === 401 || status === 403) {

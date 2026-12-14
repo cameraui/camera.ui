@@ -25,7 +25,7 @@ export function useDirectServerSync() {
       await trustDirectServer(getDirectServer()!);
 
       if (routeNote && routeNote !== before.routeNote) {
-        toast.add({ severity: 'info', detail: t(routeNote === 'home-only' ? 'connection.direct_home_only' : 'connection.direct_quick_tunnel'), life: 10_000 });
+        toast.add({ severity: 'info', detail: t(routeNote === 'home-only' ? 'connection.home_only' : 'connection.direct_quick_tunnel'), life: 10_000 });
       }
     } catch (err) {
       log.debug('direct server sync failed', err);

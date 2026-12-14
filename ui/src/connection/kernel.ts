@@ -36,7 +36,7 @@ import {
 import { createTransports } from './transports.js';
 
 import type { ConnectionPhase, ConnectionSignal, ConnectionTarget, Persistence, ReducerContext, TokenLifecycle } from '@camera.ui/transport';
-import type { Connection, ConnectionOptions } from './types.js';
+import type { Connection, ConnectionOptions, RouteHint } from './types.js';
 
 const DEFAULT_API_PREFIX = '/api';
 const PERSIST_STORAGE_KEY = 'camera.ui:connection:target';
@@ -75,6 +75,7 @@ export function createConnection(options: ConnectionOptions): Connection {
   const signal = shallowRef<ConnectionSignal>(signalHandle.current);
 
   const lastReachableEndpoint = ref<string | null>(null);
+  const routeHint = options.routeHint ?? shallowRef<RouteHint | null>(null);
   const cleanups: Array<() => void> = [];
 
   const troubleSince = ref<number | null>(null);
@@ -599,6 +600,7 @@ export function createConnection(options: ConnectionOptions): Connection {
     natsBulk,
     ws,
     lastReachableEndpoint,
+    routeHint,
     troubleElapsedMs,
     hasBeenOnline,
     boot,

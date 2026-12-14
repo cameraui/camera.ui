@@ -4,6 +4,7 @@
       <div v-if="showConnecting" key="connecting" class="flex flex-col items-center gap-4 pb-12">
         <ProgressSpinner stroke-width="4" class="w-12! h-12!" />
         <p class="text-muted text-sm text-center">{{ connectingText }}</p>
+        <p v-if="troubleHint" class="text-muted text-xs text-center max-w-xs">{{ $t(`connection.${troubleHint}`) }}</p>
         <Button v-if="inTrouble" size="small" severity="secondary" :label="$t('connection.retry')" @click="onRetry" />
       </div>
 
@@ -169,7 +170,7 @@ const dialog = useCuiDialog();
 const { t } = useI18n();
 const mode = useBootMode();
 const connection = useConnection();
-const { isNeedsAuth, isOnline, inTrouble } = connection;
+const { isNeedsAuth, isOnline, inTrouble, troubleHint } = connection;
 const { loginNotice } = useBackupRestore();
 
 const authStore = useAuthStore();
