@@ -1,4 +1,4 @@
-import { useNvrDataEpoch, useSimilarSearch } from '@camera.ui/nvr';
+import { isNvrPaused, useNvrDataEpoch, useSimilarSearch } from '@camera.ui/nvr';
 
 import { findItems } from '@/components/CuiFindObjectView/utils.js';
 
@@ -96,7 +96,7 @@ export function useFindObject(options: UseFindObjectOptions = {}): FindObjectSta
     } catch (err) {
       if (runs.get(pick.id) !== run) return;
       update(pick.id, { result: undefined, searching: false });
-      if (String((err as Error)?.message ?? err).includes('license verification required')) licenseRequired.value = true;
+      if (isNvrPaused(err)) licenseRequired.value = true;
       else log.error('Similar search failed:', err);
     }
   }
