@@ -2,6 +2,29 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.6.7]
+
+### Added
+
+- **Apple TV: the app speaks German.** It follows your Apple TV's language, and Settings → Language picks English or German for each Apple TV. See [Apple TV](https://docs.cameraui.com/install/tv#around-the-app).
+
+### Changed
+
+- **The app says why it can't reach your server.** When camera.ui Cloud can't find your server or the server opens at home only, the connecting screen and the bar at the bottom say so. See [Troubleshooting](https://docs.cameraui.com/troubleshooting/#can-t-reach-the-server-remotely).
+
+- **The episode player on phones gives Find this object the whole space.** The story and the search are now two pages below the camera strip, swipe or tap the dots to switch. The story page lists the camera stretches, a tap jumps to one. See [Episodes](https://docs.cameraui.com/detection/episodes#the-episode-player).
+
+### Fixed
+
+- **A security fix for accounts without admin rights.**
+
+- **The iPhone app no longer closes when you take a photo for an upload.** The same goes for saving an exported recording or picture to Photos.
+
+- **Smaller fixes in the interface.**
+  - The date above a camera's timeline shows the day instead of the year, in the order of your language
+  - Camview keeps its name in the German menu
+  - On Apple TV an address without a port also finds a server behind a reverse proxy
+
 ## [2.6.6]
 
 ### Added
