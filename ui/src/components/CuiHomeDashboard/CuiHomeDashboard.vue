@@ -13,7 +13,7 @@
       </div>
 
       <CuiHomeDock
-        v-if="narrow && showsDock(page)"
+        v-if="narrow && dockShown"
         v-model:order="dockOrder"
         :cameras="content.cameras"
         :tiles="content.tiles"
@@ -141,7 +141,7 @@
       </div>
 
       <CuiHomeDock
-        v-if="!narrow && showsDock(page)"
+        v-if="!narrow && dockShown"
         v-model:order="dockOrder"
         :cameras="content.cameras"
         :tiles="content.tiles"
@@ -179,7 +179,7 @@
       :editing
       :saving
       :compact
-      :bottom="!narrow && showsDock(page) ? DOCK_CLEARANCE : undefined"
+      :bottom="!narrow && dockShown ? DOCK_CLEARANCE : undefined"
       :panel-open="panelOpen"
       :arrangeable="pageId !== CAMERAS_PAGE"
       @edit="startEdit"
@@ -199,7 +199,7 @@
 import { useAllSensors } from '@camera.ui/browser';
 import { useRecordingExport } from '@camera.ui/nvr';
 import { SensorType } from '@camera.ui/sdk';
-import { HOME_ACTIONS } from '@shared/types';
+import { HOME_ACTIONS, HOME_DOCK_KEYS } from '@shared/types';
 import AutoIcon from '~icons/mdi/auto-mode';
 import DeleteIcon from '~icons/mdi/delete-outline';
 import PencilIcon from '~icons/mdi/pencil-outline';
@@ -397,6 +397,7 @@ const page = computed<DBHomePage>(
   () => draft.value ?? profile.value.pages.find((entry) => entry.id === pageId.value) ?? { id: pageId.value, autoAdd: true, widgets: [], hidden: [] },
 );
 const layoutStored = computed(() => page.value.size === breakpoint.value && page.value.widgets.length > 0);
+const dockShown = computed(() => showsDock(page.value) && (editing.value || (dockOrder.value ?? HOME_DOCK_KEYS).length > 0));
 
 const camerasById = computed(() => new Map(cameras.value.map((camera) => [camera._id, camera])));
 const tilesById = computed(() => new Map(tiles.value.map((sensor) => [sensor.id, sensor])));

@@ -2,6 +2,7 @@
   <div ref="containerRef" class="recordings-grid-root relative">
     <CuiVirtualScroller
       v-if="rows.length > 0 && cellWidth > 0"
+      :key="scrollStart"
       :items="rows"
       :item-size="rowHeight"
       :scroll-height="scrollHeightPx"
@@ -113,7 +114,6 @@ function scrollToTop(): void {
   element?.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// css variables: a style binding sits in every row and would re-render every card on resize
 watchEffect(() => {
   const root = containerRef.value;
   if (!root || !cellWidth.value) return;
@@ -121,18 +121,18 @@ watchEffect(() => {
   root.style.setProperty('--cell-w', `${cellWidth.value}px`);
   root.style.setProperty('--cell-h', `${cellHeight.value}px`);
   root.style.setProperty('--cell-gap', `${props.gap}px`);
+  root.style.setProperty('--scroll-start', `${props.scrollStart}px`);
 });
 
-// rows that don't fill the viewport never scroll, so ask for the next page here
 watch(
-  [() => props.items.length, containerHeight, rowHeight, () => props.hasMore],
+  [() => props.items.length, containerHeight, rowHeight, () => props.hasMore, () => props.scrollStart],
   () => {
     if (fillScheduled) return;
     fillScheduled = true;
     nextTick(() => {
       fillScheduled = false;
       if (!props.hasMore || !rowHeight.value || !containerHeight.value) return;
-      if (rows.value.length * rowHeight.value < containerHeight.value + rowHeight.value) {
+      if (props.scrollStart + rows.value.length * rowHeight.value < containerHeight.value + rowHeight.value) {
         tryLoadMore();
       }
     });
@@ -161,6 +161,10 @@ defineExpose({ scrollToTop, scrollY, loadingMore, element: containerRef });
 
 .recordings-scroll::-webkit-scrollbar {
   display: none;
+}
+
+.recordings-scroll :deep(.p-virtualscroller-content) {
+  padding-top: var(--scroll-start, 0px);
 }
 
 .recordings-row {

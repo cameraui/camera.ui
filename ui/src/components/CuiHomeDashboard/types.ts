@@ -122,6 +122,7 @@ export interface HomeNote {
 export interface HomeDockCategory {
   key: Exclude<DBHomeDockKey, 'cameras'>;
   types: string[];
+  icon: Component;
 }
 
 export interface HomeDockItem {

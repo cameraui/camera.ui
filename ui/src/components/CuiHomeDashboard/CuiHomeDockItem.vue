@@ -183,6 +183,15 @@ onBeforeUnmount(() => cancelAnimationFrame(frame));
   padding: 0 1.125rem 0 0.4375rem;
 }
 
+.home-dock-item--inline .home-dock-item__text {
+  min-width: 4.5rem;
+}
+
+.home-dock-item--inline .home-dock-item__state {
+  width: 0;
+  min-width: 100%;
+}
+
 .home-dock-item__text {
   flex: 1;
   min-width: 0;

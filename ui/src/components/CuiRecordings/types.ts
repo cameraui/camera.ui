@@ -37,6 +37,7 @@ export interface CuiRecordingsGridProps<T> {
   hasMore?: boolean;
   loadMore?: () => void | Promise<void>;
   itemKey?: (item: T) => string | number;
+  scrollStart?: number;
 }
 
 export const CUI_RECORDINGS_GRID_DEFAULTS = {
@@ -45,6 +46,7 @@ export const CUI_RECORDINGS_GRID_DEFAULTS = {
   hasMore: false,
   loadMore: undefined,
   itemKey: undefined,
+  scrollStart: 0,
 } satisfies Partial<CuiRecordingsGridProps<unknown>>;
 
 export interface RecordingCardProps {

@@ -1,5 +1,5 @@
 <template>
-  <div v-if="keys.length || editing" ref="slotRef" class="home-dock" :class="inline ? 'home-dock--inline' : 'home-dock--fixed'">
+  <div ref="slotRef" class="home-dock" :class="inline ? 'home-dock--inline' : 'home-dock--fixed'">
     <Transition name="home-dock-fade">
       <div v-if="openItem" class="home-dock__scrim" @click="open = undefined" />
     </Transition>
@@ -57,11 +57,11 @@
 </template>
 
 <script setup lang="ts">
-import { SecuritySystemProperty } from '@camera.ui/sdk';
+import { SecuritySystemProperty, SensorType } from '@camera.ui/sdk';
 import { HOME_DOCK_KEYS } from '@shared/types';
 
 import { hapticImpact } from '@/common/haptics.js';
-import { isSensorActive, securityColor, sensorIcon, sensorStatus, sensorToneColor, sensorTypeIcon, toneColor } from '@/common/sensorDisplay.js';
+import { isSensorActive, securityColor, sensorStatus, sensorToneColor, toneColor } from '@/common/sensorDisplay.js';
 import { blockCallouts, createLongPress } from '@/utils/longPress.js';
 
 import CuiHomeDockItem from './CuiHomeDockItem.vue';
@@ -186,16 +186,16 @@ async function dragOver(key: DBHomeDockKey, event: HomePoint) {
   }
 }
 
-function dockItem({ key, types }: HomeDockCategory, sensors: ReactiveSensor[]): HomeDockItem {
+function dockItem({ key, icon }: HomeDockCategory, sensors: ReactiveSensor[]): HomeDockItem {
   const label = t(`views.home_dashboard.dock_${key}`);
-  if (!sensors.length) return { key, label, icon: sensorTypeIcon(types[0], false), state: t('views.home_dashboard.dock_none'), active: false };
+  if (!sensors.length) return { key, label, icon, state: t('views.home_dashboard.dock_none'), active: false };
 
   if (key === 'security') {
-    const [system] = sensors;
+    const system = sensors.find((sensor) => sensor.type === SensorType.SecuritySystem) ?? sensors[0];
     return {
       key,
       label,
-      icon: sensorIcon(system.type, system),
+      icon,
       state: sensorStatus(system.type, system, t),
       active: isSensorActive(system),
       color: securityColor(system.getProperty(SecuritySystemProperty.CurrentState)),
@@ -207,7 +207,7 @@ function dockItem({ key, types }: HomeDockCategory, sensors: ReactiveSensor[]): 
     return {
       key,
       label,
-      icon: sensorTypeIcon(types[0], count > 0),
+      icon,
       state: count ? t('views.home_dashboard.dock_open', { count }) : t('views.home_dashboard.dock_closed'),
       active: count > 0,
       color: toneColor('warn'),
@@ -218,7 +218,7 @@ function dockItem({ key, types }: HomeDockCategory, sensors: ReactiveSensor[]): 
   return {
     key,
     label,
-    icon: sensorTypeIcon(types[0], on.length > 0),
+    icon,
     state: on.length ? t('views.home_dashboard.dock_on', { count: on.length }) : t('views.home_dashboard.dock_off'),
     active: on.length > 0,
     color: on.length ? sensorToneColor(on[0].type, true) : undefined,

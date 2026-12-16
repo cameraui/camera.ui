@@ -35,12 +35,16 @@ export const HOME_ICONS = {
 };
 
 export const DOCK_CATEGORIES: HomeDockCategory[] = [
-  { key: 'light', types: [SensorType.Light] },
-  { key: 'climate', types: [SensorType.Thermostat, SensorType.WaterHeater, SensorType.Fan, SensorType.AirPurifier, SensorType.Humidifier] },
-  { key: 'security', types: [SensorType.SecuritySystem, SensorType.Siren] },
-  { key: 'locks', types: [SensorType.Lock] },
-  { key: 'openings', types: [SensorType.Contact, SensorType.Cover, SensorType.Garage] },
-  { key: 'media', types: [SensorType.MediaPlayer] },
+  { key: 'light', types: [SensorType.Light], icon: sensorTypeIcon(SensorType.Light) },
+  {
+    key: 'climate',
+    types: [SensorType.Thermostat, SensorType.WaterHeater, SensorType.Fan, SensorType.AirPurifier, SensorType.Humidifier],
+    icon: sensorTypeIcon(SensorType.Thermostat),
+  },
+  { key: 'security', types: [SensorType.SecuritySystem, SensorType.Siren], icon: sensorTypeIcon(SensorType.SecuritySystem) },
+  { key: 'locks', types: [SensorType.Lock], icon: sensorTypeIcon(SensorType.Lock, true) },
+  { key: 'openings', types: [SensorType.Contact, SensorType.Cover, SensorType.Garage], icon: sensorTypeIcon(SensorType.Contact) },
+  { key: 'media', types: [SensorType.MediaPlayer], icon: sensorTypeIcon(SensorType.MediaPlayer, true) },
 ];
 
 const OFF_HOME: readonly string[] = [...HELPER_TYPES, SensorType.PTZ, SensorType.Battery];

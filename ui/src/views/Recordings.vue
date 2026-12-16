@@ -69,49 +69,28 @@
       </div>
 
       <div class="w-full h-full relative">
-        <div v-if="!smBreakpoint" class="w-full flex flex-row h-[calc(40px+1rem)] py-2 items-center fixed z-10">
-          <div class="ml-2" />
+        <div ref="overlayRef" class="recordings-top" :class="{ 'recordings-top--raised': headerRaised }">
+          <header v-if="!smBreakpoint" class="recordings-header pl-2 pr-safe-offset-2">
+            <FilterButton v-if="!xlBreakpoint" />
 
-          <div v-if="!xlBreakpoint" class="mr-2 relative z-2">
-            <FilterButton />
-          </div>
+            <h1 class="page-title !m-0 recordings-header__title">
+              {{ $t('views.recordings.title') }}
+            </h1>
 
-          <h1 class="relative z-2 page-title !m-0">
-            {{ $t('views.recordings.title') }}
-          </h1>
+            <Button
+              v-tooltip.bottom="{ value: $t('views.recordings.view_options') }"
+              severity="secondary"
+              text
+              rounded
+              class="cui-button p-2 text-color recordings-header__settings"
+              @click="viewMenuRef?.toggleMenu($event)"
+            >
+              <template #icon>
+                <i-carbon:settings width="100%" height="100%" />
+              </template>
+            </Button>
+          </header>
 
-          <div class="gradient-blur rotate-180 !h-[70px]">
-            <div></div>
-            <div></div>
-            <div></div>
-            <div></div>
-            <div></div>
-            <div></div>
-          </div>
-        </div>
-
-        <div v-if="!smBreakpoint" class="fixed right-0 z-10 h-[calc(40px+1rem)] py-2 pr-safe-offset-2 flex items-center">
-          <Button
-            v-tooltip.bottom="{ value: $t('views.recordings.view_options') }"
-            severity="secondary"
-            text
-            rounded
-            class="cui-icon-lg relative z-2"
-            @click="viewMenuRef?.toggleMenu($event)"
-          >
-            <template #icon>
-              <i-carbon:settings width="100%" height="100%" />
-            </template>
-          </Button>
-        </div>
-
-        <div
-          class="px-2 h-full w-full flex flex-col"
-          :class="{
-            'pt-4': smBreakpoint,
-            'pt-[calc(40px+2rem)]': !smBreakpoint,
-          }"
-        >
           <SimilarSearchBar
             v-if="isSimilarActive"
             :crops="similarCrops"
@@ -120,9 +99,12 @@
             :count="similarMatches.length"
             :searching="similarSearching || !similarAvailable"
             :license-required="similarLicenseRequired"
+            class="recordings-top__bar mx-2 mt-4"
             @close="closeSimilarSearch"
           />
+        </div>
 
+        <div class="px-2 h-full w-full flex flex-col">
           <CuiRecordingsGrid
             v-if="gridItems.length"
             ref="gridRef"
@@ -132,6 +114,7 @@
             :has-more="gridHasMore"
             :load-more="gridLoadMore"
             :item-key="itemKey"
+            :scroll-start="scrollStart"
             class="flex-1 min-h-0"
             :style="{ '--cui-scroll-end': 'calc(var(--cui-bottom-gap) - 8px)' }"
           >
@@ -172,6 +155,7 @@
             :min-item-width="smBreakpoint ? 160 : 180"
             :gap="8"
             :item-key="skeletonKey"
+            :scroll-start="scrollStart"
             class="flex-1 min-h-0 pointer-events-none"
           >
             <template #item>
@@ -362,6 +346,7 @@ const { data: currentUser, isError: userLoadFailed } = usersQuery.getUserQuery(c
 
 const SIDEBAR_WIDTH = 288;
 const SKELETON_ITEMS = Array.from({ length: 24 }, (_, index) => index);
+const HEADER_GAP = 16;
 const DEFAULT_FILTERS: RecordingsFilterState = {
   contentKind: 'all',
   favoritesOnly: false,
@@ -395,6 +380,7 @@ const NON_NARROWING_FILTERS: (keyof RecordingsFilterState)[] = ['filterLogicTrig
 const gridRef = useTemplateRef<{ scrollToTop: () => void; scrollY: number; loadingMore: boolean; element: HTMLElement | null }>('gridRef');
 const viewMenuRef = useTemplateRef<InstanceType<typeof CuiMenu>>('viewMenuRef');
 const reindexAnchorRef = useTemplateRef<HTMLElement>('reindexAnchorRef');
+const overlayRef = useTemplateRef<HTMLElement>('overlayRef');
 const serverFilter = shallowRef<GetEventsOptions>({ hasDetections: true, withRecordingInfo: true, hasRecording: true });
 const ungroupedItems = shallowRef<UngroupedItem[]>([]);
 const sidebarState = ref<'opened' | 'closed'>('closed');
@@ -419,6 +405,7 @@ let lastSemanticKey = '';
 let _prevFilterJSON = JSON.stringify(serverFilter.value);
 
 const { left: reindexAnchorLeft } = useElementBounding(reindexAnchorRef);
+const { height: overlayHeight } = useElementSize(overlayRef, undefined, { box: 'border-box' });
 
 const sidebarOpen = computed(() => {
   if (xlBreakpoint.value) return true;
@@ -553,6 +540,8 @@ const semanticCount = computed<number | string>(() => {
 });
 
 const isSimilarActive = computed(() => similarRequests.value.length > 0);
+const scrollStart = computed(() => Math.round(overlayHeight.value) + (isSimilarActive.value ? 0 : HEADER_GAP));
+const headerRaised = computed(() => !smBreakpoint.value && gridScrollY.value > HEADER_GAP);
 
 const similarCrops = computed(() => similarRequests.value.flatMap((request) => (request.crop ? [request.crop] : [])));
 
@@ -1074,6 +1063,81 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.recordings-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.recordings-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: calc(40px + 1rem);
+}
+
+.recordings-header__title {
+  flex: 1;
+  min-width: 0;
+}
+
+.recordings-header__title,
+.recordings-header__settings {
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease,
+    visibility 0s;
+}
+
+.recordings-top--raised .recordings-header__title,
+.recordings-top--raised .recordings-header__settings {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-0.25rem);
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease,
+    visibility 0s 0.25s;
+}
+
+.recordings-header .p-button {
+  position: relative;
+  isolation: isolate;
+  border-radius: 9999px;
+  pointer-events: auto;
+}
+
+/* glass once the cards reach the header, it covers the button's own hover colour */
+.recordings-header .p-button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  border: 1px solid var(--border-color);
+  background: color-mix(in srgb, var(--p-content-background) 72%, transparent);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.recordings-top--raised .recordings-header .p-button::before {
+  opacity: 1;
+}
+
+.recordings-top--raised .recordings-header .p-button:hover::before {
+  background: color-mix(in srgb, var(--p-content-hover-background) 88%, transparent);
+}
+
+.recordings-top__bar {
+  pointer-events: auto;
+}
+
 .image-drop-overlay {
   position: fixed;
   inset: 0;
