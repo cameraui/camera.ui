@@ -276,6 +276,7 @@ const CONTACT_KIND_ICONS: Record<ContactKind, readonly [closed: Component, open:
 };
 
 const DETECTION_STATES = ['idle', 'detected'] as const;
+const decimalFormats = new Map<string, Intl.NumberFormat>();
 
 export function sensorTypeIcon(type: string, active = false): Component {
   const look = lookOf(type);
@@ -428,7 +429,7 @@ export function sensorValueLabel(type: string, property: string, value: unknown,
 export function formatMeasurement(value: number, spec: SensorPropertySpec | undefined, fallbackDecimals?: number): string {
   const shown = shownValue(value, spec?.unit);
   const decimals = spec?.step ? decimalsOf(spec.step) : (fallbackDecimals ?? (Number.isInteger(shown.value) ? 0 : 1));
-  const text = shown.value.toFixed(decimals);
+  const text = decimalText(shown.value, decimals);
   return shown.unit ? `${text} ${shown.unit}` : text;
 }
 
@@ -440,6 +441,17 @@ export function sensorOffers(sensor: AnySensor, property: string): boolean {
 
 export function sensorPropertySpec(sensor: AnySensor, property: string): SensorPropertySpec | undefined {
   return sensor.propertySpecs.value[property] ?? sensorMeta(sensor.type)?.properties[property];
+}
+
+export function decimalText(value: number, decimals: number): string {
+  const locale = i18n.global.locale.value;
+  const key = `${locale}:${decimals}`;
+  let format = decimalFormats.get(key);
+  if (!format) {
+    format = new Intl.NumberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: false });
+    decimalFormats.set(key, format);
+  }
+  return format.format(value);
 }
 
 export function decimalsOf(step: number): number {

@@ -1,6 +1,6 @@
 <template>
   <div class="cui-schema-field">
-    <template v-if="isStringType(schemaField) && schemaField.format === 'qrCode'">
+    <template v-if="isStringType(schemaField) && schemaField.format === 'qrCode' && qrCode">
       <div class="flex flex-col field-gap">
         <label :for="configKey" class="cui-label">{{ schemaField.title }}</label>
         <CuiImage :src="qrCode" class="mb-3" image-container-class="w-full h-full" />
@@ -159,8 +159,8 @@
           <ErrorMessage :name="configKey" class="cui-input-error" />
         </Transition>
 
-        <Message v-if="!errors.length && schemaField.description" severity="secondary" variant="simple" size="small" class="cui-input-hint">
-          {{ schemaField.description }}
+        <Message v-if="!errors.length && enumDescription" severity="secondary" variant="simple" size="small" class="cui-input-hint">
+          {{ enumDescription }}
         </Message>
       </Field>
     </template>
@@ -356,6 +356,12 @@ const enumOptions = computed(() => {
   if (!isEnumType(schemaField.value)) return [];
   const labels = schemaField.value.enumLabels;
   return schemaField.value.enum.map((value) => ({ label: labels?.[value] ?? value, value }));
+});
+
+const enumDescription = computed(() => {
+  const schema = schemaField.value;
+  const selected = isEnumType(schema) && !schema.multiple ? schema.enumDescriptions?.[fieldValue.value] : undefined;
+  return [schema.description, selected].filter(Boolean).join(' ');
 });
 
 const imageSrc = computed(() => {

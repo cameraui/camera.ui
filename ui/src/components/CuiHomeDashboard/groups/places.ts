@@ -2,6 +2,7 @@ import { SensorType } from '@camera.ui/sdk';
 
 import { RoomsQuery } from '@/api/routes/rooms.js';
 import { SensorsQuery } from '@/api/routes/sensors.js';
+import { decimalText } from '@/common/sensorDisplay.js';
 
 import type { ReactiveSensor } from '@camera.ui/browser';
 
@@ -53,7 +54,7 @@ export function withoutPrefix(label: string, prefix: string): string {
 }
 
 export function temperatureText(value: number): string {
-  return `${value.toFixed(1)}°`;
+  return `${decimalText(value, 1)}°`;
 }
 
 export function rangeText(values: number[], unit: string): string | undefined {

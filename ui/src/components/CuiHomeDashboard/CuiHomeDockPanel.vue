@@ -47,7 +47,7 @@ const groups = computed(() => {
   if (!category) return [];
 
   const byRoom = new Map<string, ReactiveSensor[]>();
-  for (const sensor of props.tiles) {
+  for (const sensor of props.sensors) {
     if (!category.types.includes(sensor.type)) continue;
     const room = sensor.roomId.value ?? '';
     byRoom.set(room, [...(byRoom.get(room) ?? []), sensor]);

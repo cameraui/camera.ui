@@ -92,18 +92,16 @@ export interface HomeGridItem extends DBHomeWidgetPosition {
   range?: HomeSizeRange;
 }
 
-export interface HomeRoom {
-  id: string;
-  name: string;
-  cameras: DBCamera[];
-  tiles: ReactiveSensor[];
-  batteries: ReactiveSensor[];
-}
-
 export interface HomePageContent {
   cameras: DBCamera[];
   tiles: ReactiveSensor[];
+  groupMembers: ReactiveSensor[];
   batteries: ReactiveSensor[];
+}
+
+export interface HomeRoom extends HomePageContent {
+  id: string;
+  name: string;
 }
 
 export interface HomePageTab {
@@ -485,7 +483,7 @@ export interface HomeArrangeItem extends DBHomeWidgetPosition {
 
 export interface CuiHomeDockProps {
   cameras: DBCamera[];
-  tiles: ReactiveSensor[];
+  sensors: ReactiveSensor[];
   roomNames: Map<string, string>;
   inline: boolean;
   editing: boolean;
@@ -519,7 +517,7 @@ export interface CuiHomeDockItemEmits {
 export interface CuiHomeDockPanelProps {
   item: HomeDockItem;
   cameras: DBCamera[];
-  tiles: ReactiveSensor[];
+  sensors: ReactiveSensor[];
   roomNames: Map<string, string>;
   inline: boolean;
 }

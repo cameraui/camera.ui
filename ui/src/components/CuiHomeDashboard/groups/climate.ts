@@ -1,6 +1,6 @@
 import { HumidityProperty, sensorMeta, SensorType, TemperatureProperty, ThermostatAction, ThermostatMode, ThermostatProperty } from '@camera.ui/sdk';
 
-import { sensorOffers, sensorPropertySpec } from '@/common/sensorDisplay.js';
+import { decimalText, sensorOffers, sensorPropertySpec } from '@/common/sensorDisplay.js';
 import { shownValue } from '@/common/units.js';
 import { modeIcon, OFF_MODE } from '@/components/CuiSensorTile/climate/modes.js';
 
@@ -97,20 +97,24 @@ export function useClimateGroup(sensors: () => ReactiveSensor[], name: () => str
   const stateText = computed(() => {
     if (offline.value) return t('connection.offline');
     if (allOff.value) return t('components.automation_nodes.thermostat_state_off');
-    const state = heatingCount.value
-      ? t('views.home_dashboard.groups.climate.heating', { count: heatingCount.value, total: thermostats.value.length })
-      : t('views.home_dashboard.groups.climate.settled');
+    const state = heatingText(false);
     return mode.value === 'eco' ? `${t('views.home_dashboard.groups.climate.eco')} · ${state}` : state;
   });
   const summary = computed(() => {
     if (offline.value) return t('connection.offline');
     if (allOff.value) return t('components.automation_nodes.thermostat_state_off');
-    return heatingCount.value
-      ? t('views.home_dashboard.groups.climate.heating_short', { count: heatingCount.value })
-      : t('views.home_dashboard.groups.climate.settled_short');
+    return heatingText(true);
   });
 
   onBeforeUnmount(() => clearTimeout(release));
+
+  function heatingText(short: boolean): string {
+    const count = heatingCount.value;
+    const total = thermostats.value.length;
+    if (total === 1) return t(count ? 'components.automation_nodes.thermostat_state_heating' : 'views.home_dashboard.groups.climate.settled_short');
+    if (!count) return t(short ? 'views.home_dashboard.groups.climate.settled_short' : 'views.home_dashboard.groups.climate.settled');
+    return short ? t('views.home_dashboard.groups.climate.heating_short', { count }, count) : t('views.home_dashboard.groups.climate.heating', { count, total }, count);
+  }
 
   function setMode(next: ClimateGroupMode) {
     preview.value = next;
@@ -255,7 +259,7 @@ function isEco(sensor: ReactiveSensor): boolean {
 }
 
 function trimmed(value: number): string {
-  return Number.isInteger(value) ? String(value) : value.toFixed(1);
+  return Number.isInteger(value) ? String(value) : decimalText(value, 1);
 }
 
 function degrees(value: number): string {

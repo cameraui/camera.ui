@@ -19,7 +19,7 @@ import { HOME_SPECS } from './layout.js';
 import { CAMERAS_PAGE, HOME_PAGE } from './pages.js';
 
 import type { ReactiveSensor } from '@camera.ui/browser';
-import type { DBAutomation, DBCamera, DBHomeWidget, DBHomeWidgetKind, DBRoomCatalog, TransformedSensor } from '@shared/types';
+import type { DBAutomation, DBHomeWidget, DBHomeWidgetKind, DBRoomCatalog, TransformedSensor } from '@shared/types';
 import type { HomeDockCategory, HomeNote, HomePageContent, HomeRoom, HomeWidgetSpec } from './types.js';
 
 export const HOME_ICONS = {
@@ -76,20 +76,24 @@ export function showsOnHome(sensor: TransformedSensor): boolean {
   return !sensor.device || sensor.primary || controls(sensor.type);
 }
 
-export function buildHomeRooms(catalog: DBRoomCatalog | undefined, cameras: DBCamera[], tiles: ReactiveSensor[], batteries: ReactiveSensor[]): HomeRoom[] {
+export function buildHomeRooms(catalog: DBRoomCatalog | undefined, content: HomePageContent): HomeRoom[] {
   const levelOrder = new Map((catalog?.levels ?? []).map((level) => [level.id, level.order]));
   const levelRank = (levelId: string | null) => (levelId ? (levelOrder.get(levelId) ?? Number.MAX_SAFE_INTEGER) : Number.MAX_SAFE_INTEGER);
 
   return (catalog?.rooms ?? [])
     .filter((room) => room.name !== 'Default')
     .sort((a, b) => levelRank(a.levelId) - levelRank(b.levelId) || a.name.localeCompare(b.name))
-    .map((room) => ({
-      id: room.id,
-      name: room.name,
-      cameras: cameras.filter((camera) => camera.roomId === room.id),
-      tiles: tiles.filter((sensor) => sensor.roomId.value === room.id),
-      batteries: batteries.filter((sensor) => sensor.roomId.value === room.id),
-    }));
+    .map((room) => {
+      const inRoom = (sensor: ReactiveSensor) => sensor.roomId.value === room.id;
+      return {
+        id: room.id,
+        name: room.name,
+        cameras: content.cameras.filter((camera) => camera.roomId === room.id),
+        tiles: content.tiles.filter(inRoom),
+        groupMembers: content.groupMembers.filter(inRoom),
+        batteries: content.batteries.filter(inRoom),
+      };
+    });
 }
 
 export function homeWidget(kind: DBHomeWidgetKind, ref?: string): DBHomeWidget {

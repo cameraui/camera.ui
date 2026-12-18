@@ -809,6 +809,15 @@ export default {
       filter_shown_on: 'Shown on {n} of {total} cameras',
       filter_hidden_everywhere: 'Hidden on all cameras',
     },
+    camera_snapshot: {
+      age_now: 'now',
+      age_seconds: '{count}s',
+      age_minutes: '{count}min',
+      age_hours: '{count}h',
+      age_days: '{count}d',
+      age_months: '{count}mo',
+      age_years: '{count}y',
+    },
     camera_options: {
       overview: 'Overview',
       overview_status: 'Status',

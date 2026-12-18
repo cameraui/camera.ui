@@ -1,6 +1,6 @@
 import { sensorMeta, ThermostatAction, ThermostatMode, ThermostatProperty } from '@camera.ui/sdk';
 
-import { decimalsOf, sensorOffers, sensorPropertySpec, toneColor } from '@/common/sensorDisplay.js';
+import { decimalsOf, decimalText, sensorOffers, sensorPropertySpec, toneColor } from '@/common/sensorDisplay.js';
 import { shownRange, shownValue, storedValue } from '@/common/units.js';
 
 import { sensorRange, snapToRange, toRatio } from '../range.js';
@@ -132,7 +132,7 @@ export function useClimate(sensor: () => ReactiveSensor<object>) {
   }
 
   function degrees(value: number, step?: number): string {
-    return `${value.toFixed(decimalsOf(step ?? 0.1))}°`;
+    return `${decimalText(value, decimalsOf(step ?? 0.1))}°`;
   }
 
   function reportedDegrees(value: number): string {

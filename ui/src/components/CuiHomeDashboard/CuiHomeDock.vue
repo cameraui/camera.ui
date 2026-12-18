@@ -6,7 +6,7 @@
 
     <div class="home-dock__bar" :style="inline ? undefined : { left: `${left}px`, width: `${width}px` }">
       <Transition name="home-dock-rise">
-        <CuiHomeDockPanel v-if="!inline && openItem" :item="openItem" :cameras :tiles :room-names="roomNames" :inline="false" @close="open = undefined" />
+        <CuiHomeDockPanel v-if="!inline && openItem" :item="openItem" :cameras :sensors :room-names="roomNames" :inline="false" @close="open = undefined" />
       </Transition>
 
       <nav ref="listRef" class="home-dock__items" :class="{ 'home-dock__items--editing': editing }" :aria-label="t('views.home_dashboard.dock')">
@@ -44,7 +44,7 @@
         v-if="inline && openItem"
         :item="openItem"
         :cameras
-        :tiles
+        :sensors
         :room-names="roomNames"
         inline
         class="home-dock__overlay"
@@ -127,7 +127,7 @@ onKeyStroke('Escape', () => (open.value = undefined));
 const available = computed(() => {
   const items = new Map<DBHomeDockKey, HomeDockItem>();
   for (const category of DOCK_CATEGORIES) {
-    const sensors = props.tiles.filter((sensor) => category.types.includes(sensor.type));
+    const sensors = props.sensors.filter((sensor) => category.types.includes(sensor.type));
     items.set(category.key, dockItem(category, sensors));
   }
   const count = props.cameras.length;

@@ -70,6 +70,7 @@ const props = withDefaults(defineProps<CuiCameraSnapshotProps>(), {
 const { camera, loading, src, width, height, showLoadingScreen, objectFit, aspectRatio, imageStyle, imageClass, showTimestamp, compactNotice, refreshEvery } =
   toRefs(props);
 
+const { t } = useI18n();
 const { snapshotSrc: cachedSnapshotSrc, isLoading: snapshotLoading, isRefreshing, snapshotTimestamp, refresh } = useSnapshot(camera);
 const { isVisible: tabVisible } = useTabVisibility();
 
@@ -135,17 +136,17 @@ const snapshotAge = computed(() => {
 
 function formatAge(ms: number): string {
   const secs = Math.floor(ms / 1000);
-  if (secs < 1) return 'now';
-  if (secs < 60) return `${secs}s`;
+  if (secs < 1) return t('components.camera_snapshot.age_now');
+  if (secs < 60) return t('components.camera_snapshot.age_seconds', { count: secs });
   const mins = Math.floor(secs / 60);
-  if (mins < 60) return `${mins}min`;
+  if (mins < 60) return t('components.camera_snapshot.age_minutes', { count: mins });
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h`;
+  if (hours < 24) return t('components.camera_snapshot.age_hours', { count: hours });
   const days = Math.floor(hours / 24);
-  if (days < 30) return `${days}d`;
+  if (days < 30) return t('components.camera_snapshot.age_days', { count: days });
   const months = Math.floor(days / 30);
-  if (months < 12) return `${months}m`;
-  return `${Math.floor(days / 365)}y`;
+  if (months < 12) return t('components.camera_snapshot.age_months', { count: months });
+  return t('components.camera_snapshot.age_years', { count: Math.floor(days / 365) });
 }
 
 function scheduleRefresh(): void {

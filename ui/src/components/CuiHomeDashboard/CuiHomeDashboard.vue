@@ -16,7 +16,7 @@
         v-if="narrow && dockShown"
         v-model:order="dockOrder"
         :cameras="content.cameras"
-        :tiles="content.tiles"
+        :sensors="dockSensors"
         :room-names="roomNames"
         :editing
         :editable="!kiosk"
@@ -27,7 +27,7 @@
 
       <div v-if="pageId === CAMERAS_PAGE" class="home__page cui-tab-slide" :class="{ 'home__page--empty': noCameras || pageEmpty }" :style="{ gap: `${gap}px` }">
         <CuiCameraEvents
-          v-if="waiting.cameras || cameras.length"
+          v-if="showEvents && (waiting.cameras || cameras.length)"
           :cameras
           :hidden-types="eventTypes.hidden"
           :shown-types="eventTypes.shown"
@@ -144,7 +144,7 @@
         v-if="!narrow && dockShown"
         v-model:order="dockOrder"
         :cameras="content.cameras"
-        :tiles="content.tiles"
+        :sensors="dockSensors"
         :room-names="roomNames"
         :editing
         :editable="!kiosk"
@@ -206,7 +206,9 @@ import PencilIcon from '~icons/mdi/pencil-outline';
 import PinIcon from '~icons/mdi/pin-outline';
 import PlusIcon from '~icons/mdi/plus';
 
+import { PluginsQuery } from '@/api/routes/plugins.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
+import { NVR_PLUGIN_NAME } from '@/common/constants.js';
 import { sensorIcon } from '@/common/sensorDisplay.js';
 import { slideTab } from '@/common/tabSlide.js';
 import { randomId } from '@/common/utils.js';
@@ -278,13 +280,15 @@ import type {
 
 const HomeProfileDialog = asyncComponent(() => import('@/components/CuiDialog/templates/HomeProfile/HomeProfile.vue'));
 
+const pluginsQuery = new PluginsQuery();
+
 const route = useRoute();
 const router = useRouter();
 const { t, te } = useI18n();
 const toast = useCuiToast();
 const dialog = useCuiDialog();
 
-const { cameras, tiles, devices, batteries, rooms, roomNames, scenes, levels, waiting, ready } = useHomeData();
+const { cameras, tiles, devices, everything, rooms, roomNames, scenes, levels, waiting, ready } = useHomeData();
 const { latest: detections } = useHomeDetections(() => cameras.value);
 const { active: kiosk } = useKioskMode();
 const { smBreakpoint: compact } = useSharedCuiBreakpoint();
@@ -292,8 +296,10 @@ const { isAvailable: hasNvr } = useRecordingExport();
 const startChoice = useHomeStartPage();
 const { query: eventTypes, ready: eventTypesReady } = useRecentEventTypes(() => cameras.value);
 
+const { data: nvrPlugin } = pluginsQuery.findPluginQuery(NVR_PLUGIN_NAME);
+
 const admin = hasPermission(undefined, 'admin');
-const NO_CONTENT: HomePageContent = { cameras: [], tiles: [], batteries: [] };
+const NO_CONTENT: HomePageContent = { cameras: [], tiles: [], groupMembers: [], batteries: [] };
 const CAMERA_CARD: HomeCellSize = { w: 4, h: 3 };
 const pristine = new Map<string, string>();
 
@@ -324,6 +330,7 @@ const columns = computed(() => HOME_COLUMNS[breakpoint.value]);
 const narrow = computed(() => compact.value || breakpoint.value === 'sm');
 const layoutKnown = computed(() => loaded.value && width.value > 0);
 const gap = computed(() => homeGap(breakpoint.value));
+const showEvents = computed(() => hasNvr.value || nvrPlugin.value !== null);
 const editing = computed(() => drafts.value !== undefined);
 const switcher = computed(() => ({
   name: profileLabel(profile.value),
@@ -387,9 +394,9 @@ const pageId = computed({
     ),
 });
 const room = computed(() => rooms.value.find((entry) => entry.id === pageId.value));
-const everything = computed<HomePageContent>(() => ({ cameras: cameras.value, tiles: tiles.value, batteries: batteries.value }));
 // a room asked for before the rooms are known shows nothing of the others meanwhile
 const content = computed(() => room.value ?? (isRoomPage(pageId.value) ? NO_CONTENT : everything.value));
+const dockSensors = computed(() => [...content.value.tiles, ...content.value.groupMembers]);
 const scopes = computed(() => (pageId.value === HOME_PAGE ? tabs.value.filter((tab) => tab.id !== CAMERAS_PAGE) : []));
 
 const draft = computed(() => drafts.value?.[pageId.value]);

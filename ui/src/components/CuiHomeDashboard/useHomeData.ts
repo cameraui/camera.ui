@@ -8,7 +8,7 @@ import { SensorsQuery } from '@/api/routes/sensors.js';
 
 import { buildHomeRooms, hasHomeTile, runsByHand, showsOnHome } from './home.js';
 
-import type { HomeDevice, HomeLevel } from './types.js';
+import type { HomeDevice, HomeLevel, HomePageContent } from './types.js';
 
 export function useHomeData() {
   const { data: cameraList } = new CamerasQuery().getCamerasQuery({ page: 1, pageSize: -1 });
@@ -47,8 +47,18 @@ export function useHomeData() {
     return [...found.values()].filter((device) => device.sensors.length > 1);
   });
 
+  const groupMembers = computed(() => {
+    const own = new Set(tiles.value.map((sensor) => sensor.id));
+    return devices.value.flatMap((device) => device.sensors).filter((sensor) => !own.has(sensor.id));
+  });
   const batteries = computed(() => live.value.filter((sensor) => sensor.type === SensorType.Battery));
-  const rooms = computed(() => buildHomeRooms(catalog.value, cameras.value, tiles.value, batteries.value));
+  const everything = computed<HomePageContent>(() => ({
+    cameras: cameras.value,
+    tiles: tiles.value,
+    groupMembers: groupMembers.value,
+    batteries: batteries.value,
+  }));
+  const rooms = computed(() => buildHomeRooms(catalog.value, everything.value));
   const roomNames = computed(() => new Map((catalog.value?.rooms ?? []).map((room) => [room.id, room.name])));
   const scenes = computed(() => (automations.value ?? []).filter(runsByHand));
   const levels = computed<HomeLevel[]>(() =>
@@ -66,5 +76,5 @@ export function useHomeData() {
   }));
   const ready = computed(() => !Object.values(waiting.value).some(Boolean));
 
-  return { cameras, tiles, devices, batteries, rooms, roomNames, scenes, levels, waiting, ready };
+  return { cameras, tiles, devices, batteries, everything, rooms, roomNames, scenes, levels, waiting, ready };
 }

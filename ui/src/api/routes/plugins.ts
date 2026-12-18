@@ -69,6 +69,10 @@ export async function getPluginFn({ pluginName, signal }: { pluginName: string; 
   return response.data;
 }
 
+export async function findPluginFn({ pluginName, signal }: { pluginName: string; signal: AbortSignal }): Promise<CameraUiPlugin | null> {
+  return dataOrNull<CameraUiPlugin>(api.get(`/plugins/${pluginName}`, { signal }));
+}
+
 export async function getPluginVersionsFn({
   pluginname,
   signal,
@@ -226,6 +230,10 @@ export class PluginsQuery {
       enabled: true,
     },
     {
+      name: 'findPluginQuery',
+      enabled: true,
+    },
+    {
       name: 'getPluginsQuery',
       enabled: true,
     },
@@ -354,6 +362,14 @@ export class PluginsQuery {
       queryKey: ['plugins', pluginName],
       queryFn: ({ signal }) => getPluginFn({ pluginName: unref(pluginName), signal }),
       enabled: () => this.queryActivator.value.some((query) => query.name === 'getPluginQuery' && query.enabled),
+    });
+  }
+
+  public findPluginQuery(pluginName: string) {
+    return useQueryEnhanced({
+      queryKey: ['plugins', pluginName, 'find'],
+      queryFn: ({ signal }) => findPluginFn({ pluginName, signal }),
+      enabled: () => this.queryActivator.value.some((query) => query.name === 'findPluginQuery' && query.enabled),
     });
   }
 

@@ -812,6 +812,15 @@ export default {
       filter_shown_on: 'Auf {n} von {total} Kameras sichtbar',
       filter_hidden_everywhere: 'Auf allen Kameras ausgeblendet',
     },
+    camera_snapshot: {
+      age_now: 'jetzt',
+      age_seconds: '{count} s',
+      age_minutes: '{count} min',
+      age_hours: '{count} h',
+      age_days: '{count} Tg.',
+      age_months: '{count} Mon.',
+      age_years: '{count} J.',
+    },
     camera_options: {
       overview: 'Übersicht',
       overview_status: 'Status',
@@ -3544,8 +3553,8 @@ export default {
         },
         climate: {
           title: 'Heizung',
-          heating: '{count} von {total} heizen',
-          heating_short: '{count} heizen',
+          heating: '{count} von {total} heizt | {count} von {total} heizen',
+          heating_short: '{count} heizt | {count} heizen',
           settled: 'Alle auf Temperatur',
           settled_short: 'Auf Temperatur',
           eco: 'Eco',
