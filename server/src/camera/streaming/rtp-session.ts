@@ -90,7 +90,7 @@ export class RtpSession extends SubscribedPublic implements RtpSessionInterface 
       },
     };
 
-    this.#logger.debug('Starting AV session with options:', this.#options);
+    this.#logger.debug('Starting RTP session with options:', this.#options);
 
     let supportedVideoCodec: (AVCodecID | FFVideoEncoder)[] | undefined;
     switch (this.#options.video?.codec) {
@@ -194,7 +194,8 @@ export class RtpSession extends SubscribedPublic implements RtpSessionInterface 
       return;
     }
 
-    this.#logger.debug('Starting backchannel with config:', config);
+    const { srtp, ...shown } = config;
+    this.#logger.debug('Starting backchannel with options:', shown);
     this.#backchannelStats = emptyBackchannelStats();
 
     const codec = Codec.findDecoderByName(config.decoderCodec as FFDecoderCodec);

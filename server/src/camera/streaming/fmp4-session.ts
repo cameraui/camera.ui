@@ -119,6 +119,12 @@ export class Fmp4Session extends SubscribedPublic implements Fmp4SessionInterfac
 
     // an explicit undefined would replace node-av's live input defaults (rtsp_transport, timeout)
     const inputOptions = Object.fromEntries(Object.entries(this.#options.input?.options ?? {}).filter(([, value]) => value !== undefined && value !== null));
+    // probing time reaches the consumer as delay: stop once the codecs are known, without counting frames for the rate
+    inputOptions.fpsprobesize ??= 0;
+    // node-av's live default nobuffer drops what FFmpeg reads while probing, which is the cached GOP
+    if (!this.#startWithKeyframe) {
+      inputOptions.fflags ??= '-nobuffer';
+    }
 
     const fmp4Stream = FMP4Stream.create(this.#url, {
       signal: this.#abort.signal,
