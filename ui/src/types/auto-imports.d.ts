@@ -116,12 +116,14 @@ declare global {
   const onLongPress: typeof import('@vueuse/core').onLongPress
   const onMessage: typeof import('../composables/firebase-messaging-stub').onMessage
   const onMounted: typeof import('vue').onMounted
+  const onRegistered: typeof import('../composables/firebase-messaging-stub').onRegistered
   const onRenderTracked: typeof import('vue').onRenderTracked
   const onRenderTriggered: typeof import('vue').onRenderTriggered
   const onScopeDispose: typeof import('vue').onScopeDispose
   const onServerPrefetch: typeof import('vue').onServerPrefetch
   const onStartTyping: typeof import('@vueuse/core').onStartTyping
   const onUnmounted: typeof import('vue').onUnmounted
+  const onUnregistered: typeof import('../composables/firebase-messaging-stub').onUnregistered
   const onUpdated: typeof import('vue').onUpdated
   const onWatcherCleanup: typeof import('vue').onWatcherCleanup
   const pausableWatch: typeof import('@vueuse/core').pausableWatch
@@ -144,6 +146,7 @@ declare global {
   const refManualReset: typeof import('@vueuse/core').refManualReset
   const refThrottled: typeof import('@vueuse/core').refThrottled
   const refWithControl: typeof import('@vueuse/core').refWithControl
+  const register: typeof import('../composables/firebase-messaging-stub').register
   const registerKeyboardInset: typeof import('../composables/useKeyboardInset').registerKeyboardInset
   const replaceNotification: typeof import('../composables/sockets/useNotificationsSocket').replaceNotification
   const resetCamerasSocket: typeof import('../composables/sockets/useCamerasSocket').resetCamerasSocket
@@ -195,6 +198,7 @@ declare global {
   const unlockCredentials: typeof import('../composables/useBiometricCredentials').unlockCredentials
   const unref: typeof import('vue').unref
   const unrefElement: typeof import('@vueuse/core').unrefElement
+  const unregister: typeof import('../composables/firebase-messaging-stub').unregister
   const until: typeof import('@vueuse/core').until
   const useActiveElement: typeof import('@vueuse/core').useActiveElement
   const useAnimate: typeof import('@vueuse/core').useAnimate
@@ -807,12 +811,14 @@ declare module 'vue' {
     readonly onLongPress: UnwrapRef<typeof import('@vueuse/core')['onLongPress']>
     readonly onMessage: UnwrapRef<typeof import('../composables/firebase-messaging-stub')['onMessage']>
     readonly onMounted: UnwrapRef<typeof import('vue')['onMounted']>
+    readonly onRegistered: UnwrapRef<typeof import('../composables/firebase-messaging-stub')['onRegistered']>
     readonly onRenderTracked: UnwrapRef<typeof import('vue')['onRenderTracked']>
     readonly onRenderTriggered: UnwrapRef<typeof import('vue')['onRenderTriggered']>
     readonly onScopeDispose: UnwrapRef<typeof import('vue')['onScopeDispose']>
     readonly onServerPrefetch: UnwrapRef<typeof import('vue')['onServerPrefetch']>
     readonly onStartTyping: UnwrapRef<typeof import('@vueuse/core')['onStartTyping']>
     readonly onUnmounted: UnwrapRef<typeof import('vue')['onUnmounted']>
+    readonly onUnregistered: UnwrapRef<typeof import('../composables/firebase-messaging-stub')['onUnregistered']>
     readonly onUpdated: UnwrapRef<typeof import('vue')['onUpdated']>
     readonly onWatcherCleanup: UnwrapRef<typeof import('vue')['onWatcherCleanup']>
     readonly pausableWatch: UnwrapRef<typeof import('@vueuse/core')['pausableWatch']>
@@ -835,6 +841,7 @@ declare module 'vue' {
     readonly refManualReset: UnwrapRef<typeof import('@vueuse/core')['refManualReset']>
     readonly refThrottled: UnwrapRef<typeof import('@vueuse/core')['refThrottled']>
     readonly refWithControl: UnwrapRef<typeof import('@vueuse/core')['refWithControl']>
+    readonly register: UnwrapRef<typeof import('../composables/firebase-messaging-stub')['register']>
     readonly registerKeyboardInset: UnwrapRef<typeof import('../composables/useKeyboardInset')['registerKeyboardInset']>
     readonly resetCamerasSocket: UnwrapRef<typeof import('../composables/sockets/useCamerasSocket')['resetCamerasSocket']>
     readonly resetCuiBus: UnwrapRef<typeof import('../composables/useCuiAppBus')['resetCuiBus']>
@@ -884,6 +891,7 @@ declare module 'vue' {
     readonly unlockCredentials: UnwrapRef<typeof import('../composables/useBiometricCredentials')['unlockCredentials']>
     readonly unref: UnwrapRef<typeof import('vue')['unref']>
     readonly unrefElement: UnwrapRef<typeof import('@vueuse/core')['unrefElement']>
+    readonly unregister: UnwrapRef<typeof import('../composables/firebase-messaging-stub')['unregister']>
     readonly until: UnwrapRef<typeof import('@vueuse/core')['until']>
     readonly useActiveElement: UnwrapRef<typeof import('@vueuse/core')['useActiveElement']>
     readonly useAnimate: UnwrapRef<typeof import('@vueuse/core')['useAnimate']>
