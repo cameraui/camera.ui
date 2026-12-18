@@ -701,7 +701,7 @@ export class FrameWorker extends Subscribed {
 
     let source = this.getVideoSource();
     let audioSource = this.getAudioSource();
-    let snapshotSource = this.getSnapshotSource();
+    let snapshotSource = this.getSnapshotSource(remote);
     let availableSources = this.getAvailableSources();
 
     if (remote) {
@@ -721,7 +721,7 @@ export class FrameWorker extends Subscribed {
         streamUrl: source,
         snapshotUrl: snapshotSource,
         audioStreamUrl: audioSource,
-        controllerSnapshotSourceId: this.getControllerSnapshotSourceId(),
+        controllerSnapshotSourceId: this.getControllerSnapshotSourceId(remote),
         availableSources,
         streamRole: this.analysisSource.role as StreamingRole,
         zones: this.camera.zones,
@@ -961,25 +961,21 @@ export class FrameWorker extends Subscribed {
     });
   }
 
-  private getControllerSnapshotSourceId(): string | undefined {
-    if (!this.camera.pluginInfo) return undefined;
+  private getControllerSnapshotSourceId(remote: boolean): string | undefined {
+    if (!this.camera.pluginInfo && !(remote && this.camera.designatedSnapshotSource)) return undefined;
     return this.camera.snapshotSource?._id;
   }
 
-  private getSnapshotSource(): string {
+  private getSnapshotSource(remote: boolean): string {
     const snapshotSource = this.camera.designatedSnapshotSource;
-    const lowRes = this.camera.lowResolutionSource;
-    const midRes = this.camera.midResolutionSource;
-    const streamSource = this.camera.streamSource;
-    const source = lowRes ?? midRes ?? streamSource;
 
-    if (snapshotSource) {
+    if (snapshotSource && !remote) {
       return snapshotSource.generateSnapshotUrl({
         gop: false,
       });
     }
 
-    return source.generateRTSPUrl({
+    return this.analysisSource.generateRTSPUrl({
       video: true,
       audio: false,
       gop: false,
