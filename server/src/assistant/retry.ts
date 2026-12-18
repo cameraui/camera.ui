@@ -32,6 +32,8 @@ const MALFORMED_RETRIES = 2;
 const MALFORMED_TOOL_CALL = /invalid character '.{1,4}' (?:looking for|after|in) |unexpected end of JSON input/;
 // gemini ends the run with this code when the model wrote a function call it cannot parse
 const MALFORMED_CALL_CODE = 'malformed_function_call';
+// the adapters end a stream that stops before its finish reason with this code
+const INCOMPLETE_STREAM_CODE = 'incomplete-stream';
 const RETRY_PROMPT = 'Your previous reply came back empty. Answer the user now, from the conversation and the tool results you already have.';
 const TEXT_ONLY_PROMPT =
   'Your replies came back empty and no tool is available anymore. Write the answer now as plain text from what the tools already returned, ' +
@@ -52,11 +54,16 @@ export function withEmptyTurnRetry(adapter: AssistantAdapter, onRetry: () => voi
     let usage: unknown;
     for (const [index, attempt] of attempts.entries()) {
       let finish: StreamChunk | undefined;
+      let cut: RunErrorEvent | undefined;
       let answered = false;
       let failed = false;
       for await (const chunk of adapter.chatStream(attempt) as AsyncIterable<StreamChunk>) {
         if (chunk.type === EventType.RUN_FINISHED) {
           finish = chunk;
+          continue;
+        }
+        if (chunk.type === EventType.RUN_ERROR && chunk.code === INCOMPLETE_STREAM_CODE && !answered) {
+          cut = chunk;
           continue;
         }
         if (chunk.type === EventType.RUN_ERROR) {
@@ -69,13 +76,13 @@ export function withEmptyTurnRetry(adapter: AssistantAdapter, onRetry: () => voi
         yield chunk;
       }
 
-      if (finish?.type === EventType.RUN_FINISHED) {
-        usage = index ? addUsage(usage, finish.usage) : finish.usage;
-        finish = { ...finish, usage } as StreamChunk;
-      }
+      const end = finish?.type === EventType.RUN_FINISHED ? finish : cut;
+      if (end) usage = index ? addUsage(usage, end.usage) : end.usage;
+      if (finish) finish = { ...finish, usage } as StreamChunk;
       const stopped = finish?.type === EventType.RUN_FINISHED && (finish.finishReason === 'stop' || !finish.finishReason);
       const last = index === attempts.length - 1 || (index === 0 && retried);
-      if (!finish || answered || failed || last || !stopped || options.request?.signal?.aborted) {
+      if ((!stopped && !cut) || answered || failed || last || options.request?.signal?.aborted) {
+        if (cut) yield { ...cut, usage } as StreamChunk;
         if (finish) yield finish;
         return;
       }

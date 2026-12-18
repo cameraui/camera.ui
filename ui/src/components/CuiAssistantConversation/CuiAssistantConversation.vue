@@ -27,6 +27,7 @@
         <CuiAssistantComposer
           ref="composerRef"
           :busy="chat.busy.value"
+          :blocked-hint="blockedHint"
           :vision-missing="visionMissing"
           :compact="compact"
           :placeholder="$t('views.assistant.composer_placeholder')"
@@ -182,6 +183,7 @@
         <CuiAssistantComposer
           ref="composerRef"
           :busy="chat.busy.value"
+          :blocked-hint="blockedHint"
           :vision-missing="visionMissing"
           :compact="compact"
           :placeholder="$t('views.assistant.composer_placeholder')"
@@ -341,6 +343,10 @@ const defaultEntry = computed(() => (info.value ? defaultModel(info.value.settin
 const activeModel = computed(() => models.value.find((entry) => entry._id === modelId.value) ?? defaultEntry.value);
 const visionMissing = computed(() => (activeModel.value?.capabilities?.vision === false ? activeModel.value.name : undefined));
 const pendingInput = computed(() => chat.approvals.value.length + chat.questions.value.length);
+const blockedHint = computed(() => {
+  if (!chat.hasPendingInterrupts.value) return undefined;
+  return chat.questions.value.length ? t('views.assistant.pending_question') : t('views.assistant.pending_approval');
+});
 const waiting = computed(() => chat.busy.value && !pendingInput.value && !chat.pausedElsewhere.value);
 const pendingAnswer = computed(() => waiting.value && chat.messages.value.at(-1)?.role !== 'assistant');
 

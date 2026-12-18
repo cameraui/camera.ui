@@ -9,7 +9,10 @@ import { webSearchTool as openaiWebSearch } from '@tanstack/ai-openai/tools';
 import { createOpenRouterText } from '@tanstack/ai-openrouter';
 import { webSearchTool as openrouterWebSearch } from '@tanstack/ai-openrouter/tools';
 
-import type { Tool } from '@tanstack/ai';
+import { dropEarlierThinking } from './history.js';
+import { wrapChatStream } from './retry.js';
+
+import type { StreamChunk, Tool } from '@tanstack/ai';
 import type { DBAssistantBuiltinProvider, DBAssistantModel, DBAssistantProvider } from '../api/database/types.js';
 
 export type AssistantAdapter = ReturnType<typeof createOllamaChat>;
@@ -69,7 +72,14 @@ export function createAdapter(settings: Pick<DBAssistantModel, 'provider' | 'bas
     case 'ollama':
       return createOllamaChat(settings.model, { baseURL });
     case 'openai-compatible':
-      return openaiCompatibleText(settings.model, { baseURL: baseURL!, apiKey: key || 'none', api: 'chat-completions' }) as unknown as AssistantAdapter;
+      return replayTurnThinking(
+        openaiCompatibleText(settings.model, {
+          baseURL: baseURL!,
+          apiKey: key || 'none',
+          api: 'chat-completions',
+          replayReasoningAs: 'reasoning_content',
+        }) as unknown as AssistantAdapter,
+      );
     case 'openai':
       return createOpenaiChat(settings.model as never, key, baseURL ? { baseURL } : undefined) as unknown as AssistantAdapter;
     case 'anthropic':
@@ -135,6 +145,15 @@ export async function ollamaCapabilities(baseURL: string | null, model: string):
   const base = (nonEmpty(baseURL) ?? DEFAULT_BASE_URLS.ollama!).replace(/\/+$/, '');
   const data = await fetchJson<{ capabilities?: string[] }>(`${base}/api/show`, { method: 'POST', body: JSON.stringify({ model }) });
   return data.capabilities;
+}
+
+function replayTurnThinking(adapter: AssistantAdapter): AssistantAdapter {
+  // eslint-disable-next-line @stylistic/generator-star-spacing
+  async function* chatStream(options: Parameters<AssistantAdapter['chatStream']>[0]): AsyncGenerator<StreamChunk> {
+    yield* adapter.chatStream({ ...options, messages: dropEarlierThinking(options.messages) }) as AsyncIterable<StreamChunk>;
+  }
+
+  return wrapChatStream(adapter, chatStream);
 }
 
 function nonEmpty(value: string | null | undefined): string | undefined {

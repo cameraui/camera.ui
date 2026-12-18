@@ -1,5 +1,7 @@
 import { isProviderExecutedToolCall } from '@tanstack/ai';
 
+import { isPicturesMessage } from './uploads.js';
+
 import type { ModelMessage } from '@tanstack/ai';
 
 const INTERRUPTED_RESULT = 'No result: the previous run ended before this tool answered.';
@@ -71,6 +73,15 @@ export function flattenToolHistory(messages: readonly ModelMessage[]): ModelMess
   }
 
   return out;
+}
+
+export function dropEarlierThinking(messages: readonly ModelMessage[]): ModelMessage[] {
+  const asked = messages.findLastIndex((message) => message.role === 'user' && !isPicturesMessage(message));
+  return messages.map((message, index) => {
+    if (index > asked || !message.thinking?.length) return message;
+    const { thinking: _thinking, ...rest } = message;
+    return rest;
+  });
 }
 
 function textOf(message: ModelMessage): string {

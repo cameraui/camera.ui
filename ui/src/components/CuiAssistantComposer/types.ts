@@ -1,6 +1,7 @@
 export interface CuiAssistantComposerProps {
   busy?: boolean;
   disabled?: boolean;
+  blockedHint?: string;
   placeholder?: string;
   compact?: boolean;
   visionMissing?: string;

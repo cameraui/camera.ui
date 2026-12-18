@@ -54,7 +54,7 @@
         </Button>
       </div>
     </div>
-    <Message v-if="attachError" severity="warn" variant="simple" size="small" class="px-3 pb-1">{{ attachError }}</Message>
+    <Message v-if="notice" severity="warn" variant="simple" size="small" class="px-3 pb-1">{{ notice }}</Message>
 
     <div class="flex items-center px-2 pb-2 pl-3" :class="compact ? 'gap-0.5' : 'gap-2'">
       <slot name="tools" />
@@ -149,10 +149,10 @@ const fileInput = useTemplateRef<HTMLInputElement>('fileInput');
 const text = ref('');
 const listening = ref(false);
 const attachments = ref<ComposerAttachment[]>([]);
-const attachError = ref('');
+const notice = ref('');
 
 let recognition: SpeechRecognitionLike | null = null;
-let attachErrorTimer: ReturnType<typeof setTimeout> | undefined;
+let noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
 function textarea(): HTMLTextAreaElement | null {
   const el = inputRef.value?.$el;
@@ -179,6 +179,10 @@ function resize(): void {
 function submit(): void {
   const value = text.value.trim();
   if ((!value && !attachments.value.length) || props.disabled) return;
+  if (props.blockedHint) {
+    showNotice(props.blockedHint);
+    return;
+  }
   emit('send', { text: value, attachments: attachments.value });
   text.value = '';
   attachments.value = [];
@@ -189,10 +193,10 @@ function stopAnswer(): void {
   emit('stop');
 }
 
-function showAttachError(message: string): void {
-  attachError.value = message;
-  clearTimeout(attachErrorTimer);
-  attachErrorTimer = setTimeout(() => (attachError.value = ''), 4000);
+function showNotice(message: string): void {
+  notice.value = message;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => (notice.value = ''), 4000);
 }
 
 function kindOf(file: File): ComposerAttachmentKind | undefined {
@@ -217,15 +221,15 @@ async function addFiles(files: Iterable<File>): Promise<void> {
   for (const file of files) {
     const kind = kindOf(file);
     if (!kind) {
-      showAttachError(t('views.assistant.attach_unsupported'));
+      showNotice(t('views.assistant.attach_unsupported'));
       continue;
     }
     if (file.size > ATTACHMENT_LIMITS[kind]) {
-      showAttachError(t('views.assistant.attach_too_large', { max: Math.round(ATTACHMENT_LIMITS[kind] / 1024 / 1024) }));
+      showNotice(t('views.assistant.attach_too_large', { max: Math.round(ATTACHMENT_LIMITS[kind] / 1024 / 1024) }));
       continue;
     }
     if (attachments.value.length >= MAX_ATTACHMENTS) {
-      showAttachError(t('views.assistant.attach_too_many', { max: MAX_ATTACHMENTS }));
+      showNotice(t('views.assistant.attach_too_many', { max: MAX_ATTACHMENTS }));
       break;
     }
     const dataUrl = await readAsDataUrl(file);
@@ -285,7 +289,7 @@ function toggleVoice(): void {
     listening.value = false;
     recognition = null;
     if (event.error === 'no-speech' || event.error === 'aborted') return;
-    showAttachError(
+    showNotice(
       event.error === 'not-allowed' || event.error === 'service-not-allowed'
         ? t('views.assistant.voice_denied')
         : t('views.assistant.voice_failed', { error: event.error }),
@@ -300,7 +304,7 @@ watch(text, () => nextTick(resize));
 
 onBeforeUnmount(() => {
   recognition?.abort();
-  clearTimeout(attachErrorTimer);
+  clearTimeout(noticeTimer);
 });
 
 defineExpose({ focus });
