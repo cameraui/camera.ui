@@ -1,4 +1,4 @@
-import type { Camera, ProbeConfig, ProbeStream, SnapshotInterface, StreamingInterface } from '@camera.ui/sdk';
+import type { Camera, ProbeConfig, ProbeStream, SnapshotInterface, StreamingInterface, VideoBitrate } from '@camera.ui/sdk';
 import type { PartialReturnType } from '../../types.js';
 import type { SensorRefreshedState } from './sensor.js';
 
@@ -79,4 +79,5 @@ export interface CameraDeviceInterface extends CameraDeviceImplementation {
   snapshotWithMeta(sourceId: string, forceNew?: boolean, knownFetchedAt?: number, options?: SnapshotRequestOptions): Promise<SnapshotWithMeta | undefined>;
   probeStream(sourceId: string, probeConfig?: ProbeConfig, refresh?: boolean): Promise<ProbeStream | undefined>;
   getStreamStatus(sourceId: string): Promise<string>;
+  getVideoBitrate(sourceId: string): Promise<VideoBitrate>;
 }

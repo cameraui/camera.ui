@@ -38,10 +38,12 @@ import type {
   RTSPUrlOptions,
   Sensor,
   SensorLike,
+  VideoBitrate,
 } from '@camera.ui/sdk';
 import type { DetectionEventMessage } from '@camera.ui/sdk/internal';
 import type { CameraUiAPI } from '../api.js';
 import type { Go2RtcApi } from '../go2rtc/api/index.js';
+import type { SourceBitrates } from '../go2rtc/source-bitrates.js';
 import type { Go2RtcState, Go2RtcStreamState } from '../go2rtc/state.js';
 import type { Go2RTCOfferCodec, Go2RTCOffers } from '../go2rtc/types.js';
 import type {
@@ -83,6 +85,7 @@ export class CameraController extends CameraDevice implements CameraDeviceInterf
 
   private go2rtcApi: Go2RtcApi;
   private go2rtcState: Go2RtcState;
+  private sourceBitrates: SourceBitrates;
   private loggerService: LoggerService;
   private api: CameraUiAPI;
   private readonly activityState = new BehaviorSubject<CameraActivity>(NO_ACTIVITY);
@@ -107,6 +110,7 @@ export class CameraController extends CameraDevice implements CameraDeviceInterf
     this.api = inject('api');
     this.go2rtcApi = inject('go2rtcApi');
     this.go2rtcState = inject('go2rtcState');
+    this.sourceBitrates = inject('sourceBitrates');
     this.loggerService = inject('logger');
     this.proxy = inject('proxy').proxy;
 
@@ -168,6 +172,9 @@ export class CameraController extends CameraDevice implements CameraDeviceInterf
         },
         getStreamStatus: (): Promise<string> => {
           return this.getStreamStatus(source._id);
+        },
+        getVideoBitrate: (): Promise<VideoBitrate> => {
+          return this.getVideoBitrate(source._id);
         },
         createRtpSession: (urlOrOptions?: string | RTSPUrlOptions): RtpSession => {
           return new RtpSession(this, source, urlOrOptions);
@@ -334,6 +341,11 @@ export class CameraController extends CameraDevice implements CameraDeviceInterf
     const source = this.cameraObject.sources.find((s) => s._id === sourceId);
     if (!source) return 'idle';
     return this.go2rtcState.get(createSourceName(this.name, source.name))?.status ?? 'idle';
+  }
+
+  @RPCMethod
+  public async getVideoBitrate(sourceId: string): Promise<VideoBitrate> {
+    return this.sourceBitrates.videoBitrate(sourceId);
   }
 
   @RPCMethod

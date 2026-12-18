@@ -52,7 +52,7 @@ import ReloadIcon from '~icons/fluent/arrow-sync-16-filled';
 import CopyButton from '~icons/fluent/copy-16-filled';
 
 import { CamerasQuery, probeCameraSourceFn, streamSourceInfoFn } from '@/api/routes/cameras.js';
-import { codecLabel } from '@/common/codecs.js';
+import { bitrateLabel, codecLabel } from '@/common/codecs.js';
 import { copyToClipboard as copy } from '@/common/utils.js';
 
 import type { StreamStatus } from '@/composables/sockets/useStreamStatus.js';
@@ -64,7 +64,7 @@ const camerasQuery = new CamerasQuery();
 const props = defineProps<CameraSourceProps>();
 
 const { t } = useI18n();
-const { getSourceStatus, getSourceConnections, getSourceCodecs, connect: connectStreamStatus } = useStreamStatus();
+const { getSourceStatus, getSourceConnections, getSourceCodecs, getSourceBitrate, connect: connectStreamStatus } = useStreamStatus();
 const queryClient = useQueryClient();
 const toast = useCuiToast();
 
@@ -114,7 +114,12 @@ const connections = computed(() => getSourceConnections(cameraId.value, source.v
 
 const liveCodecs = computed(() => getSourceCodecs(cameraId.value, source.value.name));
 
-const videoCodecs = computed(() => (liveCodecs.value?.video ?? probedCodecs('video')).map(codecLabel));
+const bitrate = computed(() => getSourceBitrate(cameraId.value, source.value.name));
+
+const videoCodecs = computed(() => {
+  const labels = (liveCodecs.value?.video ?? probedCodecs('video')).map(codecLabel);
+  return labels.length === 1 && bitrate.value > 0 ? [`${labels[0]} @ ${bitrateLabel(bitrate.value)}`] : labels;
+});
 
 const audioCodecs = computed(() => (liveCodecs.value?.audio ?? probedCodecs('audio')).map(codecLabel));
 

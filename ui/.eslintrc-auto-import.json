@@ -15,6 +15,7 @@
     "BottomSheetInstance": true,
     "CameraRotationOptions": true,
     "CameraStep": true,
+    "CameraStreamBitrates": true,
     "CameraStreamCodecs": true,
     "CameraStreamConnections": true,
     "CameraStreamDelta": true,

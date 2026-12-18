@@ -9,18 +9,26 @@ export interface StreamCodecs {
   audio: Go2RTCOfferCodec[];
 }
 export type CameraStreamCodecs = Record<string, Record<string, StreamCodecs | undefined>>;
+export type CameraStreamBitrates = Record<string, Record<string, number>>;
 export interface CameraStreamDelta {
   status: Record<string, StreamStatus>;
   connections: Record<string, number>;
   codecs?: Record<string, StreamCodecs | undefined>;
+  bitrates?: Record<string, number>;
 }
 
 const DISPOSAL_GRACE_MS = 5_000;
 
-const state = reactive<{ streamStatus: CameraStreamStatus; streamConnections: CameraStreamConnections; streamCodecs: CameraStreamCodecs }>({
+const state = reactive<{
+  streamStatus: CameraStreamStatus;
+  streamConnections: CameraStreamConnections;
+  streamCodecs: CameraStreamCodecs;
+  streamBitrates: CameraStreamBitrates;
+}>({
   streamStatus: {},
   streamConnections: {},
   streamCodecs: {},
+  streamBitrates: {},
 });
 
 let scope: ReturnType<typeof effectScope> | null = null;
@@ -38,11 +46,13 @@ function applyDelta(delta: Record<string, CameraStreamDelta | null>): void {
       delete state.streamStatus[cameraId];
       delete state.streamConnections[cameraId];
       delete state.streamCodecs[cameraId];
+      delete state.streamBitrates[cameraId];
       continue;
     }
     state.streamStatus[cameraId] = camera.status;
     state.streamConnections[cameraId] = camera.connections;
     if (camera.codecs) state.streamCodecs[cameraId] = camera.codecs;
+    if (camera.bitrates) state.streamBitrates[cameraId] = camera.bitrates;
   }
 }
 
@@ -54,6 +64,7 @@ function teardown(): void {
   state.streamStatus = {};
   state.streamConnections = {};
   state.streamCodecs = {};
+  state.streamBitrates = {};
 }
 
 function ensureChannel(): SocketChannel {
@@ -75,6 +86,10 @@ function ensureChannel(): SocketChannel {
 
     ch.on<CameraStreamCodecs>('stream-codecs', (data) => {
       state.streamCodecs = data;
+    });
+
+    ch.on<CameraStreamBitrates>('stream-bitrates', (data) => {
+      state.streamBitrates = data;
     });
 
     ch.on<Record<string, CameraStreamDelta | null>>('stream-status-delta', applyDelta);
@@ -139,6 +154,10 @@ export function useStreamStatus() {
     return state.streamCodecs[cameraId]?.[sourceName];
   }
 
+  function getSourceBitrate(cameraId: string, sourceName: string): number {
+    return state.streamBitrates[cameraId]?.[sourceName] ?? 0;
+  }
+
   function onSourceCodecsChange(cameraId: MaybeRefOrGetter<string | undefined>, sourceName: MaybeRefOrGetter<string | undefined>, callback: () => void): void {
     let known: readonly [string, string, string] | undefined;
     watch(
@@ -175,6 +194,7 @@ export function useStreamStatus() {
     getSourceStatus,
     getSourceConnections,
     getSourceCodecs,
+    getSourceBitrate,
     onSourceCodecsChange,
     connect,
     disconnect,

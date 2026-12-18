@@ -1,7 +1,7 @@
 import { isEqual, mergeWith } from '@camera.ui/common/utils';
 import { canCreateCameras, isHub, PluginRole, SensorType } from '@camera.ui/sdk';
 
-import { clearSourceCodecInfos, deleteSourceCodecInfo, getSourceCodecInfo } from '../../camera/codecCache.js';
+import { forgetAllSourceStreams, forgetSourceStream, getSourceCodecInfo } from '../../camera/codecCache.js';
 import { settlePauses } from '../../camera/pauses.js';
 import { inject, tryInject } from '../../container.js';
 import { applySensorUse, sensorSlot } from '../../sensors/slots.js';
@@ -396,7 +396,7 @@ export class CamerasService {
     for (const before of cameraOld.sources) {
       const source = camera.sources.find((s) => s._id === before._id);
       if (!source || !isEqual(before.urls, source.urls, true)) {
-        deleteSourceCodecInfo(before._id);
+        forgetSourceStream(before._id);
       }
     }
 
@@ -720,7 +720,7 @@ export class CamerasService {
   public async removeAll(): Promise<void> {
     const camerasToRemove = [...this.dbs.camerasDB.getRange()].map(({ value }) => value);
 
-    clearSourceCodecInfos();
+    forgetAllSourceStreams();
     await this.usersService.resetAllPreferences();
     await this.floorPlanService.dropCameras(camerasToRemove.map((camera) => camera._id));
     await this.dbs.camerasDB.clearAsync();
@@ -859,7 +859,7 @@ export class CamerasService {
 
   private async removeOne(camera: DBCamera): Promise<void> {
     for (const source of camera.sources) {
-      deleteSourceCodecInfo(source._id);
+      forgetSourceStream(source._id);
     }
 
     await this.usersService.removeCameraFromPreferences(camera._id);

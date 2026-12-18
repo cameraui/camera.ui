@@ -359,6 +359,7 @@ import { FrameWorkerQuery } from '@/api/routes/frameWorkers.js';
 import { PluginsQuery } from '@/api/routes/plugins.js';
 import { ServerQuery } from '@/api/routes/server.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
+import { bitrateLabel } from '@/common/codecs.js';
 import { cameraPath } from '@/common/entryMenu.js';
 import { slideTab } from '@/common/tabSlide.js';
 import { isHeaderChart } from '@/components/CuiChartTable/types.js';
@@ -905,9 +906,7 @@ function ms(value?: number): string {
 }
 
 function bitrate(bitsPerSecond: number): string {
-  if (bitsPerSecond <= 0) return '-';
-  if (bitsPerSecond >= 1_000_000) return `${(bitsPerSecond / 1_000_000).toFixed(1)} Mbit/s`;
-  return `${Math.round(bitsPerSecond / 1_000)} kbit/s`;
+  return bitsPerSecond > 0 ? bitrateLabel(bitsPerSecond) : '-';
 }
 
 function fps(value?: number): string {

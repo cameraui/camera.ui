@@ -4,6 +4,7 @@ import { onClientEvent } from '../client-events.js';
 
 import type { Namespace, Server, Socket } from 'socket.io';
 import type { CameraUiAPI } from '../../../api.js';
+import type { SourceBitrates } from '../../../go2rtc/source-bitrates.js';
 import type { Go2RtcState } from '../../../go2rtc/state.js';
 import type { Go2RTCOfferCodec, Go2RTCOffers, StreamStatus } from '../../../go2rtc/types.js';
 import type { CameraUi } from '../../../master.js';
@@ -18,6 +19,7 @@ interface CameraStreams {
   status: Record<string, StreamStatus>;
   connections: Record<string, number>;
   codecs: Record<string, StreamCodecs | undefined>;
+  bitrates: Record<string, number>;
 }
 
 type StreamMaps = { [K in keyof CameraStreams]: Record<string, CameraStreams[K]> };
@@ -40,6 +42,7 @@ export class MainNamespace {
   private cameraui: CameraUi;
   private api: CameraUiAPI;
   private go2rtcState: Go2RtcState;
+  private sourceBitrates: SourceBitrates;
   private broadcastTimer?: NodeJS.Timeout;
   private lastFull?: string;
   private lastDeltas = new Map<string, DeltaKey>();
@@ -48,6 +51,7 @@ export class MainNamespace {
     this.cameraui = inject('cameraui');
     this.api = inject('api');
     this.go2rtcState = inject('go2rtcState');
+    this.sourceBitrates = inject('sourceBitrates');
 
     this.nsp = io.of(this.nspName);
     this.nsp.on('connection', (socket: Socket) => {
@@ -65,6 +69,7 @@ export class MainNamespace {
 
     this.go2rtcState.on('stream', () => this.scheduleBroadcast());
     this.go2rtcState.on('snapshot', () => this.scheduleBroadcast());
+    this.go2rtcState.on('stats', () => this.scheduleBroadcast());
   }
 
   public async getStatus(_payload: any, callback?: (data: 'loading' | 'ready') => void): Promise<'loading' | 'ready'> {
@@ -90,6 +95,7 @@ export class MainNamespace {
     socket.emit('stream-status', maps.status);
     socket.emit('stream-connections', maps.connections);
     socket.emit('stream-codecs', maps.codecs);
+    socket.emit('stream-bitrates', maps.bitrates);
   }
 
   private scheduleBroadcast(): void {
@@ -122,6 +128,7 @@ export class MainNamespace {
     room.emit('stream-status', maps.status);
     room.emit('stream-connections', maps.connections);
     room.emit('stream-codecs', maps.codecs);
+    room.emit('stream-bitrates', maps.bitrates);
   }
 
   private broadcastDeltas(streams: Map<string, CameraStreams>): void {
@@ -132,8 +139,8 @@ export class MainNamespace {
       const last = this.lastDeltas.get(cameraId);
       if (last?.state === key.state && last.codecs === key.codecs) continue;
 
-      const { status, connections, codecs } = camera;
-      delta[cameraId] = last?.codecs === key.codecs ? { status, connections } : { status, connections, codecs };
+      const { status, connections, codecs, bitrates } = camera;
+      delta[cameraId] = last?.codecs === key.codecs ? { status, connections, bitrates } : { status, connections, bitrates, codecs };
       this.lastDeltas.set(cameraId, key);
     }
 
@@ -152,7 +159,7 @@ export class MainNamespace {
     const result = new Map<string, CameraStreams>();
 
     for (const camera of this.api.getCameras()) {
-      const streams: CameraStreams = { status: {}, connections: {}, codecs: {} };
+      const streams: CameraStreams = { status: {}, connections: {}, codecs: {}, bitrates: {} };
       for (const source of camera.sources) {
         if (source.role === 'snapshot') {
           continue;
@@ -162,6 +169,7 @@ export class MainNamespace {
         streams.status[source.name] = state?.status ?? 'idle';
         streams.connections[source.name] = state?.consumers.length ?? 0;
         streams.codecs[source.name] = nativeCodecs(this.go2rtcState.offers(name));
+        streams.bitrates[source.name] = shownBitrate(this.sourceBitrates.videoBitrate(source._id).maxBitrate);
       }
       result.set(camera.id, streams);
     }
@@ -175,17 +183,24 @@ export class MainNamespace {
 }
 
 function streamMaps(streams: Map<string, CameraStreams>): StreamMaps {
-  const maps: StreamMaps = { status: {}, connections: {}, codecs: {} };
+  const maps: StreamMaps = { status: {}, connections: {}, codecs: {}, bitrates: {} };
   for (const [cameraId, camera] of streams) {
     maps.status[cameraId] = camera.status;
     maps.connections[cameraId] = camera.connections;
     maps.codecs[cameraId] = camera.codecs;
+    maps.bitrates[cameraId] = camera.bitrates;
   }
   return maps;
 }
 
 function deltaKey(camera: CameraStreams): DeltaKey {
-  return { state: JSON.stringify([camera.status, camera.connections]), codecs: JSON.stringify(camera.codecs) };
+  return { state: JSON.stringify([camera.status, camera.connections, camera.bitrates]), codecs: JSON.stringify(camera.codecs) };
+}
+
+function shownBitrate(bitsPerSecond: number): number {
+  if (bitsPerSecond <= 0) return 0;
+  const step = 10 ** (Math.floor(Math.log10(bitsPerSecond)) - 1);
+  return Math.round(bitsPerSecond / step) * step;
 }
 
 function nativeCodecs(offers: Go2RTCOffers | undefined): StreamCodecs | undefined {

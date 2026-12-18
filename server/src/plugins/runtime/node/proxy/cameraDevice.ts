@@ -30,6 +30,7 @@ import type {
   Sensor,
   SensorType,
   SnapshotUrlOptions,
+  VideoBitrate,
 } from '@camera.ui/sdk';
 import type { DetectionEventMessage, SensorJSON } from '@camera.ui/sdk/internal';
 import type { DetectionCoordinatorInterface } from '../../../../rpc/interfaces/detection.js';
@@ -136,6 +137,9 @@ export class CameraDeviceProxy extends CameraDevice {
         },
         getStreamStatus: (): Promise<string> => {
           return this.#cameraControllerProxy.getStreamStatus(source._id).catch(() => 'idle');
+        },
+        getVideoBitrate: (): Promise<VideoBitrate> => {
+          return this.#cameraControllerProxy.getVideoBitrate(source._id).catch(() => ({ bitrate: 0, minBitrate: 0, maxBitrate: 0, avgBitrate: 0 }));
         },
         createRtpSession: (urlOrOptions?: string | RTSPUrlOptions): RtpSession => {
           return new RtpSession(this, source, urlOrOptions);

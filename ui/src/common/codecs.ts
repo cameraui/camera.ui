@@ -31,3 +31,8 @@ export function codecLabel(codec: Go2RTCOfferCodec): string {
 
   return parts.join(' · ');
 }
+
+export function bitrateLabel(bitsPerSecond: number): string {
+  if (bitsPerSecond >= 1_000_000) return `${(bitsPerSecond / 1_000_000).toFixed(1)} Mbit/s`;
+  return `${Math.round(bitsPerSecond / 1_000)} kbit/s`;
+}

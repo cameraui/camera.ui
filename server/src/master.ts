@@ -17,6 +17,7 @@ import { inject, provide } from './container.js';
 import { Go2RtcApi } from './go2rtc/api/index.js';
 import { Go2Rtc } from './go2rtc/index.js';
 import { RtspAccess } from './go2rtc/rtsp-access.js';
+import { SourceBitrates } from './go2rtc/source-bitrates.js';
 import { Go2RtcState } from './go2rtc/state.js';
 import { emitInternalEvent, InternalEventBus } from './internal-bus.js';
 import { MqttManager } from './mqtt/manager.js';
@@ -52,6 +53,7 @@ export class CameraUi {
   private go2rtcApi: Go2RtcApi;
   private go2rtcState: Go2RtcState;
   private rtspAccess: RtspAccess;
+  private sourceBitrates: SourceBitrates;
   private tunnelClient: TunnelClient;
   private server: Server;
   private cloudApi: CloudApi;
@@ -95,6 +97,7 @@ export class CameraUi {
     this.go2rtcApi = new Go2RtcApi();
     this.go2rtcState = new Go2RtcState();
     this.rtspAccess = new RtspAccess();
+    this.sourceBitrates = new SourceBitrates();
     this.pluginManager = new PluginManager();
     this.proxy = new ProxyServer();
     this.cloudApi = new CloudApi();

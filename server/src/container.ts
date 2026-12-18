@@ -12,6 +12,7 @@ import type { FlowMemory } from './automations/memory.js';
 import type { Go2RtcApi } from './go2rtc/api/index.js';
 import type { Go2Rtc } from './go2rtc/index.js';
 import type { RtspAccess } from './go2rtc/rtsp-access.js';
+import type { SourceBitrates } from './go2rtc/source-bitrates.js';
 import type { Go2RtcState } from './go2rtc/state.js';
 import type { InternalEventBus } from './internal-bus.js';
 import type { TrainingCandidateManager } from './manager/trainingCandidateManager.js';
@@ -55,6 +56,7 @@ interface Services {
   sensorRegistry: SensorRegistry;
   server: Server;
   socketService: SocketService;
+  sourceBitrates: SourceBitrates;
   trainingCandidateManager: TrainingCandidateManager;
   tunnelClient: TunnelClient;
   workerManager: WorkerManager;

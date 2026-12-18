@@ -46,6 +46,7 @@ from _camera_ui_tools.camera_ui_sdk import (
     StreamingRole,
     StreamUrls,
     Subject,
+    VideoBitrate,
     distinct_until_changed,
     filter_op,
     merge_map,
@@ -96,6 +97,7 @@ class CameraControllerInterface(Protocol):
     async def refreshStates(self) -> dict[str, Any]: ...
     async def streamUrl(self, source_id: str) -> str | None: ...
     async def getStreamStatus(self, source_id: str) -> str: ...
+    async def getVideoBitrate(self, source_id: str) -> VideoBitrate: ...
 
 
 class CameraSourceImpl(CameraSource):
@@ -123,6 +125,9 @@ class CameraSourceImpl(CameraSource):
 
     async def getStreamStatus(self) -> str:
         return await self._parent._get_stream_status(self._id)  # pyright: ignore[reportPrivateUsage]
+
+    async def getVideoBitrate(self) -> VideoBitrate:
+        return await self._parent._get_video_bitrate(self._id)  # pyright: ignore[reportPrivateUsage]
 
 
 class CameraDeviceSourceImpl(CameraSourceImpl, CameraDeviceSource):
@@ -574,6 +579,12 @@ class CameraDeviceProxy(Subscribed, CameraDeviceInterface):
             return await self._camera_controller_proxy.getStreamStatus(source_id)
         except Exception:
             return "idle"
+
+    async def _get_video_bitrate(self, source_id: str) -> VideoBitrate:
+        try:
+            return await self._camera_controller_proxy.getVideoBitrate(source_id)
+        except Exception:
+            return {"bitrate": 0, "minBitrate": 0, "maxBitrate": 0, "avgBitrate": 0}
 
     async def cleanup(self) -> None:
         self._initialized.next(False)
