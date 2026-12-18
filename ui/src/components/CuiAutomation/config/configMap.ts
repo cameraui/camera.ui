@@ -23,6 +23,7 @@ export const CONFIG_MAP: Record<string, Component> = {
   'action-image-input': asyncComponent(() => import('./ConfigActionImageInput.vue')),
   'action-output': asyncComponent(() => import('./ConfigActionOutput.vue')),
   'action-camera-control': asyncComponent(() => import('./ConfigActionCameraControl.vue')),
+  'action-record': asyncComponent(() => import('./ConfigActionRecord.vue')),
   'action-automation': asyncComponent(() => import('./ConfigActionAutomation.vue')),
   'condition-ifelse': asyncComponent(() => import('./ConfigConditionIfElse.vue')),
   'condition-switch': asyncComponent(() => import('./ConfigConditionSwitch.vue')),

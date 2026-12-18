@@ -26,6 +26,7 @@ const VALID_NODE_TYPES = [
   'action-variable',
   'action-plugin',
   'action-camera-control',
+  'action-record',
   'action-image-input',
   'action-output',
   'action-assistant',

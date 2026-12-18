@@ -168,10 +168,12 @@
         :dark-mode="cameraCardIsFullscreen"
         :overlay-class="cameraCardIsFullscreen ? 'timeline-overlay !z-0' : undefined"
         :locale-settings="timelineLocaleSettings"
-        :trim-mode="exportMode || deleteMode"
-        :trim-variant="deleteMode ? 'delete' : 'export'"
+        :trim-mode="!!trimMode"
+        :trim-variant="trimMode"
         :export-available="true"
+        :lock-available="isAdmin && !cameraCardIsFullscreen"
         :delete-available="isAdmin && !cameraCardIsFullscreen"
+        :locks="isAdmin ? recordingLocks.locks.value : undefined"
         :ignore-bottom-safe-area="!horizontalTimeline"
         :md-breakpoint="phoneBreakpoint"
         :zone-filter-active="gridSearchActive"
@@ -179,13 +181,16 @@
         :zone-box-matcher="zoneBoxMatcher"
         @scrolling="onTimelineScroll"
         @toggle-zone-filter="toggleZoneFilter"
-        @toggle-export-mode="toggleExportMode"
-        @toggle-delete-mode="toggleDeleteMode"
+        @toggle-export-mode="toggleTrimMode('export')"
+        @toggle-lock-mode="toggleTrimMode('keep')"
+        @toggle-delete-mode="toggleTrimMode('delete')"
+        @lock-select="openRecordingLocks"
+        @show-locks="openRecordingLocks()"
       >
         <template #bottom-right>
           <div class="flex gap-2 items-center empty:hidden" :class="horizontalTimeline ? 'flex-row-reverse' : 'flex-col-reverse'">
             <Button
-              v-if="smBreakpoint && !exportMode && !deleteMode"
+              v-if="smBreakpoint && !trimMode"
               v-tooltip.left="{ value: $t('components.player.intercom') }"
               rounded
               severity="primary"
@@ -200,7 +205,7 @@
             </Button>
 
             <Button
-              v-if="recordingsInSheet && !cameraCardIsFullscreen && !exportMode && !deleteMode"
+              v-if="recordingsInSheet && !cameraCardIsFullscreen && !trimMode"
               v-tooltip.left="{ value: $t('components.player.more') }"
               rounded
               severity="secondary"
@@ -213,7 +218,7 @@
             </Button>
 
             <Button
-              v-if="smBreakpoint && assistantReady && !cameraCardIsFullscreen && !exportMode && !deleteMode"
+              v-if="smBreakpoint && assistantReady && !cameraCardIsFullscreen && !trimMode"
               v-tooltip.left="{ value: $t('components.player.ask_assistant') }"
               rounded
               severity="secondary"
@@ -225,10 +230,12 @@
               </template>
             </Button>
 
-            <CuiTimelineExport v-if="exportMode && cameraId" :timeline="cuiTimelineRef" :camera-id="cameraId" :horizontal="horizontalTimeline" />
+            <CuiTimelineExport v-if="trimMode === 'export' && cameraId" :timeline="cuiTimelineRef" :camera-id="cameraId" :horizontal="horizontalTimeline" />
+
+            <CuiTimelineLock v-if="trimMode === 'keep'" :horizontal="horizontalTimeline" :loading="rangeLocking" @confirm="onRangeLock" />
 
             <Button
-              v-if="deleteMode"
+              v-if="trimMode === 'delete'"
               v-tooltip.left="{ value: $t('components.player.delete_selection') }"
               rounded
               severity="danger"
@@ -282,7 +289,7 @@
 </template>
 
 <script setup lang="ts">
-import { CuiTimeline, playheadUs, useEventStore, useNvrPlayback, useRecordingExport } from '@camera.ui/nvr';
+import { CuiTimeline, playheadUs, useEventStore, useNvrPlayback, useRecordingExport, useRecordingLocks } from '@camera.ui/nvr';
 
 import { AssistantQuery } from '@/api/routes/assistant.js';
 import { CamerasQuery } from '@/api/routes/cameras.js';
@@ -291,17 +298,23 @@ import { cameraAspectRatio, extractErrorMessage } from '@/common/utils.js';
 import { FindObjectKey } from '@/components/CuiFindObjectView/types.js';
 import { GridSearchKey } from '@/components/CuiGridSearch/types.js';
 import { boxOverlapsRegions } from '@/components/CuiGridSearch/utils.js';
+import { RECORDING_LOCKS_DIALOG_SIZE } from '@/components/CuiDialog/templates/RecordingLocks/types.js';
+import { useLockLabels } from '@/components/CuiTimelineLock/useLockLabels.js';
 
 import type CuiCameraPipCard from '@/components/CuiCameraPipCard/CuiCameraPipCard.vue';
+import type { DeleteRangeProps } from '@/components/CuiDialog/templates/DeleteRange/types.js';
+import type { RecordingLocksProps } from '@/components/CuiDialog/templates/RecordingLocks/types.js';
 import type { FindPick } from '@/components/CuiFindObjectView/types.js';
 import type { SimilarResultOpen } from '@/components/CuiSimilarResults/types.js';
-import type { EventDescription, RecordedEvent } from '@camera.ui/nvr';
+import type { EventDescription, RecordedEvent, RecordingLock, TrimVariant } from '@camera.ui/nvr';
 import type { BoundingBox, StreamingRole } from '@camera.ui/sdk';
 
 const CuiCameraRecordings = asyncComponent(() => import('@/components/CuiCameraRecordings/CuiCameraRecordings.vue'));
 const CuiCameraTable = asyncComponent(() => import('@/components/CuiCameraTable/CuiCameraTable.vue'));
 const CuiCameraShares = asyncComponent(() => import('@/components/CuiCameraShares/CuiCameraShares.vue'));
 const CuiBottomSheet = asyncComponent(() => import('@/components/CuiBottomSheet/CuiBottomSheet.vue'));
+const DeleteRangeDialog = asyncComponent(() => import('@/components/CuiDialog/templates/DeleteRange/DeleteRange.vue'));
+const RecordingLocksDialog = asyncComponent(() => import('@/components/CuiDialog/templates/RecordingLocks/RecordingLocks.vue'));
 
 const assistantQuery = new AssistantQuery();
 const camerasQuery = new CamerasQuery();
@@ -349,8 +362,8 @@ const gridSearchRegions = ref<import('@/components/CuiGridSearch/types').GridReg
 const qualityRole = ref<StreamingRole>();
 const consumedStartTs = ref<number>();
 const rangeDeleting = ref(false);
-const exportMode = ref(false);
-const deleteMode = ref(false);
+const rangeLocking = ref(false);
+const trimMode = ref<TrimVariant>();
 const cameraTab = ref('0');
 
 let splitFrom: { y: number; height: number } | undefined;
@@ -361,6 +374,9 @@ useTimelineEntryMenu(cuiTimelineRef);
 const isAdmin = computed(() => hasPermission(undefined, 'admin'));
 
 const cameraId = computed(() => camera.value?._id);
+
+const recordingLocks = useRecordingLocks(cameraId, isAdmin);
+const { lockRangeLabel } = useLockLabels();
 
 const cameraCardIsFullscreen = computed(() => Boolean(cameraCardRef.value?.isFullscreen));
 const cardTimeline = computed(() => xmdBreakpoint.value && !shortBreakpoint.value);
@@ -505,6 +521,21 @@ function confirmRangeDelete() {
   const tl = cuiTimelineRef.value;
   if (!tl?.trimStartMs || !tl?.trimEndMs || !cameraId.value) return;
 
+  const { trimStartMs, trimEndMs } = tl;
+  const locked = recordingLocks.locks.value.filter((lock) => lock.startMs < trimEndMs && lock.endMs > trimStartMs);
+  if (locked.length) {
+    dialog.openComponentDialog<DeleteRangeProps>(DeleteRangeDialog, {
+      data: {
+        title: i18n.t('components.dialog.title.confirm'),
+        confirmText: i18n.t('components.form.button.remove'),
+        confirmButtonProps: { severity: 'danger' },
+        contentProps: { lockedRanges: locked.map((lock) => lockRangeLabel(lock.startMs, lock.endMs)) },
+      },
+      onConfirm: (includeLocked: boolean) => onRangeDelete(includeLocked),
+    });
+    return;
+  }
+
   dialog.openTextDialog({
     data: {
       title: i18n.t('components.dialog.title.confirm'),
@@ -518,7 +549,7 @@ function confirmRangeDelete() {
   });
 }
 
-async function onRangeDelete() {
+async function onRangeDelete(includeLocked = false) {
   const tl = cuiTimelineRef.value;
   if (!tl?.trimStartMs || !tl?.trimEndMs || !cameraId.value) return;
 
@@ -526,10 +557,10 @@ async function onRangeDelete() {
 
   rangeDeleting.value = true;
   try {
-    const result = await eventStore.deleteRange(cameraId.value, tl.trimStartMs, tl.trimEndMs);
+    const result = await eventStore.deleteRange(cameraId.value, tl.trimStartMs, tl.trimEndMs, includeLocked);
     if (result.endMs > result.startMs) {
       toast.add({ severity: 'success', detail: i18n.t('components.player.delete_range_done'), life: 4000 });
-      deleteMode.value = false;
+      trimMode.value = undefined;
     } else if (tl.trimEndMs > Date.now() - 3 * 60_000) {
       toast.add({ severity: 'info', detail: i18n.t('components.player.delete_range_too_recent'), life: 5000 });
     } else {
@@ -543,23 +574,55 @@ async function onRangeDelete() {
   }
 }
 
-function toggleExportMode(): void {
-  exportMode.value = !exportMode.value;
-  if (exportMode.value) deleteMode.value = false;
+async function onRangeLock(durationMs: number) {
+  const tl = cuiTimelineRef.value;
+  if (!tl?.trimStartMs || !tl?.trimEndMs) return;
+
+  rangeLocking.value = true;
+  try {
+    await recordingLocks.lock(Math.floor(tl.trimStartMs), Math.ceil(tl.trimEndMs), durationMs);
+    toast.add({ severity: 'success', detail: i18n.t('components.player.lock_range_done'), life: 4000 });
+    trimMode.value = undefined;
+  } catch (error) {
+    log.error('Range lock failed:', error);
+    toast.add({ severity: 'error', detail: extractErrorMessage(error), life: 5000 });
+  } finally {
+    rangeLocking.value = false;
+  }
 }
 
-function toggleDeleteMode(): void {
-  deleteMode.value = !deleteMode.value;
-  if (deleteMode.value) exportMode.value = false;
+function openRecordingLocks(lockIds?: string[]) {
+  dialog.openComponentDialog<RecordingLocksProps>(RecordingLocksDialog, {
+    data: {
+      title: i18n.t('components.timeline.locked_recordings'),
+      hideConfirmButton: true,
+      cancelText: i18n.t('components.form.button.close'),
+      contentProps: {
+        lockIds,
+        list: recordingLocks.list,
+        update: recordingLocks.update,
+        unlock: recordingLocks.unlock,
+        onJump: jumpToLock,
+      },
+    },
+    dialogSize: RECORDING_LOCKS_DIALOG_SIZE,
+  });
+}
+
+function jumpToLock(lock: RecordingLock) {
+  timelineSegment.value = 'timeline';
+  nvrController.play(lock.startMs * 1000);
+  cuiTimelineRef.value?.scrollToTime(lock.startMs);
+}
+
+function toggleTrimMode(mode: TrimVariant): void {
+  trimMode.value = trimMode.value === mode ? undefined : mode;
 }
 
 watch(
   () => cameraCardRef.value?.timelineState,
   (open) => {
-    if (open === false) {
-      exportMode.value = false;
-      deleteMode.value = false;
-    }
+    if (open === false) trimMode.value = undefined;
   },
 );
 
@@ -647,7 +710,7 @@ watch(cameraCardRef, (card) => {
 });
 
 watch(cameraCardIsFullscreen, (fullscreen) => {
-  if (fullscreen) deleteMode.value = false;
+  if (fullscreen && trimMode.value !== 'export') trimMode.value = undefined;
 });
 
 onBeforeRouteUpdate((to, from) => {

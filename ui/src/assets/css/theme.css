@@ -342,6 +342,9 @@
   --timeline-scale-background: var(--p-surface-400);
   --timeline-track-background: #f8f8f8;
   --timeline-recording-bar: #fce1e5;
+  --timeline-locked-bar: #fcecc0;
+  --timeline-lock-marker: #f59e0b;
+  --timeline-lock-icon: #ffffff;
   --timeline-event-bar: #df2a4c;
   --timeline-event-line: #dcdcdc;
   --timeline-event-icon: #dcdcdc;
@@ -448,6 +451,9 @@
   --timeline-scale-background: var(--p-surface-500);
   --timeline-track-background: #161616;
   --timeline-recording-bar: #342326;
+  --timeline-locked-bar: #3d3416;
+  --timeline-lock-marker: #f59e0b;
+  --timeline-lock-icon: #161616;
   --timeline-event-bar: #df2a4c;
   --timeline-event-line: #444444;
   --timeline-event-icon: #444444;

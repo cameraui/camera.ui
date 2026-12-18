@@ -7,6 +7,7 @@ import { actionMqtt } from './mqtt.js';
 import { actionNotification } from './notification.js';
 import { actionNotificationControl } from './notificationControl.js';
 import { actionPlugin } from './plugin.js';
+import { actionRecord } from './record.js';
 import { actionSensor } from './sensor.js';
 import { actionSnapshot } from './snapshot.js';
 import { actionVariable } from './variable.js';
@@ -24,6 +25,7 @@ export const ACTION_HANDLERS: Record<string, ActionHandler> = {
   'action-variable': actionVariable,
   'action-plugin': actionPlugin,
   'action-camera-control': actionCameraControl,
+  'action-record': actionRecord,
   'action-assistant': actionAssistant,
   'action-automation': actionAutomation,
 };

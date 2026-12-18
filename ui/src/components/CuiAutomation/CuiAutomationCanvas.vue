@@ -128,6 +128,7 @@ const nodeTypes: Record<string, any> = {
   'action-variable': markRaw(ActionNode),
   'action-plugin': markRaw(ActionNode),
   'action-camera-control': markRaw(ActionNode),
+  'action-record': markRaw(ActionNode),
   'action-image-input': markRaw(ActionNode),
   'action-output': markRaw(ActionNode),
   'action-automation': markRaw(ActionNode),

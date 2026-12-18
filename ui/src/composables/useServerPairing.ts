@@ -1,4 +1,5 @@
 import { pairInit, pairPoll } from '@/api/routes/remote.js';
+import { formatCountdown } from '@/common/utils.js';
 import { i18n } from '@/i18n/index.js';
 
 import type { QueryClient } from '@tanstack/vue-query';
@@ -15,13 +16,6 @@ let countdownTimer: ReturnType<typeof setInterval> | null = null;
 let name: string | undefined;
 let onConfirmed: (() => void) | undefined;
 let queryClient: QueryClient | undefined;
-
-function formatCountdown(ms: number): string {
-  const totalSec = Math.max(0, Math.floor(ms / 1000));
-  const minutes = Math.floor(totalSec / 60);
-  const seconds = totalSec % 60;
-  return `${minutes}:${seconds.toString().padStart(2, '0')}`;
-}
 
 function clearTimers() {
   if (pollTimer) {

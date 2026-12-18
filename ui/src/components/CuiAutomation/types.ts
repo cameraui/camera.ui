@@ -36,6 +36,7 @@ export type ActionNodeType =
   | 'action-image-input'
   | 'action-output'
   | 'action-camera-control'
+  | 'action-record'
   | 'action-mqtt'
   | 'action-assistant'
   | 'action-automation';
@@ -267,6 +268,14 @@ export interface ActionCameraControlData {
   properties: Array<{ property: string; value: string }>;
 }
 
+export interface ActionRecordData {
+  type: 'action-record';
+  cameraId: string;
+  minutes: Partial<Record<'high' | 'mid' | 'low', number>>;
+  lock: boolean;
+  lockDays: number;
+}
+
 export interface ActionImageInputData {
   type: 'action-image-input';
   source: string;
@@ -309,6 +318,7 @@ export type AutomationNodeData =
   | ActionVariableData
   | ActionPluginData
   | ActionCameraControlData
+  | ActionRecordData
   | ActionImageInputData
   | ActionOutputData
   | ActionAutomationData;
@@ -514,6 +524,11 @@ export interface ConfigActionSnapshotProps {
 
 export interface ConfigActionCameraControlProps {
   data: ActionCameraControlData;
+  nodeId: string;
+}
+
+export interface ConfigActionRecordProps {
+  data: ActionRecordData;
   nodeId: string;
 }
 

@@ -971,6 +971,7 @@ import { useCameraMicrophone } from './useCameraMicrophone.js';
 import { useStreamPathInfo } from './useStreamPathInfo.js';
 
 import type CuiBBoxPlayground from '@/components/CuiBBoxPlayground/CuiBBoxPlayground.vue';
+import type { RecordOnRequestProps } from '@/components/CuiDialog/templates/RecordOnRequest/types.js';
 import type { ShareFormProps } from '@/components/CuiDialog/templates/ShareForm/types.js';
 import type { FindPick } from '@/components/CuiFindObjectView/types.js';
 import type CuiMenu from '@/components/CuiMenu/CuiMenu.vue';
@@ -987,6 +988,7 @@ import type { ZoomableEvent } from 'vue-zoomable';
 import type { CuiCameraCardEmits, CuiCameraCardModels, CuiCameraCardProps } from './types.js';
 
 const ShareForm = asyncComponent(() => import('@/components/CuiDialog/templates/ShareForm/ShareForm.vue'));
+const RecordOnRequest = asyncComponent(() => import('@/components/CuiDialog/templates/RecordOnRequest/RecordOnRequest.vue'));
 // through a module of its own, import('@camera.ui/nvr') would keep the timeline in the start bundle
 const CuiTimeline = asyncComponent(() => import('./embeddedTimeline.js'));
 const CuiFindObjectView = asyncComponent(() => import('@/components/CuiFindObjectView/CuiFindObjectView.vue'));
@@ -1601,6 +1603,10 @@ const actionMenuItems = computed<MenuItem[]>(() => {
     items.push({ key: 'share', label: t('components.player.share_camera'), onClick: () => openShareDialog() });
   }
 
+  if (admin && camera.value && (camera.value.recordingSettings?.enabled ?? true)) {
+    items.push({ key: 'record', label: t('components.record_on_request.title'), onClick: () => openRecordOnRequest() });
+  }
+
   if (!liveBlocked.value && props.onOpenTrace && nvrPlaybackVisible.value && admin) {
     items.push({
       key: 'trace',
@@ -2208,6 +2214,22 @@ function openShareDialog() {
         cameraName: cameraName.value,
         sources,
       },
+    },
+    dialogSize: {
+      desktop: { width: '450px' },
+    },
+  });
+}
+
+function openRecordOnRequest() {
+  const id = camera.value?._id;
+  if (!id) return;
+
+  dialog.openComponentDialog<RecordOnRequestProps>(RecordOnRequest, {
+    data: {
+      title: `${t('components.record_on_request.title')}: ${cameraName.value}`,
+      confirmText: t('components.record_on_request.start'),
+      contentProps: { cameraId: id },
     },
     dialogSize: {
       desktop: { width: '450px' },

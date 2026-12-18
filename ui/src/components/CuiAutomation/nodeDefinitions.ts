@@ -17,6 +17,7 @@ import CooldownIcon from '~icons/mdi/kettle-steam-outline';
 import LightbulbIcon from '~icons/mdi/lightbulb-outline';
 import MapPinIcon from '~icons/mdi/map-marker-radius';
 import PluginIcon from '~icons/mdi/puzzle-outline';
+import RecordIcon from '~icons/mdi/record-rec';
 import AssistantIcon from '~icons/mdi/robot-outline';
 import GitBranchIcon from '~icons/mdi/source-branch';
 import SunIcon from '~icons/mdi/weather-sunset';
@@ -25,6 +26,8 @@ import MqttIcon from '~icons/mdi/transit-connection-variant';
 import VariableIcon from '~icons/mdi/variable';
 import HttpIcon from '~icons/mdi/web';
 import WebhookIcon from '~icons/mdi/webhook';
+
+import { DEFAULT_LOCK_DAYS, DEFAULT_RECORD_MINUTES } from '@/components/CuiDialog/templates/RecordOnRequest/types.js';
 
 import type { NodeDefinition } from './types.js';
 
@@ -299,6 +302,15 @@ export const NODE_DEFINITIONS: NodeDefinition[] = [
     icon: CameraControlIcon,
     color: '#3b82f6',
     defaults: { type: 'action-camera-control', cameraId: '', properties: [] },
+  },
+  {
+    type: 'action-record',
+    category: 'action',
+    labelKey: 'components.automation_nodes.action_record',
+    descriptionKey: 'components.automation_nodes.action_record_desc',
+    icon: RecordIcon,
+    color: '#3b82f6',
+    defaults: { type: 'action-record', cameraId: '', minutes: { high: DEFAULT_RECORD_MINUTES }, lock: false, lockDays: DEFAULT_LOCK_DAYS },
   },
   {
     type: 'action-image-input',

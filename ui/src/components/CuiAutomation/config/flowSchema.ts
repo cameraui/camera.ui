@@ -310,6 +310,7 @@ function producersFor(node: RawNode, specsOf?: SensorSpecsLookup): FlowVariable[
       break;
 
     case 'action-camera-control':
+    case 'action-record':
       add('{{camera.id}}', 'string', 'variable_camera_id');
       add('{{camera.name}}', 'string', 'variable_camera_name');
       break;

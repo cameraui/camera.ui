@@ -36,6 +36,7 @@ const REQUIRED_FIELDS: Record<string, string[]> = {
   'action-variable': ['variableName'],
   'action-plugin': ['pluginName', 'method'],
   'action-camera-control': ['cameraId'],
+  'action-record': ['cameraId'],
   'action-image-input': ['source'],
 };
 

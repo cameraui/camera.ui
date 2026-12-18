@@ -6,7 +6,7 @@ const INHERITABLE_FIELDS = ['cameraId', 'sensorId', 'sensorType'] as const;
 
 export const EVENT_CAMERA = '{{event.cameraId}}';
 
-const EVENT_CAMERA_TARGETS = new Set(['action-snapshot', 'action-camera-control']);
+const EVENT_CAMERA_TARGETS = new Set(['action-snapshot', 'action-camera-control', 'action-record']);
 
 export function inheritFieldsFromSource(sourceData: AutomationNodeData | undefined, targetData: AutomationNodeData | undefined): Record<string, unknown> | null {
   if (!sourceData || !targetData) return null;
@@ -102,6 +102,7 @@ export function getNodeSummary(data: AutomationNodeData | undefined, names: Node
     case 'action-snapshot':
       return cam(data.cameraId);
     case 'action-camera-control':
+    case 'action-record':
       return cam(data.cameraId);
     case 'action-sensor':
       return sensor(data.sensorId, data.sensorType);
