@@ -87,7 +87,7 @@
     "lmdb": "^3.5.12",
     "mqtt": "^5.17.0",
     "msgpackr": "^2.1.4",
-    "node-av": "npm:node-av-light@^7.1.1-beta.1",
+    "node-av": "npm:node-av-light@^7.1.1-beta.2",
     "qs": "^6.17.2",
     "reflect-metadata": "^0.2.2",
     "semver": "^7.8.6",
