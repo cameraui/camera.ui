@@ -1,6 +1,6 @@
 <template>
   <div ref="hostRef" class="home" :class="{ 'home--saving': saving }">
-    <div ref="innerRef" class="home__inner" :style="{ maxWidth: `${homeMaxWidth(breakpoint)}px` }">
+    <div ref="innerRef" class="home__inner">
       <div v-if="!compact" :style="editing ? { height: `${chromeHeight}px` } : undefined">
         <div
           ref="chromeRef"
@@ -199,7 +199,7 @@
 import { useAllSensors } from '@camera.ui/browser';
 import { useRecordingExport } from '@camera.ui/nvr';
 import { SensorType } from '@camera.ui/sdk';
-import { HOME_ACTIONS, HOME_DOCK_KEYS } from '@shared/types';
+import { HOME_ACTIONS, HOME_COLUMNS, HOME_DOCK_KEYS } from '@shared/types';
 import AutoIcon from '~icons/mdi/auto-mode';
 import DeleteIcon from '~icons/mdi/delete-outline';
 import PencilIcon from '~icons/mdi/pencil-outline';
@@ -227,21 +227,7 @@ import CuiHomeSkeleton from './CuiHomeSkeleton.vue';
 import CuiHomeWidget from './CuiHomeWidget.vue';
 import { groupDesign } from './groupDesigns.js';
 import { autoWidgets, compareSensors, HOME_ICONS, homeWidget, tileSpec } from './home.js';
-import {
-  arrangeWidgets,
-  byPosition,
-  closeGap,
-  DOCK_CLEARANCE,
-  fitRange,
-  freeSpot,
-  HOME_COLUMNS,
-  HOME_SPECS,
-  homeBreakpoint,
-  homeGap,
-  homeMaxWidth,
-  placeWidgets,
-  sizeOptions,
-} from './layout.js';
+import { arrangeWidgets, byPosition, closeGap, DOCK_CLEARANCE, fitRange, freeSpot, HOME_SPECS, homeBreakpoint, homeGap, placeWidgets, sizeOptions } from './layout.js';
 import { CAMERAS_PAGE, HOME_PAGE, isRoomPage, showsDock } from './pages.js';
 import { useHomeData } from './useHomeData.js';
 import { useHomeDetections } from './useHomeDetections.js';
@@ -1127,7 +1113,6 @@ watch(pageId, () => {
   gap: 1.25rem;
   width: 100%;
   min-width: 0;
-  margin-inline: auto;
 }
 
 .home__grid,

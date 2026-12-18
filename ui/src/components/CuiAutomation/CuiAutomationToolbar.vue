@@ -3,7 +3,7 @@
     <template #left>
       <CuiTopNavbarItem v-if="!smBreakpoint" v-tooltip.bottom="{ value: t('components.form.button.back') }" @click="goBack('/automations')">
         <template #icon>
-          <i-weui:back-filled width="100%" height="100%" />
+          <i-weui:back-filled class="w-5 h-5" />
         </template>
       </CuiTopNavbarItem>
 

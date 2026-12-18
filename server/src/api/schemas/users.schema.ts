@@ -234,7 +234,22 @@ export const userPreferencesTimeline = timelineFilter.extend({
   cameras: zod.record(zod.string().trim().min(1), timelineFilter).optional(),
 });
 
-export const HOME_BREAKPOINTS = ['xl', 'lg', 'md', 'sm'] as const;
+export const HOME_BREAKPOINTS = ['9xl', '8xl', '7xl', '6xl', '5xl', '4xl', '3xl', '2xl', 'xl', 'lg', 'md', 'sm'] as const;
+
+export const HOME_COLUMNS: Record<(typeof HOME_BREAKPOINTS)[number], number> = {
+  '9xl': 48,
+  '8xl': 44,
+  '7xl': 40,
+  '6xl': 36,
+  '5xl': 32,
+  '4xl': 28,
+  '3xl': 24,
+  '2xl': 20,
+  xl: 16,
+  lg: 12,
+  md: 8,
+  sm: 4,
+};
 
 export const HOME_WIDGET_KINDS = ['camera', 'sensor', 'notes', 'events', 'lights', 'automation', 'floorplan', 'group', 'clock', 'action'] as const;
 export const HOME_ACTIONS = ['snooze', 'recording', 'mute', 'privacy'] as const;
@@ -244,9 +259,13 @@ export const HOME_DOCK_KEYS = ['light', 'climate', 'security', 'locks', 'opening
 export const HOME_ORIENTATIONS = ['portrait', 'landscape'] as const;
 
 const homeWidgetPosition = zod.object({
-  x: zod.number().int().min(0).max(15),
+  x: zod
+    .number()
+    .int()
+    .min(0)
+    .max(HOME_COLUMNS['9xl'] - 1),
   y: zod.number().int().min(0).max(10_000),
-  w: zod.number().int().min(1).max(16),
+  w: zod.number().int().min(1).max(HOME_COLUMNS['9xl']),
   h: zod.number().int().min(1).max(48),
 });
 

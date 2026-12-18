@@ -1,4 +1,4 @@
-import { HOME_BREAKPOINTS } from '@shared/types';
+import { HOME_BREAKPOINTS, HOME_COLUMNS } from '@shared/types';
 
 import type { SensorTileSize } from '@/components/CuiSensorTile/types.js';
 import type { DBHomeBreakpoint, DBHomeProfile, DBHomeProfileRule, DBHomeWidget, DBHomeWidgetKind, DBHomeWidgetPosition } from '@shared/types';
@@ -7,12 +7,23 @@ import type { HomeArrangeItem, HomeCellPosition, HomeCellSize, HomePlacement, Ho
 type HomeLayout = Map<string, DBHomeWidgetPosition>;
 type HomeHomes = Map<string, HomeCellPosition>;
 
-export const HOME_COLUMNS: Record<DBHomeBreakpoint, number> = { xl: 16, lg: 12, md: 8, sm: 4 };
-
 export const DOCK_CLEARANCE = 'calc(var(--cui-bottom-bar) + var(--cui-bottom-gap) + 5.5rem)';
 
-const MIN_WIDTH: Record<DBHomeBreakpoint, number> = { xl: 1500, lg: 1000, md: 600, sm: 0 };
-const MAX_CELL = 144;
+const MIN_WIDTH: Record<DBHomeBreakpoint, number> = {
+  '9xl': 7024,
+  '8xl': 6384,
+  '7xl': 5744,
+  '6xl': 5104,
+  '5xl': 4464,
+  '4xl': 3824,
+  '3xl': 3184,
+  '2xl': 2544,
+  xl: 1500,
+  lg: 1000,
+  md: 600,
+  sm: 0,
+};
+const MAX_COLUMNS = HOME_COLUMNS['9xl'];
 
 const TILE_SIZES = {
   mini: sized('mini', [1, 1]),
@@ -36,14 +47,15 @@ export const HOME_SPECS = {
       small: sized('small', [3, 2], [3, 2], [2, 2]),
       medium: sized('medium', [4, 3]),
       large: sized('large', [6, 5], [6, 5], [4, 3], [8, 6]),
-      full: sized('full', [12, 9], [8, 6], [4, 3], [16, 10]),
+      full: fullWidth([12, 9], [8, 6], [4, 3], [16, 10]),
     },
-    range: { w: [2, HOME_COLUMNS.xl], h: [2, 16] },
+    // 30 rows: the full width at 48 columns
+    range: { w: [2, MAX_COLUMNS], h: [2, 30] },
   },
   notes: {
     initial: 'medium',
     sizes: { small: sized('small', [4, 2]), medium: sized('medium', [4, 3]), large: sized('large', [6, 4], [8, 4], [4, 4]) },
-    range: { w: [2, HOME_COLUMNS.xl], h: [1, 8] },
+    range: { w: [2, MAX_COLUMNS], h: [1, 8] },
   },
   events: {
     initial: 'largeTall',
@@ -51,13 +63,13 @@ export const HOME_SPECS = {
       small: sized('small', [4, 2]),
       medium: sized('medium', [6, 2], [6, 2], [4, 2]),
       large: sized('large', [8, 2], [8, 2], [4, 2]),
-      full: sized('full', [12, 2], [8, 2], [4, 2], [16, 2]),
+      full: fullWidth([12, 2], [8, 2], [4, 2], [16, 2], true),
       smallTall: sized('small', [4, 3]),
       mediumTall: sized('medium', [6, 3], [6, 3], [4, 3]),
       largeTall: sized('large', [8, 3], [8, 3], [4, 3]),
-      fullTall: sized('full', [12, 3], [8, 3], [4, 3], [16, 3]),
+      fullTall: fullWidth([12, 3], [8, 3], [4, 3], [16, 3], true),
     },
-    range: { w: [2, HOME_COLUMNS.xl], h: [2, 3] },
+    range: { w: [2, MAX_COLUMNS], h: [2, 3] },
   },
   smallTile: { initial: 'row2', sizes: TILE_SIZES, range: TILE_RANGE },
   mediumTile: { initial: 'tile', sizes: TILE_SIZES, range: TILE_RANGE },
@@ -92,9 +104,10 @@ export const HOME_SPECS = {
     sizes: {
       medium: sized('medium', [6, 4], [6, 4], [4, 3]),
       large: sized('large', [8, 5], [8, 5], [4, 4]),
-      full: sized('full', [12, 7], [8, 5], [4, 4], [16, 9]),
+      full: fullWidth([12, 7], [8, 5], [4, 4], [16, 9]),
     },
-    range: { w: [3, HOME_COLUMNS.xl], h: [2, 12] },
+    // 27 rows: the full width at 48 columns
+    range: { w: [3, MAX_COLUMNS], h: [2, 27] },
   },
 } satisfies Record<string, HomeWidgetSpec>;
 
@@ -121,10 +134,6 @@ export function homeBreakpoint(width: number): DBHomeBreakpoint {
 
 export function homeGap(bp: DBHomeBreakpoint): number {
   return bp === 'sm' ? 12 : 16;
-}
-
-export function homeMaxWidth(bp: DBHomeBreakpoint): number {
-  return HOME_COLUMNS[bp] * (MAX_CELL + homeGap(bp)) - homeGap(bp);
 }
 
 export function matchingProfile(profiles: DBHomeProfile[], width: number, height: number): DBHomeProfile | undefined {
@@ -332,7 +341,23 @@ function sizeAt({ widget, spec }: HomePlacement, size: DBHomeBreakpoint | undefi
 }
 
 function sized(label: HomeSizeLabel, lg: [number, number], md = lg, sm = md, xl = lg): HomeSize {
-  return { label, cells: { xl: { w: xl[0], h: xl[1] }, lg: { w: lg[0], h: lg[1] }, md: { w: md[0], h: md[1] }, sm: { w: sm[0], h: sm[1] } } };
+  const narrow: Partial<Record<DBHomeBreakpoint, [number, number]>> = { lg, md, sm };
+  const cells = Object.fromEntries(
+    HOME_BREAKPOINTS.map((bp) => {
+      const [w, h] = narrow[bp] ?? xl;
+      return [bp, { w, h }];
+    }),
+  );
+  return { label, cells: cells as Record<DBHomeBreakpoint, HomeCellSize> };
+}
+
+function fullWidth(lg: [number, number], md: [number, number], sm: [number, number], xl: [number, number], keepHeight = false): HomeSize {
+  const size = sized('full', lg, md, sm, xl);
+  for (const bp of HOME_BREAKPOINTS) {
+    const w = HOME_COLUMNS[bp];
+    if (w > xl[0]) size.cells[bp] = { w, h: keepHeight ? xl[1] : Math.round((xl[1] * w) / xl[0]) };
+  }
+  return size;
 }
 
 function copyLayout(layout: HomeLayout): HomeLayout {

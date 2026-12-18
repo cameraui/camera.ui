@@ -70,7 +70,7 @@
 
       <div class="w-full h-full relative">
         <div ref="overlayRef" class="recordings-top" :class="{ 'recordings-top--raised': headerRaised }">
-          <header v-if="!smBreakpoint" class="recordings-header pl-2 pr-safe-offset-2">
+          <header v-if="!smBreakpoint" class="recordings-header px-2">
             <FilterButton v-if="!xlBreakpoint" />
 
             <h1 class="page-title !m-0 recordings-header__title">
