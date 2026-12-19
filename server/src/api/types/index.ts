@@ -83,6 +83,7 @@ import type {
   NotificationMuteInput,
   NotificationSeenInput,
   NotificationUnmuteQueryInput,
+  UpdateDeviceInput,
 } from '../schemas/notifications.schema.js';
 import type {
   ActionPluginInput,
@@ -1685,7 +1686,7 @@ export interface NotificationsWebPushImageRequest {
 
 export interface NotificationsUpdateDeviceRequest {
   Params: { id: string };
-  Body: Record<string, unknown>;
+  Body: UpdateDeviceInput;
 }
 
 export interface NotificationsListRequest {

@@ -262,14 +262,11 @@ export class NotificationsController {
 
   public async updateDevice(req: FastifyRequest<AuthLoginRequest & NotificationsUpdateDeviceRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      const patch: Record<string, unknown> = {};
-      if (typeof req.body?.name === 'string') patch.name = req.body.name;
-      if (typeof req.body?.active === 'boolean') patch.active = req.body.active;
-      if (Object.keys(patch).length === 0) {
-        return reply.code(400).send({ statusCode: 400, message: 'No editable fields supplied (name, active)' });
+      if (Object.keys(req.body).length === 0) {
+        return reply.code(400).send({ statusCode: 400, message: 'No editable fields supplied (name, active, muteActions)' });
       }
 
-      const updated = await this.service.updateDevice(req.params.id, patch, req.locals.user!._id, req.locals.user!.role);
+      const updated = await this.service.updateDevice(req.params.id, req.body, req.locals.user!._id, req.locals.user!.role);
       return reply.code(200).send(updated);
     } catch (error: any) {
       if (error instanceof DeviceForbiddenError) {
