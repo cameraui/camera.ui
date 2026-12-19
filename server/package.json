@@ -37,15 +37,15 @@
     "publish:dev": "npm publish --tag dev"
   },
   "dependencies": {
-    "@camera.ui/cloudflared": "^2026.12.0",
+    "@camera.ui/cloudflared": "^2026.12.2",
     "@camera.ui/common": "~0.0.64",
     "@camera.ui/go2rtc": "^1.10.0-cui.4",
-    "@camera.ui/nats": "^2.15.4",
+    "@camera.ui/nats": "^2.15.5-1",
     "@camera.ui/rpc": "^1.1.6",
     "@camera.ui/rust-detector": "~0.0.13",
     "@camera.ui/rust-postprocessor": "~0.2.3",
     "@camera.ui/sdk": "~1.5.6",
-    "@camera.ui/tunnel": "^1.1.4",
+    "@camera.ui/tunnel": "^1.1.5",
     "@eneris/push-receiver": "^4.4.0",
     "@fastify/cors": "^11.4.3",
     "@fastify/helmet": "^13.2.1",

@@ -29,7 +29,7 @@
     "concurrently": "^10.1.0",
     "cross-env": "^10.1.0",
     "prettier": "^3.10.2",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "typescript": "5.9.3",
     "updates": "^20.1.0"
   },
