@@ -5043,6 +5043,8 @@ export default {
         this_device_synced: 'Dieses Gerät ist für Benachrichtigungen eingerichtet.',
         this_device_unsynced: 'Dieses Gerät ist noch nicht eingerichtet. Synchronisieren, um hier Benachrichtigungen zu empfangen.',
         this_device_desktop: 'Desktop-Benachrichtigungen auf diesem Computer anzeigen, solange die App läuft.',
+        mute_actions: 'Stumm-Knöpfe',
+        mute_actions_info: 'Pushes dieses Servers zeigen Knöpfe, um die Kamera oder alle Kameras eine Stunde stummzuschalten.',
         this_device_direct: 'Push auf diesem Handy braucht die Anmeldung mit der camera.ui Cloud.',
         this_device_browser: 'Push-Benachrichtigungen in diesem Browser, auch wenn kein camera.ui-Tab offen ist.',
         this_device_no_push: 'Push in diesem Browser braucht eine HTTPS-Adresse mit gültigem Zertifikat.',

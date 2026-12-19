@@ -5016,6 +5016,8 @@ export default {
         this_device_synced: 'This device is set up to receive notifications.',
         this_device_unsynced: 'This device is not set up yet. Sync it to receive notifications here.',
         this_device_desktop: 'Show desktop notifications on this computer while the app is running.',
+        mute_actions: 'Mute buttons',
+        mute_actions_info: 'Pushes from this server show buttons to mute the camera or all cameras for an hour.',
         this_device_direct: 'Push on this phone needs the sign-in with camera.ui Cloud.',
         this_device_browser: 'Push notifications in this browser, also when no camera.ui tab is open.',
         this_device_no_push: 'Push in this browser needs an HTTPS address with a valid certificate.',

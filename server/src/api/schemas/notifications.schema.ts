@@ -41,6 +41,7 @@ export const registerDeviceSchema = zod.object({
 export const updateDeviceSchema = zod.object({
   name: zod.string().trim().min(1).optional(),
   active: zod.boolean().optional(),
+  muteActions: zod.boolean().optional(),
 });
 
 export const deviceParamsSchema = zod.object({

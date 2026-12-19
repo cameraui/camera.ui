@@ -76,6 +76,14 @@
                   />
                 </CuiToggleRow>
 
+                <CuiToggleRow
+                  v-if="isCapacitor && draft.enabled && muteActions !== undefined"
+                  :label="$t('views.settings.notifications.mute_actions')"
+                  :hint="$t('views.settings.notifications.mute_actions_info')"
+                >
+                  <ToggleSwitch :model-value="muteActions" :loading="patchingThisDevice" @update:model-value="onToggleMuteActions" />
+                </CuiToggleRow>
+
                 <div v-if="draft.enabled" class="flex flex-col gap-2">
                   <CuiToggleRow :label="$t('views.settings.notifications.quiet_hours')" :hint="$t('views.settings.notifications.quiet_hours_info')">
                     <ToggleSwitch :model-value="!!draft.quietHours" @update:model-value="toggleQuietHours" />
@@ -518,6 +526,7 @@ const { mutate: saveSettings } = notificationsQuery.setSettingsQuery();
 const { mutateAsync: saveSettingsSilent } = notificationsQuery.setSettingsQuerySilent();
 const { mutate: revokeDevice } = notificationsQuery.revokeDeviceQuery();
 const { mutateAsync: updateDevice } = notificationsQuery.updateDeviceQuery();
+const { mutate: patchThisDevice, isPending: patchingThisDevice } = notificationsQuery.updateDeviceQuery();
 
 const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 
@@ -525,6 +534,7 @@ const draft = ref<DBNotificationSettings | null>(null);
 const saving = ref<Card | 'devices' | null>(null);
 const enabling = ref(false);
 const deviceSynced = ref(false);
+const thisDeviceId = ref<string>();
 const syncing = ref(false);
 const desktopEnabled = ref(true);
 const desktopLoading = ref(false);
@@ -540,6 +550,10 @@ useEntryMenu(pluginTableRef, { selector: '.p-datatable-tbody > tr', items: plugi
 const sensorTableRef = useTemplateRef('sensorTableRef');
 useEntryMenu(sensorTableRef, { selector: '.p-datatable-tbody > tr', items: sensorMenuItems, preview: sensorPreview, previewAbove: true });
 
+const muteActions = computed(() => {
+  const value = devices.value?.find((device) => device.id === thisDeviceId.value)?.metadata?.muteActions;
+  return typeof value === 'boolean' ? value : undefined;
+});
 const webPushOn = computed(
   () => !!webPushDeviceId.value && !!devices.value?.some((device) => device.id === webPushDeviceId.value && device.ownerUserId === authStore.user?._id),
 );
@@ -705,6 +719,7 @@ async function refreshDeviceSync() {
   const serverId = instanceStore.isHomeActive ? getCurrentServerId() : null;
   const state = serverId ? await getSyncState(serverId, devices.value) : { status: 'unknown' as const };
   deviceSynced.value = state.status === 'registered';
+  thisDeviceId.value = state.status === 'registered' ? state.device?.id : undefined;
   if (state.status === 'registered' && state.device && serverId) await restoreMarker(serverId, state.device.id);
 }
 
@@ -746,6 +761,10 @@ async function onToggleWebPush(next: boolean) {
     webPushLoading.value = false;
     refreshPermissions();
   }
+}
+
+function onToggleMuteActions(next: boolean) {
+  if (thisDeviceId.value) patchThisDevice({ deviceId: thisDeviceId.value, patch: { muteActions: next } });
 }
 
 async function onSyncDevice() {

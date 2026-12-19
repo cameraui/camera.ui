@@ -22,6 +22,7 @@ export interface RegisterNotifierDeviceBody {
 export interface UpdateNotifierDevicePatch {
   name?: string;
   active?: boolean;
+  muteActions?: boolean;
 }
 
 export interface NotificationListParams {
