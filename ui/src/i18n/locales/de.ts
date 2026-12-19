@@ -1918,7 +1918,8 @@ export default {
       },
     },
     notification_menu: {
-      clear_notifications: 'Benachrichtigungen löschen',
+      clear_notifications: 'Glocke leeren',
+      delete_all: 'Alle Benachrichtigungen löschen',
       mark_all_read: 'Alle als gelesen markieren',
       mark_read: 'Als gelesen markieren',
       delete: 'Löschen',

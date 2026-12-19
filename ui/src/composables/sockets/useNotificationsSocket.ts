@@ -1,5 +1,5 @@
 import { listCastTargetsFn } from '@/api/routes/cast.js';
-import { clearBellFn, deleteNotificationFn, listNotificationsFn, markBellSeenFn, markNotificationSeenFn } from '@/api/routes/notifications.js';
+import { clearBellFn, clearNotificationsFn, deleteNotificationFn, listNotificationsFn, markBellSeenFn, markNotificationSeenFn } from '@/api/routes/notifications.js';
 import { setFaviconBadge } from '@/utils/faviconBadge.js';
 import { dropNotifications, insertNewest, markRead, replaceNotification } from '@/utils/notificationList.js';
 
@@ -200,11 +200,11 @@ export function useNotificationsSocket() {
     await deleteNotificationFn(notification.id).catch(() => fetchNotifications());
   }
 
-  async function clearNotifications(): Promise<void> {
+  async function clearNotifications(all = false): Promise<void> {
     state.local = [];
     state.notifications = [];
     state.unread = 0;
-    await clearBellFn().catch(() => fetchNotifications());
+    await (all ? clearNotificationsFn() : clearBellFn()).catch(() => fetchNotifications());
   }
 
   function addLocalNotification(notification: StoredNotification): void {

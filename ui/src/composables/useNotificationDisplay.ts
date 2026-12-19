@@ -24,6 +24,7 @@ const DAY = 24 * 60 * 60_000;
 
 export function useNotificationDisplay() {
   const { t, locale } = useI18n();
+  const { openTextDialog } = useCuiDialog();
 
   function sourceOf(item: StoredNotification): { icon: Component; label: string } {
     const pluginId = notificationPluginId(item);
@@ -160,7 +161,20 @@ export function useNotificationDisplay() {
     ];
   }
 
+  function confirmDeleteAll(onConfirm: () => void): void {
+    openTextDialog({
+      data: {
+        title: t('views.notifications.delete_all'),
+        contentText: t('views.notifications.delete_all_confirm'),
+        confirmText: t('components.form.tooltip.delete'),
+        confirmButtonProps: { severity: 'danger' },
+      },
+      onConfirm,
+    });
+  }
+
   return {
+    confirmDeleteAll,
     entryItems,
     sourceOf,
     cameraNameOf,

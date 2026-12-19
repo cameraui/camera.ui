@@ -1904,7 +1904,8 @@ export default {
       },
     },
     notification_menu: {
-      clear_notifications: 'Clear notifications',
+      clear_notifications: 'Clear the bell',
+      delete_all: 'Delete all notifications',
       mark_all_read: 'Mark all as read',
       mark_read: 'Mark as read',
       delete: 'Delete',

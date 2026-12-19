@@ -216,6 +216,14 @@
         @delete="selectedIds.size && deleteSelected()"
       >
         <CuiFloatingButton
+          v-if="!selectedIds.size"
+          :tooltip-props="{ value: t('views.notifications.delete_all') }"
+          :button-props="{ severity: 'secondary' }"
+          :icon="CleanIcon"
+          :icon-props="{ width: '100%', height: '100%' }"
+          @click="deleteAll"
+        />
+        <CuiFloatingButton
           v-if="selectedIds.size"
           :tooltip-props="{ value: t('views.notifications.delete_selected') }"
           :button-props="{ severity: 'danger' }"
@@ -253,6 +261,7 @@
 <script setup lang="ts">
 import { NOTIFICATION_FILTERS, notificationBucket, notificationCameraId } from '@shared/types';
 import CameraIcon from '~icons/bx/cctv';
+import CleanIcon from '~icons/carbon/clean';
 import SelectAllIcon from '~icons/fluent/select-all-on-20-filled';
 import CheckIcon from '~icons/mdi/check';
 import CheckAllIcon from '~icons/mdi/check-all';
@@ -283,8 +292,8 @@ const router = useRouter();
 const { t } = useI18n();
 const { smBreakpoint, mdBreakpoint } = useSharedCuiBreakpoint();
 const { registerScrollToTop } = useCuiTopbarSlots();
-const { openTextDialog } = useCuiDialog();
 const {
+  confirmDeleteAll,
   entryItems,
   sourceOf,
   summaryOf,
@@ -552,17 +561,9 @@ function deleteSelected() {
 }
 
 function deleteAll() {
-  openTextDialog({
-    data: {
-      title: t('views.notifications.delete_all'),
-      contentText: t('views.notifications.delete_all_confirm'),
-      confirmText: t('components.form.tooltip.delete'),
-      confirmButtonProps: { severity: 'danger' },
-    },
-    onConfirm: () => {
-      center.clear();
-      exitSelectionMode();
-    },
+  confirmDeleteAll(() => {
+    center.clear();
+    exitSelectionMode();
   });
 }
 

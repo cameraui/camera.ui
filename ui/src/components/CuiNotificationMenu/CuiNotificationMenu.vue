@@ -56,6 +56,7 @@
             </Button>
             <Button
               v-if="notifications.length"
+              ref="clearButtonRef"
               v-tooltip.left="{ value: $t('components.notification_menu.clear_notifications') }"
               severity="danger"
               text
@@ -113,6 +114,7 @@
 
 <script setup lang="ts">
 import { Severity } from '@camera.ui/sdk';
+import TrashIcon from '~icons/mdi/delete-outline';
 
 import { entryMenu } from '@/common/entryMenu.js';
 import { NotificationsQuery } from '@/api/routes/notifications.js';
@@ -124,12 +126,13 @@ import type { CuiNotificationDetailProps } from '@/components/CuiNotificationDet
 import type { IpcRendererEvent } from '@/types/electron';
 import type { StoredNotification } from '@shared/types';
 import type { DynamicDialogInstance } from 'openvue/dynamicdialogoptions';
+import type { ComponentPublicInstance } from 'vue';
 import type { NotificationDetailEvents } from './types.js';
 
 const router = useRouter();
 const dialog = useCuiDialog();
 const { t } = useI18n();
-const { entryItems, menuPreview } = useNotificationDisplay();
+const { confirmDeleteAll, entryItems, menuPreview } = useNotificationDisplay();
 const { isElectronApp, electron } = useElectron();
 const { mdBreakpoint } = useSharedCuiBreakpoint();
 useDesktopCastTarget();
@@ -143,6 +146,7 @@ const { mutedUntil, muteFor, unmute } = useNotificationMute();
 
 const notificationsMenuRef = useTemplateRef<InstanceType<typeof CuiPopoverSheet>>('notificationsMenuRef');
 const listRef = useTemplateRef<HTMLElement>('listRef');
+const clearButtonRef = useTemplateRef<ComponentPublicInstance>('clearButtonRef');
 const sheetOpen = ref(false);
 const sheetNotification = ref<StoredNotification>();
 const detailDialog = shallowRef<DynamicDialogInstance>();
@@ -175,6 +179,10 @@ useEntryMenu(listRef, {
     return notification && menuPreview(notification, entry);
   },
   previewAbove: true,
+});
+
+useEntryMenu(clearButtonRef, {
+  items: () => [{ key: 'delete-all', label: t('components.notification_menu.delete_all'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: deleteAll }],
 });
 
 function withNotification(entry: HTMLElement, action: (notification: StoredNotification) => void) {
@@ -220,6 +228,10 @@ function removeNotification(notification: StoredNotification) {
 
 function clearNotifications(): void {
   notificationsSocket.clearNotifications();
+}
+
+function deleteAll(): void {
+  confirmDeleteAll(() => notificationsSocket.clearNotifications(true));
 }
 
 function toggleSeen(notification: StoredNotification) {
