@@ -2,7 +2,7 @@ import { API_EVENT } from '@camera.ui/sdk';
 import { Server } from 'socket.io';
 
 import { inject, provide } from '../../container.js';
-import { authorize, UnauthorizedError } from '../middlewares/socketAuth.middleware.js';
+import { authorize, contained, UnauthorizedError } from '../middlewares/socketAuth.middleware.js';
 import { AuthService } from '../services/auth.service.js';
 import { updatesService } from '../services/updates.service.js';
 import { UsersService } from '../services/users.service.js';
@@ -104,12 +104,14 @@ export class SocketService {
     for (const [nsp, contructor] of this.namespaces) {
       contructor.nsp
         .use(
-          authorize({
-            secret: this.configService.SECRETS.jwtAccessKey,
-            resolveOpaqueToken: (token) => this.resolveApiToken(token),
-          }),
+          contained(
+            authorize({
+              secret: this.configService.SECRETS.jwtAccessKey,
+              resolveOpaqueToken: (token) => this.resolveApiToken(token),
+            }),
+          ),
         )
-        .use(this.authorizeConnection(nsp))
+        .use(contained(this.authorizeConnection(nsp)))
         .on('connection', (socket: Socket) => {
           this.setupConnection(socket, nsp);
         });

@@ -45,7 +45,7 @@ interface ExtendedSocket {
   user?: any;
 }
 
-type SocketIOMiddleware = (socket: Socket, next: (error?: UnauthorizedError) => void) => void;
+type SocketIOMiddleware = (socket: Socket, next: (error?: UnauthorizedError) => void) => void | Promise<void>;
 
 interface CompleteDecodedToken {
   header: {
@@ -64,6 +64,24 @@ export interface AuthorizeOptions {
   resolveOpaqueToken?: (token: string) => any | undefined;
 }
 
+export function contained(middleware: SocketIOMiddleware): SocketIOMiddleware {
+  return (socket, next) => {
+    let settled = false;
+    const once = (error?: UnauthorizedError): void => {
+      if (settled) return;
+      settled = true;
+      next(error);
+    };
+    const fail = (): void => once(new UnauthorizedError('invalid_token', { message: 'Unauthorized: Token is missing or invalid Bearer' }));
+
+    try {
+      Promise.resolve(middleware(socket, once)).catch(fail);
+    } catch {
+      fail();
+    }
+  };
+}
+
 export function authorize(options: AuthorizeOptions): SocketIOMiddleware {
   const { secret, algorithms = ['HS256'], onAuthentication, resolveOpaqueToken } = options;
 
@@ -72,10 +90,11 @@ export function authorize(options: AuthorizeOptions): SocketIOMiddleware {
     let token: string | null = null;
 
     const queryToken = socket.handshake.query?.token;
+    const authToken: unknown = socket.handshake.auth?.token;
     if (typeof queryToken === 'string' && queryToken) {
       token = `Bearer ${queryToken}`;
-    } else if (socket.handshake.auth?.token) {
-      token = socket.handshake.auth.token;
+    } else if (authToken) {
+      token = typeof authToken === 'string' ? authToken : '';
     } else {
       token = socket.handshake.headers.authorization ?? null;
     }
