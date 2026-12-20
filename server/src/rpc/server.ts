@@ -134,8 +134,8 @@ export class NATS {
             permissions: {
               publish: {
                 allow: [
+                  // the relay firewall pins these to the connId
                   'rpc.cb.>',
-                  'stream.rpc.>',
                   '_rpc.iterator.>',
 
                   // plugin metadata reads only, everything else on coreManager writes or is server-internal

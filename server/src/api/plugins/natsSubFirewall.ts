@@ -7,6 +7,7 @@ const HEADER_VERSION = 'NATS/1.0';
 const VIEWER_FIELD = `${CALLER_ROLE_HEADER}: viewer`;
 const VIEWER_HEADERS = Buffer.from(`${HEADER_VERSION}\r\n${VIEWER_FIELD}\r\n\r\n`);
 const ROLE_NAME = CALLER_ROLE_HEADER.toLowerCase();
+const HEADER_FIELD = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+:[ -~]*$/;
 
 interface PendingHeaders {
   target: string;
@@ -22,12 +23,14 @@ export interface NatsSubFirewallHooks {
 
 export class NatsSubFirewall {
   private static readonly RESTRICTED_ROOTS = ['rpc', '_rpc', '_INBOX', 'stream', 'notifications'];
+  private static readonly SESSION_ROOTS = ['rpc.cb.', '_rpc.cb.', '_rpc.iterator.'];
 
   private buffer: Buffer = Buffer.alloc(0);
   private payloadRemaining = 0;
   private pendingHeaders?: PendingHeaders;
   private closed = false;
   private readonly allowedPrefixes: string[];
+  private readonly replyPrefixes: string[];
 
   constructor(
     connId: string,
@@ -35,6 +38,7 @@ export class NatsSubFirewall {
     userId?: string,
   ) {
     this.allowedPrefixes = [`rpc.reply.${connId}`, `rpc.cb.${connId}`, `_rpc.cb.${connId}`, `_rpc.iterator.${connId}`, `_INBOX.${connId}`];
+    this.replyPrefixes = [`rpc.reply.${connId}`, `_INBOX.${connId}`];
     if (userId) {
       this.allowedPrefixes.push(`notifications.user.${userId}`);
     }
@@ -159,6 +163,16 @@ export class NatsSubFirewall {
       return;
     }
 
+    const [subject, reply] = tokens;
+    if (NatsSubFirewall.SESSION_ROOTS.some((root) => subject.startsWith(root)) && !underPrefix(subject, this.allowedPrefixes)) {
+      this.fail(`publish not permitted: ${subject}`);
+      return;
+    }
+    if (reply !== undefined && !underPrefix(reply, this.replyPrefixes)) {
+      this.fail(`reply subject not permitted: ${reply}`);
+      return;
+    }
+
     const target = tokens.join(' ');
     if (verb === 'PUB') {
       const [size] = sizes;
@@ -201,8 +215,12 @@ export class NatsSubFirewall {
       return true;
     }
 
-    return this.allowedPrefixes.some((prefix) => subject === prefix || subject.startsWith(`${prefix}.`));
+    return underPrefix(subject, this.allowedPrefixes);
   }
+}
+
+function underPrefix(subject: string, prefixes: string[]): boolean {
+  return prefixes.some((prefix) => subject === prefix || subject.startsWith(`${prefix}.`));
 }
 
 function viewerHeaders(block: Buffer): Buffer | undefined {
@@ -210,10 +228,9 @@ function viewerHeaders(block: Buffer): Buffer | undefined {
   if (!text.endsWith('\r\n\r\n')) return undefined;
 
   const [version, ...fields] = text.slice(0, -4).split('\r\n');
-  if (version !== HEADER_VERSION && !version.startsWith(`${HEADER_VERSION} `)) return undefined;
-  if ([version, ...fields].some((line) => line.includes('\r') || line.includes('\n'))) return undefined;
-  if (fields.some((field) => field.indexOf(':') < 1)) return undefined;
+  // a status after the version is the server's to send, a client header block has none
+  if (version !== HEADER_VERSION || !fields.every((field) => HEADER_FIELD.test(field))) return undefined;
 
   const kept = fields.filter((field) => field.slice(0, field.indexOf(':')).trim().toLowerCase() !== ROLE_NAME);
-  return Buffer.from([version, ...kept, VIEWER_FIELD, '', ''].join('\r\n'), 'latin1');
+  return Buffer.from([HEADER_VERSION, ...kept, VIEWER_FIELD, '', ''].join('\r\n'), 'latin1');
 }

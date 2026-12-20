@@ -2,9 +2,11 @@ import fp from 'fastify-plugin';
 import { WebSocket, WebSocketServer } from 'ws';
 
 import { inject, provide, tryInject } from '../../container.js';
+import { workerConnId } from '../../rpc/utils.js';
 import { createSourceName } from '../../utils/camera.js';
 import { AuthService } from '../services/auth.service.js';
 import { UsersService } from '../services/users.service.js';
+import { WorkersService } from '../services/workers.service.js';
 import { SHARE_USER_PREFIX } from '../types/index.js';
 import { liveRefusal, streamDenial } from '../utils/live-access.js';
 import { mustSetPassword } from '../utils/utils.js';
@@ -92,6 +94,8 @@ const REFUSAL_NOTICE_LEAD_MS = 50;
 const WARNING_INTERVAL_MS = 30_000;
 const MAX_WARNING_KEYS = 256;
 const MAX_CLOSE_REASON_BYTES = 123;
+// longer than the 10-character reply prefixes that server, plugin and worker clients generate
+const VIEWER_CONN_ID = /^[A-Za-z0-9_-]{16,128}$/;
 // nats.js reads an -ERR only after an INFO
 const NATS_REFUSAL_INFO = 'INFO {"server_id":"camera.ui-relay","version":"2.10.0","proto":1,"headers":true,"max_payload":1048576}\r\n';
 
@@ -331,6 +335,10 @@ class WebSocketProxy {
       }
 
       const user = this.usersService.findById(dbToken.user_id);
+      if (!user && !dbToken.user_id.startsWith(SHARE_USER_PREFIX)) {
+        this.reject(request, socket, head, 4401, 'unauthorized: user removed');
+        return;
+      }
       if (user && mustSetPassword(user, dbToken)) {
         this.reject(request, socket, head, 4403, 'forbidden: password change required');
         return;
@@ -370,7 +378,7 @@ class WebSocketProxy {
 
         if (!isAdmin) {
           const connId = url.searchParams.get('connId') ?? '';
-          if (!/^[A-Za-z0-9_-]{8,128}$/.test(connId)) {
+          if (!VIEWER_CONN_ID.test(connId) || this.isWorkerConnId(connId)) {
             this.reject(request, socket, head, 4400, 'bad request: missing or invalid connId');
             return;
           }
@@ -835,6 +843,10 @@ class WebSocketProxy {
     this.warnings.set(key, { at: now, suppressed: 0 });
     const repeated = last?.suppressed ? ` (${last.suppressed} more since the last warning)` : '';
     this.logger.warn(`${message}${repeated}`);
+  }
+
+  private isWorkerConnId(connId: string): boolean {
+    return new WorkersService().listCredentials().some(({ agentId, secret }) => workerConnId(agentId, secret) === connId);
   }
 
   private isAdmin(userId: string): boolean {
