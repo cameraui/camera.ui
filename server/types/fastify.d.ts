@@ -16,5 +16,6 @@ declare module 'fastify' {
   interface FastifyContextConfig {
     uploadToDisk?: boolean;
     oauthResource?: boolean;
+    formBody?: boolean;
   }
 }

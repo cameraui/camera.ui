@@ -40,7 +40,7 @@ import { OAuthService } from './services/oauth.service.js';
 import { SharesService } from './services/shares.service.js';
 import { CertificateGeneration } from './utils/cert.js';
 import { customSecureContext, logCustomCertificate } from './utils/custom-cert.js';
-import { parseFormBody } from './utils/form-body.js';
+import { parseRouteForm } from './utils/form-body.js';
 
 import type { FastifyCorsOptions } from '@fastify/cors';
 import type { FastifyHelmetOptions } from '@fastify/helmet';
@@ -70,6 +70,9 @@ const PUBLIC_BODY_LIMIT = 1024 * 1024;
 const UNANSWERED_UPGRADE_MS = 15_000;
 const QUERY_NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/;
 const uploadDirectories = new WeakMap<object, string[]>();
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+const FOREIGN_WARNING_MS = 60 * 1000;
+const FOREIGN_WARNING_KEYS = 256;
 
 type IngressRequest = FastifyRequest & { ingressToken?: string };
 type ProxyAuthRequest = FastifyRequest & { proxyToken?: string };
@@ -132,6 +135,19 @@ function upgradeRequestHead(req: IncomingMessage, peer: string | undefined, iden
   return `${lines.join('\r\n')}\r\n\r\n`;
 }
 
+function sameHost(origin: string, headers: IncomingHttpHeaders): boolean {
+  const forwarded = headers['x-forwarded-host'];
+  const host = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0].trim() ?? headers.host;
+  return URL.canParse(origin) && new URL(origin).host === host;
+}
+
+function crossSite(method: string | undefined, headers: IncomingHttpHeaders): boolean {
+  const site = headers['sec-fetch-site'];
+  if (site === undefined) return headers.origin !== undefined && !sameHost(headers.origin, headers);
+  if (site === 'same-origin' || site === 'none') return false;
+  return !SAFE_METHODS.has(method ?? 'GET') || headers['sec-fetch-mode'] === 'cors' || headers.upgrade !== undefined;
+}
+
 async function ingressUpgradeIdentity(ingress: IngressAuth, address: string | undefined, headers: IncomingHttpHeaders): Promise<UpgradeIdentity | undefined> {
   const token = await ingress.accessToken(address, headers);
   return token ? { token, drop: INGRESS_UPGRADE_HEADERS, add: ['X-Cui-Embed: hassio'] } : undefined;
@@ -169,6 +185,7 @@ export class Server {
   private bound?: { port: number; host?: string };
 
   private readonly connections = new Set<Socket>();
+  private readonly foreignWarnings = new Map<string, number>();
 
   constructor() {
     provide('server', this);
@@ -207,9 +224,7 @@ export class Server {
     this.app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer' }, (_req, body, done) => {
       done(null, (body as Buffer).length > 0 ? body : undefined);
     });
-    this.app.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string' }, (_req, body, done) => {
-      done(null, parseFormBody(body as string));
-    });
+    this.app.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string' }, parseRouteForm);
     this.app.addContentTypeParser('*', { parseAs: 'buffer' }, (req, body, done) => {
       // cloudflared's http2 tunnel forwards a request without body as chunked and without content type
       if (req.headers['content-type'] === undefined && (body as Buffer).length === 0) {
@@ -369,11 +384,13 @@ export class Server {
         if (!ingress.isTrusted(socket.remoteAddress)) socket.destroy();
       });
       app.addHook('onRequest', async (req) => {
+        if (this.isForeign('Home Assistant ingress', req.method, req.headers)) return;
         (req as IngressRequest).ingressToken = await ingress.accessToken(req.ip, req.headers);
       });
     }
 
-    const identify: UpgradeIdentify | undefined = ingress && ((address, headers) => ingressUpgradeIdentity(ingress, address, headers));
+    const identify: UpgradeIdentify | undefined =
+      ingress && (async (address, headers) => (this.isForeign('Home Assistant ingress', 'GET', headers) ? undefined : ingressUpgradeIdentity(ingress, address, headers)));
     app.server.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
       this.forwardUpgrade(req, socket as Socket, head, identify);
     });
@@ -411,6 +428,7 @@ export class Server {
       if (!auth.isTrusted(socket.remoteAddress)) socket.destroy();
     });
     app.addHook('onRequest', async (req, reply) => {
+      if (this.isForeign('Proxy sign-in', req.method, req.headers)) return;
       const outcome = await auth.signIn(req.ip, req.headers).catch(() => ({ refused: 'camera.ui could not sign you in.' }));
       if (outcome && 'refused' in outcome) {
         return reply.code(401).header('cache-control', 'no-store').type('text/plain; charset=utf-8').send(outcome.refused);
@@ -419,7 +437,9 @@ export class Server {
     });
 
     app.server.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
-      this.forwardUpgrade(req, socket as Socket, head, (address, headers) => proxyUpgradeIdentity(auth, address, headers));
+      this.forwardUpgrade(req, socket as Socket, head, async (address, headers) =>
+        this.isForeign('Proxy sign-in', 'GET', headers) ? { drop: auth.ownHeaders, add: [] } : proxyUpgradeIdentity(auth, address, headers),
+      );
     });
 
     await this.forwardRequests(app, (req, headers) => {
@@ -443,6 +463,22 @@ export class Server {
     this.proxyAuthApp = app;
     const trusted = settings.trust.length > 0 ? settings.trust.join(', ') : 'the secret';
     this.logger.log(paint('green', `camera.ui proxy sign-in listener on http://${host}:${settings.port}, user from ${settings.header}, trusts ${trusted}`));
+  }
+
+  private isForeign(listener: string, method: string | undefined, headers: IncomingHttpHeaders): boolean {
+    const origin = headers.origin;
+    if ((origin && this.isConfiguredOrigin(origin)) || !crossSite(method, headers)) return false;
+
+    const key = `${listener} ${origin ?? headers['sec-fetch-site']}`;
+    const now = Date.now();
+    if (now - (this.foreignWarnings.get(key) ?? 0) >= FOREIGN_WARNING_MS) {
+      if (this.foreignWarnings.size >= FOREIGN_WARNING_KEYS) this.foreignWarnings.clear();
+      this.foreignWarnings.set(key, now);
+      this.logger.warn(
+        `${listener} did not sign in a request from ${origin ?? 'another website'}, add the website under Allowed websites to let its pages use camera.ui`,
+      );
+    }
+    return true;
   }
 
   private createForwarder(): FastifyInstance {

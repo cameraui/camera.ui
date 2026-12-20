@@ -6,6 +6,7 @@ import type { SensorMeta } from '@camera.ui/sdk';
 import type { SensorShortcutType } from '../database/types.js';
 
 import { uploadSchema } from '../utils/upload.js';
+import { isManagedDevice } from '../utils/utils.js';
 import { activityModeSchema, pointsSchema } from './cameras.schema.js';
 import { validationError } from './validation.js';
 
@@ -400,7 +401,11 @@ export const loginUserSchema = zod
     kind: zod.enum(['native', 'web', 'tv']),
     persistent: zod.boolean().default(false),
     device: zod.object({
-      id: zod.string().min(1).max(128),
+      id: zod
+        .string()
+        .min(1)
+        .max(128)
+        .refine((id) => !isManagedDevice(id), validationError('format')),
       name: zod.string().trim().min(1).max(100),
     }),
   })

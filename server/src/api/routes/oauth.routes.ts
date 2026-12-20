@@ -34,6 +34,7 @@ export const OAuthRoute: FastifyPluginAsync = async (app) => {
   app.route({
     url: '/token',
     method: 'POST',
+    config: { formBody: true },
     handler: controller.token.bind(controller),
     schema: {
       tags: ['OAuth'],
@@ -44,6 +45,7 @@ export const OAuthRoute: FastifyPluginAsync = async (app) => {
   app.route({
     url: '/revoke',
     method: 'POST',
+    config: { formBody: true },
     handler: controller.revoke.bind(controller),
     schema: {
       tags: ['OAuth'],

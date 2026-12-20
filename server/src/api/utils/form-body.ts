@@ -1,4 +1,18 @@
+import { errorCodes } from 'fastify';
+
 export type FormBody = Record<string, string | string[]>;
+
+interface FormRequest {
+  routeOptions: { config: { formBody?: boolean } };
+}
+
+export function parseRouteForm(req: FormRequest, body: string | Buffer, done: (error: Error | null, body?: FormBody) => void): void {
+  if (body.length > 0 && !req.routeOptions.config.formBody) {
+    done(new errorCodes.FST_ERR_CTP_INVALID_MEDIA_TYPE());
+    return;
+  }
+  done(null, parseFormBody(body.toString()));
+}
 
 export function parseFormBody(body: string): FormBody {
   const values = new Map<string, string | string[]>();
