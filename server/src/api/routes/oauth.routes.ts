@@ -54,7 +54,7 @@ export const OAuthRoute: FastifyPluginAsync = async (app) => {
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/requests/:id',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.consentRequest.bind(controller),
     schema: {
       tags: ['OAuth'],
@@ -66,7 +66,7 @@ export const OAuthRoute: FastifyPluginAsync = async (app) => {
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/requests/:id',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlySessionCanDoThisAction],
+    onRequest: [validJWTNeeded, onlySessionCanDoThisAction],
     handler: controller.answer.bind(controller),
     schema: {
       tags: ['OAuth'],
@@ -79,7 +79,7 @@ export const OAuthRoute: FastifyPluginAsync = async (app) => {
   app.route({
     url: '/apps',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.listApps.bind(controller),
     schema: {
       tags: ['OAuth'],
@@ -90,7 +90,7 @@ export const OAuthRoute: FastifyPluginAsync = async (app) => {
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/apps/:id',
     method: 'DELETE',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.removeApp.bind(controller),
     schema: {
       tags: ['OAuth'],

@@ -12,7 +12,7 @@ export const SharesRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: sharesController.create.bind(sharesController),
     schema: {
       tags: ['Shares'],
@@ -24,7 +24,7 @@ export const SharesRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'GET',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: sharesController.list.bind(sharesController),
     schema: {
       tags: ['Shares'],
@@ -36,7 +36,7 @@ export const SharesRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:token',
     method: 'DELETE',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: sharesController.revoke.bind(sharesController),
     schema: {
       tags: ['Shares'],

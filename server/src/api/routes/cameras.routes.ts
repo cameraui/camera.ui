@@ -35,7 +35,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     preSerialization: [pages],
     handler: camerasController.list.bind(camerasController),
     schema: {
@@ -48,7 +48,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.insert.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -60,7 +60,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.route({
     url: '/rooms',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: camerasController.listRooms.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -71,7 +71,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/streams/:cameraid/:sourcename',
     method: 'GET',
-    preValidation: [validStreamTokenNeeded],
+    onRequest: [validStreamTokenNeeded],
     handler: camerasController.getStreamUrl.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -84,7 +84,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/streams/:cameraid/:sourcename/talk',
     method: 'GET',
-    preValidation: [validStreamTokenNeeded],
+    onRequest: [validStreamTokenNeeded],
     handler: camerasController.getTalkUrl.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -97,7 +97,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/preview',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.preview.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -109,7 +109,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'DELETE',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.removeAll.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -121,7 +121,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'PATCH',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.patchBulk.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -133,7 +133,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: camerasController.getByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -145,7 +145,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/probe/:sourcename',
     method: 'GET',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.probeSourceByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -158,7 +158,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/info/:sourcename',
     method: 'GET',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.streamSourceInfoByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -170,7 +170,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/rtsp',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: camerasController.getRtspUrlsByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -182,7 +182,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/snapshot',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: camerasController.getSnapshotByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -195,7 +195,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/extensions',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: camerasController.getExtensionsByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -207,7 +207,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname',
     method: 'PATCH',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.patchByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -220,7 +220,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/log/download',
     method: 'GET',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.downloadLog.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -232,7 +232,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/log',
     method: 'DELETE',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.clearLog.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -244,7 +244,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/zone-config',
     method: 'PATCH',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.patchZoneConfig.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -257,7 +257,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/:pluginname/config',
     method: 'GET',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.getExtensionConfigByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -269,7 +269,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/@:scope/:pluginname/config',
     method: 'GET',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.getExtensionConfigByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -281,7 +281,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/:pluginname/config',
     method: 'PATCH',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.patchExtensionConfigByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -294,7 +294,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/@:scope/:pluginname/config',
     method: 'PATCH',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.patchExtensionConfigByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -307,7 +307,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/:pluginname/config',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.submitExtensionConfigByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -320,7 +320,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/:scope/:pluginname/config',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.submitExtensionConfigByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -333,7 +333,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/:pluginname/config',
     method: 'PUT',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.setExtensionConfigByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -346,7 +346,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/:scope/:pluginname/config',
     method: 'PUT',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.setExtensionConfigByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -359,7 +359,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/:pluginname/sensor/:sensorId/config',
     method: 'GET',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.getSensorConfigByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -371,7 +371,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/@:scope/:pluginname/sensor/:sensorId/config',
     method: 'GET',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.getSensorConfigByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -383,7 +383,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/:pluginname/sensor/:sensorId/config',
     method: 'PATCH',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.patchSensorConfigByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -396,7 +396,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/@:scope/:pluginname/sensor/:sensorId/config',
     method: 'PATCH',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.patchSensorConfigByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -409,7 +409,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/:pluginname/sensor/:sensorId/config',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.submitSensorConfigByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -422,7 +422,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/@:scope/:pluginname/sensor/:sensorId/config',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.submitSensorConfigByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -435,7 +435,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/:pluginname/sensor/:sensorId/config',
     method: 'PUT',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.setSensorConfigByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -448,7 +448,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/@:scope/:pluginname/sensor/:sensorId/config',
     method: 'PUT',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.setSensorConfigByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -461,7 +461,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/:pluginname/activate',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.activateExtensionByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -473,7 +473,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/:scope/:pluginname/activate',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.activateExtensionByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -485,7 +485,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/:pluginname/deactivate',
     method: 'DELETE',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.deactivateExtensionByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -497,7 +497,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/:scope/:pluginname/deactivate',
     method: 'DELETE',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.deactivateExtensionByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -509,7 +509,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/sensors/:sensorId/use',
     method: 'PUT',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.setSensorInUse.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -522,7 +522,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/:pluginname/enable',
     method: 'PUT',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.enableExtensionByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -535,7 +535,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/:scope/:pluginname/enable',
     method: 'PUT',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.enableExtensionByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -548,7 +548,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/:pluginname/disable',
     method: 'PUT',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.disableExtensionByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -561,7 +561,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/:scope/:pluginname/disable',
     method: 'PUT',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.disableExtensionByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -574,7 +574,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/:pluginname',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.addExtensionByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -587,7 +587,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/:scope/:pluginname',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.addExtensionByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -600,7 +600,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/:pluginname',
     method: 'DELETE',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.removeExtensionByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -613,7 +613,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/:scope/:pluginname',
     method: 'DELETE',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.removeExtensionByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
@@ -626,7 +626,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname',
     method: 'DELETE',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: camerasController.removeByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],

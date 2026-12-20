@@ -13,7 +13,6 @@ import { createWriteStream } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { connect as connectNet, isIP } from 'node:net';
-import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import qs from 'qs';
@@ -29,11 +28,12 @@ import { syncInterfaceCache } from '../utils/interface-cache.js';
 import { addressList, listsAddress, trustEntry } from '../utils/trusted-addresses.js';
 import { sweepExpiredTokens } from './database/tokenSweep.js';
 import { IngressAuth } from './ingress.js';
+import { validJWTNeeded, validStreamTokenNeeded } from './middlewares/authValidation.middleware.js';
 import { HeaderPlugin } from './plugins/header.plugin.js';
 import { ProxyPlugin } from './plugins/proxy.plugin.js';
-import { PROXY_AUTH_HEADER, ProxyAuth } from './proxy-auth.js';
 import { SocketIoPlugin } from './plugins/socket.plugin.js';
 import { SystemPlugin } from './plugins/system.plugin.js';
+import { PROXY_AUTH_HEADER, ProxyAuth } from './proxy-auth.js';
 import { normalizeEmbed } from './render-index.js';
 import { FastifyRoutes } from './routes/index.js';
 import { OAuthService } from './services/oauth.service.js';
@@ -65,6 +65,9 @@ const SHARES_CLEANUP_INTERVAL_MS = 10 * 60 * 1000;
 const TOKEN_SWEEP_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const INGRESS_UPGRADE_HEADERS = new Set(['authorization', 'x-cui-embed', 'x-cui-base']);
 const HASHED_CARDS_CHUNK = /^ha[\\/][^\\/]+-[\w-]{8}\.js(?:\.br|\.gz)?$/;
+const PUBLIC_BODY_LIMIT = 1024 * 1024;
+const QUERY_NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/;
+const uploadDirectories = new WeakMap<object, string[]>();
 
 type IngressRequest = FastifyRequest & { ingressToken?: string };
 type ProxyAuthRequest = FastifyRequest & { proxyToken?: string };
@@ -77,6 +80,10 @@ interface UpgradeIdentity {
 
 type RewriteRequestHeaders = NonNullable<NonNullable<FastifyHttpProxyOptions['replyOptions']>['rewriteRequestHeaders']>;
 type UpgradeIdentify = (address: string | undefined, headers: IncomingHttpHeaders) => Promise<UpgradeIdentity | false | undefined>;
+
+function requiresLogin(onRequest: unknown): boolean {
+  return [onRequest].flat().some((hook) => hook === validJWTNeeded || hook === validStreamTokenNeeded);
+}
 
 function cacheImmutable(reply: FastifyReply): void {
   reply.header('cache-control', 'public, max-age=31536000, immutable');
@@ -208,6 +215,14 @@ export class Server {
         return;
       }
       done(new errorCodes.FST_ERR_CTP_INVALID_MEDIA_TYPE(), undefined);
+    });
+
+    this.app.addHook('onRoute', (route) => {
+      if (route.bodyLimit === undefined && !requiresLogin(route.onRequest)) route.bodyLimit = PUBLIC_BODY_LIMIT;
+    });
+    this.app.addHook('onResponse', async (req) => {
+      const directories = uploadDirectories.get(req);
+      if (directories) await Promise.all(directories.map((directory) => rm(directory, { recursive: true, force: true })));
     });
 
     this.trackConnections(this.app.server);
@@ -784,11 +799,14 @@ export class Server {
   }
 
   private get multipartOptions(): FastifyMultipartAttachFieldsToBodyOptions {
+    const uploadRoot = this.configService.TMP_PATH;
     return {
       attachFieldsToBody: true,
+      limits: { files: 0, fields: 10, fieldSize: 64 * 1024, parts: 20 },
       async onFile(part) {
         if (this.routeOptions.config.uploadToDisk) {
-          const directory = await mkdtemp(join(tmpdir(), 'cameraui-upload-'));
+          const directory = await mkdtemp(join(uploadRoot, 'upload-'));
+          uploadDirectories.set(this, [...(uploadDirectories.get(this) ?? []), directory]);
           const filepath = join(directory, 'upload.bin');
           try {
             await pipeline(part.file, createWriteStream(filepath));
@@ -887,7 +905,7 @@ export class Server {
   private qsParser(str: string) {
     return qs.parse(str, {
       decoder(str: string, defaultDecoder: qs.defaultDecoder, charset: string, type: 'key' | 'value') {
-        if (type === 'value' && /^(?:-(?:[1-9](?:\d{0,2}(?:,\d{3})+|\d*))|(?:0|(?:[1-9](?:\d{0,2}(?:,\d{3})+|\d*))))(?:.\d+|)$/.test(str)) {
+        if (type === 'value' && QUERY_NUMBER.test(str)) {
           return parseFloat(str);
         }
 

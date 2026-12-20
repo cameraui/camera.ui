@@ -12,7 +12,7 @@ export const MqttRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
   app.route({
     url: '/',
     method: 'GET',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: mqttController.getMqttInfo.bind(mqttController),
     schema: {
       tags: ['MQTT'],
@@ -23,7 +23,7 @@ export const MqttRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'PATCH',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: mqttController.patchMqttInfo.bind(mqttController),
     schema: {
       tags: ['MQTT'],
@@ -35,7 +35,7 @@ export const MqttRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
   app.route({
     url: '/status',
     method: 'GET',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: mqttController.getMqttStatus.bind(mqttController),
     schema: {
       tags: ['MQTT'],
@@ -46,7 +46,7 @@ export const MqttRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
   app.route({
     url: '/topics',
     method: 'GET',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: mqttController.getMqttTopics.bind(mqttController),
     schema: {
       tags: ['MQTT'],
@@ -57,7 +57,7 @@ export const MqttRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/test',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: mqttController.testMqttConnection.bind(mqttController),
     schema: {
       tags: ['MQTT'],

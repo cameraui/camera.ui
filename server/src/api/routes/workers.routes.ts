@@ -23,7 +23,7 @@ export const WorkersRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.route({
     url: '/',
     method: 'GET',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: workersController.getWorkers.bind(workersController),
     schema: {
       tags: ['Workers'],
@@ -34,7 +34,7 @@ export const WorkersRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.route({
     url: '/frame-links',
     method: 'GET',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: workersController.getCrossHostFrameLinks.bind(workersController),
     schema: {
       tags: ['Workers'],
@@ -45,7 +45,7 @@ export const WorkersRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.route({
     url: '/config',
     method: 'GET',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: workersController.getConfig.bind(workersController),
     schema: {
       tags: ['Workers'],
@@ -56,7 +56,7 @@ export const WorkersRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/config',
     method: 'PATCH',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: workersController.patchConfig.bind(workersController),
     schema: {
       tags: ['Workers'],
@@ -68,7 +68,7 @@ export const WorkersRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/pairings',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: workersController.createPairing.bind(workersController),
     schema: {
       tags: ['Workers'],
@@ -91,7 +91,7 @@ export const WorkersRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:agentId',
     method: 'DELETE',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: workersController.removeWorker.bind(workersController),
     schema: {
       tags: ['Workers'],
@@ -103,7 +103,7 @@ export const WorkersRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/assign',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: workersController.assignCamera.bind(workersController),
     schema: {
       tags: ['Workers'],
@@ -115,7 +115,7 @@ export const WorkersRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/unassign',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: workersController.unassignCamera.bind(workersController),
     schema: {
       tags: ['Workers'],
@@ -127,7 +127,7 @@ export const WorkersRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/assign-plugin',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: workersController.assignPlugin.bind(workersController),
     schema: {
       tags: ['Workers'],
@@ -139,7 +139,7 @@ export const WorkersRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/unassign-plugin',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: workersController.unassignPlugin.bind(workersController),
     schema: {
       tags: ['Workers'],
@@ -151,7 +151,7 @@ export const WorkersRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:agentId',
     method: 'PATCH',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: workersController.patchWorker.bind(workersController),
     schema: {
       tags: ['Workers'],
@@ -164,7 +164,7 @@ export const WorkersRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:agentId/restart',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: workersController.restartWorker.bind(workersController),
     schema: {
       tags: ['Workers'],
@@ -176,7 +176,7 @@ export const WorkersRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:agentId/update',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: workersController.updateWorker.bind(workersController),
     schema: {
       tags: ['Workers'],

@@ -11,7 +11,7 @@ export const NvrRoute: FastifyPluginAsync = async (app: FastifyInstance): Promis
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/events/:eventId/thumbnail',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.getEventThumbnail.bind(controller),
     schema: {
       tags: ['NVR'],

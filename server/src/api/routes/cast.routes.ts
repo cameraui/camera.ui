@@ -12,7 +12,7 @@ export const CastRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
   app.route({
     url: '/targets',
     method: 'GET',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: controller.listTargets.bind(controller),
     schema: {
       tags: ['Cast'],
@@ -23,7 +23,7 @@ export const CastRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: controller.cast.bind(controller),
     schema: {
       tags: ['Cast'],

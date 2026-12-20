@@ -14,7 +14,7 @@ export const FrameWorkersRoute: FastifyPluginAsync = async (app: FastifyInstance
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     preSerialization: [pages],
     handler: frameWorkersController.list.bind(frameWorkersController),
     schema: {
@@ -27,7 +27,7 @@ export const FrameWorkersRoute: FastifyPluginAsync = async (app: FastifyInstance
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/perf/benchmark',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: frameWorkersController.benchmark.bind(frameWorkersController),
     schema: {
       tags: ['Frame Workers'],
@@ -39,7 +39,7 @@ export const FrameWorkersRoute: FastifyPluginAsync = async (app: FastifyInstance
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/perf/reset',
     method: 'PUT',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: frameWorkersController.resetPerf.bind(frameWorkersController),
     schema: {
       tags: ['Frame Workers'],
@@ -50,7 +50,7 @@ export const FrameWorkersRoute: FastifyPluginAsync = async (app: FastifyInstance
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:frameworkername/start',
     method: 'PUT',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: frameWorkersController.startByName.bind(frameWorkersController),
     schema: {
       tags: ['Frame Workers'],
@@ -62,7 +62,7 @@ export const FrameWorkersRoute: FastifyPluginAsync = async (app: FastifyInstance
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:frameworkername/stop',
     method: 'PUT',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: frameWorkersController.stopByName.bind(frameWorkersController),
     schema: {
       tags: ['Frame Workers'],
@@ -74,7 +74,7 @@ export const FrameWorkersRoute: FastifyPluginAsync = async (app: FastifyInstance
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:frameworkername/restart',
     method: 'PUT',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: frameWorkersController.restartByName.bind(frameWorkersController),
     schema: {
       tags: ['Frame Workers'],

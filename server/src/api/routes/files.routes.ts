@@ -11,7 +11,7 @@ export const FilesRoute: FastifyPluginAsync = async (app: FastifyInstance): Prom
   app.withTypeProvider<ZodTypeProvider>().route({
     method: 'GET',
     url: '/:file',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: filesController.serve.bind(filesController),
     schema: {
       tags: ['Files'],

@@ -22,7 +22,7 @@ export const SensorsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.list.bind(controller),
     schema: {
       tags: ['Sensors'],
@@ -34,7 +34,7 @@ export const SensorsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:id',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.getById.bind(controller),
     schema: {
       tags: ['Sensors'],
@@ -46,7 +46,7 @@ export const SensorsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: controller.createVirtual.bind(controller),
     schema: {
       tags: ['Sensors'],
@@ -58,7 +58,7 @@ export const SensorsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:id',
     method: 'PATCH',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: controller.update.bind(controller),
     schema: {
       tags: ['Sensors'],
@@ -71,7 +71,7 @@ export const SensorsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'DELETE',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: controller.deleteBulk.bind(controller),
     schema: {
       tags: ['Sensors'],
@@ -83,7 +83,7 @@ export const SensorsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:id',
     method: 'DELETE',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: controller.delete.bind(controller),
     schema: {
       tags: ['Sensors'],
@@ -95,7 +95,7 @@ export const SensorsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/devices',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: controller.createDevice.bind(controller),
     schema: {
       tags: ['Sensors'],
@@ -107,7 +107,7 @@ export const SensorsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/devices/:id',
     method: 'PATCH',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: controller.updateDevice.bind(controller),
     schema: {
       tags: ['Sensors'],
@@ -120,7 +120,7 @@ export const SensorsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/devices/:id',
     method: 'DELETE',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: controller.deleteDevice.bind(controller),
     schema: {
       tags: ['Sensors'],
@@ -132,7 +132,7 @@ export const SensorsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:id/history',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.getHistory.bind(controller),
     schema: {
       tags: ['Sensors'],
@@ -145,7 +145,7 @@ export const SensorsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:id/command',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: controller.command.bind(controller),
     schema: {
       tags: ['Sensors'],

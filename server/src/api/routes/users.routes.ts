@@ -8,6 +8,7 @@ import {
   cameraShortcutParamsSchema,
   createUserSchema,
   eventTypesByCameraSchema,
+  MAX_IMAGE_FILE_SIZE,
   patchPreferencesCameraShortcutLayout,
   patchPreferencesCamviewViewsLayout,
   patchUserSchema,
@@ -27,7 +28,7 @@ export const UsersRoute: FastifyPluginAsync = async (app: FastifyInstance): Prom
   app.withTypeProvider<ZodTypeProvider>().route({
     method: 'GET',
     url: '/',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     preSerialization: [pages],
     handler: usersController.list.bind(usersController),
     schema: {
@@ -40,7 +41,7 @@ export const UsersRoute: FastifyPluginAsync = async (app: FastifyInstance): Prom
   app.withTypeProvider<ZodTypeProvider>().route({
     method: 'POST',
     url: '/',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction, onlySessionCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction, onlySessionCanDoThisAction],
     handler: usersController.insert.bind(usersController),
     schema: {
       tags: ['Users'],
@@ -52,7 +53,7 @@ export const UsersRoute: FastifyPluginAsync = async (app: FastifyInstance): Prom
   app.route({
     method: 'DELETE',
     url: '/',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction, onlySessionCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction, onlySessionCanDoThisAction],
     handler: usersController.removeAll.bind(usersController),
     schema: {
       tags: ['Users'],
@@ -63,7 +64,7 @@ export const UsersRoute: FastifyPluginAsync = async (app: FastifyInstance): Prom
   app.withTypeProvider<ZodTypeProvider>().route({
     method: 'GET',
     url: '/:username',
-    preValidation: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
     handler: usersController.getByName.bind(usersController),
     schema: {
       tags: ['Users'],
@@ -75,8 +76,11 @@ export const UsersRoute: FastifyPluginAsync = async (app: FastifyInstance): Prom
   app.withTypeProvider<ZodTypeProvider>().route({
     method: 'PATCH',
     url: '/:username',
-    preValidation: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
     handler: usersController.patchByName.bind(usersController),
+    config: {
+      multipartOptions: { limits: { fileSize: MAX_IMAGE_FILE_SIZE, files: 1 } },
+    },
     schema: {
       tags: ['Users'],
       summary: 'Partially update a user',
@@ -88,7 +92,7 @@ export const UsersRoute: FastifyPluginAsync = async (app: FastifyInstance): Prom
   app.withTypeProvider<ZodTypeProvider>().route({
     method: 'POST',
     url: '/:username/password-reset',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction, onlySessionCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction, onlySessionCanDoThisAction],
     handler: usersController.resetPassword.bind(usersController),
     schema: {
       tags: ['Users'],
@@ -100,7 +104,7 @@ export const UsersRoute: FastifyPluginAsync = async (app: FastifyInstance): Prom
   app.withTypeProvider<ZodTypeProvider>().route({
     method: 'DELETE',
     url: '/:username',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction, onlySessionCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction, onlySessionCanDoThisAction],
     handler: usersController.removeByName.bind(usersController),
     schema: {
       tags: ['Users'],
@@ -112,7 +116,7 @@ export const UsersRoute: FastifyPluginAsync = async (app: FastifyInstance): Prom
   app.withTypeProvider<ZodTypeProvider>().route({
     method: 'GET',
     url: '/:username/preferences/hidden-event-types',
-    preValidation: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
     handler: usersController.getHiddenEventTypes.bind(usersController),
     schema: {
       tags: ['Users'],
@@ -124,7 +128,7 @@ export const UsersRoute: FastifyPluginAsync = async (app: FastifyInstance): Prom
   app.withTypeProvider<ZodTypeProvider>().route({
     method: 'PUT',
     url: '/:username/preferences/hidden-event-types',
-    preValidation: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
     handler: usersController.putHiddenEventTypes.bind(usersController),
     schema: {
       tags: ['Users'],
@@ -137,7 +141,7 @@ export const UsersRoute: FastifyPluginAsync = async (app: FastifyInstance): Prom
   app.withTypeProvider<ZodTypeProvider>().route({
     method: 'GET',
     url: '/:username/preferences/shown-event-types',
-    preValidation: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
     handler: usersController.getShownEventTypes.bind(usersController),
     schema: {
       tags: ['Users'],
@@ -149,7 +153,7 @@ export const UsersRoute: FastifyPluginAsync = async (app: FastifyInstance): Prom
   app.withTypeProvider<ZodTypeProvider>().route({
     method: 'PUT',
     url: '/:username/preferences/shown-event-types',
-    preValidation: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
     handler: usersController.putShownEventTypes.bind(usersController),
     schema: {
       tags: ['Users'],
@@ -162,7 +166,7 @@ export const UsersRoute: FastifyPluginAsync = async (app: FastifyInstance): Prom
   app.withTypeProvider<ZodTypeProvider>().route({
     method: 'GET',
     url: '/:username/preferences/cameras/:cameraname/shortcuts',
-    preValidation: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
     handler: usersController.getShortcutsByCameraName.bind(usersController),
     schema: {
       tags: ['Users'],
@@ -174,7 +178,7 @@ export const UsersRoute: FastifyPluginAsync = async (app: FastifyInstance): Prom
   app.withTypeProvider<ZodTypeProvider>().route({
     method: 'GET',
     url: '/:username/preferences/cameras/:cameraname/shortcuts/:shortcutid',
-    preValidation: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
     handler: usersController.getShortcutByCameraName.bind(usersController),
     schema: {
       tags: ['Users'],
@@ -186,7 +190,7 @@ export const UsersRoute: FastifyPluginAsync = async (app: FastifyInstance): Prom
   app.withTypeProvider<ZodTypeProvider>().route({
     method: 'DELETE',
     url: '/:username/preferences/cameras/:cameraname/shortcuts/:shortcutid',
-    preValidation: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
     handler: usersController.removeShortcutByCameraName.bind(usersController),
     schema: {
       tags: ['Users'],
@@ -198,7 +202,7 @@ export const UsersRoute: FastifyPluginAsync = async (app: FastifyInstance): Prom
   app.withTypeProvider<ZodTypeProvider>().route({
     method: 'POST',
     url: '/:username/preferences/cameras/:cameraname/shortcuts',
-    preValidation: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
     handler: usersController.insertShortcut.bind(usersController),
     schema: {
       tags: ['Users'],
@@ -211,7 +215,7 @@ export const UsersRoute: FastifyPluginAsync = async (app: FastifyInstance): Prom
   app.withTypeProvider<ZodTypeProvider>().route({
     method: 'PATCH',
     url: '/:username/preferences/cameras/:cameraname/shortcuts/:shortcutid',
-    preValidation: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
     handler: usersController.patchShortcutByCameraName.bind(usersController),
     schema: {
       tags: ['Users'],
@@ -224,7 +228,7 @@ export const UsersRoute: FastifyPluginAsync = async (app: FastifyInstance): Prom
   app.withTypeProvider<ZodTypeProvider>().route({
     method: 'DELETE',
     url: '/:username/preferences/cameras/:cameraname/shortcuts',
-    preValidation: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
     handler: usersController.removeAllShortcutsByCameraName.bind(usersController),
     schema: {
       tags: ['Users'],
@@ -236,7 +240,7 @@ export const UsersRoute: FastifyPluginAsync = async (app: FastifyInstance): Prom
   app.withTypeProvider<ZodTypeProvider>().route({
     method: 'GET',
     url: '/:username/preferences/camview/views',
-    preValidation: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
     preSerialization: [pages],
     handler: usersController.listViews.bind(usersController),
     schema: {
@@ -250,7 +254,7 @@ export const UsersRoute: FastifyPluginAsync = async (app: FastifyInstance): Prom
   app.withTypeProvider<ZodTypeProvider>().route({
     method: 'DELETE',
     url: '/:username/preferences/camview/views',
-    preValidation: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
     preSerialization: [pages],
     handler: usersController.removeAllViews.bind(usersController),
     schema: {
@@ -264,7 +268,7 @@ export const UsersRoute: FastifyPluginAsync = async (app: FastifyInstance): Prom
   app.withTypeProvider<ZodTypeProvider>().route({
     method: 'GET',
     url: '/:username/preferences/camview/views/:viewid',
-    preValidation: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
     handler: usersController.getViewById.bind(usersController),
     schema: {
       tags: ['Users'],
@@ -276,7 +280,7 @@ export const UsersRoute: FastifyPluginAsync = async (app: FastifyInstance): Prom
   app.withTypeProvider<ZodTypeProvider>().route({
     method: 'POST',
     url: '/:username/preferences/camview/views',
-    preValidation: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
     handler: usersController.insertView.bind(usersController),
     schema: {
       tags: ['Users'],
@@ -289,7 +293,7 @@ export const UsersRoute: FastifyPluginAsync = async (app: FastifyInstance): Prom
   app.withTypeProvider<ZodTypeProvider>().route({
     method: 'PATCH',
     url: '/:username/preferences/camview/views/:viewid',
-    preValidation: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
     handler: usersController.patchViewById.bind(usersController),
     schema: {
       tags: ['Users'],
@@ -302,7 +306,7 @@ export const UsersRoute: FastifyPluginAsync = async (app: FastifyInstance): Prom
   app.withTypeProvider<ZodTypeProvider>().route({
     method: 'DELETE',
     url: '/:username/preferences/camview/views/:viewid',
-    preValidation: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlySameUserOrAdminCanDoThisAction],
     preSerialization: [pages],
     handler: usersController.removeViewById.bind(usersController),
     schema: {

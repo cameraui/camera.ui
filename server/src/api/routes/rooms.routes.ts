@@ -12,7 +12,7 @@ export const RoomsRoute: FastifyPluginAsync = async (app: FastifyInstance): Prom
   app.route({
     url: '/',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: roomsController.list.bind(roomsController),
     schema: {
       tags: ['Rooms'],
@@ -23,7 +23,7 @@ export const RoomsRoute: FastifyPluginAsync = async (app: FastifyInstance): Prom
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: roomsController.create.bind(roomsController),
     schema: {
       tags: ['Rooms'],
@@ -35,7 +35,7 @@ export const RoomsRoute: FastifyPluginAsync = async (app: FastifyInstance): Prom
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:roomid',
     method: 'DELETE',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: roomsController.remove.bind(roomsController),
     schema: {
       tags: ['Rooms'],

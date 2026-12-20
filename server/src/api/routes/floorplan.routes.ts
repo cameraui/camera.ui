@@ -14,7 +14,7 @@ export const FloorPlanRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.route({
     url: '/',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: floorPlanController.get.bind(floorPlanController),
     schema: {
       tags: ['Floor plan'],
@@ -25,7 +25,7 @@ export const FloorPlanRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'PUT',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: floorPlanController.replace.bind(floorPlanController),
     schema: {
       tags: ['Floor plan'],

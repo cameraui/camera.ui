@@ -21,7 +21,7 @@ export const RemoteRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/',
     method: 'GET',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: remoteController.getRemoteInfo.bind(remoteController),
     schema: {
       tags: ['Remote'],
@@ -32,7 +32,7 @@ export const RemoteRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'PATCH',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: remoteController.patchRemoteInfo.bind(remoteController),
     schema: {
       tags: ['Remote'],
@@ -44,7 +44,7 @@ export const RemoteRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/pair/init',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: remoteController.pairInit.bind(remoteController),
     schema: {
       tags: ['Remote'],
@@ -56,7 +56,7 @@ export const RemoteRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/pair/poll',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: remoteController.pairPoll.bind(remoteController),
     schema: {
       tags: ['Remote'],
@@ -68,7 +68,7 @@ export const RemoteRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/name',
     method: 'PATCH',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: remoteController.updateServerName.bind(remoteController),
     schema: {
       tags: ['Remote'],
@@ -80,7 +80,7 @@ export const RemoteRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/unregister',
     method: 'DELETE',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: remoteController.unregisterServer.bind(remoteController),
     schema: {
       tags: ['Remote'],
@@ -91,7 +91,7 @@ export const RemoteRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/status',
     method: 'GET',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: remoteController.getRegistrationStatus.bind(remoteController),
     schema: {
       tags: ['Remote'],
@@ -102,7 +102,7 @@ export const RemoteRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/tunnel',
     method: 'GET',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: remoteController.getTunnelStatus.bind(remoteController),
     schema: {
       tags: ['Remote'],
@@ -113,7 +113,7 @@ export const RemoteRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/connection-info',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: remoteController.getConnectionInfo.bind(remoteController),
     schema: {
       tags: ['Remote'],
@@ -124,7 +124,7 @@ export const RemoteRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/test/:mode',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: remoteController.testRemoteMode.bind(remoteController),
     schema: {
       tags: ['Remote'],
@@ -136,7 +136,7 @@ export const RemoteRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/cloudflare/managed/status',
     method: 'GET',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: remoteController.cloudflareManagedStatus.bind(remoteController),
     schema: {
       tags: ['Remote'],
@@ -147,7 +147,7 @@ export const RemoteRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/cloudflare/managed/connect',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: remoteController.cloudflareManagedConnect.bind(remoteController),
     schema: {
       tags: ['Remote'],
@@ -159,7 +159,7 @@ export const RemoteRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/cloudflare/managed/cancel',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: remoteController.cloudflareManagedCancel.bind(remoteController),
     schema: {
       tags: ['Remote'],
@@ -170,7 +170,7 @@ export const RemoteRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/cloudflare/managed/disconnect',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: remoteController.cloudflareManagedDisconnect.bind(remoteController),
     schema: {
       tags: ['Remote'],
@@ -181,7 +181,7 @@ export const RemoteRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/cloudflare/managed/logout',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: remoteController.cloudflareManagedLogout.bind(remoteController),
     schema: {
       tags: ['Remote'],
@@ -192,7 +192,7 @@ export const RemoteRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/webrtc',
     method: 'GET',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: remoteController.getWebrtc.bind(remoteController),
     schema: {
       tags: ['Remote'],
@@ -203,7 +203,7 @@ export const RemoteRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/webrtc',
     method: 'PUT',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: remoteController.putWebrtc.bind(remoteController),
     schema: {
       tags: ['Remote'],
@@ -215,7 +215,7 @@ export const RemoteRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/relay',
     method: 'GET',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: remoteController.getRelay.bind(remoteController),
     schema: {
       tags: ['Remote'],
@@ -226,7 +226,7 @@ export const RemoteRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/relay',
     method: 'PUT',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: remoteController.putRelay.bind(remoteController),
     schema: {
       tags: ['Remote'],
@@ -238,7 +238,7 @@ export const RemoteRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/webrtc/ice-servers',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: remoteController.getIceServers.bind(remoteController),
     schema: {
       tags: ['Remote'],

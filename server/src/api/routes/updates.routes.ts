@@ -12,7 +12,7 @@ export const UpdatesRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.route({
     url: '/status',
     method: 'GET',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: updatesController.status.bind(updatesController),
     schema: {
       tags: ['Updates'],
@@ -23,7 +23,7 @@ export const UpdatesRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/run',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: updatesController.run.bind(updatesController),
     schema: {
       tags: ['Updates'],
@@ -36,7 +36,7 @@ export const UpdatesRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.route({
     url: '/cancel',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: updatesController.cancel.bind(updatesController),
     schema: {
       tags: ['Updates'],
@@ -47,7 +47,7 @@ export const UpdatesRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.route({
     url: '/check',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: updatesController.check.bind(updatesController),
     schema: {
       tags: ['Updates'],

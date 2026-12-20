@@ -24,7 +24,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.list.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -36,7 +36,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'DELETE',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.clear.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -48,7 +48,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/seen',
     method: 'POST',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.markManySeen.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -60,7 +60,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/delete',
     method: 'POST',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.removeMany.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -72,7 +72,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.route({
     url: '/settings',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.getSettings.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -83,7 +83,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/settings',
     method: 'PUT',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.setSettings.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -95,7 +95,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/mute',
     method: 'PUT',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.mute.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -107,7 +107,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/mute',
     method: 'DELETE',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.unmute.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -119,7 +119,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.route({
     url: '/devices',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.listDevices.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -130,7 +130,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/devices',
     method: 'POST',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.registerDevice.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -142,7 +142,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/devices/:id',
     method: 'DELETE',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.revokeDevice.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -154,7 +154,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/devices/:id',
     method: 'PATCH',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.updateDevice.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -167,7 +167,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.route({
     url: '/sources',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.listSources.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -178,7 +178,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.route({
     url: '/history',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.getHistory.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -189,7 +189,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.route({
     url: '/history',
     method: 'DELETE',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.clearHistory.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -200,7 +200,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.route({
     url: '/history/seen',
     method: 'POST',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.markManySeen.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -211,7 +211,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/history/:id/seen',
     method: 'POST',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.markSeen.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -223,7 +223,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/history/:id/image',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.historyImage.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -235,7 +235,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/web-push',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.webPushKey.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -258,7 +258,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/history/:id/video',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.historyVideo.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -270,7 +270,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:id',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.get.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -282,7 +282,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:id',
     method: 'DELETE',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.remove.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -294,7 +294,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:id/seen',
     method: 'POST',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.markSeen.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -306,7 +306,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:id/unseen',
     method: 'POST',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.markUnseen.bind(controller),
     schema: {
       tags: ['Notifications'],

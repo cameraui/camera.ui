@@ -30,7 +30,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.route({
     url: '/',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.getInfo.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -41,7 +41,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'PATCH',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: controller.patchInfo.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -53,7 +53,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.route({
     url: '/status',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.getStatus.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -64,7 +64,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/test',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: controller.test.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -76,7 +76,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/models',
     method: 'POST',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: controller.models.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -88,7 +88,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.route({
     url: '/models/unavailable',
     method: 'GET',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: controller.unavailableModels.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -99,7 +99,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.route({
     url: '/chat',
     method: 'POST',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.chat.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -110,7 +110,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/chat',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.chatResume.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -122,7 +122,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/chat/cancel',
     method: 'POST',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.chatCancel.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -134,7 +134,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/search',
     method: 'POST',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.search.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -146,7 +146,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.route({
     url: '/mcp',
     method: 'POST',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.mcp.bind(controller),
     config: { oauthResource: true },
     schema: {
@@ -158,7 +158,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.route({
     url: '/mcp',
     method: ['GET', 'DELETE'],
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.mcpMethodNotAllowed.bind(controller),
     config: { oauthResource: true },
     schema: { hide: true },
@@ -167,7 +167,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.route({
     url: '/threads',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.listThreads.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -178,7 +178,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.route({
     url: '/threads',
     method: 'DELETE',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.deleteAllThreads.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -189,7 +189,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/threads/:threadId',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.getThread.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -201,7 +201,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/threads/:threadId',
     method: 'PATCH',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.patchThread.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -214,7 +214,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/threads/:threadId/messages',
     method: 'PUT',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.replaceThreadMessages.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -227,7 +227,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/threads/:threadId/branch',
     method: 'POST',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.branchThread.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -240,7 +240,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/threads/:threadId',
     method: 'DELETE',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.deleteThread.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -252,7 +252,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.route({
     url: '/usage',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.getUsage.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -263,7 +263,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.route({
     url: '/usage/all',
     method: 'GET',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: controller.getUsageAll.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -274,7 +274,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.route({
     url: '/usage/all',
     method: 'DELETE',
-    preValidation: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
     handler: controller.clearUsage.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -285,7 +285,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.route({
     url: '/memory',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.listMemory.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -296,7 +296,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.route({
     url: '/memory',
     method: 'DELETE',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.deleteMemory.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -307,7 +307,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/memory/:factId',
     method: 'DELETE',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.deleteMemoryFact.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -319,7 +319,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/profiles',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.listProfiles.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -331,7 +331,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/profiles',
     method: 'POST',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.createProfile.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -343,7 +343,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/profiles/:profileId',
     method: 'PATCH',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.patchProfile.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -356,7 +356,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/profiles/:profileId',
     method: 'DELETE',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.deleteProfile.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -368,7 +368,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.route({
     url: '/schedules',
     method: 'GET',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.listSchedules.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -379,7 +379,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/schedules',
     method: 'POST',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.createSchedule.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -391,7 +391,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/schedules/:scheduleId',
     method: 'PATCH',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.patchSchedule.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -404,7 +404,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/schedules/:scheduleId',
     method: 'DELETE',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.deleteSchedule.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -416,7 +416,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/schedules/:scheduleId/run',
     method: 'POST',
-    preValidation: [validJWTNeeded],
+    onRequest: [validJWTNeeded],
     handler: controller.runSchedule.bind(controller),
     schema: {
       tags: ['Assistant'],
