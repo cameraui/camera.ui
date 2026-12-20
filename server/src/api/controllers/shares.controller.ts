@@ -2,6 +2,7 @@ import { inject, tryInject } from '../../container.js';
 import { CloudResponseError } from '../../remote/api/instance.js';
 import { browserIceServers, browserStunServers } from '../../services/config/ice-servers.js';
 import { SharesService } from '../services/shares.service.js';
+import { clientNetwork } from '../utils/attempt-limiter.js';
 
 import type { IceServer } from '@camera.ui/sdk/internal';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -91,7 +92,7 @@ export class SharesController {
         return reply.code(400).send({ statusCode: 400, message: 'Code is required' });
       }
 
-      const rlKey = `${token}:${req.ip}`;
+      const rlKey = `${token}:${clientNetwork(req.ip)}`;
       if (this.service.validateAttempts.isLimited(rlKey)) {
         return reply.code(429).send({ statusCode: 429, message: 'Too many attempts, please try again later', error: 'rate_limited' });
       }

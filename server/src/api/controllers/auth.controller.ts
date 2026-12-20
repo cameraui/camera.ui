@@ -42,6 +42,8 @@ import type {
   UserData,
 } from '../types/index.js';
 
+const MAX_SESSIONS_PER_USER = 100;
+
 export class AuthController {
   private configService: ConfigService;
   private service: AuthService;
@@ -380,13 +382,8 @@ export class AuthController {
       }
 
       const secret = this.twoFactorService.decryptSecret(user.twoFactor.secret);
-      const isValidCode = this.twoFactorService.verifyToken(req.body.code, secret, user._id);
-      if (!isValidCode) {
-        return reply.code(400).send({
-          statusCode: 400,
-          message: 'Invalid code',
-        });
-      }
+      const refusal = this.codeRefusal(user._id, () => this.twoFactorService.verifyToken(req.body.code, secret, user._id));
+      if (refusal) return reply.code(refusal.statusCode).send(refusal);
 
       const backupCodes = this.twoFactorService.generateBackupCodes();
       const hashedBackupCodes = backupCodes.map((code) => this.twoFactorService.hashBackupCode(code));
@@ -422,16 +419,14 @@ export class AuthController {
       }
 
       const secret = this.twoFactorService.decryptSecret(user.twoFactor.secret!);
-      const isValidTotp = this.twoFactorService.verifyToken(req.body.code, secret, user._id);
-      const isValidBackup = user.twoFactor.backupCodes && this.twoFactorService.verifyBackupCode(req.body.code, user.twoFactor.backupCodes) !== -1;
-      const isValid = isValidTotp || isValidBackup;
-
-      if (!isValid) {
-        return reply.code(400).send({
-          statusCode: 400,
-          message: 'Invalid code',
-        });
-      }
+      const backupCodes = user.twoFactor.backupCodes;
+      const refusal = this.codeRefusal(
+        user._id,
+        () =>
+          this.twoFactorService.verifyToken(req.body.code, secret, user._id) ||
+          (!!backupCodes && this.twoFactorService.verifyBackupCode(req.body.code, backupCodes) !== -1),
+      );
+      if (refusal) return reply.code(refusal.statusCode).send(refusal);
 
       await this.userService.patchUser(user.username, {
         twoFactor: {
@@ -463,13 +458,8 @@ export class AuthController {
       }
 
       const secret = this.twoFactorService.decryptSecret(user.twoFactor.secret!);
-      const isValidCode = this.twoFactorService.verifyToken(req.body.code, secret, user._id);
-      if (!isValidCode) {
-        return reply.code(400).send({
-          statusCode: 400,
-          message: 'Invalid code',
-        });
-      }
+      const refusal = this.codeRefusal(user._id, () => this.twoFactorService.verifyToken(req.body.code, secret, user._id));
+      if (refusal) return reply.code(refusal.statusCode).send(refusal);
 
       const backupCodes = this.twoFactorService.generateBackupCodes();
       const hashedBackupCodes = backupCodes.map((code) => this.twoFactorService.hashBackupCode(code));
@@ -702,6 +692,7 @@ export class AuthController {
     });
 
     await this.service.insert(token);
+    await this.dropStaleSessions(user._id);
 
     return {
       _id: user._id,
@@ -718,6 +709,23 @@ export class AuthController {
       refresh_token_expires_at: token.refresh_token_expires_at,
       ...this.getAddresses(),
     };
+  }
+
+  private async dropStaleSessions(userId: string): Promise<void> {
+    const sessions = this.service.listSessionsByUserId(userId).filter((t) => !isManagedDevice(t.device.id));
+    if (sessions.length <= MAX_SESSIONS_PER_USER) return;
+    sessions.sort((a, b) => a.device.last_seen_at - b.device.last_seen_at);
+    await this.service.revoke(sessions.slice(0, sessions.length - MAX_SESSIONS_PER_USER));
+  }
+
+  private codeRefusal(userId: string, valid: () => boolean): { statusCode: number; message: string } | undefined {
+    if (!this.twoFactorService.checkRateLimit(userId).allowed) return { statusCode: 429, message: 'Too many attempts. Try again later.' };
+    if (!valid()) {
+      this.twoFactorService.recordVerifyAttempt(userId);
+      return { statusCode: 400, message: 'Invalid code' };
+    }
+    this.twoFactorService.resetVerifyAttempts(userId);
+    return undefined;
   }
 
   private signAccessToken(user: DBUser, deviceId: string): string {

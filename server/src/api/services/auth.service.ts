@@ -8,6 +8,8 @@ import { API_TOKEN_PREFIX, TOKEN_LIFETIME } from '../types/index.js';
 import type { Database } from '../database/index.js';
 import type { ClientKind, DBToken, DBTokenDevice } from '../types/index.js';
 
+const MAX_USER_AGENT_LENGTH = 512;
+
 export class AuthService {
   private dbs: Database;
 
@@ -163,7 +165,7 @@ export class AuthService {
       id: params.deviceId,
       name: params.deviceName,
       kind: params.kind,
-      user_agent: params.userAgent,
+      user_agent: params.userAgent.slice(0, MAX_USER_AGENT_LENGTH),
       ip: params.ip,
       created_at: now,
       last_seen_at: now,

@@ -132,7 +132,7 @@ export const AuthRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/login',
     method: 'POST',
-    preValidation: [isPasswordAndUserMatch],
+    preHandler: [isPasswordAndUserMatch],
     handler: authController.login.bind(authController),
     schema: {
       tags: ['Auth'],

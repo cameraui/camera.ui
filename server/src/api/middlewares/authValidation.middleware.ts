@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken';
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 import { inject } from '../../container.js';
 import { streamTokenMatches } from '../../utils/utils.js';
@@ -7,7 +7,7 @@ import { AuthService } from '../services/auth.service.js';
 import { MCP_RESOURCE_PATH, OAuthService, requestIssuer } from '../services/oauth.service.js';
 import { UsersService } from '../services/users.service.js';
 import { API_TOKEN_PREFIX, OAUTH_ACCESS_PREFIX, OAUTH_SCOPE } from '../types/index.js';
-import { AttemptLimiter } from '../utils/attempt-limiter.js';
+import { AttemptLimiter, clientNetwork } from '../utils/attempt-limiter.js';
 import { isInternalCall } from '../utils/internal-call.js';
 import { isManagedDevice, mustSetPassword } from '../utils/utils.js';
 
@@ -33,9 +33,13 @@ const FIRST_LOGIN_ALLOWED_ROUTES: ReadonlySet<string> = new Set([
 
 const LOGIN_FAILURE_WINDOW_MS = 15 * 60_000;
 const LOGIN_MAX_FAILURES = 10;
+const LOGIN_MAX_USER_FAILURES = 100;
+const LOGIN_MAX_NETWORK_FAILURES = 30;
 const UNKNOWN_USER_PASSWORD = '$';
 
 const loginFailures = new AttemptLimiter(LOGIN_FAILURE_WINDOW_MS, LOGIN_MAX_FAILURES);
+const userFailures = new AttemptLimiter(LOGIN_FAILURE_WINDOW_MS, LOGIN_MAX_USER_FAILURES);
+const networkFailures = new AttemptLimiter(LOGIN_FAILURE_WINDOW_MS, LOGIN_MAX_NETWORK_FAILURES);
 
 export function hashPassword(salt: string, password: string): string {
   return createHmac('sha512', salt).update(password).digest('base64');
@@ -47,8 +51,10 @@ export function storedPassword(password: string): string {
 }
 
 export function verifyLogin(username: string, password: string, ip: string): DBUser | 'limited' | undefined {
-  const key = `${username}:${ip}`;
-  if (loginFailures.isLimited(key)) return 'limited';
+  const name = createHash('sha256').update(username).digest('base64url');
+  const key = `${name}:${clientNetwork(ip)}`;
+  const network = clientNetwork(ip, 3);
+  if (loginFailures.isLimited(key) || userFailures.isLimited(name) || networkFailures.isLimited(network)) return 'limited';
 
   const user = new UsersService().findByName(username);
   const [salt, expected] = (user?.password ?? UNKNOWN_USER_PASSWORD).split('$');
@@ -57,6 +63,8 @@ export function verifyLogin(username: string, password: string, ip: string): DBU
 
   if (!user || hash.length !== wanted.length || !timingSafeEqual(hash, wanted)) {
     loginFailures.recordFailure(key);
+    userFailures.recordFailure(name);
+    networkFailures.recordFailure(network);
     return undefined;
   }
 

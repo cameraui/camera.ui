@@ -397,7 +397,7 @@ export const createUserSchema = zod
 export const loginUserSchema = zod
   .object({
     username: zod.string().trim().min(1),
-    password: zod.string().trim().min(1),
+    password: zod.string().min(1),
     kind: zod.enum(['native', 'web', 'tv']),
     persistent: zod.boolean().default(false),
     device: zod.object({
