@@ -6,7 +6,7 @@ export type PendingNotificationIntent =
   { kind: 'open-server'; serverId?: string; serverName?: string; deepLink?: string } | { kind: 'auth-event'; data: Record<string, string> };
 
 export function intentFromTapData(data: Record<string, string>): PendingNotificationIntent | null {
-  if (AUTH_EVENT_TYPES.has(data.type)) {
+  if (data.server_id === undefined && data.blob === undefined && AUTH_EVENT_TYPES.has(data.type)) {
     return { kind: 'auth-event', data };
   }
   const entryLink = typeof data.notificationId === 'string' ? `/notifications?id=${encodeURIComponent(data.notificationId)}` : undefined;
