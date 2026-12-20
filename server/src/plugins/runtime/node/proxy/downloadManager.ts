@@ -1,4 +1,5 @@
 import { NamespaceManager } from '../../../../rpc/namespaces.js';
+import { PluginFileServer } from './fileServe.js';
 import { PluginPipeServer } from './pipeServe.js';
 
 import type { Promisify, RPCClient } from '@camera.ui/rpc';
@@ -22,6 +23,7 @@ export class DownloadManagerProxy implements DownloadManager {
   #pluginId: string;
   #remotePluginId?: string;
   #pipes: PluginPipeServer;
+  #files?: PluginFileServer;
 
   get #downloadManagerProxy(): Promisify<DownloadManagerInterface> {
     return this.#proxy.createProxy<DownloadManagerInterface>(this.#namespaces.downloadManagerRpc);
@@ -35,22 +37,27 @@ export class DownloadManagerProxy implements DownloadManager {
 
     if (process.env.PLUGIN_REMOTE_MODE) {
       this.#remotePluginId = process.env.PLUGIN_ID;
+      this.#files = new PluginFileServer(proxy, plugin.id);
     }
   }
 
   public async init(): Promise<void> {
     await this.#pipes.register();
+    await this.#files?.register();
   }
 
   public async close(): Promise<void> {
     await this.#pipes.close();
+    await this.#files?.close();
   }
 
   async createDownload(options: CreateDownloadOptions): Promise<DownloadToken> {
+    this.#files?.offer(options.filePath);
     return await this.#downloadManagerProxy.createDownload({ ...options, remotePluginId: this.#remotePluginId });
   }
 
   async createStreamDownload(options: CreateStreamDownloadOptions): Promise<DownloadToken> {
+    this.#files?.offer(options.filePath, options.markerPath);
     return await this.#downloadManagerProxy.createStreamDownload({ ...options, remotePluginId: this.#remotePluginId });
   }
 

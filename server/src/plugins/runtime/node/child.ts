@@ -15,7 +15,6 @@ import { LocalPluginConfigDb, RemotePluginConfigDb } from './configDb.js';
 import { forceServerNodeAv } from './node-av-resolve.js';
 import { PluginAPI } from './pluginApi.js';
 import { CameraDeviceProxy } from './proxy/cameraDevice.js';
-import { PluginFileServer } from './proxy/fileServe.js';
 
 import type { LoggerOptions } from '@camera.ui/common';
 import type { Channel, RPCClient } from '@camera.ui/rpc';
@@ -46,7 +45,6 @@ export class PluginChild {
   private plugin?: BasePlugin;
   private closeProxy?: () => Promise<void>;
   private pluginDb?: PluginConfigDb;
-  private fileServer?: PluginFileServer;
   private signalHandler: SignalHandler;
 
   private logger: Logger;
@@ -159,11 +157,6 @@ export class PluginChild {
 
       const namespaces = NamespaceManager.pluginNamespaces(pluginInfo.id);
       this.closeProxy = await this.proxy.registerHandler(namespaces.pluginChildRpc, this.plugin, { withoutDecorators: true });
-
-      if (process.env.PLUGIN_REMOTE_MODE) {
-        this.fileServer = new PluginFileServer(this.proxy, pluginInfo.id);
-        await this.fileServer.register();
-      }
 
       this.api.deviceManager.setPlugin(this.plugin);
       this.api.sensorManager.setPlugin(this.plugin);
@@ -323,7 +316,6 @@ export class PluginChild {
     await this.pluginDb?.close?.();
 
     const teardown = (async () => {
-      await this.fileServer?.close();
       await this.channel?.close();
       await this.closeProxy?.();
       await this.proxy.disconnect();

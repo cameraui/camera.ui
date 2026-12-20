@@ -44,7 +44,6 @@ from plugins.runtime.python.host_protocol import (
 from plugins.runtime.python.namespaces import NamespaceManager
 from plugins.runtime.python.plugin_api import PluginAPI
 from plugins.runtime.python.proxy.camera_device import CameraDeviceProxy
-from plugins.runtime.python.proxy.file_serve import PluginFileServer
 from plugins.runtime.python.resync import ResyncScheduler
 from plugins.runtime.python.store import PluginStoreFile
 from plugins.runtime.python.typings import (
@@ -125,7 +124,6 @@ class PluginChild:
         self.plugin: BasePlugin | None = None
         self.channel: PrivateChannel | None = None
         self.close_proxy: CloseHandler | None = None
-        self.file_server: PluginFileServer | None = None
         self.plugin_db: PluginConfigDb | None = None
 
         self.stopped = False
@@ -259,10 +257,6 @@ class PluginChild:
             self.close_proxy = await self.proxy.register_handler(
                 namespaces.plugin_child_rpc, self.plugin, without_decorators=True
             )
-
-            if os.environ.get("PLUGIN_REMOTE_MODE"):
-                self.file_server = PluginFileServer(self.proxy, plugin_info["id"])
-                await self.file_server.register()
 
             # a worker's own connection stays up when its link to the master drops
             link_subject = os.environ.get("CAMERAUI_WORKER_LINK_SUBJECT")
@@ -452,11 +446,6 @@ class PluginChild:
         if self.channel:
             with suppress(Exception):
                 await self.channel.close()
-
-        if self.file_server:
-            with suppress(Exception):
-                await self.file_server.close()
-            self.file_server = None
 
         if self.close_proxy:
             with suppress(Exception):
