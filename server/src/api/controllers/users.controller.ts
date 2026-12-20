@@ -59,15 +59,9 @@ export class UsersController {
       if (startPassword) req.body.firstLogin = true;
 
       const { passwordConfirm, ...record } = req.body;
-      const newUser: Partial<DBUser> = await this.service.createUser({ ...record, password: storedPassword(startPassword ?? req.body.password!) });
+      const newUser = await this.service.createUser({ ...record, password: storedPassword(startPassword ?? req.body.password!) });
 
-      delete newUser.password;
-
-      if ('root' in newUser) {
-        delete newUser.root;
-      }
-
-      return reply.code(201).send(startPassword ? { ...newUser, startPassword } : newUser);
+      return reply.code(201).send(startPassword ? { ...userView(newUser), startPassword } : userView(newUser));
     } catch (error: any) {
       return reply.code(500).send({
         statusCode: 500,
@@ -87,19 +81,7 @@ export class UsersController {
         });
       }
 
-      if ('password' in user) {
-        delete (user as any).password;
-      }
-
-      if ('passwordConfirm' in user) {
-        delete (user as any).passwordConfirm;
-      }
-
-      if ('root' in user) {
-        delete user.root;
-      }
-
-      return reply.code(200).send(user);
+      return reply.code(200).send(userView(user));
     } catch (error: any) {
       return reply.code(500).send({
         statusCode: 500,
@@ -108,27 +90,9 @@ export class UsersController {
     }
   }
 
-  public list(_req: FastifyRequest<AuthLoginRequest & PaginationRequest>, reply: FastifyReply): FastifyReply | Partial<DBUser>[] {
+  public list(_req: FastifyRequest<AuthLoginRequest & PaginationRequest>, reply: FastifyReply): FastifyReply | UserView[] {
     try {
-      const users = this.service.list();
-
-      const userList = users.map((user: Partial<DBUser>) => {
-        delete user.password;
-
-        if ('passwordConfirm' in user) {
-          delete user.passwordConfirm;
-        }
-
-        if ('root' in user) {
-          delete user.root;
-        }
-
-        return user;
-      });
-
-      const ordered = orderBy(userList, ['username'], ['asc']);
-
-      return ordered;
+      return orderBy(this.service.list().map(userView), ['username'], ['asc']);
     } catch (error: any) {
       return reply.code(500).send({
         statusCode: 500,
@@ -234,24 +198,14 @@ export class UsersController {
         req.body.firstLogin = false;
       }
 
-      const newUser = (await this.service.patchUser(req.params.username, req.body as DBUser)) as Partial<DBUser>;
+      const newUser = (await this.service.patchUser(req.params.username, req.body as DBUser))!;
 
       const patchedLanguage = req.body.preferences?.language;
       if (patchedLanguage && patchedLanguage !== (user.preferences.language ?? 'auto')) {
         this.emitUserLanguage(user._id, patchedLanguage);
       }
 
-      delete newUser.password;
-
-      if ('passwordConfirm' in newUser) {
-        delete newUser.passwordConfirm;
-      }
-
-      if ('root' in newUser) {
-        delete newUser.root;
-      }
-
-      return reply.code(200).send(newUser);
+      return reply.code(200).send(userView(newUser));
     } catch (error: any) {
       return reply.code(500).send({
         statusCode: 500,
@@ -807,4 +761,10 @@ export class UsersController {
       }
     }
   }
+}
+
+type UserView = Pick<DBUser, '_id' | 'avatar' | 'username' | 'role' | 'firstLogin' | 'preferences'>;
+
+function userView({ _id, avatar, username, role, firstLogin, preferences }: DBUser): UserView {
+  return { _id, avatar, username, role, firstLogin, preferences };
 }

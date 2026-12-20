@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from 'node:crypto';
 
 import { inject } from '../../container.js';
 import { generateTotpSecret, verifyTotp } from '../../utils/totp.js';
@@ -41,12 +41,13 @@ export class TwoFactorService {
   }
 
   public hashBackupCode(code: string): string {
-    return createHash('sha256').update(code.toUpperCase()).digest('hex');
+    return createHmac('sha256', this.ENCRYPTION_KEY).update(code.toUpperCase()).digest('hex');
   }
 
   public verifyBackupCode(code: string, hashedCodes: string[]): number {
-    const hashedInput = this.hashBackupCode(code);
-    return hashedCodes.findIndex((hashed) => hashed === hashedInput);
+    const keyed = this.hashBackupCode(code);
+    const unkeyed = createHash('sha256').update(code.toUpperCase()).digest('hex');
+    return hashedCodes.findIndex((hashed) => hashed === keyed || hashed === unkeyed);
   }
 
   public encryptSecret(secret: string): string {
