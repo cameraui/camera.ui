@@ -4,9 +4,21 @@ All notable changes to this project will be documented in this file.
 
 ## [2.6.7]
 
+### After the update
+
+- **Update the NVR plugin to 1.9.2.** Until then locking recordings, recording on request and the switch for the mute buttons in pushes don't work.
+
 ### Added
 
+- **Lock recordings in the timeline.** Pick a range to keep it past the retention, for as long as you choose. Locked ranges show yellow on the timeline, and Locked recordings at the top of Detections lists them with their size. See [Timeline & playback](https://docs.cameraui.com/recording/timeline-playback#locking-a-range).
+
+- **Record on request.** Record chosen qualities of a camera for some minutes, also those it does not record otherwise, from the dots menu under the player or with the new Record step in automations. See [Recording](https://docs.cameraui.com/recording/#recording-on-request).
+
 - **Apple TV: the app speaks German.** It follows your Apple TV's language, and Settings → Language picks English or German for each Apple TV. See [Apple TV](https://docs.cameraui.com/install/tv#around-the-app).
+
+- **Each source shows its bitrate.** In a camera's Sources tab the video codec now says what the source sends, for example "H.265 · Main · 5 @ 1.4 Mbit/s". See [Camera settings](https://docs.cameraui.com/cameras/settings#sources).
+
+- **Mute buttons in pushes, per server.** In the app, **Mute buttons** under General in the notification settings removes them from the pushes of this server. **Mute all cameras** in a push now mutes only the cameras of the server it came from. See [Notifications](https://docs.cameraui.com/notifications/#getting-push-on-your-phone).
 
 ### Changed
 
@@ -14,16 +26,41 @@ All notable changes to this project will be documented in this file.
 
 - **The episode player on phones gives Find this object the whole space.** The story and the search are now two pages below the camera strip, swipe or tap the dots to switch. The story page lists the camera stretches, a tap jumps to one. See [Episodes](https://docs.cameraui.com/detection/episodes#the-episode-player).
 
+- **Recordings use the whole height on tablets and computers.** The cards scroll up under the title, which fades out together with the view options while you scroll.
+
+- **Plugin settings explain the option you pick.** For a choice like Transcoding in the HomeKit plugin, the text below the field now explains the selected option.
+
+- **Home fills wide screens.** On ultrawide monitors Home gets more columns and the tiles keep their size. Before, it stopped at a fixed width and left empty space at the sides. See [Customizing Home](https://docs.cameraui.com/cameras/home-customize#editing-a-page).
+
 ### Fixed
 
 - **A security fix for accounts without admin rights.**
 
 - **The iPhone app no longer closes when you take a photo for an upload.** The same goes for saving an exported recording or picture to Photos.
 
+- **The Cameras page leaves out the event strip without the NVR plugin.** Without the plugin it only said that the NVR plugin is not running. With the plugin installed but stopped, the strip still says so.
+
+- **Events get their picture when a worker decodes the camera.** A camera without a plugin that takes its snapshots from a source with the Snapshot role or **Use for snapshot** could end up without an event picture on a worker.
+
+- **Thinking models on OpenAI-compatible servers can use tools.** DeepSeek with thinking turned on rejected the request after the first tool call.
+
 - **Smaller fixes in the interface.**
   - The date above a camera's timeline shows the day instead of the year, in the order of your language
   - Camview keeps its name in the German menu
   - On Apple TV an address without a port also finds a server behind a reverse proxy
+  - The back button in the automation editor has the same size as everywhere else
+  - The view options on Recordings sit at the right edge on phones held sideways
+  - The edit button on Home stays at the bottom when the page shows no categories
+  - The categories on Home keep their size and icon when you swipe between rooms on a phone
+  - Security in the Home categories shows the alarm system, not a siren in the same room
+  - Doors and windows in the Home categories also count a door contact that belongs to a group
+  - Bands on the timeline no longer flicker while it moves
+  - The age on camera pictures follows your language
+  - Temperatures and other sensor values use the decimal separator of your language
+  - A heating group with one thermostat says Heating instead of 1 of 1 heating
+  - A message you send while the assistant waits for your decision or answer stays in the field, with a hint
+  - The assistant tries an answer again that broke off at the provider
+  - Delete all notifications in one step: in the selection bar of the list, or by holding or right-clicking the bell's trash button
 
 ## [2.6.6]
 
