@@ -38,6 +38,7 @@ import {
 import { versionStanding } from './lifecycle/update.js';
 import { WorkerNotices } from './notices.js';
 import { hostPort, loopbackTarget, StreamTunnels, withHostPort } from './stream-tunnel.js';
+import { parseHeartbeat } from './heartbeat-schema.js';
 import { MIN_WORKER_PROTOCOL, parseWorkloadKey, WORKER_PROTOCOL, WorkerCapability, workloadKey } from './types.js';
 import { WorkerUpdates } from './updates.js';
 
@@ -292,7 +293,13 @@ export class WorkerManager {
 
     if (!this.tickInterval) {
       this.lastTickAt = mono();
-      this.tickInterval = setInterval(() => this.tick(), PRESENCE_TICK_MS);
+      this.tickInterval = setInterval(() => {
+        try {
+          this.tick();
+        } catch (error) {
+          this.logger.error(`Worker presence check failed: ${error instanceof Error ? error.message : String(error)}`);
+        }
+      }, PRESENCE_TICK_MS);
     }
     this.probeInterval = setInterval(() => this.probeOutdatedWorkers(), OUTDATED_PROBE_MS);
     this.probeOutdatedWorkers();
@@ -1273,10 +1280,11 @@ export class WorkerManager {
     return keys;
   }
 
-  private handleHeartbeat(agentId: string, heartbeat: WorkerHeartbeat): WorkerSyncResponse {
-    if (heartbeat?.agentId !== agentId) {
-      this.logger.warn(`Rejected a heartbeat for ${heartbeat?.agentId} from worker ${agentId}`);
-      throw new Error(`Worker ${agentId} cannot send a heartbeat for ${heartbeat?.agentId}`);
+  private handleHeartbeat(agentId: string, body: unknown): WorkerSyncResponse {
+    const heartbeat = parseHeartbeat(agentId, body);
+    if (heartbeat.agentId !== agentId) {
+      this.logger.warn(`Rejected a heartbeat for ${heartbeat.agentId} from worker ${agentId}`);
+      throw new Error(`Worker ${agentId} cannot send a heartbeat for ${heartbeat.agentId}`);
     }
     // no answer, no lease: only workers told about the shutdown keep their work
     if (this.shutdown && !this.shutdown.notified.has(agentId)) {
@@ -1944,7 +1952,7 @@ export class WorkerManager {
     const listening = (async () => {
       const closeHeartbeat = await proxy.registerHandler(
         NamespaceManager.workerManagerRpc(agentId),
-        { heartbeat: (heartbeat: WorkerHeartbeat) => this.handleHeartbeat(agentId, heartbeat) },
+        { heartbeat: (heartbeat: unknown) => this.handleHeartbeat(agentId, heartbeat) },
         { withoutDecorators: true },
       );
       const unsubscribeDisconnect = await proxy.subscribe(NamespaceManager.workerDisconnect(agentId), (data: WorkerDisconnect) => {

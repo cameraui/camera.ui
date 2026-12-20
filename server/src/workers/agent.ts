@@ -228,6 +228,7 @@ export class WorkerAgent implements WorkerAgentRPC {
     this.tunnels = new StreamTunnelDialer(
       () => this.master,
       () => this.workersService.getWorkerConnection()?.apiPort ?? this.configService.config.worker?.apiPort ?? MASTER_API_PORT,
+      () => this.workersService.getWorkerConnection()?.ca,
     );
     this.watchdog = new LeaseWatchdog((pids) => this.logger.error(`Killed ${pids.length} workloads that still ran after the lease ended`));
     this.statusFile = new StatusFile(join(this.configService.STORAGE_PATH, STATUS_FILE_NAME), () => ({

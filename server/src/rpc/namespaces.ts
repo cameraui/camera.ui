@@ -88,6 +88,8 @@ export interface NotificationManagerNamespaces {
 
 export const SUBJECT_TOKEN = /^[\w-]+$/;
 
+export const AGENT_ID = /^[0-9a-f]{16}$/;
+
 export class NamespaceManager {
   static coreManagerNamespaces(): CoreManagerNamespaces {
     return {

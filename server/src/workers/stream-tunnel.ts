@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
-import { createConnection, createServer, isIP } from 'node:net';
+import { createConnection, createServer } from 'node:net';
 import { connect as connectTls } from 'node:tls';
 
 import type { Logger } from '@camera.ui/common/logger';
@@ -160,6 +160,7 @@ export class StreamTunnelDialer {
   constructor(
     private master: () => string,
     private apiPort: () => number,
+    private ca: () => string | undefined,
   ) {}
 
   public async dial(target: HostPort, token: string): Promise<void> {
@@ -170,7 +171,7 @@ export class StreamTunnelDialer {
     let master: TLSSocket;
     try {
       await once(plugin, 'connect');
-      master = await upgrade(this.master(), this.apiPort(), token);
+      master = await upgrade(this.master(), this.apiPort(), token, this.ca());
     } catch (error) {
       plugin.destroy();
       throw error;
@@ -227,8 +228,10 @@ function splice(a: Duplex, b: Duplex, onClose?: () => void): () => void {
   return close;
 }
 
-async function upgrade(host: string, port: number, token: string): Promise<TLSSocket> {
-  const socket = connectTls({ host, port, rejectUnauthorized: false, ALPNProtocols: ['http/1.1'], servername: isIP(host) ? undefined : host });
+async function upgrade(host: string, port: number, token: string, ca: string | undefined): Promise<TLSSocket> {
+  if (!ca) throw new Error('not paired with a master');
+  // no SNI keeps a custom certificate out, the master's own CA is the proof whatever name the host has
+  const socket = connectTls({ host, port, ca, servername: '', checkServerIdentity: () => undefined, ALPNProtocols: ['http/1.1'] });
   socket.setTimeout(DIAL_TIMEOUT_MS, () => socket.destroy(new Error(`master ${host}:${port} did not answer`)));
   try {
     await once(socket, 'secureConnect');

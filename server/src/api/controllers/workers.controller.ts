@@ -2,6 +2,7 @@ import { fetchViableNetworkAddresses, isLoopbackAddress } from '@camera.ui/commo
 import { X509Certificate } from 'node:crypto';
 
 import { inject } from '../../container.js';
+import { caPin, splitPairingCode } from '../../workers/pairing-code.js';
 import { updatesService } from '../services/updates.service.js';
 import { WorkersService } from '../services/workers.service.js';
 
@@ -131,16 +132,17 @@ export class WorkersController {
       }
 
       const pairing = await this.workersService.createPairingCode(replaces);
+      const ca = new X509Certificate(configService.ssl.ca);
       // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
       const address = workersConfig.address || null;
 
       return reply.code(200).send({
-        code: pairing.code,
+        code: `${pairing.code}.${caPin(ca)}`,
         expiresAt: pairing.expiresAt,
         address,
         leafPort: workersConfig.port ?? 7422,
         apiPort: configService.config.port,
-        caFingerprint: new X509Certificate(configService.ssl.ca).fingerprint256,
+        caFingerprint: ca.fingerprint256,
       });
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
@@ -156,7 +158,8 @@ export class WorkersController {
         return reply.code(403).send({ statusCode: 403, message: 'Workers are not enabled on this instance' });
       }
 
-      const { code, agentId, name } = req.body;
+      const { agentId, name } = req.body;
+      const code = splitPairingCode(req.body.code).secret;
 
       const pairing = this.workersService.findPairing(code);
       if (!pairing) {

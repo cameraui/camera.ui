@@ -1,6 +1,6 @@
 import * as zod from 'zod';
 
-import { SUBJECT_TOKEN } from '../../rpc/namespaces.js';
+import { AGENT_ID } from '../../rpc/namespaces.js';
 
 export const assignCameraSchema = zod.object({
   cameraId: zod.string().min(1),
@@ -24,13 +24,13 @@ export const updateWorkerSchema = zod
 
 export const createPairingSchema = zod
   .object({
-    replaces: zod.string().regex(SUBJECT_TOKEN, 'Agent ID may only contain letters, digits, _ and -').optional(),
+    replaces: zod.string().regex(AGENT_ID, 'Agent ID must be 16 hex digits').optional(),
   })
   .optional();
 
 export const pairWorkerSchema = zod.object({
   code: zod.string().min(1),
-  agentId: zod.string().regex(SUBJECT_TOKEN, 'Agent ID may only contain letters, digits, _ and -'),
+  agentId: zod.string().regex(AGENT_ID, 'Agent ID must be 16 hex digits'),
   name: zod.string().min(1),
 });
 

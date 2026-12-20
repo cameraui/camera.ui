@@ -65,7 +65,8 @@ export class WorkerUpdates {
     if (report.update) {
       this.reported.set(agentId, report.update);
     }
-    this.apply(agentId, { type: 'report', now: Date.now(), ...report });
+    const { bootId, pid, version, protocol, appVersion, update } = report;
+    this.apply(agentId, { type: 'report', now: Date.now(), bootId, pid, version, protocol, appVersion, update });
   }
 
   public assume(agentId: string, update: WorkerUpdateState | undefined): void {

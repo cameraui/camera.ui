@@ -1,6 +1,7 @@
 import { IS_ELECTRON } from '@camera.ui/common/utils';
 import { X509Certificate } from 'node:crypto';
 import { lookup } from 'node:dns/promises';
+import { once } from 'node:events';
 import { request } from 'node:https';
 import { connect as connectTcp, isIP } from 'node:net';
 import { connect as connectTls } from 'node:tls';
@@ -10,6 +11,7 @@ import { DESKTOP_PORT_OFFSET, MASTER_API_PORT, workerName as nameOf } from '../s
 import { browseCameraUi } from '../services/mdns/browse.js';
 import { FatalBootError } from '../utils/ipc.js';
 import { PAIR_RETRY_MS, UNPAIRED_POLL_MS } from './lifecycle/timing.js';
+import { caPin, splitPairingCode } from './pairing-code.js';
 
 import type { Logger } from '@camera.ui/common/logger';
 import type { DBWorkerConnection } from '../api/database/types.js';
@@ -196,9 +198,14 @@ async function pairWithCode(workersService: WorkersService, worker: WorkerConfig
 
   logger.log(`Pairing with master ${master}:${apiPort}...`);
 
+  const { secret, pin } = splitPairingCode(code);
   let response: PairResponse;
   try {
-    response = await pairRequest(master, apiPort, { code, agentId, name: workerName });
+    const ca = pin ? await pinnedCa(master, apiPort, pin) : undefined;
+    response = await pairRequest(master, apiPort, { code: secret, agentId, name: workerName }, ca);
+    if (pin && caPin(new X509Certificate(response.ca)) !== pin) {
+      throw new MasterProofError(notTheMaster(master, apiPort));
+    }
   } catch (error) {
     const status = error instanceof PairRequestError ? error.status : undefined;
     const message = error instanceof Error ? error.message : String(error);
@@ -244,7 +251,31 @@ async function repoint(workersService: WorkersService, connection: DBWorkerConne
   return { state: 'paired' };
 }
 
-function pairRequest(host: string, port: number, body: { code: string; agentId: string; name: string }): Promise<PairResponse> {
+async function pinnedCa(host: string, port: number, pin: string): Promise<string> {
+  const socket = connectTls({ host, port, servername: '', rejectUnauthorized: false, ALPNProtocols: ['http/1.1'] });
+  socket.setTimeout(REQUEST_TIMEOUT_MS, () => socket.destroy(new Error(`pairing failed: master ${host}:${port} did not respond`)));
+  try {
+    await once(socket, 'secureConnect');
+    const seen = new Set<string>();
+    for (let cert = socket.getPeerCertificate(true); cert?.raw && !seen.has(cert.fingerprint256); cert = cert.issuerCertificate) {
+      seen.add(cert.fingerprint256);
+      const candidate = new X509Certificate(cert.raw);
+      if (candidate.ca && caPin(candidate) === pin) return candidate.toString();
+    }
+    throw new MasterProofError(notTheMaster(host, port));
+  } catch (error) {
+    if (error instanceof MasterProofError) throw error;
+    throw new PairRequestError(pairingFailure(host, port, error as NodeJS.ErrnoException));
+  } finally {
+    socket.destroy();
+  }
+}
+
+function notTheMaster(host: string, port: number): string {
+  return `pairing failed: ${host}:${port} is not the master that made this pairing code, check the address or generate a new code there`;
+}
+
+function pairRequest(host: string, port: number, body: { code: string; agentId: string; name: string }, ca?: string): Promise<PairResponse> {
   return new Promise((resolve, reject) => {
     const payload = JSON.stringify(body);
 
@@ -258,8 +289,8 @@ function pairRequest(host: string, port: number, body: { code: string; agentId: 
           'Content-Type': 'application/json',
           'Content-Length': Buffer.byteLength(payload),
         },
-        // the CA comes with the answer
-        rejectUnauthorized: false,
+        // the host is often an address the certificate does not name, the CA pin is the proof
+        ...(ca ? { ca, servername: '', checkServerIdentity: () => undefined } : { rejectUnauthorized: false }),
         timeout: REQUEST_TIMEOUT_MS,
       },
       (res) => {
