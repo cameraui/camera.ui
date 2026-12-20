@@ -66,6 +66,8 @@ const TOKEN_SWEEP_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const INGRESS_UPGRADE_HEADERS = new Set(['authorization', 'x-cui-embed', 'x-cui-base']);
 const HASHED_CARDS_CHUNK = /^ha[\\/][^\\/]+-[\w-]{8}\.js(?:\.br|\.gz)?$/;
 const PUBLIC_BODY_LIMIT = 1024 * 1024;
+// above the relay's 10 s upstream handshake, which answers only after it
+const UNANSWERED_UPGRADE_MS = 15_000;
 const QUERY_NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/;
 const uploadDirectories = new WeakMap<object, string[]>();
 
@@ -228,7 +230,12 @@ export class Server {
     this.trackConnections(this.app.server);
     this.trackConnections(this.internalApp.server);
 
+    // registered before socket.io and the relays: node drops its own error listener before 'upgrade'
     this.app.server.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
+      socket.on('error', () => socket.destroy());
+      setTimeout(() => {
+        if ((socket as Socket).bytesWritten === 0) socket.destroy();
+      }, UNANSWERED_UPGRADE_MS).unref();
       tryInject('workerManager')?.tunnels.accept(req, socket, head);
     });
 
@@ -474,14 +481,14 @@ export class Server {
   private async forwardUpgrade(req: IncomingMessage, socket: Socket, head: Buffer, identify?: UpgradeIdentify): Promise<void> {
     socket.on('error', () => socket.destroy());
     if (req.headers.upgrade?.toLowerCase() !== 'websocket') {
-      socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n');
+      socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n', () => socket.destroy());
       return;
     }
 
     const identity = await identify?.(socket.remoteAddress, req.headers).catch(() => undefined);
     if (socket.destroyed) return;
     if (identity === false) {
-      socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');
+      socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n', () => socket.destroy());
       return;
     }
 

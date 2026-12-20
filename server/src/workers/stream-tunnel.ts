@@ -70,7 +70,7 @@ export class StreamTunnels {
     const token = req.url.slice(TUNNEL_PATH.length);
     const waiting = this.waiting.get(token);
     if (!waiting) {
-      socket.end('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n');
+      socket.end('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n', () => socket.destroy());
       return true;
     }
 

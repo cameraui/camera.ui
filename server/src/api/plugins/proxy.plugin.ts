@@ -70,6 +70,8 @@ const UNTRACKED_FRAME_MAX = 64 * 1024;
 const NATS_MAX_BUFFERED = 32 * MIB;
 // a client frame is about one message of at most max_payload, this bounds its inflated size
 const NATS_MAX_CLIENT_FRAME = 16 * MIB;
+// go2rtc reads JSON signalling from the client, an SDP offer is a few KiB
+const GO2RTC_MAX_CLIENT_FRAME = MIB;
 // nats.swift refuses frames above 8 MB
 const NATS_FRAME_CAP = 4 * MIB;
 // a 10 s GOP replay of a 16 Mbit stream is about 20 MB
@@ -87,8 +89,9 @@ const UPSTREAM_HANDSHAKE_TIMEOUT_MS = 10_000;
 const REFUSAL_CLOSE_TIMEOUT_MS = 2_000;
 // Home Assistant's proxies may hand the close right behind the notice, nats.js then drops it
 const REFUSAL_NOTICE_LEAD_MS = 50;
-const DIAL_WARNING_INTERVAL_MS = 30_000;
-const MAX_DIAL_WARNING_KEYS = 256;
+const WARNING_INTERVAL_MS = 30_000;
+const MAX_WARNING_KEYS = 256;
+const MAX_CLOSE_REASON_BYTES = 123;
 // nats.js reads an -ERR only after an INFO
 const NATS_REFUSAL_INFO = 'INFO {"server_id":"camera.ui-relay","version":"2.10.0","proto":1,"headers":true,"max_payload":1048576}\r\n';
 
@@ -116,6 +119,12 @@ function upstreamRefusal(frame: Buffer): Refusal | undefined {
     if (frame.length >= line.length && frame.compare(line, 0, line.length, 0, line.length) === 0) return refusal;
   }
   return undefined;
+}
+
+function closeReason(text: string): string {
+  let reason = text.slice(0, MAX_CLOSE_REASON_BYTES);
+  while (Buffer.byteLength(reason) > MAX_CLOSE_REASON_BYTES) reason = reason.slice(0, -1);
+  return reason;
 }
 
 function bearerToken(header: string | undefined): string {
@@ -249,7 +258,7 @@ class WebSocketProxy {
   private relays: RelayRegistry;
   private unanswered = new WeakMap<WebSocket, number>();
   private appPinged = new WeakSet<WebSocket>();
-  private dialWarnings = new Map<string, { at: number; suppressed: number }>();
+  private warnings = new Map<string, { at: number; suppressed: number }>();
   private heartbeat: NodeJS.Timeout;
 
   constructor(fastify: FastifyInstance, options: ProxyOptions) {
@@ -268,6 +277,7 @@ class WebSocketProxy {
 
     this.wss = new WebSocketServer({
       noServer: true,
+      maxPayload: this.target === 'nats' ? NATS_MAX_CLIENT_FRAME : GO2RTC_MAX_CLIENT_FRAME,
       perMessageDeflate: false,
     });
 
@@ -281,7 +291,7 @@ class WebSocketProxy {
     }
 
     // passed as a variable: @types/ws does not know closeTimeout yet
-    const refusalOptions = { noServer: true, perMessageDeflate: false, clientTracking: false, closeTimeout: REFUSAL_CLOSE_TIMEOUT_MS };
+    const refusalOptions = { noServer: true, maxPayload: 1024, perMessageDeflate: false, clientTracking: false, closeTimeout: REFUSAL_CLOSE_TIMEOUT_MS };
     this.wssRefusal = new WebSocketServer(refusalOptions);
 
     this.heartbeat = setInterval(() => this.checkClients(), HEARTBEAT_MS).unref();
@@ -310,19 +320,19 @@ class WebSocketProxy {
 
       const resolved = this.authService.resolveAccessToken(token);
       if (!resolved) {
-        this.reject(request, socket, head, 4401, 'unauthorized: unknown token', token);
+        this.reject(request, socket, head, 4401, 'unauthorized: unknown token');
         return;
       }
 
       const dbToken = resolved.token;
       if (resolved.via === 'current' && dbToken.type !== 'api' && dbToken.access_token_expires_at !== undefined && dbToken.access_token_expires_at < Date.now()) {
-        this.reject(request, socket, head, 4401, 'unauthorized: token expired', token);
+        this.reject(request, socket, head, 4401, 'unauthorized: token expired');
         return;
       }
 
       const user = this.usersService.findById(dbToken.user_id);
       if (user && mustSetPassword(user, dbToken)) {
-        this.reject(request, socket, head, 4403, 'forbidden: password change required', token);
+        this.reject(request, socket, head, 4403, 'forbidden: password change required');
         return;
       }
 
@@ -340,7 +350,7 @@ class WebSocketProxy {
         privileged = !go2rtcViewer;
         const denied = this.go2rtcSrcDenial(dbToken, src, go2rtcViewer);
         if (denied) {
-          this.reject(request, socket, head, 4403, denied, token);
+          this.reject(request, socket, head, 4403, denied);
           return;
         }
         targetUrl += `?src=${encodeURIComponent(src)}`;
@@ -350,7 +360,7 @@ class WebSocketProxy {
         }
       } else if (this.target === 'nats') {
         if (dbToken.stream_scope || dbToken.user_id.startsWith(SHARE_USER_PREFIX)) {
-          this.reject(request, socket, head, 4403, 'forbidden: token not allowed on rpc bus', token);
+          this.reject(request, socket, head, 4403, 'forbidden: token not allowed on rpc bus');
           return;
         }
 
@@ -361,7 +371,7 @@ class WebSocketProxy {
         if (!isAdmin) {
           const connId = url.searchParams.get('connId') ?? '';
           if (!/^[A-Za-z0-9_-]{8,128}$/.test(connId)) {
-            this.reject(request, socket, head, 4400, 'bad request: missing or invalid connId', token);
+            this.reject(request, socket, head, 4400, 'bad request: missing or invalid connId');
             return;
           }
           firewallConnId = connId;
@@ -374,16 +384,16 @@ class WebSocketProxy {
         const share = this.dbs.sharesDB.get(dbToken.user_id.slice(SHARE_USER_PREFIX.length));
         endsAt = share && !share.revoked ? Date.parse(share.expiresAt) : undefined;
         if (!share || !endsAt || endsAt <= Date.now()) {
-          this.reject(request, socket, head, ...SHARE_ENDED, token);
+          this.reject(request, socket, head, ...SHARE_ENDED);
           return;
         }
         if (this.shareSeatsTaken(dbToken) >= Math.min(share.maxViewers || MAX_RELAYS_PER_SHARE, MAX_RELAYS_PER_SHARE)) {
-          this.reject(request, socket, head, 4429, 'share full', token);
+          this.reject(request, socket, head, 4429, 'share full');
           return;
         }
         this.relays.closeTokens([dbToken.id], [4403, 'forbidden: replaced by a newer connection']);
       } else if (!this.hasRelaySlot(dbToken.id)) {
-        this.reject(request, socket, head, ...TOO_MANY_RELAYS, token);
+        this.reject(request, socket, head, ...TOO_MANY_RELAYS);
         return;
       }
 
@@ -432,7 +442,7 @@ class WebSocketProxy {
         });
       } catch (err) {
         if (left) socket.destroy();
-        else if (relay.ended) this.reject(request, socket, head, ...relay.ended, token);
+        else if (relay.ended) this.reject(request, socket, head, ...relay.ended);
         else this.upstreamFailed(request, socket, head, err as Error, url.searchParams.get('src') ?? '');
         return;
       } finally {
@@ -441,7 +451,7 @@ class WebSocketProxy {
       }
 
       if (relay.ended) {
-        this.reject(request, socket, head, ...relay.ended, token);
+        this.reject(request, socket, head, ...relay.ended);
         return;
       }
 
@@ -460,7 +470,8 @@ class WebSocketProxy {
       // handleUpgrade calls back synchronously or never, never means the client left
       if (!upgraded) serverWs.terminate();
     } catch (err) {
-      this.logger.warn(`Proxy upgrade failed (500) target=${this.target}: ${(err as Error)?.message ?? err}`);
+      const message = (err as Error)?.message ?? String(err);
+      this.warnThrottled(`500\n${message}`, `Proxy upgrade failed (500) target=${this.target}: ${message}`);
       socket.write('HTTP/1.1 500 Internal Server Error\r\n\r\n');
       socket.destroy();
     }
@@ -501,7 +512,7 @@ class WebSocketProxy {
           },
           close: (reason) => {
             this.logger.warn(`RPC firewall closed connection (connId ${firewallConnId}): ${reason}`);
-            if (client.readyState === WebSocket.OPEN) client.close(4403, `forbidden: ${reason}`.slice(0, 123));
+            if (client.readyState === WebSocket.OPEN) client.close(4403, closeReason(`forbidden: ${reason}`));
             closeUpstream(1000);
           },
           rewriteConnect: (connectData) => this.applyNatsCreds(connectData, natsCreds),
@@ -525,7 +536,7 @@ class WebSocketProxy {
         if (go2rtcViewer && !isBinary) {
           const message = this.viewerMessage(data);
           if (!message) {
-            this.logger.warn('Proxy closed go2rtc viewer connection (4403): message type not allowed');
+            this.warnThrottled('viewer', 'Proxy closed go2rtc viewer connection (4403): message type not allowed');
             server.close(1000);
             client.close(4403, 'forbidden: message type not allowed');
             return;
@@ -776,8 +787,9 @@ class WebSocketProxy {
     }
   }
 
-  private reject(request: IncomingMessage, socket: Duplex, head: Buffer, code: number, reason: string, token: string): void {
-    this.logger.warn(`Proxy rejected (${code}) target=${this.target} token=${token.slice(0, 8)}… — ${reason}`);
+  private reject(request: IncomingMessage, socket: Duplex, head: Buffer, code: number, reason: string): void {
+    const remote = request.socket.remoteAddress;
+    this.warnThrottled(`${code}\n${reason}\n${remote}`, `Proxy rejected (${code}) target=${this.target} from ${remote}: ${reason}`);
     this.refuse(request, socket, head, code, reason);
   }
 
@@ -807,19 +819,22 @@ class WebSocketProxy {
   }
 
   private warnDialFailure(src: string, message: string): void {
-    const key = `${src}\n${message}`;
+    this.warnThrottled(`dial\n${src}\n${message}`, `Proxy upstream dial failed (4500) target=${this.target}: ${message}`);
+  }
+
+  private warnThrottled(key: string, message: string): void {
     const now = performance.now();
-    const last = this.dialWarnings.get(key);
-    if (last && now - last.at < DIAL_WARNING_INTERVAL_MS) {
+    const last = this.warnings.get(key);
+    if (last && now - last.at < WARNING_INTERVAL_MS) {
       last.suppressed++;
       return;
     }
 
-    this.dialWarnings.delete(key);
-    if (this.dialWarnings.size >= MAX_DIAL_WARNING_KEYS) this.dialWarnings.delete(this.dialWarnings.keys().next().value!);
-    this.dialWarnings.set(key, { at: now, suppressed: 0 });
+    this.warnings.delete(key);
+    if (this.warnings.size >= MAX_WARNING_KEYS) this.warnings.delete(this.warnings.keys().next().value!);
+    this.warnings.set(key, { at: now, suppressed: 0 });
     const repeated = last?.suppressed ? ` (${last.suppressed} more since the last warning)` : '';
-    this.logger.warn(`Proxy upstream dial failed (4500) target=${this.target}: ${message}${repeated}`);
+    this.logger.warn(`${message}${repeated}`);
   }
 
   private isAdmin(userId: string): boolean {
