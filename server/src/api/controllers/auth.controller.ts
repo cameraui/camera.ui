@@ -3,7 +3,7 @@ import jwt from 'jsonwebtoken';
 import { inject } from '../../container.js';
 import { INGRESS_DEVICE_PREFIX } from '../../services/config/constants.js';
 import { isExpiredToken } from '../database/tokenSweep.js';
-import { currentPasswordRefusal, verifyLogin } from '../middlewares/authValidation.middleware.js';
+import { currentPasswordRefusal, remoteDefaultLogin, verifyLogin } from '../middlewares/authValidation.middleware.js';
 import { AuthService } from '../services/auth.service.js';
 import { ServerService } from '../services/server.service.js';
 import { TwoFactorService } from '../services/twoFactor.service.js';
@@ -143,6 +143,10 @@ export class AuthController {
       }
       if (!user) {
         return reply.code(400).send({ error: 'invalid_grant', error_description: 'Invalid username or password' });
+      }
+      const remote = remoteDefaultLogin(req.body.password, req);
+      if (remote) {
+        return reply.code(400).send({ error: 'invalid_grant', error_description: remote });
       }
 
       if (user.twoFactor?.enabled) {

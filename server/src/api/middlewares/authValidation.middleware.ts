@@ -1,7 +1,10 @@
+import { isLanClientAddress } from '@camera.ui/common/network';
 import jwt from 'jsonwebtoken';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 import { inject } from '../../container.js';
+import { DEFAULT_MASTER_PASSWORD } from '../../services/config/constants.js';
+import { addressList, listsAddress } from '../../utils/trusted-addresses.js';
 import { streamTokenMatches } from '../../utils/utils.js';
 import { AuthService } from '../services/auth.service.js';
 import { MCP_RESOURCE_PATH, OAuthService, requestIssuer } from '../services/oauth.service.js';
@@ -36,6 +39,18 @@ const LOGIN_MAX_FAILURES = 10;
 const LOGIN_MAX_USER_FAILURES = 100;
 const LOGIN_MAX_NETWORK_FAILURES = 30;
 const UNKNOWN_USER_PASSWORD = '$';
+const LOCAL_NETWORKS = addressList([
+  '127.0.0.0/8',
+  '10.0.0.0/8',
+  '172.16.0.0/12',
+  '192.168.0.0/16',
+  '169.254.0.0/16',
+  '100.64.0.0/10',
+  '::1/128',
+  'fc00::/7',
+  'fe80::/10',
+]);
+const REMOTE_DEFAULT_LOGIN = 'Sign in from your local network to set your own password first.';
 
 const loginFailures = new AttemptLimiter(LOGIN_FAILURE_WINDOW_MS, LOGIN_MAX_FAILURES);
 const userFailures = new AttemptLimiter(LOGIN_FAILURE_WINDOW_MS, LOGIN_MAX_USER_FAILURES);
@@ -72,6 +87,12 @@ export function verifyLogin(username: string, password: string, ip: string): DBU
   return user;
 }
 
+export function remoteDefaultLogin(password: string, req: FastifyRequest): string | undefined {
+  if (password !== DEFAULT_MASTER_PASSWORD) return undefined;
+  const ip = req.ip.startsWith('::ffff:') ? req.ip.slice(7) : req.ip;
+  return listsAddress(LOCAL_NETWORKS, ip) || isLanClientAddress(req.ip, req.socket.localAddress) ? undefined : REMOTE_DEFAULT_LOGIN;
+}
+
 export function currentPasswordRefusal(req: FastifyRequest<AuthLoginRequest>, currentPassword: string | undefined): { statusCode: number; message: string } | undefined {
   // behind Home Assistant or a proxy the account never typed a password
   if (isManagedDevice(req.locals.jwt?.device_id)) return undefined;
@@ -101,6 +122,11 @@ export async function isPasswordAndUserMatch(req: FastifyRequest<AuthNewLoginReq
       statusCode: 401,
       message: 'Invalid username or password',
     });
+  }
+
+  const remote = remoteDefaultLogin(req.body.password, req);
+  if (remote) {
+    return reply.code(403).send({ statusCode: 403, message: remote });
   }
 
   if (user.twoFactor?.enabled) {

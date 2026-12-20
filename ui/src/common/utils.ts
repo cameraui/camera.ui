@@ -290,6 +290,14 @@ export function pluginMessageResponseTypeToToastType(type: 'error' | 'info' | 's
   }
 }
 
+export function isNavigableRedirect(url: string): boolean {
+  try {
+    return !['javascript:', 'data:', 'vbscript:', 'blob:', 'file:'].includes(new URL(url).protocol);
+  } catch {
+    return false;
+  }
+}
+
 export function isWebUrl(url: string): boolean {
   try {
     const { protocol } = new URL(url);

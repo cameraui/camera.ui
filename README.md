@@ -56,7 +56,7 @@ docker run -d --name cameraui \
   ghcr.io/cameraui/camera.ui:latest
 ```
 
-Set `TZ` to your time zone. After a few minutes, open `https://<your-server>:3443` and sign in with `admin` / `admin`.
+Set `TZ` to your time zone. After a few minutes, open `https://<your-server>:3443` from a device in your network and sign in with `admin` / `admin`.
 
 Proxmox, bare-metal Linux, GPU images and the apps for iPhone, Android and Apple TV are covered in the [installation guide](https://docs.cameraui.com/install/). On Home Assistant OS, install the [Home Assistant app](https://docs.cameraui.com/home-assistant/app).
 

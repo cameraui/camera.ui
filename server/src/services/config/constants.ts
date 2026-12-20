@@ -29,6 +29,7 @@ export const PROCESS_IDENTIFIER = '--id=camera.ui';
 export const INGRESS_USERNAME = 'homeassistant';
 
 export const DEFAULT_MASTER_USERNAME = 'admin';
+export const DEFAULT_MASTER_PASSWORD = 'admin';
 
 export const MIN_DATABASE_VERSION = '2.1.1';
 

@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import { readFile, unlink } from 'node:fs/promises';
 
 import { inject, provide } from '../../container.js';
-import { DEFAULT_MASTER_USERNAME, INGRESS_USERNAME, MIN_DATABASE_VERSION } from '../../services/config/constants.js';
+import { DEFAULT_MASTER_PASSWORD, DEFAULT_MASTER_USERNAME, INGRESS_USERNAME, MIN_DATABASE_VERSION } from '../../services/config/constants.js';
 import { isMovedAway, readMoveRecord } from '../../services/config/move.js';
 import { isHostAddress } from '../../services/config/platform-values.js';
 import { dropsIngressAccount, isIngressAccount } from '../../services/config/restore.js';
@@ -533,16 +533,19 @@ export class Database {
     const users = [...this.usersDB.getRange()];
     if (users.some(({ value: user }) => user.role === 'master')) return;
 
-    // a second account of this name would leave the login to chance
     const named = users.find(({ value: user }) => user.username === DEFAULT_MASTER_USERNAME);
-    if (named) {
+    if (named?.value.role === 'admin') {
       this.logger.attention(`No master found! "${DEFAULT_MASTER_USERNAME}" becomes the master and keeps its password.`);
       await this.commit(this.usersDB, named.key, (current) => (current ? { ...current, role: 'master' as const } : undefined));
       return;
     }
 
-    this.logger.attention('No master found! Creating new master...');
-    const master = this.generateMaster();
+    const taken = new Set(users.map(({ value: user }) => user.username));
+    let username = DEFAULT_MASTER_USERNAME;
+    for (let n = 2; taken.has(username); n++) username = `${DEFAULT_MASTER_USERNAME}-${n}`;
+
+    this.logger.attention(`No master found! Creating the master "${username}"...`);
+    const master = this.generateMaster(username);
     await this.usersDB.put(master._id, master);
   }
 
@@ -557,7 +560,7 @@ export class Database {
 
       await this.commit(this.usersDB, key, (current) => {
         if (!current) return undefined;
-        const next: DBUser = { ...current, password: hashPassword('admin'), firstLogin: true };
+        const next: DBUser = { ...current, password: hashPassword(DEFAULT_MASTER_PASSWORD), firstLogin: true };
         delete next.twoFactor;
         return next;
       });
@@ -566,18 +569,20 @@ export class Database {
         if (token.user_id === user._id && token.type !== 'api') await this.tokensDB.remove(tokenKey);
       }
 
-      this.logger.attention(`Password of "${user.username}" reset to "admin" and two-factor login turned off. A new password is required at the next login.`);
+      this.logger.attention(
+        `Password of "${user.username}" reset to "${DEFAULT_MASTER_PASSWORD}" and two-factor login turned off. A new password is required at the next login.`,
+      );
     }
 
     await unlink(markerFile);
   }
 
-  private generateMaster(): DBUser {
+  private generateMaster(username: string): DBUser {
     return {
       _id: randomUUID(),
       avatar: 'logo-256.png',
-      username: DEFAULT_MASTER_USERNAME,
-      password: hashPassword('admin'),
+      username,
+      password: hashPassword(DEFAULT_MASTER_PASSWORD),
       role: 'master',
       firstLogin: true,
       preferences: {

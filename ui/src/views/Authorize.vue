@@ -54,7 +54,7 @@
 <script setup lang="ts">
 import { isAxiosError } from '@/api/errors.js';
 import { answerConsentRequestFn, getConsentRequestFn } from '@/api/routes/auth.js';
-import { extractErrorMessage } from '@/common/utils.js';
+import { extractErrorMessage, isNavigableRedirect } from '@/common/utils.js';
 
 import type { OAuthConsentRequest } from '@shared/types';
 
@@ -100,6 +100,10 @@ async function onAnswer(approve: boolean): Promise<void> {
   answering.value = approve ? 'allow' : 'deny';
   try {
     const redirect = await answerConsentRequestFn({ id: requestId.value, approve });
+    if (!isNavigableRedirect(redirect)) {
+      problem.value = problemText(undefined);
+      return;
+    }
     finished.value = approve ? 'allowed' : 'denied';
     window.location.assign(redirect);
   } catch (error) {
