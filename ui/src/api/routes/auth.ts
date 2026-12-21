@@ -128,12 +128,12 @@ export async function enable2FAFn({ code }: { code: string }): Promise<TwoFactor
   return response.data;
 }
 
-export async function disable2FAFn({ code }: { code: string }): Promise<void> {
-  await api.post('/auth/2fa/disable', { code });
+export async function disable2FAFn(input: { code: string; currentPassword: string }): Promise<void> {
+  await api.post('/auth/2fa/disable', input);
 }
 
-export async function regenerateBackupCodesFn({ code }: { code: string }): Promise<TwoFactorBackupCodesResponse> {
-  const response: AxiosResponse<TwoFactorBackupCodesResponse> = await api.post('/auth/2fa/backup-codes', { code });
+export async function regenerateBackupCodesFn(input: { code: string; currentPassword: string }): Promise<TwoFactorBackupCodesResponse> {
+  const response: AxiosResponse<TwoFactorBackupCodesResponse> = await api.post('/auth/2fa/backup-codes', input);
   return response.data;
 }
 

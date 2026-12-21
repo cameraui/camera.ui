@@ -422,6 +422,9 @@ export class AuthController {
         });
       }
 
+      const passwordRefusal = currentPasswordRefusal(req, req.body.currentPassword);
+      if (passwordRefusal) return reply.code(passwordRefusal.statusCode).send(passwordRefusal);
+
       const secret = this.twoFactorService.decryptSecret(user.twoFactor.secret!);
       const backupCodes = user.twoFactor.backupCodes;
       const refusal = this.codeRefusal(
@@ -460,6 +463,9 @@ export class AuthController {
           message: '2FA not enabled',
         });
       }
+
+      const passwordRefusal = currentPasswordRefusal(req, req.body.currentPassword);
+      if (passwordRefusal) return reply.code(passwordRefusal.statusCode).send(passwordRefusal);
 
       const secret = this.twoFactorService.decryptSecret(user.twoFactor.secret!);
       const refusal = this.codeRefusal(user._id, () => this.twoFactorService.verifyToken(req.body.code, secret, user._id));

@@ -22,12 +22,14 @@ export const enable2FASchema = zod
 export const disable2FASchema = zod
   .object({
     code: zod.string().trim().min(1),
+    currentPassword: zod.string().optional(),
   })
   .strict();
 
 export const regenerateBackupCodesSchema = zod
   .object({
     code: zod.string().trim().min(1),
+    currentPassword: zod.string().optional(),
   })
   .strict();
 
