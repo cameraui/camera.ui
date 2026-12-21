@@ -3,6 +3,7 @@ import * as zod from 'zod';
 
 import { inject } from '../container.js';
 import { createVapidKeys, encryptPushPayload, MAX_PUSH_PLAINTEXT, vapidAuthorization, webPushDeviceId } from '../utils/webPush.js';
+import { hasLiveSession } from './pushSessions.js';
 
 import type { Notification, NotifierDevice, NotifierInterface } from '@camera.ui/sdk';
 import type { Database } from '../api/database/index.js';
@@ -143,11 +144,7 @@ export class WebPushNotifier implements NotifierInterface {
   }
 
   private hasSession(device: DBWebPushDevice): boolean {
-    for (const { value: token } of this.dbs.tokensDB.getRange()) {
-      if (token.user_id !== device.ownerUserId || token.type === 'api') continue;
-      if (!device.sessionDeviceId || token.device.id === device.sessionDeviceId) return true;
-    }
-    return false;
+    return hasLiveSession(this.dbs, device.ownerUserId, device.sessionDeviceId);
   }
 
   private async makeRoom(ownerUserId: string, id: string): Promise<void> {

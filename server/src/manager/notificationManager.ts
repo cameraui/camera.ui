@@ -15,6 +15,7 @@ import { NamespaceManager } from '../rpc/namespaces.js';
 import { sensorNotificationSources, sensorPushWanted } from '../sensors/notify.js';
 import { NotificationStore } from './notificationStore.js';
 import { burstMessages, PluginLogBursts } from './pluginLogBursts.js';
+import { hasLiveSession, signedInAppSession } from './pushSessions.js';
 import {
   isMuteActive,
   notificationBucket,
@@ -368,7 +369,8 @@ export class NotificationManager {
 
     const eligibleSet = new Set(eligibleUserIds);
     const adminEligible = this.adminUserIds().some((id) => eligibleSet.has(id));
-    const wanted = (device: NotifierDevice) => device.active && (device.ownerUserId ? eligibleSet.has(device.ownerUserId) : adminEligible);
+    const wanted = (device: NotifierDevice) =>
+      device.active && (device.ownerUserId ? eligibleSet.has(device.ownerUserId) : adminEligible) && this.sessionAllowsPush(device.id);
     const inPage = (device: NotifierDevice, proxy: NotifierProxy) => proxy === this.webPush && this.webPush.inForeground(device.id);
 
     if (targets && targetDevices) {
@@ -446,7 +448,11 @@ export class NotificationManager {
     if (!plugin.worker.isRunning()) {
       throw new Error(`Plugin "${plugin.pluginName}" is not running`);
     }
-    return this.getProxyFor(plugin).registerDevice(ownerUserId, input);
+    const device = await this.getProxyFor(plugin).registerDevice(ownerUserId, input);
+    if (signedInAppSession(this.dbs, ownerUserId, sessionDeviceId)) {
+      await this.dbs.pushSessionsDB.put(device.id, { _id: device.id, pluginName: plugin.pluginName, ownerUserId, sessionDeviceId: sessionDeviceId! });
+    }
+    return device;
   }
 
   public async revokeDevice(deviceId: string, requesterUserId: string, requesterRole: DBRoles): Promise<void> {
@@ -462,6 +468,7 @@ export class NotificationManager {
 
       this.assertCanManageDevice(device, requesterUserId, requesterRole);
       await proxy.revokeDevice(deviceId);
+      await this.dbs.pushSessionsDB.remove(deviceId);
       return;
     }
   }
@@ -486,6 +493,11 @@ export class NotificationManager {
     if (!isAdminRole(requesterRole) && device.ownerUserId !== requesterUserId) {
       throw new DeviceForbiddenError('You can only manage your own devices');
     }
+  }
+
+  private sessionAllowsPush(deviceId: string): boolean {
+    const bound = this.dbs.pushSessionsDB.get(deviceId);
+    return !bound || hasLiveSession(this.dbs, bound.ownerUserId, bound.sessionDeviceId);
   }
 
   private notifiers(): Notifier[] {

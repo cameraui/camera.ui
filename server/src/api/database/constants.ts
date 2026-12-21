@@ -40,3 +40,4 @@ export const ASSISTANT_MEMORY_ID = 'assistant-memory';
 export const ASSISTANT_STATE_ID = 'assistant-state';
 export const WEB_PUSH_KEYS_ID = 'web-push-keys';
 export const WEB_PUSH_DEVICES_ID = 'web-push-devices';
+export const PUSH_SESSIONS_ID = 'push-sessions';

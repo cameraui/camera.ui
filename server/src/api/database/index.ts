@@ -56,6 +56,7 @@ import {
   TRAINING_CANDIDATES_ID,
   USERS_ID,
   WEB_PUSH_DEVICES_ID,
+  PUSH_SESSIONS_ID,
   WEB_PUSH_KEYS_ID,
   WORKER_STATE_ID,
 } from './constants.js';
@@ -116,6 +117,7 @@ import type {
   DBTrainingCandidate,
   DBUser,
   DBWebPushDevice,
+  DBPushSession,
   DBWebPushKeys,
   DBWorkerState,
 } from './types.js';
@@ -154,6 +156,7 @@ export class Database {
   public notificationEntriesDB!: DB<DBNotificationEntry, string>;
   public webPushKeysDB!: DB<DBWebPushKeys, 'keys'>;
   public webPushDevicesDB!: DB<DBWebPushDevice, string>;
+  public pushSessionsDB!: DB<DBPushSession, string>;
   public downloadsDB!: DB<DBDownloadEntry, string>;
   public trainingCandidatesDB!: DB<DBTrainingCandidate, string>;
   public instancesDB!: DB<DBInstance, string>;
@@ -232,6 +235,7 @@ export class Database {
     this.notificationEntriesDB = this.lowdb.openDB({ name: NOTIFICATION_ENTRIES_ID });
     this.webPushKeysDB = this.lowdb.openDB({ name: WEB_PUSH_KEYS_ID });
     this.webPushDevicesDB = this.lowdb.openDB({ name: WEB_PUSH_DEVICES_ID });
+    this.pushSessionsDB = this.lowdb.openDB({ name: PUSH_SESSIONS_ID });
     this.downloadsDB = this.lowdb.openDB({ name: DOWNLOADS_ID });
     this.trainingCandidatesDB = this.lowdb.openDB({ name: TRAINING_CANDIDATES_ID });
 

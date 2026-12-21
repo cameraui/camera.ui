@@ -927,6 +927,13 @@ export interface DBWebPushDevice {
   sessionDeviceId?: string;
 }
 
+export interface DBPushSession {
+  readonly _id: string;
+  pluginName: string;
+  ownerUserId: string;
+  sessionDeviceId: string;
+}
+
 export interface DBNotificationSettings {
   readonly _id: string;
   enabled: boolean;
