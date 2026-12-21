@@ -4,21 +4,23 @@ import { validationError } from './validation.js';
 
 export const listenPortSchema = zod.number().int().min(1).max(65535);
 
-export const rtspLoginSchema = zod
+export const urlLoginSchema = zod
   .string()
   .trim()
   .min(1)
   .max(64)
-  // RTSP clients put the login into the URL unencoded
+  // apps put the login into the URL unencoded
   .regex(/^[A-Za-z0-9._~-]+$/, validationError('rtsp_login'));
+
+const optionalUrlLoginSchema = urlLoginSchema.or(zod.literal(''));
 
 export const streamingSettingsSchema = zod
   .object({
     rtsp: zod
       .object({
         port: listenPortSchema,
-        username: rtspLoginSchema,
-        password: rtspLoginSchema,
+        username: urlLoginSchema,
+        password: urlLoginSchema,
         defaultQuery: zod.string().trim().min(1),
       })
       .partial()
@@ -36,6 +38,7 @@ export const streamingSettingsSchema = zod
       .partial()
       .strict(),
     rtmp: zod.object({ enabled: zod.boolean(), port: listenPortSchema }).partial().strict(),
+    api: zod.object({ network: zod.boolean(), username: optionalUrlLoginSchema, password: optionalUrlLoginSchema }).partial().strict(),
     srtpPort: listenPortSchema,
   })
   .partial()

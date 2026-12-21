@@ -1,3 +1,4 @@
+import { isLoopbackHost } from '@camera.ui/common/network';
 import { isEqual, structuredClone } from '@camera.ui/common/utils';
 import { createSocket } from 'node:dgram';
 import { createServer, isIP } from 'node:net';
@@ -10,9 +11,9 @@ import { RUNTIME_STATUS } from '../../services/config/types.js';
 import { onvifExportPort } from '../../utils/camera.js';
 
 import type { ProxyAuthSettings } from '../../services/config/proxy-auth.js';
+import type { Go2RtcConfig, IConfig, LoggingLevel, LogLevel } from '../../services/config/types.js';
 import type { DeepPartial } from '../../types.js';
 import type { DBCamera } from '../database/types.js';
-import type { Go2RtcConfig, IConfig, LoggingLevel, LogLevel } from '../../services/config/types.js';
 import type { SettingsPatchInput } from '../schemas/settings.schema.js';
 
 type Protocol = 'tcp' | 'udp';
@@ -39,6 +40,7 @@ export interface SettingsView {
     rtsp: { port: number | null; username: string; password: string; defaultQuery: string };
     onvif: { enabled: boolean; port: number };
     rtmp: { enabled: boolean; port: number };
+    api: { network: boolean; port: number | null; username: string; password: string };
     webrtc: { port: number | null; candidates: string[] };
     srtpPort: number | null;
   };
@@ -113,6 +115,12 @@ export class SettingsService {
         },
         onvif: { enabled: !!go2rtc.onvif.listen, port: portOf(go2rtc.onvif.listen) ?? DEFAULT_ONVIF_PORT },
         rtmp: { enabled: !!go2rtc.rtmp.listen, port: portOf(go2rtc.rtmp.listen) ?? DEFAULT_RTMP_PORT },
+        api: {
+          network: !isLoopbackHost(go2rtc.api.tls_listen),
+          port: portOf(go2rtc.api.tls_listen),
+          username: go2rtc.api.username ?? '',
+          password: go2rtc.api.password ?? '',
+        },
         webrtc: { port: portOf(go2rtc.webrtc.listen), candidates: go2rtc.webrtc.candidates ?? [] },
         srtpPort: portOf(go2rtc.srtp.listen),
       },
@@ -293,7 +301,7 @@ function editConfig(config: IConfig, { server, logging, proxy }: SettingsPatchIn
 function editGo2Rtc(go2rtc: Go2RtcConfig, { logging, streaming }: SettingsPatchInput): void {
   if (logging?.streamingLevel) go2rtc.log.level = logging.streamingLevel;
 
-  const { rtsp, onvif, rtmp, webrtc, srtpPort } = streaming ?? {};
+  const { rtsp, onvif, rtmp, api, webrtc, srtpPort } = streaming ?? {};
   if (rtsp?.port !== undefined) go2rtc.rtsp.listen = withPort(go2rtc.rtsp.listen, rtsp.port);
   if (rtsp?.username !== undefined) go2rtc.rtsp.username = rtsp.username;
   if (rtsp?.password !== undefined) go2rtc.rtsp.password = rtsp.password;
@@ -301,6 +309,10 @@ function editGo2Rtc(go2rtc: Go2RtcConfig, { logging, streaming }: SettingsPatchI
 
   if (onvif) go2rtc.onvif.listen = switchedListen(go2rtc.onvif.listen, onvif, DEFAULT_ONVIF_PORT);
   if (rtmp) go2rtc.rtmp.listen = switchedListen(go2rtc.rtmp.listen, rtmp, DEFAULT_RTMP_PORT);
+
+  if (api?.network !== undefined) go2rtc.api.tls_listen = `${api.network ? '0.0.0.0' : '127.0.0.1'}:${portOf(go2rtc.api.tls_listen)}`;
+  if (api?.username !== undefined) setLogin(go2rtc.api, 'username', api.username);
+  if (api?.password !== undefined) setLogin(go2rtc.api, 'password', api.password);
 
   if (webrtc?.port !== undefined) {
     const old = `:${portOf(go2rtc.webrtc.listen)}`;
@@ -315,6 +327,11 @@ function editGo2Rtc(go2rtc: Go2RtcConfig, { logging, streaming }: SettingsPatchI
   }
 
   if (srtpPort !== undefined) go2rtc.srtp.listen = withPort(go2rtc.srtp.listen, srtpPort);
+}
+
+function setLogin(api: Go2RtcConfig['api'], key: 'username' | 'password', value: string): void {
+  if (value) api[key] = value;
+  else delete api[key];
 }
 
 function setCandidates(go2rtc: Go2RtcConfig, candidates: string[]): void {

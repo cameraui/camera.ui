@@ -6,6 +6,71 @@
 
     <div v-else class="flex flex-col w-full gap-6">
       <div>
+        <span class="card-title">API</span>
+        <Card class="cui-card">
+          <template #content>
+            <div class="flex flex-col gap-6">
+              <span class="text-sm">{{ $t('views.settings.streaming.api_info') }}</span>
+
+              <CuiToggleRow :label="$t('views.settings.streaming.api_network')" :hint="$t('views.settings.streaming.api_network_hint')" label-for="apiNetwork">
+                <ToggleSwitch v-model="form.api.network" input-id="apiNetwork" />
+              </CuiToggleRow>
+
+              <template v-if="form.api.network">
+                <div class="flex flex-col field-gap">
+                  <label for="apiAddress" class="cui-label">{{ $t('views.settings.streaming.api_address') }}</label>
+                  <InputGroup>
+                    <InputText id="apiAddress" :model-value="apiAddress" readonly class="font-mono text-xs" />
+                    <CuiCopyAddon :value="apiAddress" />
+                  </InputGroup>
+                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.streaming.api_address_hint') }}</Message>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-6">
+                  <div class="flex flex-col field-gap flex-1 min-w-0">
+                    <label for="apiUsername" class="cui-label">{{ $t('components.form.label.username') }}</label>
+                    <InputText id="apiUsername" v-model.trim="form.api.username" :invalid="!!errors['api.username']" autocomplete="off" class="w-full" />
+                    <span v-if="errors['api.username']" class="cui-input-error">{{ errors['api.username'] }}</span>
+                    <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
+                      $t('views.settings.streaming.api_login_hint')
+                    }}</Message>
+                  </div>
+
+                  <div class="flex flex-col field-gap flex-1 min-w-0">
+                    <label for="apiPassword" class="cui-label">{{ $t('components.form.label.password') }}</label>
+                    <InputGroup>
+                      <Password
+                        v-model="form.api.password"
+                        input-id="apiPassword"
+                        :feedback="false"
+                        :invalid="!!errors['api.password']"
+                        toggle-mask
+                        fluid
+                        autocomplete="new-password"
+                      />
+                      <CuiCopyAddon :value="form?.api.password" />
+                    </InputGroup>
+                    <span v-if="errors['api.password']" class="cui-input-error">{{ errors['api.password'] }}</span>
+                  </div>
+                </div>
+              </template>
+
+              <div class="flex">
+                <Button
+                  type="button"
+                  class="cui-button-medium ml-auto"
+                  :label="$t('components.form.button.save')"
+                  :loading="saving === 'api'"
+                  :disabled="!dirty.api || !!saving"
+                  @click="confirmSave('api')"
+                />
+              </div>
+            </div>
+          </template>
+        </Card>
+      </div>
+
+      <div>
         <span class="card-title">RTSP</span>
         <Card class="cui-card">
           <template #content>
@@ -409,7 +474,7 @@ import { refreshIceServers } from '@/plugins/cameraui.js';
 
 import type { StreamingSettingsInput } from '@shared/types';
 
-type Section = 'rtsp' | 'onvif' | 'rtmp' | 'webrtc' | 'ports';
+type Section = 'rtsp' | 'onvif' | 'rtmp' | 'api' | 'webrtc' | 'ports';
 
 interface TurnServerForm {
   key: string;
@@ -428,6 +493,7 @@ const { settings, form, errors, saving, pending, dirty, changesOf, showIssues, s
   rtsp: ['rtsp'],
   onvif: ['onvif'],
   rtmp: ['rtmp'],
+  api: ['api'],
   webrtc: ['webrtc'],
   ports: ['srtpPort'],
 });
@@ -457,6 +523,8 @@ const queryOptions = computed(() => {
 const serverHost = useServerHost();
 
 const rtmpAddress = computed(() => `rtmp://${serverHost.value}:${form.value?.rtmp.port}/`);
+
+const apiAddress = computed(() => `https://${serverHost.value}:${form.value?.api.port}`);
 
 const onvifAddress = computed(() => `http://${serverHost.value}:${form.value?.onvif.port}/onvif/device_service`);
 
@@ -492,9 +560,14 @@ function confirmSave(section: Section): void {
     return;
   }
 
-  const restart = patch.rtsp?.port !== undefined || patch.webrtc?.port !== undefined || (patch.srtpPort !== undefined && settings.value!.streaming.srtpPort === null);
+  const restart =
+    patch.rtsp?.port !== undefined ||
+    patch.webrtc?.port !== undefined ||
+    patch.api !== undefined ||
+    (patch.srtpPort !== undefined && settings.value!.streaming.srtpPort === null);
   const loginChanged = patch.rtsp?.username !== undefined || patch.rtsp?.password !== undefined;
   const rtmpOpened = patch.rtmp?.enabled === true;
+  const apiOpened = patch.api?.network === true;
   if (!restart && !loginChanged && !rtmpOpened) {
     saveSection(section, patch);
     return;
@@ -504,6 +577,7 @@ function confirmSave(section: Section): void {
     restart && t('views.settings.go2rtc_restart_confirm'),
     loginChanged && t('views.settings.streaming.login_change_confirm'),
     rtmpOpened && t('views.settings.streaming.rtmp_enable_confirm'),
+    apiOpened && t('views.settings.streaming.api_network_confirm'),
   ];
   dialog.openTextDialog({
     data: {
