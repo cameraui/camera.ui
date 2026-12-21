@@ -24,7 +24,6 @@ import {
 import { ConfigService } from '../../services/config/index.js';
 import { alignStagedPlatformValues } from '../../services/config/platform-values.js';
 import { describeRestoredPlugins } from '../../services/config/restore-plugins.js';
-import { browseCameraUi } from '../../services/mdns/browse.js';
 import {
   assertRestorableVersion,
   BACKUP_IGNORE_FILE,
@@ -40,6 +39,7 @@ import {
   updateRestoreJournal,
   writeRestoreJournal,
 } from '../../services/config/restore.js';
+import { browseCameraUi } from '../../services/mdns/browse.js';
 import { restoreSummaryPath } from '../../utils/path.js';
 import { PluginsService } from './plugins.service.js';
 
@@ -583,11 +583,11 @@ export class BackupService {
       const target = join(directory, relative(storage, database));
       try {
         await dbs.snapshot(target);
-        snapshots.set(liveData, join(target, 'data.mdb'));
-        skipped.add(join(database, 'lock.mdb'));
       } catch (error) {
-        this.logger.warn('Could not take a snapshot of the database, copying it as it is', error);
+        throw new Error(`Could not take a snapshot of the database: ${error.message}`, { cause: error });
       }
+      snapshots.set(liveData, join(target, 'data.mdb'));
+      skipped.add(join(database, 'lock.mdb'));
     }
     progress('snapshot', 1, total);
 
