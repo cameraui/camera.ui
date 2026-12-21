@@ -7,6 +7,7 @@ export const createInstanceSchema = zod.object({
     username: zod.string().trim().min(1),
     password: zod.string().min(1),
   }),
+  certificateFingerprint: zod.string().max(100).optional(),
 });
 
 export const updateInstanceSchema = zod.object({
@@ -19,6 +20,7 @@ export const updateInstanceSchema = zod.object({
     })
     .nullable()
     .optional(),
+  certificateFingerprint: zod.string().max(100).optional(),
 });
 
 export const instanceParamsSchema = zod.object({

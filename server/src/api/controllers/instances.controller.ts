@@ -1,4 +1,4 @@
-import { InstancesService, UntrustedCertificateError } from '../services/instances.service.js';
+import { CertificateConfirmationError, InstancesService, UntrustedCertificateError } from '../services/instances.service.js';
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type {
@@ -31,6 +31,7 @@ export class InstancesController {
       const result = await this.service.create(req.body, req.locals.user!.username);
       return reply.code(201).send({ ...result.instance, requires2fa: result.requires2fa });
     } catch (error: any) {
+      if (error instanceof CertificateConfirmationError) return askToConfirm(reply, error);
       return reply.code(500).send({ statusCode: 500, message: error.message });
     }
   }
@@ -43,6 +44,7 @@ export class InstancesController {
       }
       return reply.code(200).send({ ...result.instance, requires2fa: result.requires2fa });
     } catch (error: any) {
+      if (error instanceof CertificateConfirmationError) return askToConfirm(reply, error);
       return reply.code(500).send({ statusCode: 500, message: error.message });
     }
   }
@@ -118,4 +120,8 @@ export class InstancesController {
       return reply.code(statusCode).send({ statusCode, message: error.message, ...(code && { code }) });
     }
   }
+}
+
+function askToConfirm(reply: FastifyReply, { message, fingerprint, previous }: CertificateConfirmationError): FastifyReply {
+  return reply.code(409).send({ statusCode: 409, message, code: 'confirm_certificate', fingerprint, previous });
 }

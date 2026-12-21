@@ -1,14 +1,11 @@
 import { fetchViableNetworkAddresses } from '@camera.ui/common/network';
 import { pathExists, remove } from 'fs-extra/esm';
-import { X509Certificate } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { isIPv4 } from 'node:net';
 
 import { inject } from '../../container.js';
 import { ConfigService } from '../../services/config/index.js';
 import {
-  certificateFingerprint,
   encodeMoveCode,
   hashMoveSecret,
   isMovedAway,
@@ -23,6 +20,7 @@ import {
   writeMoveRecord,
 } from '../../services/config/move.js';
 import { RestoreError } from '../../services/config/restore.js';
+import { servedFingerprint } from '../utils/pinned-tls.js';
 import { BackupService } from './backup.service.js';
 
 import type { MoveRecord } from '../../services/config/move.js';
@@ -68,7 +66,11 @@ export class MoveService {
       .map((viable) => viable.address)
       .filter((address) => isIPv4(address))
       .map((address) => `${address}:${port}`);
-    const code = encodeMoveCode({ hosts: [...new Set([...requestedHosts, ...lan])], secret, fingerprint: this.servedFingerprint() });
+    const code = encodeMoveCode({
+      hosts: [...new Set([...requestedHosts, ...lan])],
+      secret,
+      fingerprint: servedFingerprint(this.configService.ssl.cert, this.configService.ROOT_CERT_FILE),
+    });
 
     this.logger.log('A move code for this server was created');
     return { code, status: moveStatus(record) };
@@ -246,16 +248,5 @@ export class MoveService {
 
   private read(): MoveRecord | null {
     return MoveService.transferred === undefined ? settleMoveRecord(this.configService.MOVE_FILE) : readMoveRecord(this.configService.MOVE_FILE);
-  }
-
-  private servedFingerprint(): string {
-    const served = new X509Certificate(this.configService.ssl.cert);
-    try {
-      const ca = new X509Certificate(readFileSync(this.configService.ROOT_CERT_FILE));
-      if (served.checkIssued(ca) && served.verify(ca.publicKey)) return certificateFingerprint(ca.raw);
-    } catch {
-      // no own CA to pin
-    }
-    return certificateFingerprint(served.raw);
   }
 }

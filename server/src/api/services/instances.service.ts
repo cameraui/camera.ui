@@ -6,14 +6,14 @@ import { fetch as undiciFetch } from 'undici';
 import { inject } from '../../container.js';
 import { ConfigService } from '../../services/config/index.js';
 import { decryptPassword, encryptPassword } from '../utils/encryption.js';
-import { pinnedAgent, PinMismatchError, readPrivateIssuer } from '../utils/pinned-tls.js';
+import { PinMismatchError, pinnedAgent, readPrivateIssuer, servedFingerprint } from '../utils/pinned-tls.js';
 import { RemoteService } from './remote.service.js';
 
+import type { Agent } from 'undici';
 import type { Database } from '../database/index.js';
 import type { DBInstance, DBInstanceCachedUser, DBInstancesConfig } from '../database/types.js';
 import type { CreateInstanceInput, UpdateInstanceInput } from '../schemas/instances.schema.js';
 import type { UserData } from '../types/index.js';
-import type { Agent } from 'undici';
 
 type RemoteTarget = Pick<DBInstance, 'url' | 'certificateFingerprint'>;
 
@@ -59,9 +59,19 @@ export interface ServerStatus {
 
 export class UntrustedCertificateError extends Error {}
 
+export class CertificateConfirmationError extends Error {
+  constructor(
+    public readonly fingerprint: string,
+    public readonly previous?: string,
+  ) {
+    super('Confirm the certificate of the server first');
+  }
+}
+
 let _localStatusCache: { data: ServerStatus; ts: number } | null = null;
 const LOCAL_STATUS_TTL = 5_000;
 const CONNECT_TIMEOUT_MS = 5_000;
+const MAX_REDIRECTS = 3;
 const UNTRUSTED_CERTIFICATE_ERRORS = new Set(['SELF_SIGNED_CERT_IN_CHAIN', 'DEPTH_ZERO_SELF_SIGNED_CERT']);
 const pinnedAgents = new Map<string, Agent>();
 
@@ -78,8 +88,12 @@ export class InstancesService {
     return this.getConfig().homeId;
   }
 
-  public getIdentity(): { homeId: string; name: string } {
-    return { homeId: this.getHomeId(), name: new RemoteService().serverName() };
+  public getIdentity(): { homeId: string; name: string; certificateFingerprint: string } {
+    return {
+      homeId: this.getHomeId(),
+      name: new RemoteService().serverName(),
+      certificateFingerprint: servedFingerprint(this.configService.ssl.cert, this.configService.ROOT_CERT_FILE),
+    };
   }
 
   public getAll(): { instances: DBInstance[]; homeId: string } {
@@ -105,13 +119,13 @@ export class InstancesService {
       addedBy: username,
     };
 
+    await this.pinCertificate(instance, input.certificateFingerprint);
     const { encrypted, iv } = encryptPassword(input.credentials.password, this.secret);
     instance.credentials = {
       username: input.credentials.username,
       encryptedPassword: encrypted,
       iv,
     };
-    await this.pinCertificate(instance);
 
     let requires2fa = false;
     try {
@@ -158,10 +172,9 @@ export class InstancesService {
     const instance = instances.find((i) => i.id === id);
     if (!instance) return undefined;
 
+    const url = input.url?.replace(/\/+$/, '');
+    if (url !== undefined || input.credentials) await this.pinCertificate(instance, input.certificateFingerprint, url);
     if (input.name !== undefined) instance.name = input.name;
-    if (input.url !== undefined) instance.url = input.url.replace(/\/+$/, '');
-    // a new address or the password entered again trusts the certificate the server shows now
-    if (input.url !== undefined || input.credentials) await this.pinCertificate(instance);
 
     let requires2fa = false;
 
@@ -481,7 +494,6 @@ export class InstancesService {
         },
       }),
       signal: AbortSignal.timeout(10_000),
-      redirect: 'follow',
     });
 
     if (!res.ok) {
@@ -514,21 +526,45 @@ export class InstancesService {
     return (await res.json()) as UserData;
   }
 
-  private async pinCertificate(instance: DBInstance): Promise<void> {
-    delete instance.certificateFingerprint;
-    const { protocol, hostname, port } = new URL(instance.url);
-    if (protocol !== 'https:') return;
+  private async pinCertificate(instance: DBInstance, confirmed: string | undefined, url = instance.url): Promise<void> {
+    const sameAddress = url === instance.url;
+    const { protocol, hostname, port } = new URL(url);
 
-    try {
-      const fingerprint = await readPrivateIssuer(hostname.replace(/^\[(.*)\]$/, '$1'), Number(port) || 443, CONNECT_TIMEOUT_MS);
-      if (fingerprint) instance.certificateFingerprint = fingerprint;
-    } catch {
-      // not reachable now, entering the password again pins it later
+    let fingerprint: string | undefined;
+    if (protocol === 'https:') {
+      try {
+        fingerprint = await readPrivateIssuer(hostname.replace(/^\[(.*)\]$/, '$1'), Number(port) || 443, CONNECT_TIMEOUT_MS);
+      } catch {
+        if (sameAddress) return;
+      }
     }
+
+    const known = sameAddress ? instance.certificateFingerprint : undefined;
+    if (fingerprint && fingerprint !== known && fingerprint !== confirmed) {
+      throw new CertificateConfirmationError(fingerprint, instance.certificateFingerprint);
+    }
+
+    instance.url = url;
+    if (fingerprint) instance.certificateFingerprint = fingerprint;
+    else delete instance.certificateFingerprint;
   }
 
   private async remoteFetch(target: RemoteTarget, path: string, init: RequestInit): Promise<Response> {
-    const url = `${target.url}${path}`;
+    let url = `${target.url}${path}`;
+    for (let hop = 0; ; hop++) {
+      const response = await this.fetchOnce(target, url, { ...init, redirect: 'manual' });
+      const location = response.status >= 300 && response.status < 400 ? response.headers.get('location') : null;
+      if (!location) return response;
+
+      const next = new URL(location, url);
+      if (hop >= MAX_REDIRECTS || next.hostname !== new URL(url).hostname || !['http:', 'https:'].includes(next.protocol)) {
+        throw new Error(`${target.url} redirected to ${next.origin}, camera.ui only follows redirects on the same host`);
+      }
+      url = next.href;
+    }
+  }
+
+  private async fetchOnce(target: RemoteTarget, url: string, init: RequestInit): Promise<Response> {
     try {
       if (!target.certificateFingerprint) return await fetch(url, init);
 

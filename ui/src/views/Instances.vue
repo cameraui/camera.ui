@@ -56,6 +56,14 @@
       </CuiEmptyState>
     </Transition>
 
+    <div v-if="identity?.certificateFingerprint" class="flex flex-col field-gap mt-6">
+      <label class="cui-label">{{ $t('views.instances.own_fingerprint') }}</label>
+      <span class="text-xs font-mono break-all">{{ identity.certificateFingerprint }}</span>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
+        {{ $t('views.instances.own_fingerprint_hint') }}
+      </Message>
+    </div>
+
     <CuiFloatingButtonGroup :force-visible="selectionMode">
       <CuiFabMenu
         v-if="selectionMode || allInstances.length"
@@ -102,12 +110,12 @@ import EditIcon from '~icons/mdi/pencil-outline';
 import TwoFactorIcon from '~icons/mdi/two-factor-authentication';
 import PlusIcon from '~icons/typcn/plus';
 
-import { InstancesQuery, isUntrustedCertificate } from '@/api/routes/instances.js';
+import { certificateToConfirm, InstancesQuery, isUntrustedCertificate } from '@/api/routes/instances.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
 import { isSelectClick } from '@/common/entryMenu.js';
 import { useCardSelection } from '@/composables/useCardSelection.js';
 
-import type { ServerStatus } from '@/api/routes/instances.js';
+import type { CreateInstancePayload, ServerStatus, UpdateInstancePayload } from '@/api/routes/instances.js';
 import type { InstanceInfo } from '@/components/CuiInstanceCard/types.js';
 import type { InstanceEntry, InstanceReachability } from '@/components/CuiInstanceSwitcher/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
@@ -127,6 +135,7 @@ const instanceStore = useInstanceStore();
 const instancesWithCredentials = computed(() => instanceStore.serverInstances.filter((si) => !!si.credentials));
 
 const { data: instancesData, isPending: instancesPending } = instancesQuery.listQuery();
+const { data: identity } = instancesQuery.identityQuery();
 const { mutateAsync: createInstance } = instancesQuery.createMutation();
 const { mutateAsync: updateInstance } = instancesQuery.updateMutation();
 const { mutateAsync: deleteInstance } = instancesQuery.deleteMutation();
@@ -340,17 +349,42 @@ function openAddDialog() {
     },
     onConfirm: async (result: { name: string; url: string; credentials: { username: string; password: string } } | null) => {
       if (!result) return;
-      try {
-        const created = await createInstance({ name: result.name, url: result.url, credentials: result.credentials });
-        if (created.requires2fa) {
-          // a cancelled prompt is fine, the card shows the pending state
-          await instanceStore.complete2FALogin(created.id, created.name);
-        }
-      } catch (error: any) {
-        toast.add({ severity: 'error', detail: error, life: 3000 });
-      }
+      await addInstance({ name: result.name, url: result.url, credentials: result.credentials });
     },
   });
+}
+
+async function addInstance(payload: CreateInstancePayload) {
+  try {
+    const created = await createInstance(payload);
+    if (created.requires2fa) {
+      await instanceStore.complete2FALogin(created.id, created.name);
+    }
+  } catch (error: any) {
+    if (!askToTrustCertificate(error, (fingerprint) => addInstance({ ...payload, certificateFingerprint: fingerprint }))) {
+      toast.add({ severity: 'error', detail: error, life: 3000 });
+    }
+  }
+}
+
+function askToTrustCertificate(error: unknown, retry: (fingerprint: string) => Promise<void>): boolean {
+  const certificate = certificateToConfirm(error);
+  if (!certificate) return false;
+
+  const text = certificate.previous
+    ? t('views.instances.certificate_changed_text', { previous: certificate.previous, fingerprint: certificate.fingerprint })
+    : t('views.instances.certificate_new_text', { fingerprint: certificate.fingerprint });
+  dialog.openTextDialog({
+    data: {
+      title: t(certificate.previous ? 'views.instances.certificate_changed' : 'views.instances.certificate_new'),
+      contentText: text,
+      markdown: true,
+      confirmText: t('views.instances.trust_certificate'),
+      confirmButtonProps: certificate.previous ? { severity: 'danger' } : undefined,
+    },
+    onConfirm: () => retry(certificate.fingerprint),
+  });
+  return true;
 }
 
 function openEditDialog(instance: InstanceEntry) {
@@ -366,22 +400,22 @@ function openEditDialog(instance: InstanceEntry) {
     },
     onConfirm: async (result: { name: string; credentials?: { username: string; password: string } } | null) => {
       if (!result) return;
-      try {
-        const updated = await updateInstance({
-          id: instance.id,
-          data: {
-            name: result.name !== instance.name ? result.name : undefined,
-            credentials: result.credentials ?? undefined,
-          },
-        });
-        if (updated.requires2fa) {
-          await instanceStore.complete2FALogin(updated.id, updated.name);
-        }
-      } catch (error: any) {
-        toast.add({ severity: 'error', detail: error, life: 3000 });
-      }
+      await saveInstance(instance, { name: result.name !== instance.name ? result.name : undefined, credentials: result.credentials ?? undefined });
     },
   });
+}
+
+async function saveInstance(instance: InstanceEntry, data: UpdateInstancePayload) {
+  try {
+    const updated = await updateInstance({ id: instance.id, data });
+    if (updated.requires2fa) {
+      await instanceStore.complete2FALogin(updated.id, updated.name);
+    }
+  } catch (error: any) {
+    if (!askToTrustCertificate(error, (fingerprint) => saveInstance(instance, { ...data, certificateFingerprint: fingerprint }))) {
+      toast.add({ severity: 'error', detail: error, life: 3000 });
+    }
+  }
 }
 
 function confirmRemove(id: string) {

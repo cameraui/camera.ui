@@ -29,6 +29,7 @@ export interface CreateInstancePayload {
     username: string;
     password: string;
   };
+  certificateFingerprint?: string;
 }
 
 export interface UpdateInstancePayload {
@@ -38,6 +39,12 @@ export interface UpdateInstancePayload {
     username: string;
     password: string;
   } | null;
+  certificateFingerprint?: string;
+}
+
+export interface CertificateToConfirm {
+  fingerprint: string;
+  previous?: string;
 }
 
 export interface InstancesResponse {
@@ -67,8 +74,8 @@ export async function getIdentityFn(url: string, token: string): Promise<{ homeI
   return (await response.json()) as { homeId: string };
 }
 
-export async function getServerIdentityFn(): Promise<{ homeId: string; name?: string }> {
-  const response: AxiosResponse<{ homeId: string; name?: string }> = await api.get('/instances/identity');
+export async function getServerIdentityFn(): Promise<{ homeId: string; name?: string; certificateFingerprint?: string }> {
+  const response: AxiosResponse<{ homeId: string; name?: string; certificateFingerprint?: string }> = await api.get('/instances/identity');
   return response.data;
 }
 
@@ -105,6 +112,12 @@ export function isUntrustedCertificate(error: unknown): boolean {
   return isAxiosError(error) && (error.response?.data as { code?: string } | undefined)?.code === 'untrusted_certificate';
 }
 
+export function certificateToConfirm(error: unknown): CertificateToConfirm | undefined {
+  if (!isAxiosError(error)) return undefined;
+  const data = error.response?.data as ({ code?: string } & CertificateToConfirm) | undefined;
+  return data?.code === 'confirm_certificate' ? { fingerprint: data.fingerprint, previous: data.previous } : undefined;
+}
+
 export async function getRemoteStatusFn(id: string, signal?: AbortSignal): Promise<ServerStatus> {
   const response: AxiosResponse<ServerStatus> = await api.get(`/instances/${id}/status`, { signal });
   return response.data;
@@ -119,6 +132,13 @@ export class InstancesQuery {
     return useQueryEnhanced({
       queryKey: ['instances'],
       queryFn: ({ signal }) => getInstancesFn(signal),
+    });
+  }
+
+  public identityQuery() {
+    return useQueryEnhanced({
+      queryKey: ['instances', 'identity'],
+      queryFn: getServerIdentityFn,
     });
   }
 

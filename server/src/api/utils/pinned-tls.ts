@@ -1,4 +1,5 @@
 import { X509Certificate } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { isIP } from 'node:net';
 import { connect } from 'node:tls';
 import { Agent } from 'undici';
@@ -28,6 +29,17 @@ export async function readPrivateIssuer(host: string, port: number, timeoutMs: n
   if (!chain?.raw || !PRIVATE_ROOT_ERRORS.has(reason)) return undefined;
   const issuer = chain.issuerCertificate?.raw ? chain.issuerCertificate : chain;
   return certificateFingerprint(issuer.raw);
+}
+
+export function servedFingerprint(cert: string | Buffer, rootCertFile: string): string {
+  const served = new X509Certificate(cert);
+  try {
+    const ca = new X509Certificate(readFileSync(rootCertFile));
+    if (served.checkIssued(ca) && served.verify(ca.publicKey)) return certificateFingerprint(ca.raw);
+  } catch {
+    // no own CA to pin
+  }
+  return certificateFingerprint(served.raw);
 }
 
 export function pinnedAgent(fingerprint: string, timeoutMs: number): Agent {

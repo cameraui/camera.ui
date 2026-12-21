@@ -5522,6 +5522,15 @@ export default {
       switch_to: 'Wechseln',
       server_offline: 'Server ist offline oder nicht erreichbar.',
       untrusted_certificate: 'Zertifikat nicht vertraut. Ist das dein Server, gib unter Bearbeiten die Zugangsdaten neu ein.',
+      certificate_new: 'Diesem Zertifikat vertrauen?',
+      certificate_new_text:
+        'camera.ui kennt das Zertifikat dieses Servers noch nicht. Vergleiche den Fingerabdruck mit dem, den der andere Server unter Instanzen zeigt, und mach dann weiter.\n\n`{fingerprint}`',
+      certificate_changed: 'Zertifikat geändert',
+      certificate_changed_text:
+        'Dieser Server zeigt jetzt ein anderes Zertifikat. Mach nur weiter, wenn du dort selbst ein neues eingerichtet hast.\n\nVorher: `{previous}`\n\nJetzt: `{fingerprint}`',
+      trust_certificate: 'Vertrauen und verbinden',
+      own_fingerprint: 'Fingerabdruck dieses Servers',
+      own_fingerprint_hint: 'Fügt ein anderer Server diesen hinzu, vergleichst du dort diesen Wert.',
       no_data: 'Laden...',
       two_factor_pending_hint: 'Zwei-Faktor-Bestätigung ausstehend',
       two_factor_enter_code: 'Code eingeben',

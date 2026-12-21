@@ -5486,6 +5486,15 @@ export default {
       switch_to: 'Switch',
       server_offline: 'Server is offline or unreachable.',
       untrusted_certificate: 'Certificate not trusted. If this is your server, enter its login again under Edit.',
+      certificate_new: 'Trust this certificate?',
+      certificate_new_text:
+        'camera.ui does not know the certificate of this server yet. Compare the fingerprint with the one the other server shows under Instances, then continue.\n\n`{fingerprint}`',
+      certificate_changed: 'Certificate changed',
+      certificate_changed_text:
+        'This server now shows a different certificate. Only continue if you set up a new one there yourself.\n\nBefore: `{previous}`\n\nNow: `{fingerprint}`',
+      trust_certificate: 'Trust and connect',
+      own_fingerprint: 'Fingerprint of this server',
+      own_fingerprint_hint: 'Another server asks you to compare this value when you add this one.',
       no_data: 'Loading...',
       two_factor_pending_hint: 'Two-factor confirmation pending',
       two_factor_enter_code: 'Enter code',
