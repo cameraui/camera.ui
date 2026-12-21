@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync, rmSync } from 'node:fs';
+import { rmSync } from 'node:fs';
 import { connect, createServer } from 'node:net';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
+import { ensureTmpBase } from './private-paths.js';
 
 import type { Server } from 'node:net';
 
@@ -35,9 +36,7 @@ function lockPath(homePath: string): string {
   const key = createHash('sha256').update(homePath).digest('hex').slice(0, 16);
   if (process.platform === 'win32') return `\\\\.\\pipe\\camera.ui-${key}`;
 
-  const base = join(tmpdir(), process.getuid ? `.camera.ui-${process.getuid()}` : '.camera.ui');
-  mkdirSync(base, { recursive: true });
-  return join(base, `${key}.lock`);
+  return join(ensureTmpBase(), `${key}.lock`);
 }
 
 function answers(path: string): Promise<boolean> {

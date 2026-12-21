@@ -218,7 +218,7 @@ export class MovePullService {
         if (res.statusCode !== 200) throw await peerErrorOf(res);
 
         res.on('data', (chunk: Buffer) => (pull.status.received += chunk.length));
-        await pipeline(res, createWriteStream(file));
+        await pipeline(res, createWriteStream(file, { mode: 0o600 }));
         if (pull.status.received !== size) throw new Error(`${pull.status.received} of ${size} bytes arrived`);
         return file;
       } catch (error) {

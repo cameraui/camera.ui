@@ -1,7 +1,7 @@
 import { move, pathExists, readJson, readJsonSync, remove } from 'fs-extra/esm';
 
 import { sleep, uuidv4 } from '@camera.ui/common/utils';
-import { tmpdir, userInfo } from 'node:os';
+import { userInfo } from 'node:os';
 import { join } from 'node:path';
 
 import { inject, tryInject } from '../../container.js';
@@ -382,7 +382,7 @@ export class PluginsService {
     targetDir: string,
     { update, tarball }: { update?: boolean; tarball?: string },
   ): Promise<void> {
-    const backupTempDir = join(tmpdir(), `${pluginName}_backup`);
+    const backupTempDir = join(this.configService.TMP_PATH, 'plugin-backups', pluginName);
     let backedUp = false;
 
     try {

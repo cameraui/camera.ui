@@ -255,7 +255,7 @@ export class CertificateGeneration {
     const rootPrivateKeyFilePath = configService.ROOT_KEY_FILE;
 
     writeFileSync(rootCertFilePath, pemCert);
-    writeFileSync(rootPrivateKeyFilePath, pemPrivateKey);
+    writeFileSync(rootPrivateKeyFilePath, pemPrivateKey, { mode: 0o600 });
 
     return { cert: pemCert, certPath: rootCertFilePath, key: pemPrivateKey, keyPath: rootPrivateKeyFilePath };
   }
@@ -293,7 +293,7 @@ export class CertificateGeneration {
     const privateKeyFilePath = configService.HOST_KEY_FILE;
 
     writeFileSync(certFilePath, pemCert);
-    writeFileSync(privateKeyFilePath, pemPrivateKey);
+    writeFileSync(privateKeyFilePath, pemPrivateKey, { mode: 0o600 });
 
     return { cert: pemCert, certPath: certFilePath, key: pemPrivateKey, keyPath: privateKeyFilePath };
   }

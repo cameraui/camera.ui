@@ -9,7 +9,7 @@ import { ffmpegPath, isFfmpegAvailable } from 'node-av';
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { arch, platform, release, tmpdir, type } from 'node:os';
+import { arch, platform, release, type } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ZodError } from 'zod';
@@ -24,6 +24,7 @@ import { writeFileAtomicSync } from '../../utils/atomic-write.js';
 import { MIN_NODE_VERSION } from '../../utils/engines.js';
 import { announceUpdateChannel } from '../../utils/ipc.js';
 import { execSafePath } from '../../utils/path.js';
+import { dropOthersAccess, ensureTmpBase, TMP_BASE } from '../../utils/private-paths.js';
 import { newBackupKey, parseBackupKey } from './backup-archive.js';
 import { DEFAULT_CONFIG, DEFAULT_GO2RTC_CONFIG, DEFAULT_ICE_SERVERS, ELECTRON_ASAR_UNPACKED } from './constants.js';
 import { NEW_INSTALL_RTSP_USERNAME, randomRtspPassword } from './defaults.js';
@@ -267,8 +268,7 @@ export class ConfigService {
 
     this.HOME_PATH = ConfigService.resolveHomePath(homePath);
 
-    const tmpBase = process.getuid ? `.camera.ui-${process.getuid()}` : '.camera.ui';
-    this.TMP_PATH = join(tmpdir(), tmpBase, createHash('sha256').update(this.HOME_PATH).digest('hex').slice(0, 8));
+    this.TMP_PATH = join(TMP_BASE, createHash('sha256').update(this.HOME_PATH).digest('hex').slice(0, 8));
     this.STORAGE_PATH = join(this.HOME_PATH, 'volume');
     this.LOGS_PATH = join(this.STORAGE_PATH, 'logs');
     this.PIDS_FILE = join(this.STORAGE_PATH, 'camera.ui.pids');
@@ -839,6 +839,7 @@ export class ConfigService {
   }
 
   private createDirs(): void {
+    ensureTmpBase();
     this.safetyEmptyDir(this.TMP_PATH);
     this.safetyEnsureDir(this.HOME_PATH);
     this.safetyEnsureDir(this.LOGS_PATH);
@@ -853,6 +854,11 @@ export class ConfigService {
     this.safetyEnsureFile(this.CONFIG_FILE);
     this.safetyEnsureFile(this.GO2RTC_CONFIG_FILE);
     this.safetyEnsureFile(this.SECRETS_FILE);
+
+    for (const path of [this.DATABASE_PATH, this.CERTS_PATH, this.CUSTOM_CERTS_PATH, this.CONFIG_FILE, this.GO2RTC_CONFIG_FILE, this.SECRETS_FILE]) {
+      dropOthersAccess(path);
+    }
+
     this.safetyEnsureFile(this.LOG_FILE);
     this.safetyEnsureFile(this.REPORTS_FILE);
     this.safetyEnsureFile(this.PIDS_FILE);
