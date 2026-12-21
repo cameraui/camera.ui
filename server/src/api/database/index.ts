@@ -1,5 +1,5 @@
 import { isEqual, sleep } from '@camera.ui/common/utils';
-import { ensureDir } from 'fs-extra/esm';
+import { ensureDir, remove } from 'fs-extra/esm';
 import { open } from 'lmdb';
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -42,6 +42,8 @@ import {
   OAUTH_CLIENTS_ID,
   OAUTH_GRANTS_ID,
   PLUGINS_ID,
+  PRIVACY_SPANS_ID,
+  PUSH_SESSIONS_ID,
   REMOTE_ID,
   ROOMS_ID,
   SENSOR_DEVICES_ID,
@@ -56,8 +58,6 @@ import {
   TRAINING_CANDIDATES_ID,
   USERS_ID,
   WEB_PUSH_DEVICES_ID,
-  PUSH_SESSIONS_ID,
-  PRIVACY_SPANS_ID,
   WEB_PUSH_KEYS_ID,
   WORKER_STATE_ID,
 } from './constants.js';
@@ -106,6 +106,8 @@ import type {
   DBNotificationHistory,
   DBNotificationSettings,
   DBPlugin,
+  DBPrivacySpan,
+  DBPushSession,
   DBRemote,
   DBRoles,
   DBRoomCatalog,
@@ -118,8 +120,6 @@ import type {
   DBTrainingCandidate,
   DBUser,
   DBWebPushDevice,
-  DBPushSession,
-  DBPrivacySpan,
   DBWebPushKeys,
   DBWorkerState,
 } from './types.js';
@@ -274,8 +274,23 @@ export class Database {
   }
 
   public async snapshot(directory: string): Promise<void> {
-    await ensureDir(directory);
-    await this.lowdb.backup(directory, true);
+    const draft = `${directory}-draft`;
+    await ensureDir(draft);
+    try {
+      await this.lowdb.backup(draft, true);
+      const copy = open({ path: draft, name: DATABASE_ID, maxDbs: 48 });
+      try {
+        const cloudDB = copy.openDB<DBCloud, string>({ name: CLOUD_ID });
+        const cloud = cloudDB.get('cloud');
+        if (cloud?.oauth || cloud?.pending_pair) await cloudDB.put('cloud', withoutCloudSession(cloud));
+        await ensureDir(directory);
+        await copy.backup(directory, true);
+      } finally {
+        await copy.close();
+      }
+    } finally {
+      await remove(draft);
+    }
   }
 
   public async close(): Promise<void> {
@@ -466,10 +481,8 @@ export class Database {
   }
 
   private async dropCloudSession(): Promise<void> {
-    const { pending_pair, ...cloud } = this.cloudDB.get('cloud') ?? {};
-    if (!cloud.oauth) return;
-
-    await this.cloudDB.put('cloud', { ...cloud, oauth: { ...cloud.oauth, access_token: '', refresh_token: '', expires_at: 0, needs_reauth: true } });
+    const cloud = this.cloudDB.get('cloud');
+    if (cloud?.oauth) await this.cloudDB.put('cloud', withoutCloudSession(cloud));
   }
 
   private async dropIngressAccount(): Promise<void> {
@@ -632,6 +645,11 @@ export function ingressUser(username: string, role: DBRoles, _id: string = rando
       cameras: {},
     },
   };
+}
+
+function withoutCloudSession({ pending_pair, ...cloud }: DBCloud): DBCloud {
+  if (!cloud.oauth) return cloud;
+  return { ...cloud, oauth: { ...cloud.oauth, access_token: '', refresh_token: '', expires_at: 0, needs_reauth: true } };
 }
 
 function hashPassword(password: string): string {
