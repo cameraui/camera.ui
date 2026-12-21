@@ -40,6 +40,7 @@ export interface PluginSensorNamespaces {
 export interface SensorRegistryNamespaces {
   sensorsSubject: string;
   sensorsRpc: string;
+  privateDetectionsSubject: string;
 }
 
 export interface SensorCameraViewNamespaces {
@@ -49,6 +50,7 @@ export interface SensorCameraViewNamespaces {
 export interface SensorEventNamespaces {
   sensorSubject: string;
   sensorStateSubject: string;
+  sensorPrivateSubject: string;
 }
 
 export interface SensorProviderNamespaces {
@@ -169,6 +171,7 @@ export class NamespaceManager {
     return {
       sensorsSubject: 'sensors.subject',
       sensorsRpc: 'sensors.rpc',
+      privateDetectionsSubject: 'sensor.*.private',
     };
   }
 
@@ -182,6 +185,7 @@ export class NamespaceManager {
     return {
       sensorSubject: `sensor.${sensorId}.subject`,
       sensorStateSubject: `sensor.${sensorId}.state`,
+      sensorPrivateSubject: `sensor.${sensorId}.private`,
     };
   }
 

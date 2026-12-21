@@ -1,5 +1,5 @@
 import { isEqual } from '@camera.ui/common/utils';
-import { RPCMethod } from '@camera.ui/rpc';
+import { callerIsViewer, RPCMethod } from '@camera.ui/rpc';
 import { canProvideSensorsToAnyCameras, hasInterface, MediaPlayerCapability, MediaPlayerProperty, PluginInterface, sensorMeta, SensorType } from '@camera.ui/sdk';
 import { WRITE_CALL_TIMEOUT_MS } from '@camera.ui/sdk/internal';
 import { randomUUID } from 'node:crypto';
@@ -23,6 +23,7 @@ import {
 } from '../sensors/types.js';
 import { composeDeviceState, pickPrimary, sanitizeDeviceInfo } from './devices.js';
 import { SensorNotifier } from './notify.js';
+import { forViewer, isDetectionProperty, privateSince } from './privacy.js';
 import { sensorRoomId } from './room.js';
 import { isSensorInUse, isSourceFor } from './slots.js';
 import { resolvePropertySpecs, sanitizePropertySpecs } from './specs.js';
@@ -688,18 +689,25 @@ export class SensorRegistry {
 
   @RPCMethod
   public getSensorStates(): Record<string, SensorRefreshedState> {
+    const viewer = callerIsViewer();
     const result: Record<string, SensorRefreshedState> = {};
     for (const sensor of this.getAllSensors()) {
-      result[sensor.id] = sensor.getState();
+      result[sensor.id] = viewer ? forViewer(sensor, sensor.getState()) : sensor.getState();
     }
     return result;
   }
 
   @RPCMethod
   public getSensors(pluginId?: string): StoredSensorData[] {
+    const viewer = callerIsViewer();
     return this.getAllSensors({ connectedOnly: false })
       .filter((s) => this.canPluginAccessSensor(s.data, pluginId))
-      .map((s) => s.data);
+      .map((s) => (viewer ? forViewer(s.data, s.data) : s.data));
+  }
+
+  @RPCMethod
+  public readsPrivateDetections(): boolean {
+    return !callerIsViewer();
   }
 
   @RPCMethod
@@ -1532,9 +1540,11 @@ export class SensorRegistry {
 
   private publishSensorEvent(sensorId: string, event: { type: string; data: unknown }): void {
     const ns = NamespaceManager.sensorEventNamespaces(sensorId);
-    const tickRate = event.type === 'property:changed' && TICK_RATE_PROPERTIES.has((event.data as { property: string }).property);
+    const property = event.type === 'property:changed' ? (event.data as { property: string }).property : undefined;
+    const tickRate = property !== undefined && TICK_RATE_PROPERTIES.has(property);
     if (tickRate && this.watchesPrivateCamera(sensorId)) return;
-    this.safePublish(ns.sensorSubject, event);
+    const record = property !== undefined && isDetectionProperty(property) ? this.records.get(sensorId) : undefined;
+    this.safePublish(record && privateSince(record) !== undefined ? ns.sensorPrivateSubject : ns.sensorSubject, event);
     if (tickRate) return;
     this.safePublish(ns.sensorStateSubject, event);
   }

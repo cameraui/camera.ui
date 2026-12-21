@@ -1,3 +1,5 @@
+import { forViewer, privateSince } from '../../sensors/privacy.js';
+import { isAdminRequest } from '../middlewares/authPermission.middleware.js';
 import { SensorsService } from '../services/sensors.service.js';
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -23,7 +25,8 @@ export class SensorsController {
 
   public list(req: FastifyRequest<AuthLoginRequest & SensorsListRequest>, reply: FastifyReply): FastifyReply {
     try {
-      return reply.code(200).send({ sensors: this.service.list(req.query.camera) });
+      const sensors = this.service.list(req.query.camera);
+      return reply.code(200).send({ sensors: isAdminRequest(req) ? sensors : sensors.map((sensor) => forViewer(sensor, sensor)) });
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
     }
@@ -35,7 +38,7 @@ export class SensorsController {
       if (!sensor) {
         return reply.code(404).send({ statusCode: 404, message: 'Sensor not found' });
       }
-      return reply.code(200).send(sensor);
+      return reply.code(200).send(isAdminRequest(req) ? sensor : forViewer(sensor, sensor));
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
     }
@@ -99,7 +102,8 @@ export class SensorsController {
       if (!history) {
         return reply.code(404).send({ statusCode: 404, message: 'Sensor not found' });
       }
-      return reply.code(200).send({ history });
+      const since = isAdminRequest(req) ? undefined : privateSince(this.service.getById(req.params.id)!);
+      return reply.code(200).send({ history: since === undefined ? history : history.filter((entry) => entry.timestamp < since) });
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
     }

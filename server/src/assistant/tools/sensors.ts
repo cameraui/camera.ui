@@ -5,6 +5,7 @@ import * as zod from 'zod';
 import { CamerasService } from '../../api/services/cameras.service.js';
 import { SensorsService } from '../../api/services/sensors.service.js';
 import { instanceUnitSystem } from '../../i18n/index.js';
+import { forViewer } from '../../sensors/privacy.js';
 import { SENSOR_TYPE_CONFIG, sensorPropertySpec } from '../../sensors/types.js';
 import { resolveCameraName } from './cameras.js';
 import { approvalSchema, toolError } from './shared.js';
@@ -94,12 +95,13 @@ const listSensors = toolDefinition({
   inputSchema: zod.object({
     camera: zod.string().optional().describe('Only the sensors of this one camera, omit it to get all sensors in one call'),
   }),
-}).server<ToolContext['context']>(({ camera }) => {
+}).server<ToolContext['context']>(({ camera }, ctx) => {
   const resolved = camera ? resolveCameraName(camera) : undefined;
   if (camera && !resolved) return toolError(`No camera named "${camera}". Call list_cameras for the available names.`);
 
   const names = new Map(new CamerasService().list().map((entry) => [entry._id, entry.name]));
-  const sensors = new SensorsService().list(resolved?.id);
+  const admin = ctx.context.role === 'admin' || ctx.context.role === 'master';
+  const sensors = new SensorsService().list(resolved?.id).map((sensor) => (admin ? sensor : forViewer(sensor, sensor)));
   const devices = sensors
     .filter((sensor) => !SENSOR_TYPE_CONFIG[sensor.type]?.isDetectionType)
     .map((sensor) => ({

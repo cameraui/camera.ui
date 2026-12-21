@@ -147,6 +147,7 @@ export class NATS {
                   // list and states only, the registry writes share this namespace
                   'rpc.sensors.rpc.getSensors',
                   'rpc.sensors.rpc.getSensorStates',
+                  'rpc.sensors.rpc.readsPrivateDetections',
 
                   'rpc.camera.*.controller.rpc.snapshot',
                   'rpc.camera.*.controller.rpc.snapshotWithMeta',

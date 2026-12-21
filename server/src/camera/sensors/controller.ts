@@ -2,6 +2,7 @@ import { isEqual } from '@camera.ui/common/utils';
 
 import { inject } from '../../container.js';
 import { NamespaceManager } from '../../rpc/namespaces.js';
+import { forViewer } from '../../sensors/privacy.js';
 import { DETECTION_SENSOR_TYPES } from '../../sensors/types.js';
 
 import type { Promisify, RPCClient } from '@camera.ui/rpc';
@@ -106,10 +107,10 @@ export class SensorController {
     return this.getAllSensors().filter((s) => s.type === sensorType);
   }
 
-  public getStatesForCamera(): Record<string, SensorRefreshedState> {
+  public getStatesForCamera(viewer: boolean): Record<string, SensorRefreshedState> {
     const result: Record<string, SensorRefreshedState> = {};
     for (const sensor of this.getAllSensors()) {
-      result[sensor.id] = sensor.getState();
+      result[sensor.id] = viewer ? forViewer(sensor, sensor.getState()) : sensor.getState();
     }
     return result;
   }

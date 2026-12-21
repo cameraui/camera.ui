@@ -354,7 +354,7 @@ export class CameraController extends CameraDevice implements CameraDeviceInterf
       camera: this.camera,
       cameraState: this.connected,
       frameWorkerState: this.frameWorker.status === PLUGIN_STATUS.STARTED,
-      sensorStates: this.sensorController.getStatesForCamera(),
+      sensorStates: this.sensorController.getStatesForCamera(callerIsViewer()),
       stateSubject: true,
       viewerStateSubject: true,
     };
