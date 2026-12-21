@@ -80,13 +80,22 @@
                 </template>
 
                 <template v-else>
-                  <div class="flex flex-col field-gap">
+                  <div v-if="plaintextFromNetwork" class="flex flex-col field-gap">
                     <label for="brokerAddress" class="cui-label">{{ $t('views.settings.mqtt_broker_address') }}</label>
                     <InputGroup>
                       <InputText :model-value="brokerAddress" readonly class="font-mono text-xs" />
                       <CuiCopyAddon :value="brokerAddress" />
                     </InputGroup>
                     <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.mqtt_broker_address_hint') }}</Message>
+                  </div>
+
+                  <div v-if="mqttForm.broker.tls.enabled" class="flex flex-col field-gap">
+                    <label for="brokerTlsAddress" class="cui-label">{{ $t('views.settings.mqtt_broker_address_tls') }}</label>
+                    <InputGroup>
+                      <InputText :model-value="brokerTlsAddress" readonly class="font-mono text-xs" />
+                      <CuiCopyAddon :value="brokerTlsAddress" />
+                    </InputGroup>
+                    <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.mqtt_broker_address_tls_hint') }}</Message>
                   </div>
 
                   <div class="flex flex-col sm:flex-row gap-6">
@@ -108,6 +117,21 @@
                       </InputGroup>
                     </div>
                   </div>
+
+                  <CuiToggleRow :label="$t('views.settings.mqtt_broker_tls')" :hint="$t('views.settings.mqtt_broker_tls_info')" label-for="brokerTls">
+                    <ToggleSwitch v-model="mqttForm.broker.tls.enabled" />
+                  </CuiToggleRow>
+
+                  <template v-if="mqttForm.broker.tls.enabled">
+                    <div class="flex flex-col field-gap w-full sm:w-40">
+                      <label for="brokerTlsPort" class="cui-label">{{ $t('views.settings.mqtt_broker_tls_port') }}</label>
+                      <InputNumber v-model="mqttForm.broker.tls.port" :min="1" :max="65535" :use-grouping="false" fluid />
+                    </div>
+
+                    <CuiToggleRow :label="$t('views.settings.mqtt_broker_plaintext')" :hint="$t('views.settings.mqtt_broker_plaintext_info')" label-for="brokerPlaintext">
+                      <ToggleSwitch v-model="plaintextFromNetwork" />
+                    </CuiToggleRow>
+                  </template>
                 </template>
 
                 <div class="flex flex-col sm:flex-row gap-6">
@@ -266,12 +290,24 @@ const statusLabel = computed(() => {
 });
 
 const statusHint = computed(() => {
+  const broker = status.value?.broker;
   if (status.value?.lastError) return status.value.lastError;
-  if (status.value?.broker?.running) return t('views.settings.mqtt_broker_running', { port: status.value.broker.port });
+  if (broker?.tlsError) return t('views.settings.mqtt_broker_tls_failed', { message: broker.tlsError });
+  if (broker?.tlsPort) return t('views.settings.mqtt_broker_running_tls', { port: broker.port, tlsPort: broker.tlsPort });
+  if (broker?.running) return t('views.settings.mqtt_broker_running', { port: broker.port });
   return t('views.settings.mqtt_status_info');
 });
 
 const brokerAddress = computed(() => `mqtt://${window.location.hostname}:${mqttForm.value?.broker.port ?? 1883}`);
+
+const brokerTlsAddress = computed(() => `mqtts://${window.location.hostname}:${mqttForm.value?.broker.tls.port ?? 8883}`);
+
+const plaintextFromNetwork = computed({
+  get: () => !mqttForm.value?.broker.tls.enabled || mqttForm.value.broker.plaintext === 'network',
+  set: (value: boolean) => {
+    if (mqttForm.value) mqttForm.value.broker.plaintext = value ? 'network' : 'local';
+  },
+});
 
 function buildPatch(settings: MqttFormState): PatchMqttInput {
   const form = deepToRaw(settings);
@@ -283,6 +319,11 @@ function buildPatch(settings: MqttFormState): PatchMqttInput {
       port: form.broker.port,
       username: form.broker.username?.trim() ? form.broker.username.trim() : null,
       password: form.broker.password?.trim() ? form.broker.password : null,
+      plaintext: form.broker.plaintext,
+      tls: {
+        enabled: form.broker.tls.enabled,
+        port: form.broker.tls.port,
+      },
     },
     host: form.host?.trim() ? form.host.trim() : null,
     port: form.port,

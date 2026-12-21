@@ -7,6 +7,8 @@ export interface MqttStatus {
   broker?: {
     running: boolean;
     port: number;
+    tlsPort: number | null;
+    tlsError: string | null;
   } | null;
 }
 
@@ -28,6 +30,11 @@ export interface MqttMaskedSettings {
     port: number;
     username: string | null;
     password: string | null;
+    plaintext: 'network' | 'local';
+    tls: {
+      enabled: boolean;
+      port: number;
+    };
   };
   host: string | null;
   port: number;

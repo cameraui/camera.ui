@@ -68,6 +68,8 @@ export class MqttManager {
           port: settings.broker.port,
           username: settings.broker.username,
           password: settings.broker.password,
+          plaintext: settings.broker.tls.enabled ? settings.broker.plaintext : 'network',
+          tlsPort: settings.broker.tls.enabled ? settings.broker.tls.port : null,
         });
       } catch (error: any) {
         this.logger.warn(`Failed to start built-in MQTT broker: ${error.message}`);
@@ -131,7 +133,9 @@ export class MqttManager {
   public getStatus(): MqttStatus {
     return {
       ...this.status,
-      broker: this.broker.running ? { running: true, port: this.activeSettings?.broker.port ?? 1883 } : null,
+      broker: this.broker.running
+        ? { running: true, port: this.activeSettings?.broker.port ?? 1883, tlsPort: this.broker.tlsPort, tlsError: this.broker.tlsError }
+        : null,
     };
   }
 

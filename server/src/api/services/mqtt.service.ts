@@ -58,7 +58,7 @@ export class MqttService {
       ...current,
       ...rest,
       password: password === undefined ? current.password : password,
-      broker: { ...current.broker, ...broker },
+      broker: { ...current.broker, ...broker, tls: { ...current.broker.tls, ...broker?.tls } },
       tls: { ...current.tls, ...tls },
       haDiscovery: { ...current.haDiscovery, ...haDiscovery },
     };

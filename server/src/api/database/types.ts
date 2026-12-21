@@ -209,6 +209,7 @@ export interface DBRemote {
 
 export type DBMqttProtocol = 'mqtt' | 'mqtts';
 export type DBMqttMode = 'external' | 'embedded';
+export type DBMqttPlaintext = 'network' | 'local';
 
 export interface DBLevel {
   id: string;
@@ -293,6 +294,11 @@ export interface DBMqtt {
     port: number;
     username: string | null;
     password: string | null;
+    plaintext: DBMqttPlaintext;
+    tls: {
+      enabled: boolean;
+      port: number;
+    };
   };
   host: string | null;
   port: number;

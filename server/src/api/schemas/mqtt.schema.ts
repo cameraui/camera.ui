@@ -13,6 +13,14 @@ export const patchMqttSchema = zod
         port: zod.number().int().min(1).max(65535).optional(),
         username: zod.string().trim().max(200).nullable().optional(),
         password: zod.string().max(500).nullable().optional(),
+        plaintext: zod.enum(['network', 'local']).optional(),
+        tls: zod
+          .object({
+            enabled: zod.boolean().optional(),
+            port: zod.number().int().min(1).max(65535).optional(),
+          })
+          .strict()
+          .optional(),
       })
       .strict()
       .optional(),

@@ -275,8 +275,21 @@ export const dbMqttSchema = zod.object({
         .string()
         .nullable()
         .default(() => randomBytes(16).toString('hex')),
+      plaintext: zod.enum(['network', 'local']).default('network'),
+      tls: zod
+        .object({
+          enabled: zod.boolean().default(false),
+          port: zod.number().default(8883),
+        })
+        .default({ enabled: false, port: 8883 }),
     })
-    .default(() => ({ port: 1883, username: 'cameraui', password: randomBytes(16).toString('hex') })),
+    .default(() => ({
+      port: 1883,
+      username: 'cameraui',
+      password: randomBytes(16).toString('hex'),
+      plaintext: 'network' as const,
+      tls: { enabled: false, port: 8883 },
+    })),
   host: zod.string().nullable().default(null),
   port: zod.number().default(1883),
   protocol: zod.enum(['mqtt', 'mqtts']).default('mqtt'),
