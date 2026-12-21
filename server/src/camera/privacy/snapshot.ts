@@ -1,6 +1,6 @@
-import { Decoder, Demuxer, Scaler } from 'node-av/api';
+import { Decoder, Scaler } from 'node-av/api';
 
-import { isDamagedFrame, toArrayBuffer } from '../../utils/image.js';
+import { isDamagedFrame, openPicture, toArrayBuffer } from '../../utils/image.js';
 import { PrivacyMask } from './mask.js';
 
 import type { Logger } from '@camera.ui/common/logger';
@@ -39,7 +39,7 @@ export class SnapshotPrivacy {
   }
 
   private async maskJpeg(jpeg: ArrayBuffer): Promise<ArrayBuffer | null> {
-    await using demuxer = await Demuxer.open(Buffer.from(jpeg));
+    await using demuxer = await openPicture(Buffer.from(jpeg));
     const stream = demuxer.video();
     if (!stream) return null;
 

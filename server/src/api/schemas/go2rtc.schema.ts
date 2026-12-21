@@ -10,6 +10,7 @@ import {
   DEFAULT_GO2RTC_CONFIG_SRTP,
   DEFAULT_GO2RTC_CONFIG_WEBRTC,
 } from '../../services/config/defaults.js';
+import { isCommandSource } from '../../utils/camera.js';
 
 export const logLevelGo2rtcSchema = zod.union([
   zod.literal('info'),
@@ -61,7 +62,7 @@ export const apiSchema = zod
 const streamSourceSchema = zod
   .string()
   .trim()
-  .refine((val) => !/^\s*(exec|echo|expr):/i.test(val), 'Command-execution stream sources (exec:/echo:/expr:) are not allowed');
+  .refine((val) => !isCommandSource(val), 'Command-execution stream sources (exec:/echo:/expr:) are not allowed');
 
 export const streamsSchema = zod.record(
   zod

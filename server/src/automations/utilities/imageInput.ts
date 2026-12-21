@@ -1,8 +1,11 @@
-import { Decoder, Demuxer, Scaler } from 'node-av/api';
+import { Decoder, Scaler } from 'node-av/api';
 
-import { isDamagedFrame } from '../../utils/image.js';
+import { isDamagedFrame, openPicture } from '../../utils/image.js';
+import { fetchBytes } from './fetch-bytes.js';
 
 import type { ActionContext } from '../actions/types.js';
+
+const MAX_PICTURE_BYTES = 25 * 1024 * 1024;
 
 export async function actionImageInput(ctx: ActionContext, data: Record<string, unknown>): Promise<void> {
   const source = ctx.resolve(data.source as string);
@@ -11,15 +14,13 @@ export async function actionImageInput(ctx: ActionContext, data: Record<string, 
   const resizeWidth = (data.resizeWidth as number) || 0;
   const resizeHeight = (data.resizeHeight as number) || 0;
   const outputFormat = (data.outputFormat as string) || 'jpeg';
-  const isUrl = source.startsWith('http://') || source.startsWith('https://');
+  const isUrl = /^https?:\/\//i.test(data.source as string);
   const needsTransform = resizeWidth > 0 || resizeHeight > 0 || outputFormat !== 'jpeg';
 
   if (!needsTransform) {
     let base64: string;
     if (isUrl) {
-      const res = await fetch(source);
-      if (!res.ok) throw new Error(`Failed to fetch image: ${res.status}`);
-      base64 = Buffer.from(await res.arrayBuffer()).toString('base64');
+      base64 = (await fetchBytes(source, MAX_PICTURE_BYTES, ctx.signal)).toString('base64');
     } else {
       base64 = source;
     }
@@ -31,8 +32,8 @@ export async function actionImageInput(ctx: ActionContext, data: Record<string, 
     return;
   }
 
-  const input = isUrl ? source : Buffer.from(source, 'base64');
-  await using demuxer = await Demuxer.open(input, isUrl ? { options: { user_agent: 'camera.ui' } } : undefined);
+  const input = isUrl ? await fetchBytes(source, MAX_PICTURE_BYTES, ctx.signal) : Buffer.from(source, 'base64');
+  await using demuxer = await openPicture(input);
   const videoStream = demuxer.video();
   if (!videoStream) throw new Error('No image data found in source');
 

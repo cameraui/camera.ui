@@ -3,7 +3,7 @@ import { orderBy } from '@camera.ui/common/utils';
 import { inject, tryInject } from '../../container.js';
 import { createLogDownload } from '../../services/logger/logReader.js';
 import { attachmentHeader } from '../../utils/attachment.js';
-import { createSourceName } from '../../utils/camera.js';
+import { createSourceName, isCommandSource } from '../../utils/camera.js';
 import { withoutSourceCredentials } from '../../utils/credentials.js';
 import { isAdminRequest } from '../middlewares/authPermission.middleware.js';
 import { CamerasService } from '../services/cameras.service.js';
@@ -1160,6 +1160,9 @@ export class CamerasController {
           statusCode: 404,
           message: missing,
         });
+      }
+      if (isCommandSource(streamUrl)) {
+        return reply.code(422).send({ statusCode: 422, message: 'The plugin answered with a command source, camera.ui does not run those' });
       }
 
       const workers = tryInject('workerManager');

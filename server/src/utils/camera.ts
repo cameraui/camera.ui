@@ -79,6 +79,14 @@ export function isTalkUrl(url: string): boolean {
   return CUI_TALK_URL_REGEX.test(url);
 }
 
+export function mentionsCompanion(text: string): boolean {
+  return text.includes('#cameraui') || text.toLowerCase().includes('%23cameraui');
+}
+
+export function isCommandSource(url: string): boolean {
+  return /^\s*(exec|echo|expr):/i.test(url);
+}
+
 export function go2rtcStreamUrls(sourceName: string, source: GeneratedSource, urls: string[], streamToken: string): string[] {
   const companion = `ffmpeg:${sourceName}#cameraui#audio=pcma#audio=opus#audio=aac#noVideo#noBackchannel#requirePrevAudio`;
   const isCompanion = (url: string): boolean => url.startsWith('ffmpeg:') && url.includes('#cameraui');
@@ -196,7 +204,7 @@ export function buildSnapshotUrl(cameraName: string, sourceName: string, snapsho
 }
 
 export function normalizeCameraName(name: string): string {
-  return name.replace(/ /g, '_').toLowerCase();
+  return name.replace(/[ #]/g, '_').toLowerCase();
 }
 
 export function createSourceName(cameraName: string, sourceName: string): string {

@@ -7,6 +7,7 @@ import { stripVTControlCharacters } from 'node:util';
 import { inject, provide, tryInject } from '../container.js';
 import { RUNTIME_STATUS } from '../services/config/types.js';
 import { isShuttingDown } from '../shutdown-state.js';
+import { mentionsCompanion } from '../utils/camera.js';
 import { exitInfo } from '../utils/process-exit.js';
 import { DETACHED_IN_DEV } from '../utils/tracked-processes.js';
 
@@ -348,7 +349,7 @@ export class Go2Rtc {
     switch (true) {
       case line.includes('Error opening input files: Server returned 404 Not Found'): // no audio
       case line.includes('Error opening input: Server returned 404 Not Found'): // no audio
-      case line.includes('Error opening input file') && decodeURIComponent(line).includes('#cameraui'):
+      case line.includes('Error opening input file') && mentionsCompanion(line):
       case line.includes('can\'t add track error="webrtc: can\'t get track"'):
       case line.includes('/aac') && line.includes('Error submitting packet to decoder: Invalid data found when processing input'):
         return true;

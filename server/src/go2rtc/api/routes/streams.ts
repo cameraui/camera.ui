@@ -1,4 +1,5 @@
 import { assertResponseOk, fetchInstance } from '../instance.js';
+import { isCommandSource } from '../../../utils/camera.js';
 
 import type { ProbeConfig } from '@camera.ui/sdk';
 import type { CreateStreamData, Go2RTCPreload, Go2RTCProbe, HomeKitPairData, HomeKitPairResponse, SourceData, UnpairData, UpdateStreamData } from '../../types.js';
@@ -12,7 +13,7 @@ export class StreamsRoute {
     params.set('name', data.name);
 
     data.src.forEach((src) => {
-      if (/^\s*(exec|echo|expr):/i.test(src)) {
+      if (isCommandSource(src)) {
         throw new Error(`Refusing command-execution stream source: ${src.split(':')[0]}:`);
       }
       params.append('src', src);

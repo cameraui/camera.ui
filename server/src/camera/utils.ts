@@ -1,3 +1,5 @@
+import { mentionsCompanion } from '../utils/camera.js';
+
 import type { AudioCodec, AudioFFmpegCodec, AudioStreamInfo, ProbeStream, StreamDirection, VideoCodec, VideoFFmpegCodec, VideoStreamInfo } from '@camera.ui/sdk';
 import type { Go2RTCOfferCodec, Go2RTCOffers, Go2RTCProducer } from '../go2rtc/types.js';
 
@@ -40,8 +42,7 @@ export function sdkAudioCodec(codec: string): AudioCodec | undefined {
 }
 
 export function isCompanionProducer(producer: Go2RTCProducer): boolean {
-  const url = producer.url ? decodeURIComponent(producer.url) : '';
-  return url.includes('#cameraui');
+  return mentionsCompanion(producer.url ?? '');
 }
 
 export function streamInfoFromOffers(offers: Go2RTCOffers | undefined): ProbeStream | undefined {

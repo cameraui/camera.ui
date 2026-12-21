@@ -1,8 +1,18 @@
 import { Decoder, Demuxer, Scaler } from 'node-av/api';
 import { AV_CODEC_ID_MJPEG, AV_FRAME_FLAG_CORRUPT } from 'node-av/constants';
 import { Codec, CodecContext, Dictionary, Frame, Packet, Rational } from 'node-av/lib';
+import { readFile } from 'node:fs/promises';
+
+type PictureFormat = 'jpeg_pipe' | 'png_pipe' | 'webp_pipe' | 'bmp_pipe' | 'gif';
 
 const MAX_LOWRES = 3;
+const PICTURE_FORMATS: { format: PictureFormat; magic: number[]; offset?: number }[] = [
+  { format: 'jpeg_pipe', magic: [0xff, 0xd8, 0xff] },
+  { format: 'png_pipe', magic: [0x89, 0x50, 0x4e, 0x47] },
+  { format: 'webp_pipe', magic: [0x57, 0x45, 0x42, 0x50], offset: 8 },
+  { format: 'bmp_pipe', magic: [0x42, 0x4d] },
+  { format: 'gif', magic: [0x47, 0x49, 0x46, 0x38] },
+];
 
 let jpegScaler: Scaler | undefined;
 let jpegQueue: Promise<unknown> = Promise.resolve();
@@ -54,8 +64,18 @@ export async function squarePng(input: string | Buffer, size: number): Promise<B
   return png ?? null;
 }
 
+export function pictureFormat(data: Uint8Array): PictureFormat | undefined {
+  return PICTURE_FORMATS.find(({ magic, offset = 0 }) => magic.every((byte, index) => data[offset + index] === byte))?.format;
+}
+
+export async function openPicture(data: Buffer): Promise<Demuxer> {
+  const format = pictureFormat(data);
+  if (!format) throw new Error('Not a JPEG, PNG, WebP, BMP or GIF picture');
+  return Demuxer.open(data, { format, options: { format_whitelist: format, protocol_whitelist: '' } });
+}
+
 export async function withPicture<T>(input: string | Buffer, use: (frame: Frame) => Promise<T>): Promise<T | undefined> {
-  await using demuxer = await Demuxer.open(input);
+  await using demuxer = await openPicture(typeof input === 'string' ? await readFile(input) : input);
   const stream = demuxer.video();
   if (!stream) return undefined;
 
