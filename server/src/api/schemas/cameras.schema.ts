@@ -325,7 +325,7 @@ export const inputSchema = zod
     preload: zod.boolean().default(true),
     muted: zod.boolean().default(false),
     backchannelDisabled: zod.boolean().default(false),
-    // older app versions and plugins on an older sdk still send these, the export settings of the camera decide
+    // older app versions and plugins on an older sdk still send these, a source kept off rtmp keeps the camera off it
     onvifDisabled: zod.boolean().optional(),
     rtmpDisabled: zod.boolean().optional(),
     timeout: zod.number().int().min(5).max(120).optional(),
@@ -351,7 +351,7 @@ export const inputSchema = zod
       .optional(),
   })
   .strict()
-  .transform(({ onvifDisabled: _onvifDisabled, rtmpDisabled: _rtmpDisabled, ...source }) =>
+  .transform(({ onvifDisabled: _onvifDisabled, ...source }) =>
     source.role === 'snapshot' ? { ...source, useForSnapshot: false, hotMode: false, preload: false } : source,
   );
 
@@ -372,7 +372,7 @@ export const patchInputSchema = zod
     preload: zod.boolean().default(true),
     muted: zod.boolean().default(false),
     backchannelDisabled: zod.boolean().default(false),
-    // older app versions and plugins on an older sdk still send these, the export settings of the camera decide
+    // older app versions and plugins on an older sdk still send these, a source kept off rtmp keeps the camera off it
     onvifDisabled: zod.boolean().optional(),
     rtmpDisabled: zod.boolean().optional(),
     timeout: zod.number().int().min(5).max(120).optional(),
@@ -398,7 +398,7 @@ export const patchInputSchema = zod
       .optional(),
   })
   .strict()
-  .transform(({ onvifDisabled: _onvifDisabled, rtmpDisabled: _rtmpDisabled, ...source }) =>
+  .transform(({ onvifDisabled: _onvifDisabled, ...source }) =>
     source.role === 'snapshot' ? { ...source, useForSnapshot: false, hotMode: false, preload: false } : source,
   );
 
@@ -689,7 +689,16 @@ export function cameraPresets(power: CameraPower | undefined, isCloud: boolean):
   return { activityMode: 'always-on', snapshotMode: 'interval', recordingMode: 'continuous', keepConnected: true };
 }
 
-export const createCameraSchema = createCameraBaseSchema.transform((data) => {
+function keptOffRtmp(sources: { role: string; rtmpDisabled?: boolean }[]): boolean {
+  return sources.some((source) => source.role !== 'snapshot' && source.rtmpDisabled === true);
+}
+
+function withoutRtmpFlag<T extends { rtmpDisabled?: boolean }>(sources: T[]): Omit<T, 'rtmpDisabled'>[] {
+  return sources.map(({ rtmpDisabled: _rtmpDisabled, ...source }) => source);
+}
+
+export const createCameraSchema = createCameraBaseSchema.transform(({ sources, ...rest }) => {
+  const data = { ...rest, sources: withoutRtmpFlag(sources), ...(keptOffRtmp(sources) && { exportSettings: { ...rest.exportSettings, rtmp: false } }) };
   const allUrls = data.sources.flatMap((source) => source.urls);
 
   if (data.isCloud || hasCloudProtocol(allUrls)) {
@@ -728,19 +737,12 @@ export const patchCameraSchema = zod
     frameWorkerSettings: frameWorkerSettingsSchema.partial().optional(),
   })
   .strict()
-  .transform((data) => {
-    if (data.sources) {
-      const allUrls = data.sources.flatMap((source) => source.urls);
+  .transform(({ sources, ...data }) => {
+    if (!sources) return data;
 
-      if (data.isCloud === true || hasCloudProtocol(allUrls)) {
-        return {
-          ...data,
-          isCloud: true,
-        };
-      }
-    }
-
-    return data;
+    const patch = { ...data, sources: withoutRtmpFlag(sources), ...(keptOffRtmp(sources) && { exportSettings: { ...data.exportSettings, rtmp: false } }) };
+    const allUrls = patch.sources.flatMap((source) => source.urls);
+    return data.isCloud === true || hasCloudProtocol(allUrls) ? { ...patch, isCloud: true } : patch;
   });
 
 export const previewCameraSchema = zod

@@ -130,6 +130,7 @@ export class SensorRegistry {
     const onCameraChanged = (payload: unknown): void => {
       const { cameraId, property } = payload as { cameraId?: string; property?: string };
       if (cameraId && property === 'room') this.onCameraRoomChanged(cameraId);
+      if (cameraId && property === 'privacy') this.republishDetections(cameraId);
     };
     bus.onEvent('camera:property:changed', onCameraChanged);
     this.disposables.push(() => bus.offEvent('camera:property:changed', onCameraChanged));
@@ -1547,6 +1548,25 @@ export class SensorRegistry {
     this.safePublish(record && privateSince(record) !== undefined ? ns.sensorPrivateSubject : ns.sensorSubject, event);
     if (tickRate) return;
     this.safePublish(ns.sensorStateSubject, event);
+  }
+
+  private republishDetections(cameraId: string): void {
+    for (const record of this.records.values()) {
+      if (!record.assignedCameraIds.includes(cameraId)) continue;
+      const state = this.getSensor(record._id)?.getState();
+      if (!state) continue;
+
+      const ns = NamespaceManager.sensorEventNamespaces(record._id);
+      const shown = forViewer(record, state).properties;
+      const publish = (subject: string, properties: Record<string, unknown>): void => {
+        for (const [property, value] of Object.entries(properties)) {
+          if (!isDetectionProperty(property)) continue;
+          this.safePublish(subject, { type: 'property:changed', data: { sensorId: record._id, sensorType: record.type, property, value, timestamp: Date.now() } });
+        }
+      };
+      publish(ns.sensorSubject, shown);
+      if (shown !== state.properties) publish(ns.sensorPrivateSubject, state.properties);
+    }
   }
 
   private watchesPrivateCamera(sensorId: string): boolean {

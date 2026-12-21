@@ -85,19 +85,7 @@ import type {
   NotificationUnmuteQueryInput,
   UpdateDeviceInput,
 } from '../schemas/notifications.schema.js';
-import type {
-  ActionPluginInput,
-  BulkInstallPluginsInput,
-  BulkPluginNamesInput,
-  InstallPluginInput,
-  RemoveStorageQueryInput,
-  TestAudioInput,
-  TestClassifierInput,
-  TestFaceInput,
-  TestLicensePlateInput,
-  TestMotionInput,
-  TestObjectInput,
-} from '../schemas/plugins.schema.js';
+import type { ActionPluginInput, BulkInstallPluginsInput, BulkPluginNamesInput, InstallPluginInput, RemoveStorageQueryInput } from '../schemas/plugins.schema.js';
 import type { CloudflareManagedConnectInput, PairInitInput, PairPollInput, PatchRemoteInput, PutRelayInput, PutWebrtcInput } from '../schemas/remote.schema.js';
 import type { CreateSensorDeviceInput, CreateVirtualSensorInput, PatchSensorDeviceInput, PatchSensorInput, SensorCommandInput } from '../schemas/sensors.schema.js';
 import type {
@@ -636,30 +624,6 @@ export interface PluginsConfigPatchRequest {
 
 export interface PluginsActionRequest {
   Body: ActionPluginInput;
-}
-
-export interface PluginsTestMotionRequest {
-  Body: TestMotionInput;
-}
-
-export interface PluginsTestObjectRequest {
-  Body: TestObjectInput;
-}
-
-export interface PluginsTestAudioRequest {
-  Body: TestAudioInput;
-}
-
-export interface PluginsTestFaceRequest {
-  Body: TestFaceInput;
-}
-
-export interface PluginsTestLicensePlateRequest {
-  Body: TestLicensePlateInput;
-}
-
-export interface PluginsTestClassifierRequest {
-  Body: TestClassifierInput;
 }
 
 export interface PluginsInterfaceQueryType {

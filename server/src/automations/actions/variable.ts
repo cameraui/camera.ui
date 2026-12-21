@@ -1,4 +1,5 @@
 import { inject } from '../../container.js';
+import { MAX_VARIABLE_NAME_LENGTH, MAX_VARIABLE_VALUE_LENGTH } from '../memory.js';
 
 import type { ActionContext } from './types.js';
 
@@ -14,6 +15,7 @@ export function actionVariable(ctx: ActionContext, data: Record<string, unknown>
   }
 
   if (!varName) throw new Error('The variable needs a name');
+  if (varName.length > MAX_VARIABLE_NAME_LENGTH) throw new Error(`The variable name is longer than ${MAX_VARIABLE_NAME_LENGTH} characters`);
   const memory = inject('automationMemory');
   const readAs = `${scope === 'global' ? 'global' : 'state'}.${varName}`;
   if (operator === 'clear') {
@@ -23,6 +25,7 @@ export function actionVariable(ctx: ActionContext, data: Record<string, unknown>
   }
 
   const next = apply(operator, memory.get(scope, ctx.flowId, varName), ctx.resolve(data.value as string));
+  if (next.length > MAX_VARIABLE_VALUE_LENGTH) throw new Error('The value is too large to keep');
   memory.set(scope, ctx.flowId, varName, next, typeof data.ttlMs === 'number' && data.ttlMs > 0 ? data.ttlMs : undefined);
   ctx.variables.set(readAs, next);
 }

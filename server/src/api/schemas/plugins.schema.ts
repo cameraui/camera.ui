@@ -2,14 +2,9 @@ import * as zod from 'zod';
 
 import { PLUGIN_IDENTIFIER_PATTERN } from '../../plugins/types.js';
 import { resolvePluginName } from '../utils/plugin.js';
-import { uploadSchema } from '../utils/upload.js';
 import { paginationQuerySchema } from './common.schema.js';
 
-import type { AudioMetadata, ImageMetadata } from '@camera.ui/sdk';
-import type { MultipartValue } from '@fastify/multipart';
-
 export const ACCEPTED_OBJECT_IMAGE_TYPES = ['image/jpeg', 'image/png'];
-export const MAX_OBJECT_FILE_SIZE = 1024 * 1024 * 2;
 
 export const ACCEPTED_MOTION_VIDEO_TYPES = ['video/mp4', 'video/quicktime'];
 export const MAX_MOTION_FILE_SIZE = 1024 * 1024 * 10;
@@ -17,27 +12,9 @@ export const MAX_MOTION_FILE_SIZE = 1024 * 1024 * 10;
 export const ACCEPTED_AUDIO_TYPES = ['audio/mpeg', 'audio/wav', 'audio/ogg'];
 export const MAX_AUDIO_FILE_SIZE = 1024 * 1024 * 2;
 
-type ConfigFormData = MultipartValue<string>;
-type ImageMetadataFormData = MultipartValue<string>;
-type AudioMetadataFormData = MultipartValue<string>;
-
 function isPluginName(params: { scope?: string; pluginname: string }): boolean {
   return PLUGIN_IDENTIFIER_PATTERN.test(resolvePluginName(params));
 }
-
-const imageUploadSchema = () => uploadSchema(MAX_OBJECT_FILE_SIZE, ACCEPTED_OBJECT_IMAGE_TYPES, 'Max file size is 2 MB', '.jpeg and .png files are accepted');
-
-const configFormSchema = zod.custom<ConfigFormData>().transform((config) => {
-  return JSON.parse(config.value);
-}) as unknown as zod.ZodType<Record<string, any>>;
-
-const imageMetadataFormSchema = zod.custom<ImageMetadataFormData>().transform((metadata) => {
-  return JSON.parse(metadata.value);
-}) as unknown as zod.ZodType<ImageMetadata>;
-
-const audioMetadataFormSchema = zod.custom<AudioMetadataFormData>().transform((metadata) => {
-  return JSON.parse(metadata.value);
-}) as unknown as zod.ZodType<AudioMetadata>;
 
 const pluginVersionSchema = zod
   .string()
@@ -65,41 +42,6 @@ export const actionPluginSchema = zod
   .strict();
 
 export const patchPluginConfigJsonSchema = zod.record(zod.any(), zod.any());
-
-export const testObjectDetectionSchema = zod.object({
-  upload: imageUploadSchema(),
-  metadata: imageMetadataFormSchema,
-  config: configFormSchema,
-});
-
-export const testAudioDetectionSchema = zod.object({
-  upload: uploadSchema(MAX_AUDIO_FILE_SIZE, ACCEPTED_AUDIO_TYPES, 'Max file size is 2 MB', '.mp3, .wav and .ogg files are accepted'),
-  metadata: audioMetadataFormSchema,
-  config: configFormSchema,
-});
-
-export const testMotionDetectionSchema = zod.object({
-  upload: uploadSchema(MAX_MOTION_FILE_SIZE, ACCEPTED_MOTION_VIDEO_TYPES, 'Max file size is 5 MB', '.mp4 files are accepted'),
-  config: configFormSchema,
-});
-
-export const testFaceDetectionSchema = zod.object({
-  upload: imageUploadSchema(),
-  metadata: imageMetadataFormSchema,
-  config: configFormSchema,
-});
-
-export const testLicensePlateDetectionSchema = zod.object({
-  upload: imageUploadSchema(),
-  metadata: imageMetadataFormSchema,
-  config: configFormSchema,
-});
-
-export const testClassifierDetectionSchema = zod.object({
-  upload: imageUploadSchema(),
-  metadata: imageMetadataFormSchema,
-  config: configFormSchema,
-});
 
 export const pluginParamsSchema = zod
   .object({
@@ -140,12 +82,6 @@ export type BulkInstallPluginsInput = zod.output<typeof bulkInstallPluginsSchema
 export type InstallPluginInput = zod.output<typeof installPluginSchema>;
 export type ActionPluginInput = zod.output<typeof actionPluginSchema>;
 export type PatchPluginConfigJsonInput = zod.output<typeof patchPluginConfigJsonSchema>;
-export type TestObjectInput = zod.output<typeof testObjectDetectionSchema>;
-export type TestMotionInput = zod.output<typeof testMotionDetectionSchema>;
-export type TestAudioInput = zod.output<typeof testAudioDetectionSchema>;
-export type TestFaceInput = zod.output<typeof testFaceDetectionSchema>;
-export type TestLicensePlateInput = zod.output<typeof testLicensePlateDetectionSchema>;
-export type TestClassifierInput = zod.output<typeof testClassifierDetectionSchema>;
 export type PluginParamsInput = zod.output<typeof pluginParamsSchema>;
 export type PluginScopedParamsInput = zod.output<typeof pluginScopedParamsSchema>;
 export type SearchQueryInput = zod.output<typeof searchQuerySchema>;

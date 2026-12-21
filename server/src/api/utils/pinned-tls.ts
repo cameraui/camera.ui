@@ -9,6 +9,7 @@ import { certificateFingerprint } from '../../services/config/move.js';
 import type { DetailedPeerCertificate, TLSSocket } from 'node:tls';
 
 const PRIVATE_ROOT_ERRORS = new Set(['SELF_SIGNED_CERT_IN_CHAIN', 'DEPTH_ZERO_SELF_SIGNED_CERT']);
+const PEM_CERTIFICATE = /-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g;
 
 export class PinMismatchError extends Error {}
 
@@ -32,14 +33,15 @@ export async function readPrivateIssuer(host: string, port: number, timeoutMs: n
 }
 
 export function servedFingerprint(cert: string | Buffer, rootCertFile: string): string {
-  const served = new X509Certificate(cert);
+  const [served, ...chain] = (cert.toString().match(PEM_CERTIFICATE) ?? [cert]).map((pem) => new X509Certificate(pem));
+  let candidates = chain;
   try {
-    const ca = new X509Certificate(readFileSync(rootCertFile));
-    if (served.checkIssued(ca) && served.verify(ca.publicKey)) return certificateFingerprint(ca.raw);
+    candidates = [new X509Certificate(readFileSync(rootCertFile)), ...chain];
   } catch {
     // no own CA to pin
   }
-  return certificateFingerprint(served.raw);
+  const issuer = candidates.find((ca) => served.checkIssued(ca) && served.verify(ca.publicKey));
+  return certificateFingerprint((issuer ?? served).raw);
 }
 
 export function pinnedAgent(fingerprint: string, timeoutMs: number): Agent {

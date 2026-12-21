@@ -530,7 +530,13 @@ class WebSocketProxy {
 
       client.on('message', (data) => {
         if (server.readyState !== WebSocket.OPEN) return;
-        firewall.push(this.toBuffer(data));
+        try {
+          firewall.push(this.toBuffer(data));
+        } catch (error) {
+          this.logger.warn(`RPC firewall failed on a frame (connId ${firewallConnId}): ${(error as Error).message}`);
+          if (client.readyState === WebSocket.OPEN) client.close(4400, closeReason('bad frame'));
+          closeUpstream(1000);
+        }
       });
     } else {
       let connectHandled = false;

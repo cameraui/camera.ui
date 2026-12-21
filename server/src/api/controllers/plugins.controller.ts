@@ -32,8 +32,8 @@ import { PluginsService } from '../services/plugins.service.js';
 import { collectBulk, collectBulkParallel } from '../utils/bulk.js';
 import { resolvePluginName } from '../utils/plugin.js';
 
-import type { MultipartFile } from '@fastify/multipart';
 import type { JsonSchema } from '@camera.ui/sdk';
+import type { MultipartFile } from '@fastify/multipart';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Server } from 'socket.io';
 import type { Plugin } from '../../plugins/plugin.js';
@@ -313,6 +313,7 @@ export class PluginsController {
       base64Logo ??= plugin ? await this.readLogoFromPath(join(plugin.installPath, 'logo.png')) : await this.readLogoFromTarball(pluginName);
 
       if (!base64Logo) {
+        if (!plugin) pluginLogoCache.set(cacheKey, '');
         return reply.code(200).send(Buffer.from('').toString('base64'));
       }
 

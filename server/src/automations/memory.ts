@@ -17,6 +17,8 @@ const VARIABLE_PREFIX = 'var:';
 const COOLDOWN_PREFIX = 'cooldown:';
 const MAX_COOLDOWN_KEY_LENGTH = 200;
 const MAX_COOLDOWNS_PER_NODE = 1000;
+export const MAX_VARIABLE_NAME_LENGTH = 200;
+export const MAX_VARIABLE_VALUE_LENGTH = 1024 * 1024;
 
 export class FlowMemory {
   private variables = new Map<string, StoredVariable>();
@@ -27,6 +29,7 @@ export class FlowMemory {
   public load(): void {
     for (const { key, value } of this.db.getRange({ start: VARIABLE_PREFIX, end: `${VARIABLE_PREFIX}￿` })) {
       this.variables.set(key, value as StoredVariable);
+      this.read(key);
     }
     for (const { key, value } of this.db.getRange({ start: COOLDOWN_PREFIX, end: `${COOLDOWN_PREFIX}￿` })) {
       this.cooldowns.set(key, value as number);
