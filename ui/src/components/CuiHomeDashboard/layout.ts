@@ -83,7 +83,11 @@ export const HOME_SPECS = {
     sizes: { tile: TILE_SIZES.tile, flat3: TILE_SIZES.flat3, flat4: TILE_SIZES.flat4, widget: TILE_SIZES.widget, wide: TILE_SIZES.wide, large: TILE_SIZES.large },
     range: { w: [2, 8], h: [2, 6] },
   },
-  automation: { initial: 'row2', sizes: { row2: TILE_SIZES.row2, row3: TILE_SIZES.row3, tile: TILE_SIZES.tile, flat3: TILE_SIZES.flat3 } },
+  automation: {
+    initial: 'row2',
+    sizes: { row2: TILE_SIZES.row2, row3: TILE_SIZES.row3, tile: TILE_SIZES.tile, flat3: TILE_SIZES.flat3, flat4: TILE_SIZES.flat4 },
+    range: { w: [2, 4], h: [1, 2] },
+  },
   clock: {
     initial: 'tile',
     sizes: { row2: TILE_SIZES.row2, tile: TILE_SIZES.tile, flat4: TILE_SIZES.flat4, wide: TILE_SIZES.wide, broad: sized('widget', [6, 3], [6, 3], [4, 3]) },
