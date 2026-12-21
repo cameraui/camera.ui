@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { isIPv4, isIPv6 } from 'node:net';
 
 import { inject } from '../../container.js';
 import { oauthRegisterSchema } from '../schemas/oauth.schema.js';
@@ -7,7 +8,7 @@ import { OAUTH_ACCESS_PREFIX, OAUTH_LIFETIME, OAUTH_REFRESH_PREFIX, OAUTH_SCOPE 
 import type { OAuthClientInformationFull, OAuthMetadata, OAuthProtectedResourceMetadata, OAuthTokens } from '@modelcontextprotocol/sdk/shared/auth.js';
 import type { FastifyRequest } from 'fastify';
 import type { Database } from '../database/index.js';
-import type { OAuthAuthorizeInput } from '../schemas/oauth.schema.js';
+import type { OAuthAuthorizeInput, OAuthRegisterInput } from '../schemas/oauth.schema.js';
 import type { ConnectedAppInfo, DBOAuthClient, DBOAuthGrant, OAuthClientAuthMethod, OAuthConsentRequest, OAuthRedirectTarget } from '../types/index.js';
 
 export const MCP_RESOURCE_PATH = '/api/assistant/mcp';
@@ -23,7 +24,7 @@ export interface OAuthClientCredentials {
   clientSecret?: string;
 }
 
-export type OAuthAuthorizeOutcome = { request: string } | { redirect: string } | { failure: 'unknown_client' | 'invalid_redirect' };
+export type OAuthAuthorizeOutcome = { request: string } | { failure: 'unknown_client' | 'invalid_redirect' | 'invalid_request' | 'busy' };
 
 interface PendingRequest {
   clientId: string;
@@ -48,12 +49,16 @@ interface AuthorizationCode {
 const AUTH_METHODS: OAuthClientAuthMethod[] = ['none', 'client_secret_post', 'client_secret_basic'];
 const BLOCKED_SCHEMES = new Set(['javascript:', 'data:', 'vbscript:', 'file:', 'blob:', 'about:', 'ws:', 'wss:', 'ftp:']);
 const MAX_CLIENTS = 100;
+const MAX_PENDING_REQUESTS = 500;
+const MAX_PENDING_PER_CLIENT = 20;
+const MAX_APPS_PER_USER = 10;
 const REGISTRATIONS_PER_HOUR = 20;
 const TOUCH_INTERVAL_MS = 60_000;
 
 const pendingRequests = new Map<string, PendingRequest>();
 const codes = new Map<string, AuthorizationCode>();
 const registrations = new Map<string, number[]>();
+let registering: Promise<unknown> = Promise.resolve();
 
 export class OAuthService {
   private dbs: Database;
@@ -107,33 +112,11 @@ export class OAuthService {
     if (!AUTH_METHODS.includes(method)) return oauthError('invalid_client_metadata', `token_endpoint_auth_method ${method} is not supported`);
 
     const now = Date.now();
-    if (!allowRegistration(ip, now)) return oauthError('invalid_request', 'Too many registrations, try again later', 429);
-    if (!(await this.makeRoomForClient())) return oauthError('invalid_request', 'Too many registered clients');
+    if (!allowRegistration(registrationKey(ip), now)) return oauthError('invalid_request', 'Too many registrations, try again later', 429);
 
-    const secret = method === 'none' ? undefined : randomToken();
-    const client: DBOAuthClient = {
-      client_id: randomUUID(),
-      client_secret_hash: secret ? hashToken(secret) : undefined,
-      client_name: cleanName(input.client_name),
-      redirect_uris: input.redirect_uris,
-      token_endpoint_auth_method: method,
-      created_at: now,
-      last_used_at: now,
-      ip,
-    };
-    await this.dbs.oauthClientsDB.put(client.client_id, client);
-
-    return {
-      client_id: client.client_id,
-      client_id_issued_at: Math.floor(now / 1000),
-      ...(secret ? { client_secret: secret, client_secret_expires_at: 0 } : {}),
-      client_name: client.client_name || undefined,
-      redirect_uris: client.redirect_uris,
-      grant_types: ['authorization_code', 'refresh_token'],
-      response_types: ['code'],
-      token_endpoint_auth_method: method,
-      scope: OAUTH_SCOPE,
-    };
+    const done = registering.then(() => this.addClient(input, method, ip, now));
+    registering = done.catch(() => {});
+    return done;
   }
 
   public authorize(query: OAuthAuthorizeInput, issuer: string): OAuthAuthorizeOutcome {
@@ -143,16 +126,16 @@ export class OAuthService {
     const redirectUri = resolveRedirect(client, query.redirect_uri);
     if (!redirectUri) return { failure: 'invalid_redirect' };
 
-    const fail = (error: string, description: string) => ({
-      redirect: withParams(redirectUri, { error, error_description: description, state: query.state, iss: issuer }),
-    });
-    if (query.response_type !== 'code') return fail('unsupported_response_type', 'Only the code response type is supported');
-    if (query.code_challenge_method !== 'S256') return fail('invalid_request', 'PKCE with S256 is required');
-    if (!query.code_challenge || !/^[A-Za-z0-9_-]{43}$/.test(query.code_challenge)) return fail('invalid_request', 'code_challenge is missing or malformed');
-    if (query.resource !== undefined && !isMcpResource(query.resource)) return fail('invalid_target', 'Tokens are only issued for the MCP endpoint');
+    if (query.response_type !== 'code' || query.code_challenge_method !== 'S256') return { failure: 'invalid_request' };
+    if (!query.code_challenge || !/^[A-Za-z0-9_-]{43}$/.test(query.code_challenge)) return { failure: 'invalid_request' };
+    if (query.resource !== undefined && !isMcpResource(query.resource)) return { failure: 'invalid_request' };
 
     const now = Date.now();
     prune(pendingRequests, now);
+    const open = [...pendingRequests.values()];
+    if (open.length >= MAX_PENDING_REQUESTS || open.filter((request) => request.clientId === client.client_id).length >= MAX_PENDING_PER_CLIENT) {
+      return { failure: 'busy' };
+    }
     const id = randomToken();
     pendingRequests.set(id, {
       clientId: client.client_id,
@@ -182,6 +165,15 @@ export class OAuthService {
 
     if (!approve) {
       return withParams(request.redirectUri, { error: 'access_denied', error_description: 'The user denied access', state: request.state, iss: request.issuer });
+    }
+    const apps = new Set(this.grantsOf(userId).map((grant) => grant.client_id));
+    if (!apps.has(request.clientId) && apps.size >= MAX_APPS_PER_USER) {
+      return withParams(request.redirectUri, {
+        error: 'access_denied',
+        error_description: 'This account has too many connected apps, remove one in camera.ui first',
+        state: request.state,
+        iss: request.issuer,
+      });
     }
 
     const now = Date.now();
@@ -400,15 +392,49 @@ export class OAuthService {
     return new Set([...this.dbs.oauthGrantsDB.getRange()].map(({ value }) => value.client_id));
   }
 
-  private async makeRoomForClient(): Promise<boolean> {
+  private async addClient(input: OAuthRegisterInput, method: OAuthClientAuthMethod, ip: string, now: number): Promise<OAuthClientInformationFull | OAuthError> {
+    if (!(await this.makeRoomForClient(now))) return oauthError('invalid_request', 'Too many registered clients');
+
+    const secret = method === 'none' ? undefined : randomToken();
+    const client: DBOAuthClient = {
+      client_id: randomUUID(),
+      client_secret_hash: secret ? hashToken(secret) : undefined,
+      client_name: cleanName(input.client_name),
+      redirect_uris: input.redirect_uris,
+      token_endpoint_auth_method: method,
+      created_at: now,
+      last_used_at: now,
+      ip,
+    };
+    await this.dbs.oauthClientsDB.put(client.client_id, client);
+
+    return {
+      client_id: client.client_id,
+      client_id_issued_at: Math.floor(now / 1000),
+      ...(secret ? { client_secret: secret, client_secret_expires_at: 0 } : {}),
+      client_name: client.client_name || undefined,
+      redirect_uris: client.redirect_uris,
+      grant_types: ['authorization_code', 'refresh_token'],
+      response_types: ['code'],
+      token_endpoint_auth_method: method,
+      scope: OAUTH_SCOPE,
+    };
+  }
+
+  private async makeRoomForClient(now: number): Promise<boolean> {
     const clients = [...this.dbs.oauthClientsDB.getRange()].map(({ value }) => value);
-    if (clients.length < MAX_CLIENTS) return true;
+    const excess = clients.length - MAX_CLIENTS + 1;
+    if (excess <= 0) return true;
 
-    const inUse = this.clientsInUse();
-    const oldest = clients.filter((client) => !inUse.has(client.client_id)).sort((a, b) => a.last_used_at - b.last_used_at)[0];
-    if (!oldest) return false;
+    const busy = new Set([
+      ...this.clientsInUse(),
+      ...[...pendingRequests.values(), ...codes.values()].filter((entry) => entry.expiresAt >= now).map((entry) => entry.clientId),
+    ]);
+    const fresh = now - OAUTH_LIFETIME.REQUEST_MS - OAUTH_LIFETIME.CODE_MS;
+    const evictable = clients.filter((client) => !busy.has(client.client_id) && client.created_at < fresh).sort((a, b) => a.last_used_at - b.last_used_at);
+    if (evictable.length < excess) return false;
 
-    await this.dbs.oauthClientsDB.remove(oldest.client_id);
+    for (const client of evictable.slice(0, excess)) await this.dbs.oauthClientsDB.remove(client.client_id);
     return true;
   }
 
@@ -471,12 +497,25 @@ function prune(entries: Map<string, { expiresAt: number }>, now: number): void {
   }
 }
 
-function allowRegistration(ip: string, now: number): boolean {
-  const recent = (registrations.get(ip) ?? []).filter((at) => now - at < 3_600_000);
+function allowRegistration(key: string, now: number): boolean {
+  const recent = (registrations.get(key) ?? []).filter((at) => now - at < 3_600_000);
   const allowed = recent.length < REGISTRATIONS_PER_HOUR;
   if (allowed) recent.push(now);
-  registrations.set(ip, recent);
+  registrations.set(key, recent);
   return allowed;
+}
+
+function registrationKey(ip: string): string {
+  if (isIPv4(ip) || !isIPv6(ip)) return ip;
+  if (ip.toLowerCase().startsWith('::ffff:') && isIPv4(ip.slice(7))) return ip.slice(7);
+  const [head, tail = ''] = ip.split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const groups = ip.includes('::') ? [...left, ...Array<string>(8 - left.length - right.length).fill('0'), ...right] : left;
+  return `${groups
+    .slice(0, 4)
+    .map((group) => Number.parseInt(group, 16).toString(16))
+    .join(':')}::/64`;
 }
 
 function randomToken(): string {

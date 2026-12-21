@@ -4009,6 +4009,8 @@ export default {
       unknown_client: 'Diese App ist hier nicht registriert. Starte die Verbindung in der App neu.',
       invalid_redirect: 'Die App wollte dich an eine Adresse schicken, die sie nicht registriert hat. Die Verbindung wurde abgebrochen.',
       mcp_disabled: 'MCP ist auf diesem Server aus. Ein Admin kann es in den Assistent-Einstellungen einschalten.',
+      invalid_request: 'Die App hat eine unvollständige Anmeldung geschickt. Starte die Verbindung in der App neu.',
+      busy: 'Gerade warten zu viele Anmeldungen. Versuch es in ein paar Minuten noch mal.',
     },
     firststeps: {
       complete: 'Fertig',

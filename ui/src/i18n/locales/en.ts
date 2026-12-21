@@ -3989,6 +3989,8 @@ export default {
       unknown_client: 'This app is not registered here. Start the connection in the app again.',
       invalid_redirect: 'The app wanted to send you to an address it did not register. The connection was stopped.',
       mcp_disabled: 'MCP is turned off on this server. An admin can turn it on in the assistant settings.',
+      invalid_request: 'The app sent an incomplete sign-in request. Start the connection in the app again.',
+      busy: 'Too many sign-ins are waiting right now. Try again in a few minutes.',
     },
     firststeps: {
       complete: 'Complete',

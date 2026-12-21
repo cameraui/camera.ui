@@ -77,6 +77,8 @@ function problemText(error: unknown): string {
   if (error === 'unknown_client') return t('views.authorize.unknown_client');
   if (error === 'invalid_redirect') return t('views.authorize.invalid_redirect');
   if (error === 'mcp_disabled') return t('views.authorize.mcp_disabled');
+  if (error === 'invalid_request') return t('views.authorize.invalid_request');
+  if (error === 'busy') return t('views.authorize.busy');
   return t('views.authorize.expired');
 }
 

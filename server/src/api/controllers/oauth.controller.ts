@@ -39,7 +39,6 @@ export class OAuthController {
 
     const outcome = this.service.authorize(req.query, requestIssuer(req));
     if ('request' in outcome) return reply.redirect(`${CONSENT_PAGE}?request=${encodeURIComponent(outcome.request)}`);
-    if ('redirect' in outcome) return reply.redirect(outcome.redirect);
     return reply.redirect(`${CONSENT_PAGE}?error=${outcome.failure}`);
   }
 
