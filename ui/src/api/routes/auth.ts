@@ -6,6 +6,7 @@ import { i18n } from '@/i18n/index.js';
 import type { LoginUserData } from '@/connection/index.js';
 import type { LoginUserInput } from '@/schemas/users.schema.js';
 import type {
+  AccountAppInfo,
   ApiTokenCreatedResponse,
   ApiTokenInfo,
   ConnectedAppInfo,
@@ -84,6 +85,16 @@ export async function listConnectedAppsFn(signal?: AbortSignal): Promise<Connect
     return response.data ?? [];
   } catch (error) {
     // the app can be newer than the server it talks to
+    if (isAxiosError(error) && error.response?.status === 404) return [];
+    throw error;
+  }
+}
+
+export async function listAllConnectedAppsFn(signal?: AbortSignal): Promise<AccountAppInfo[]> {
+  try {
+    const response: AxiosResponse<AccountAppInfo[]> = await api.get('/oauth/apps/all', { signal });
+    return response.data ?? [];
+  } catch (error) {
     if (isAxiosError(error) && error.response?.status === 404) return [];
     throw error;
   }
@@ -177,6 +188,10 @@ export class AuthQuery {
     },
     {
       name: 'listConnectedAppsQuery',
+      enabled: true,
+    },
+    {
+      name: 'listAllConnectedAppsQuery',
       enabled: true,
     },
   ]);
@@ -278,6 +293,14 @@ export class AuthQuery {
       queryKey: ['auth', 'connectedApps'],
       queryFn: ({ signal }) => listConnectedAppsFn(signal),
       enabled: () => this.queryActivator.value.some((query) => query.name === 'listConnectedAppsQuery' && query.enabled),
+    });
+  }
+
+  public listAllConnectedAppsQuery() {
+    return useQueryEnhanced({
+      queryKey: ['auth', 'connectedApps', 'all'],
+      queryFn: ({ signal }) => listAllConnectedAppsFn(signal),
+      enabled: () => this.queryActivator.value.some((query) => query.name === 'listAllConnectedAppsQuery' && query.enabled),
     });
   }
 

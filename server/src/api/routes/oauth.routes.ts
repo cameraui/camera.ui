@@ -1,5 +1,5 @@
 import { OAuthController } from '../controllers/oauth.controller.js';
-import { onlySessionCanDoThisAction } from '../middlewares/authPermission.middleware.js';
+import { onlyAdminCanDoThisAction, onlySessionCanDoThisAction } from '../middlewares/authPermission.middleware.js';
 import { validJWTNeeded } from '../middlewares/authValidation.middleware.js';
 import { oauthAnswerSchema, oauthAppParamsSchema, oauthAuthorizeQuerySchema, oauthRequestParamsSchema } from '../schemas/oauth.schema.js';
 import { MCP_RESOURCE_PATH } from '../services/oauth.service.js';
@@ -86,6 +86,17 @@ export const OAuthRoute: FastifyPluginAsync = async (app) => {
     schema: {
       tags: ['OAuth'],
       summary: 'List the apps connected to the current user',
+    },
+  });
+
+  app.route({
+    url: '/apps/all',
+    method: 'GET',
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    handler: controller.listAllApps.bind(controller),
+    schema: {
+      tags: ['OAuth'],
+      summary: 'List the apps connected to any user (admin only)',
     },
   });
 

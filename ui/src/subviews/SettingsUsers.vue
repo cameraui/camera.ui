@@ -107,6 +107,41 @@
           </template>
         </Card>
       </div>
+
+      <div v-if="connectedApps?.length">
+        <span class="card-title">{{ $t('views.settings.connected_apps.all_title') }}</span>
+        <Card class="cui-card">
+          <template #content>
+            <div class="flex flex-col gap-6">
+              <span class="text-sm">{{ $t('views.settings.connected_apps.all_info') }}</span>
+
+              <CuiDataTable ref="appsTableRef" :value="connectedApps" data-key="id" :pt="CUI_DATA_TABLE_PT" striped-rows scrollable>
+                <Column field="name" sortable :header="$t('views.settings.connected_apps.name_label')">
+                  <template #body="{ data }">
+                    <div class="flex flex-col min-w-0" :data-row-id="data.id">
+                      <span class="text-sm font-semibold text-color truncate">{{ data.name || $t('views.settings.connected_apps.unnamed') }}</span>
+                      <span class="text-xs text-muted truncate font-mono">{{ data.redirect.host }}</span>
+                    </div>
+                  </template>
+                </Column>
+                <Column field="username" sortable :header="$t('views.settings.connected_apps.user_label')" />
+                <Column field="last_used_at" sortable :header="$t('views.settings.connected_apps.last_used')">
+                  <template #body="{ data }">
+                    <span class="text-xs text-muted">{{ formatRelativeTime(data.last_used_at) }}</span>
+                  </template>
+                </Column>
+                <Column field="action" header-class="p-0 pr-2" class="p-0 pr-2 cui-entry-cell">
+                  <template #body="{ data }">
+                    <div class="cui-entry-tools justify-end">
+                      <CuiEntryMore :disabled="removingAppId === data.id" @click="appMenu.openFrom" />
+                    </div>
+                  </template>
+                </Column>
+              </CuiDataTable>
+            </div>
+          </template>
+        </Card>
+      </div>
     </div>
   </div>
 </template>
@@ -114,6 +149,7 @@
 <script setup lang="ts">
 import TrashIcon from '~icons/mdi/delete-outline';
 import ResetPasswordIcon from '~icons/mdi/lock-reset';
+import DisconnectIcon from '~icons/mdi/link-variant-off';
 import LogoutIcon from '~icons/mdi/logout';
 import EditIcon from '~icons/mdi/account-edit';
 
@@ -121,12 +157,13 @@ import { AuthQuery } from '@/api/routes/auth.js';
 import { UsersQuery } from '@/api/routes/users.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
 import { entryRowId } from '@/common/entryMenu.js';
+import { formatRelativeTime } from '@/common/utils.js';
 import { CUI_DATA_TABLE_PT } from '@/components/CuiDataTable/types.js';
 
 import type { SecretCreatedProps } from '@/components/CuiDialog/templates/SecretCreated/types.js';
 import type { UserFormProps } from '@/components/CuiDialog/templates/UserForm/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
-import type { DBUser, PaginationQuery } from '@shared/types';
+import type { AccountAppInfo, DBUser, PaginationQuery } from '@shared/types';
 
 const SecretCreatedDialog = asyncComponent(() => import('@/components/CuiDialog/templates/SecretCreated/SecretCreated.vue'));
 const UserFormDialog = asyncComponent(() => import('@/components/CuiDialog/templates/UserForm/UserForm.vue'));
@@ -148,12 +185,17 @@ const { mutate: removeUser, isPending: removeLoading } = usersQuery.removeUserQu
 const { mutateAsync: resetUserPassword } = usersQuery.resetUserPasswordQuery();
 const { data: userSessions, isBusy: tokensLoading } = authQuery.listAllSessionsQuery(sessionsPagination);
 const { mutate: revokeSession, isPending: revokeLoading } = authQuery.revokeSessionQuery();
+const { data: connectedApps } = authQuery.listAllConnectedAppsQuery();
+const { mutateAsync: removeConnectedApp } = authQuery.removeConnectedAppQuery();
+const removingAppId = ref<string | null>(null);
 
 const usersTableRef = useTemplateRef('usersTableRef');
 const sessionsTableRef = useTemplateRef('sessionsTableRef');
+const appsTableRef = useTemplateRef('appsTableRef');
 
 const userMenu = useEntryMenu(usersTableRef, { selector: '.p-datatable-tbody > tr', items: userMenuItems });
 const sessionMenu = useEntryMenu(sessionsTableRef, { selector: '.p-datatable-tbody > tr', items: sessionMenuItems });
+const appMenu = useEntryMenu(appsTableRef, { selector: '.p-datatable-tbody > tr', items: appMenuItems });
 
 const isLoading = computed(() => usersLoading.value || removeLoading.value);
 
@@ -199,6 +241,42 @@ function sessionMenuItems(entry: HTMLElement): MenuItem[] {
       onClick: () => revokeSession({ id: session.id }),
     },
   ];
+}
+
+function appMenuItems(entry: HTMLElement): MenuItem[] {
+  const app = connectedApps.value?.find((item) => item.id === entryRowId(entry));
+  if (!app) return [];
+  return [
+    {
+      key: 'disconnect',
+      label: t('views.settings.connected_apps.disconnect'),
+      icon: DisconnectIcon,
+      disabled: removingAppId.value === app.id,
+      buttonProps: { severity: 'danger' },
+      onClick: () => confirmRemoveApp(app),
+    },
+  ];
+}
+
+function confirmRemoveApp(app: AccountAppInfo) {
+  dialog.openTextDialog({
+    data: {
+      title: t('views.settings.connected_apps.disconnect_title'),
+      contentText: t('views.settings.connected_apps.disconnect_confirm', { name: app.name || t('views.settings.connected_apps.unnamed') }),
+      confirmText: t('views.settings.connected_apps.disconnect'),
+      confirmButtonProps: { severity: 'danger' },
+    },
+    onConfirm: async () => {
+      removingAppId.value = app.id;
+      try {
+        await removeConnectedApp({ id: app.id });
+      } catch {
+        // the mutation already shows the error
+      } finally {
+        removingAppId.value = null;
+      }
+    },
+  });
 }
 
 function openUserDialog(user?: DBUser) {

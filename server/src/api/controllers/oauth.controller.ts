@@ -1,5 +1,6 @@
 import { inject } from '../../container.js';
 import { INGRESS_DEVICE_PREFIX } from '../../services/config/constants.js';
+import { isAdminRequest } from '../middlewares/authPermission.middleware.js';
 import { clientCredentials, field, OAuthService, requestIssuer } from '../services/oauth.service.js';
 
 import type { FastifyReply, FastifyRequest } from 'fastify';
@@ -84,8 +85,12 @@ export class OAuthController {
     return reply.send(this.service.listApps(req.locals.user!._id));
   }
 
+  public listAllApps(_req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): FastifyReply {
+    return reply.send(this.service.listAllApps());
+  }
+
   public async removeApp(req: FastifyRequest<AuthLoginRequest & { Params: OAuthAppParamsInput }>, reply: FastifyReply): Promise<FastifyReply> {
-    const removed = await this.service.removeApp(req.locals.user!._id, req.params.id);
+    const removed = await this.service.removeApp(req.locals.user!._id, req.params.id, isAdminRequest(req));
     if (!removed) return reply.code(404).send({ statusCode: 404, message: 'App not found' });
     return reply.code(204).send();
   }

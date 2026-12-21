@@ -9,7 +9,7 @@ import type { OAuthClientInformationFull, OAuthMetadata, OAuthProtectedResourceM
 import type { FastifyRequest } from 'fastify';
 import type { Database } from '../database/index.js';
 import type { OAuthAuthorizeInput, OAuthRegisterInput } from '../schemas/oauth.schema.js';
-import type { ConnectedAppInfo, DBOAuthClient, DBOAuthGrant, OAuthClientAuthMethod, OAuthConsentRequest, OAuthRedirectTarget } from '../types/index.js';
+import type { AccountAppInfo, ConnectedAppInfo, DBOAuthClient, DBOAuthGrant, OAuthClientAuthMethod, OAuthConsentRequest, OAuthRedirectTarget } from '../types/index.js';
 
 export const MCP_RESOURCE_PATH = '/api/assistant/mcp';
 
@@ -228,22 +228,19 @@ export class OAuthService {
 
   public listApps(userId: string): ConnectedAppInfo[] {
     return this.grantsOf(userId)
-      .map((grant) => {
-        const client = this.dbs.oauthClientsDB.get(grant.client_id);
-        return {
-          id: grant.id,
-          name: client?.client_name ?? '',
-          redirect: redirectTarget(client?.redirect_uris[0] ?? ''),
-          created_at: grant.created_at,
-          last_used_at: grant.last_used_at,
-        };
-      })
+      .map((grant) => this.appInfo(grant))
       .sort((a, b) => b.created_at - a.created_at);
   }
 
-  public async removeApp(userId: string, id: string): Promise<boolean> {
+  public listAllApps(): AccountAppInfo[] {
+    return [...this.dbs.oauthGrantsDB.getRange()]
+      .map(({ value: grant }) => ({ ...this.appInfo(grant), username: this.dbs.usersDB.get(grant.user_id)?.username ?? '' }))
+      .sort((a, b) => b.created_at - a.created_at);
+  }
+
+  public async removeApp(userId: string, id: string, anyAccount = false): Promise<boolean> {
     const grant = this.dbs.oauthGrantsDB.get(id);
-    if (grant?.user_id !== userId) return false;
+    if (!grant || (!anyAccount && grant.user_id !== userId)) return false;
 
     await this.dbs.oauthGrantsDB.remove(id);
     return true;
@@ -382,6 +379,17 @@ export class OAuthService {
     const client = clientId ? this.dbs.oauthClientsDB.get(clientId) : undefined;
     if (!client?.client_secret_hash) return client;
     return clientSecret && sameHash(hashToken(clientSecret), client.client_secret_hash) ? client : undefined;
+  }
+
+  private appInfo(grant: DBOAuthGrant): ConnectedAppInfo {
+    const client = this.dbs.oauthClientsDB.get(grant.client_id);
+    return {
+      id: grant.id,
+      name: client?.client_name ?? '',
+      redirect: redirectTarget(client?.redirect_uris[0] ?? ''),
+      created_at: grant.created_at,
+      last_used_at: grant.last_used_at,
+    };
   }
 
   private grantsOf(userId: string): DBOAuthGrant[] {

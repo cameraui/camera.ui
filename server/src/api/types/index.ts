@@ -211,6 +211,10 @@ export interface ConnectedAppInfo {
   last_used_at: number;
 }
 
+export interface AccountAppInfo extends ConnectedAppInfo {
+  username: string;
+}
+
 export interface OAuthRedirectTarget {
   host: string;
   local: boolean;
