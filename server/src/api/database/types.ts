@@ -927,6 +927,12 @@ export interface DBWebPushDevice {
   sessionDeviceId?: string;
 }
 
+export interface DBPrivacySpan {
+  cameraId: string;
+  from: number;
+  to: number;
+}
+
 export interface DBPushSession {
   readonly _id: string;
   pluginName: string;

@@ -1,4 +1,4 @@
-import { forViewer, privateSince } from '../../sensors/privacy.js';
+import { forViewer, hiddenFromViewer } from '../../sensors/privacy.js';
 import { isAdminRequest } from '../middlewares/authPermission.middleware.js';
 import { SensorsService } from '../services/sensors.service.js';
 
@@ -102,8 +102,9 @@ export class SensorsController {
       if (!history) {
         return reply.code(404).send({ statusCode: 404, message: 'Sensor not found' });
       }
-      const since = isAdminRequest(req) ? undefined : privateSince(this.service.getById(req.params.id)!);
-      return reply.code(200).send({ history: since === undefined ? history : history.filter((entry) => entry.timestamp < since) });
+      if (isAdminRequest(req)) return reply.code(200).send({ history });
+      const hidden = hiddenFromViewer(this.service.getById(req.params.id)!);
+      return reply.code(200).send({ history: history.filter((entry) => !hidden(entry.timestamp)) });
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
     }

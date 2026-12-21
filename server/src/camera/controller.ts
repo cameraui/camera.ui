@@ -6,6 +6,7 @@ import { inject } from '../container.js';
 import { emitInternalEvent } from '../internal-bus.js';
 import { PLUGIN_STATUS } from '../plugins/types.js';
 import { NamespaceManager } from '../rpc/namespaces.js';
+import { recordPrivacySpan } from '../sensors/privacy.js';
 import { buildSnapshotUrl, buildTargetUrl, createSourceName, isTalkUrl } from '../utils/camera.js';
 import { scaleJpeg } from '../utils/image.js';
 import { getSourceCodecInfo, setSourceCodecInfo } from './codecCache.js';
@@ -826,6 +827,9 @@ export class CameraController extends CameraDevice implements CameraDeviceInterf
 
         if (oldCamera.privacy.enabled !== newCamera.privacy.enabled) {
           emitInternalEvent('camera:snapshot:updated', { cameraId: this.id, cameraName: this.name });
+          if (oldCamera.privacy.since !== undefined && !newCamera.privacy.enabled) {
+            recordPrivacySpan(this.id, oldCamera.privacy.since, Date.now()).catch((error) => this.logger.warn(`Could not keep the privacy span: ${error.message}`));
+          }
         }
 
         const paused = detectionPaused(newCamera);

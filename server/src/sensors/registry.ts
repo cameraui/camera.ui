@@ -23,7 +23,7 @@ import {
 } from '../sensors/types.js';
 import { composeDeviceState, pickPrimary, sanitizeDeviceInfo } from './devices.js';
 import { SensorNotifier } from './notify.js';
-import { forViewer, isDetectionProperty, privateSince } from './privacy.js';
+import { forgetPrivacySpans, forViewer, isDetectionProperty, privateSince } from './privacy.js';
 import { sensorRoomId } from './room.js';
 import { isSensorInUse, isSourceFor } from './slots.js';
 import { resolvePropertySpecs, sanitizePropertySpecs } from './specs.js';
@@ -123,7 +123,9 @@ export class SensorRegistry {
     const bus = inject('internalBus');
     const onCameraRemoved = (payload: unknown): void => {
       const { cameraId } = payload as { cameraId?: string };
-      if (cameraId) this.onCameraRemoved(cameraId);
+      if (!cameraId) return;
+      this.onCameraRemoved(cameraId);
+      forgetPrivacySpans(cameraId).catch(() => {});
     };
     bus.onEvent('camera:removed', onCameraRemoved);
     this.disposables.push(() => bus.offEvent('camera:removed', onCameraRemoved));
