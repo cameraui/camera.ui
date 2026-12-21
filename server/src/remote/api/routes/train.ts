@@ -73,7 +73,7 @@ export class TrainRoute {
     const createRes = await this.fetchCloud()('/api/v1/train/submissions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(document),
+      body: JSON.stringify({ ...document, image_bytes: image.byteLength }),
     });
     await assertResponseOk(createRes);
     const created = (await createRes.json()) as TrainSubmissionCreateResponse;
