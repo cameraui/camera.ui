@@ -1,12 +1,11 @@
-import { CALLER_ROLE_HEADER } from '@camera.ui/rpc';
+import { CALLER_CONN_HEADER, CALLER_ROLE_HEADER } from '@camera.ui/rpc';
 
 const CRLF = Buffer.from('\r\n');
 const MAX_CONTROL_LINE = 16384;
 const MAX_HEADERS = 65536;
 const HEADER_VERSION = 'NATS/1.0';
 const VIEWER_FIELD = `${CALLER_ROLE_HEADER}: viewer`;
-const VIEWER_HEADERS = Buffer.from(`${HEADER_VERSION}\r\n${VIEWER_FIELD}\r\n\r\n`);
-const ROLE_NAME = CALLER_ROLE_HEADER.toLowerCase();
+const STAMPED_NAMES = [CALLER_ROLE_HEADER.toLowerCase(), CALLER_CONN_HEADER.toLowerCase()];
 const HEADER_FIELD = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+:[ -~]*$/;
 
 interface PendingHeaders {
@@ -31,6 +30,8 @@ export class NatsSubFirewall {
   private closed = false;
   private readonly allowedPrefixes: string[];
   private readonly replyPrefixes: string[];
+  private readonly stamp: string[];
+  private readonly stampedHeaders: Buffer;
 
   constructor(
     connId: string,
@@ -39,6 +40,8 @@ export class NatsSubFirewall {
   ) {
     this.allowedPrefixes = [`rpc.reply.${connId}`, `rpc.cb.${connId}`, `_rpc.cb.${connId}`, `_rpc.iterator.${connId}`, `_INBOX.${connId}`];
     this.replyPrefixes = [`rpc.reply.${connId}`, `_INBOX.${connId}`];
+    this.stamp = [VIEWER_FIELD, `${CALLER_CONN_HEADER}: ${connId}`];
+    this.stampedHeaders = headerBlock([], this.stamp);
     if (userId) {
       this.allowedPrefixes.push(`notifications.user.${userId}`);
     }
@@ -176,8 +179,8 @@ export class NatsSubFirewall {
     const target = tokens.join(' ');
     if (verb === 'PUB') {
       const [size] = sizes;
-      this.hooks.forward(Buffer.from(`HPUB ${target} ${VIEWER_HEADERS.length} ${VIEWER_HEADERS.length + size}\r\n`));
-      this.hooks.forward(VIEWER_HEADERS);
+      this.hooks.forward(Buffer.from(`HPUB ${target} ${this.stampedHeaders.length} ${this.stampedHeaders.length + size}\r\n`));
+      this.hooks.forward(this.stampedHeaders);
       this.payloadRemaining = size + CRLF.length;
       return;
     }
@@ -192,7 +195,7 @@ export class NatsSubFirewall {
   }
 
   private forwardHeaders({ target, headerSize, totalSize }: PendingHeaders): void {
-    const headers = viewerHeaders(this.buffer.subarray(0, headerSize));
+    const headers = viewerHeaders(this.buffer.subarray(0, headerSize), this.stamp);
     this.buffer = this.buffer.subarray(headerSize);
     this.pendingHeaders = undefined;
     if (!headers) {
@@ -223,7 +226,7 @@ function underPrefix(subject: string, prefixes: string[]): boolean {
   return prefixes.some((prefix) => subject === prefix || subject.startsWith(`${prefix}.`));
 }
 
-function viewerHeaders(block: Buffer): Buffer | undefined {
+function viewerHeaders(block: Buffer, stamp: string[]): Buffer | undefined {
   const text = block.toString('latin1');
   if (!text.endsWith('\r\n\r\n')) return undefined;
 
@@ -231,6 +234,10 @@ function viewerHeaders(block: Buffer): Buffer | undefined {
   // a status after the version is the server's to send, a client header block has none
   if (version !== HEADER_VERSION || !fields.every((field) => HEADER_FIELD.test(field))) return undefined;
 
-  const kept = fields.filter((field) => field.slice(0, field.indexOf(':')).trim().toLowerCase() !== ROLE_NAME);
-  return Buffer.from([HEADER_VERSION, ...kept, VIEWER_FIELD, '', ''].join('\r\n'), 'latin1');
+  const kept = fields.filter((field) => !STAMPED_NAMES.includes(field.slice(0, field.indexOf(':')).trim().toLowerCase()));
+  return headerBlock(kept, stamp);
+}
+
+function headerBlock(fields: string[], stamp: string[]): Buffer {
+  return Buffer.from([HEADER_VERSION, ...fields, ...stamp, '', ''].join('\r\n'), 'latin1');
 }
