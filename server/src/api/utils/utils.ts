@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 
-import { INGRESS_DEVICE_PREFIX, PROXY_AUTH_DEVICE_PREFIX } from '../../services/config/constants.js';
+import { INGRESS_DEVICE_PREFIX } from './managed-device.js';
 import { passwordSchema } from '../schemas/users.schema.js';
 
 import type { DBRoles, DBUser } from '../database/types.js';
@@ -13,10 +13,6 @@ export function numberFromEnv(name: string, fallback: number): number {
   if (!raw) return fallback;
   const parsed = Number.parseInt(raw, 10);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
-}
-
-export function isManagedDevice(deviceId: string | undefined): boolean {
-  return !!deviceId && (deviceId.startsWith(INGRESS_DEVICE_PREFIX) || deviceId.startsWith(PROXY_AUTH_DEVICE_PREFIX));
 }
 
 export function isPanelViewer(role: DBRoles, deviceId: string | undefined): boolean {

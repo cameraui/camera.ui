@@ -1,5 +1,5 @@
 import { inject } from '../../container.js';
-import { INGRESS_DEVICE_PREFIX } from '../../services/config/constants.js';
+import { INGRESS_DEVICE_PREFIX } from '../utils/managed-device.js';
 import { isAdminRequest } from '../middlewares/authPermission.middleware.js';
 import { clientCredentials, field, OAuthService, requestIssuer } from '../services/oauth.service.js';
 

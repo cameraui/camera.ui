@@ -3,7 +3,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { WebSocket } from 'ws';
 
 import { inject } from '../container.js';
-import { INGRESS_DEVICE_PREFIX, INGRESS_USERNAME } from '../services/config/constants.js';
+import { INGRESS_USERNAME } from '../services/config/constants.js';
+import { INGRESS_DEVICE_PREFIX } from './utils/managed-device.js';
 import { ingressUser } from './database/index.js';
 import { AuthService } from './services/auth.service.js';
 import { UsersService } from './services/users.service.js';

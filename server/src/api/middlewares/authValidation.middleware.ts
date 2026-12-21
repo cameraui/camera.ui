@@ -12,7 +12,8 @@ import { UsersService } from '../services/users.service.js';
 import { API_TOKEN_PREFIX, OAUTH_ACCESS_PREFIX, OAUTH_SCOPE } from '../types/index.js';
 import { AttemptLimiter, clientNetwork } from '../utils/attempt-limiter.js';
 import { isInternalCall } from '../utils/internal-call.js';
-import { isManagedDevice, mustSetPassword } from '../utils/utils.js';
+import { isManagedDevice } from '../utils/managed-device.js';
+import { mustSetPassword } from '../utils/utils.js';
 
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { DBUser } from '../database/types.js';

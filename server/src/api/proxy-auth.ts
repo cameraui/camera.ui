@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 
 import { inject } from '../container.js';
-import { PROXY_AUTH_DEVICE_PREFIX } from '../services/config/constants.js';
+import { PROXY_AUTH_DEVICE_PREFIX } from './utils/managed-device.js';
 import { addressList, listsAddress } from '../utils/trusted-addresses.js';
 import { IngressSession } from './ingress.js';
 import { UsersService } from './services/users.service.js';

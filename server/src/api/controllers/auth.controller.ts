@@ -1,7 +1,6 @@
 import jwt from 'jsonwebtoken';
 
 import { inject } from '../../container.js';
-import { INGRESS_DEVICE_PREFIX } from '../../services/config/constants.js';
 import { isExpiredToken } from '../database/tokenSweep.js';
 import { currentPasswordRefusal, remoteDefaultLogin, verifyLogin } from '../middlewares/authValidation.middleware.js';
 import { AuthService, tokenHint } from '../services/auth.service.js';
@@ -9,7 +8,7 @@ import { ServerService } from '../services/server.service.js';
 import { TwoFactorService } from '../services/twoFactor.service.js';
 import { UsersService } from '../services/users.service.js';
 import { TOKEN_LIFETIME } from '../types/index.js';
-import { isManagedDevice } from '../utils/utils.js';
+import { INGRESS_DEVICE_PREFIX, isManagedDevice } from '../utils/managed-device.js';
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { ConfigService } from '../../services/config/index.js';

@@ -33,10 +33,6 @@ export const DEFAULT_MASTER_PASSWORD = 'admin';
 
 export const MIN_DATABASE_VERSION = '2.1.1';
 
-export const INGRESS_DEVICE_PREFIX = 'ingress_';
-
-export const PROXY_AUTH_DEVICE_PREFIX = 'proxyauth_';
-
 // go2rtc's own default while its config sets no ice_servers
 export const DEFAULT_ICE_SERVERS: IceServer[] = [
   {

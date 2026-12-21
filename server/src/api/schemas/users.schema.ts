@@ -6,7 +6,7 @@ import type { SensorMeta } from '@camera.ui/sdk';
 import type { SensorShortcutType } from '../database/types.js';
 
 import { uploadSchema } from '../utils/upload.js';
-import { isManagedDevice } from '../utils/utils.js';
+import { isManagedDevice } from '../utils/managed-device.js';
 import { activityModeSchema, pointsSchema } from './cameras.schema.js';
 import { validationError } from './validation.js';
 
