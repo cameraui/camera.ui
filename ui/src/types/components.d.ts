@@ -819,7 +819,7 @@ declare module 'vue' {
     StreamAddresses: typeof import('./../components/CuiCameraDrawer/component/tabs/Settings/StreamAddresses.vue')['default']
     SwitchNode: typeof import('./../components/CuiAutomation/nodes/SwitchNode.vue')['default']
     Tab: typeof import('openvue/tab')['default']
-    TabList: typeof import('openvue/tablist')['default']
+    TabList: typeof import('./../components/CuiTabList/CuiTabList')['default']
     TabPanel: typeof import('openvue/tabpanel')['default']
     TabPanels: typeof import('openvue/tabpanels')['default']
     Tabs: typeof import('openvue/tabs')['default']

@@ -528,6 +528,7 @@
     "useScriptTag": true,
     "useScroll": true,
     "useScrollContain": true,
+    "useScrollEdges": true,
     "useScrollHide": true,
     "useScrollLock": true,
     "useSensorsSocket": true,

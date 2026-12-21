@@ -429,6 +429,7 @@ declare global {
   const useScriptTag: typeof import('@vueuse/core').useScriptTag
   const useScroll: typeof import('@vueuse/core').useScroll
   const useScrollContain: typeof import('../composables/useScrollContain').useScrollContain
+  const useScrollEdges: typeof import('../composables/useScrollEdges').useScrollEdges
   const useScrollHide: typeof import('../composables/useScrollHide').useScrollHide
   const useScrollLock: typeof import('@vueuse/core').useScrollLock
   const useSensorsSocket: typeof import('../composables/sockets/useSensorsSocket').useSensorsSocket
@@ -1122,6 +1123,7 @@ declare module 'vue' {
     readonly useScriptTag: UnwrapRef<typeof import('@vueuse/core')['useScriptTag']>
     readonly useScroll: UnwrapRef<typeof import('@vueuse/core')['useScroll']>
     readonly useScrollContain: UnwrapRef<typeof import('../composables/useScrollContain')['useScrollContain']>
+    readonly useScrollEdges: UnwrapRef<typeof import('../composables/useScrollEdges')['useScrollEdges']>
     readonly useScrollHide: UnwrapRef<typeof import('../composables/useScrollHide')['useScrollHide']>
     readonly useScrollLock: UnwrapRef<typeof import('@vueuse/core')['useScrollLock']>
     readonly useSensorsSocket: UnwrapRef<typeof import('../composables/sockets/useSensorsSocket')['useSensorsSocket']>

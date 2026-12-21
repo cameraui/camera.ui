@@ -86,18 +86,18 @@
               'max-width': containerSize.width.value > 900 ? '440px' : undefined,
             }"
           >
-            <SelectButton
-              v-model="activeTab"
-              :options="tabOptions"
-              :allow-empty="false"
-              option-label="label"
-              option-value="value"
-              class="w-full"
-              :pt="{
-                root: { class: 'flex w-full' },
-                pcToggleButton: { root: { class: 'flex-1 !text-xs !px-1 whitespace-nowrap' } },
-              }"
-            />
+            <div class="zone-tabs" :style="{ '--fade-start': tabsAtStart ? '0px' : '1.5rem', '--fade-end': tabsAtEnd ? '0px' : '1.5rem' }">
+              <SelectButton
+                ref="zoneTabsRef"
+                v-model="activeTab"
+                :options="tabOptions"
+                :allow-empty="false"
+                option-label="label"
+                option-value="value"
+                class="zone-tabs__list"
+                :pt="{ pcToggleButton: { root: { class: 'flex-[1_0_auto] !text-xs !px-0.5 whitespace-nowrap' }, content: { class: '!px-2' } } }"
+              />
+            </div>
 
             <template v-if="activeTab === 'lines'">
               <p class="cui-input-hint w-full self-stretch text-pretty">{{ $t('components.zone_editor.lines_hint') }}</p>
@@ -511,13 +511,14 @@ import Draggabilly from 'draggabilly';
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { detectionLabelKey } from '@/common/eventLabels.js';
 import { deepToRaw } from '@/common/utils.js';
+import { centerInScroller } from '@/utils/scrollCenter.js';
 import { cameraCreatePatchLines, cameraCreatePatchObjectZones } from '@/schemas/cameras.schema.js';
 import { NON_TRACKED_LABELS } from './types.js';
 import ZoneEditorShapes from './ZoneEditorShapes.vue';
 
 import type { DialogRefProps } from '@/composables/useCuiDialog.js';
 import type { AlertZone, DetectionLabel, DetectionLine, LineDirection, MotionZone, ObjectZone, Point, PrivacyFallback, PrivacyZone } from '@camera.ui/sdk';
-import type { ComputedRef } from 'vue';
+import type { ComponentPublicInstance, ComputedRef } from 'vue';
 import type { CoordsPosition, EditorPolygon, LabelGroup, ZoneEditorProps, ZoneEditorTab } from './types.js';
 
 const camerasQuery = new CamerasQuery();
@@ -539,6 +540,9 @@ const draggablesRef = useTemplateRef<HTMLElement[]>('draggablesRef');
 const outsideRef = useTemplateRef('outsideRef');
 const playgroundContainerRef = useTemplateRef<HTMLElement>('playgroundContainerRef');
 const activeTab = ref<ZoneEditorTab>(props.initialTab ?? 'motion');
+const zoneTabsRef = useTemplateRef<ComponentPublicInstance>('zoneTabsRef');
+const zoneTabsEl = computed(() => zoneTabsRef.value?.$el as HTMLElement | undefined);
+const { atStart: tabsAtStart, atEnd: tabsAtEnd } = useScrollEdges(zoneTabsEl);
 const draggies = shallowRef<Draggabilly[]>([]);
 const motionZones = ref<MotionZone[]>([]);
 const objectZones = ref<ObjectZone[]>([]);
@@ -1345,6 +1349,15 @@ watch(
   { immediate: true },
 );
 
+watch(
+  [activeTab, zoneTabsEl],
+  ([, el], [, previousEl]) => {
+    const tab = el?.querySelector<HTMLElement>('.p-togglebutton-checked');
+    if (el && tab) centerInScroller(el, tab, previousEl ? 'smooth' : 'instant');
+  },
+  { flush: 'post' },
+);
+
 watch([playgroundSize.width, playgroundSize.height], () => {
   resetHandles();
 });
@@ -1362,6 +1375,25 @@ defineExpose({
 </script>
 
 <style lang="scss" scoped>
+.zone-tabs {
+  width: 100%;
+  border-radius: var(--p-selectbutton-border-radius);
+  background: var(--p-togglebutton-background);
+  overflow: hidden;
+}
+
+.zone-tabs__list {
+  display: flex;
+  width: 100%;
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.zone-tabs__list::-webkit-scrollbar {
+  display: none;
+}
+
 .playground-container {
   justify-content: center;
   position: relative;

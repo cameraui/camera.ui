@@ -162,3 +162,7 @@ export interface CuiCameraZoomableProps {
 export interface CuiCameraMinimapViewportProps {
   viewportStyle: () => CSSProperties | null;
 }
+
+export const CONTROL_BAR_PRIORITY = ['speaker', 'rewind', 'fastForward', 'speed', 'microphone', 'pip', 'search', 'expand'] as const;
+
+export type ControlBarItem = (typeof CONTROL_BAR_PRIORITY)[number];

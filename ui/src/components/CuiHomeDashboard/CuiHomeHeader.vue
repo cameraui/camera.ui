@@ -3,7 +3,7 @@
     <div class="home-header__bar">
       <div class="home-header__start" :inert="saving">
         <div class="home-header__rooms" :style="{ '--fade-start': atStart ? '0px' : '2.5rem', '--fade-end': atEnd ? '0px' : '2.5rem' }">
-          <nav ref="pagesRef" class="home-header__pages" :aria-label="t('views.home_dashboard.pages')" @scroll.passive="measure" @touchmove="holdScroll">
+          <nav ref="pagesRef" class="home-header__pages" :aria-label="t('views.home_dashboard.pages')" @touchmove="holdScroll">
             <div
               v-for="tab in pages"
               :key="tab.id"
@@ -108,8 +108,7 @@ const SLIDE_MS = 200;
 const CLICK_AFTER_DROP_MS = 300;
 
 const pagesRef = useTemplateRef<HTMLElement>('pagesRef');
-const atStart = ref(true);
-const atEnd = ref(true);
+const { atStart, atEnd } = useScrollEdges(pagesRef);
 const sorting = ref<string>();
 const shift = ref(0);
 const order = ref<string[]>([]);
@@ -117,15 +116,6 @@ const order = ref<string[]>([]);
 let pending: { id: string; pointerId: number; x: number; touch: boolean; timer?: ReturnType<typeof setTimeout> } | undefined;
 let grabOffset = 0;
 let droppedAt = 0;
-
-useResizeObserver(pagesRef, measure);
-
-function measure() {
-  const nav = pagesRef.value;
-  if (!nav) return;
-  atStart.value = nav.scrollLeft <= 1;
-  atEnd.value = nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 1;
-}
 
 function scrollPages(direction: number) {
   const nav = pagesRef.value;

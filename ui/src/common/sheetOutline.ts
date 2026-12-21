@@ -80,8 +80,8 @@ export function setDisplayCorners(corners: DisplayCorners | null): void {
   displayCorners = corners;
 }
 
-export function sheetOutline(width: number, height: number, inset: number): string {
-  const bottom = reachesScreenCorners(width, inset) ? screenCorners(inset) : null;
+export function sheetOutline(width: number, height: number, inset: number, gapBelow = inset): string {
+  const bottom = Math.abs(gapBelow - inset) <= 1 && reachesScreenCorners(width, inset) ? screenCorners(inset) : null;
   const left = bottom?.left ?? SHEET_CORNER;
   const right = bottom?.right ?? SHEET_CORNER;
   const top = SHEET_CORNER.extent;

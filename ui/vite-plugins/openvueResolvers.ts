@@ -3,7 +3,12 @@ import { resolve } from 'node:path';
 
 import type { ComponentResolver } from 'unplugin-vue-components/types';
 
-const CUI_BUTTON = resolve(import.meta.dirname, '..', 'src', 'components', 'CuiButton', 'CuiButton');
+const COMPONENTS = resolve(import.meta.dirname, '..', 'src', 'components');
+
+const OWN_COMPONENTS: Record<string, string> = {
+  Button: resolve(COMPONENTS, 'CuiButton', 'CuiButton'),
+  TabList: resolve(COMPONENTS, 'CuiTabList', 'CuiTabList'),
+};
 
 export function openvueResolvers(): ComponentResolver[] {
   return PrimeVueResolver().map((resolver) => {
@@ -12,7 +17,6 @@ export function openvueResolvers(): ComponentResolver[] {
       // v-tooltip resolves at runtime to the directive the app registers
       return { ...resolver, resolve: (name: string) => (name === 'Tooltip' ? undefined : resolver.resolve(name)) };
     }
-    // <Button> renders our functional button, same markup without the openvue component cost
-    return { ...resolver, resolve: (name: string) => (name === 'Button' ? { from: CUI_BUTTON } : resolver.resolve(name)) };
+    return { ...resolver, resolve: (name: string) => (OWN_COMPONENTS[name] ? { from: OWN_COMPONENTS[name] } : resolver.resolve(name)) };
   });
 }

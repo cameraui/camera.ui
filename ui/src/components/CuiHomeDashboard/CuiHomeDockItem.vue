@@ -7,7 +7,8 @@
       'home-dock-item--compact': compact,
       'home-dock-item--open': open,
       'home-dock-item--editing': editing,
-      'home-dock-item--dragging': dragging,
+      'home-dock-item--dragging': dragging && !ghost,
+      'home-dock-item--lifted': !!ghost,
     }"
     :style="{ '--tile-color': item.color, transform: shift && `translate(${shift.x}px, ${shift.y}px) scale(1.04)` }"
   >
@@ -54,9 +55,11 @@ const emit = defineEmits<CuiHomeDockItemEmits>();
 const { t } = useI18n();
 
 const COMPACT_WIDTH = 144;
+const DROP_MS = 180;
 
 const itemRef = useTemplateRef<HTMLDivElement>('itemRef');
 const shift = ref<{ x: number; y: number }>();
+const ghost = shallowRef<HTMLElement>();
 let grab: { x: number; y: number } | undefined;
 let pointer: HomePoint | undefined;
 let frame = 0;
@@ -77,6 +80,8 @@ usePointerDrag(itemRef, {
     if (!grab) {
       const rect = el.getBoundingClientRect();
       grab = { x: event.clientX - delta.x - rect.left, y: event.clientY - delta.y - rect.top };
+      // the inline dock scrolls and sits under the top bar, so a copy above everything follows the finger
+      if (props.inline) lift(el, rect);
       frame = requestAnimationFrame(follow);
     }
     pointer = { clientX: event.clientX, clientY: event.clientY };
@@ -85,6 +90,7 @@ usePointerDrag(itemRef, {
   onEnd: () => {
     cancelAnimationFrame(frame);
     grab = pointer = shift.value = undefined;
+    land();
     emit('drop');
   },
 });
@@ -99,10 +105,15 @@ function follow() {
       parent.scrollLeft += scroll;
       emit('drag', pointer);
     }
-    shift.value = {
-      x: pointer.clientX - grab.x - box.left - el.offsetLeft + parent.scrollLeft,
-      y: pointer.clientY - grab.y - box.top - el.offsetTop + parent.scrollTop,
-    };
+    if (ghost.value) {
+      ghost.value.style.left = `${pointer.clientX - grab.x}px`;
+      ghost.value.style.top = `${pointer.clientY - grab.y}px`;
+    } else {
+      shift.value = {
+        x: pointer.clientX - grab.x - box.left - el.offsetLeft + parent.scrollLeft,
+        y: pointer.clientY - grab.y - box.top - el.offsetTop + parent.scrollTop,
+      };
+    }
   }
   frame = requestAnimationFrame(follow);
 }
@@ -114,7 +125,39 @@ function edgeScroll(x: number, box: DOMRect): number {
   return 0;
 }
 
-onBeforeUnmount(() => cancelAnimationFrame(frame));
+function lift(el: HTMLElement, rect: DOMRect) {
+  const copy = el.cloneNode(true) as HTMLElement;
+  copy.querySelector('.home-dock-item__remove')?.remove();
+  copy.classList.add('home-dock-item--dragging', 'home-dock-item--ghost');
+  Object.assign(copy.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`, order: '' });
+  document.body.append(copy);
+  ghost.value = copy;
+}
+
+function land() {
+  const copy = ghost.value;
+  const slot = itemRef.value?.getBoundingClientRect();
+  if (!copy) return;
+  if (!slot) {
+    drop(copy);
+    return;
+  }
+  const to = { left: `${slot.left}px`, top: `${slot.top}px`, transform: 'none', boxShadow: 'none' };
+  copy.animate([{ left: copy.style.left, top: copy.style.top }, to], { duration: DROP_MS, easing: 'ease-out', fill: 'forwards' }).finished.then(
+    () => drop(copy),
+    () => drop(copy),
+  );
+}
+
+function drop(copy: HTMLElement) {
+  copy.remove();
+  if (ghost.value === copy) ghost.value = undefined;
+}
+
+onBeforeUnmount(() => {
+  cancelAnimationFrame(frame);
+  ghost.value?.remove();
+});
 </script>
 
 <style scoped>
@@ -163,6 +206,18 @@ onBeforeUnmount(() => cancelAnimationFrame(frame));
   box-shadow: 0 12px 32px rgb(0 0 0 / 0.3);
   cursor: grabbing;
   transition: none;
+}
+
+.home-dock-item--lifted {
+  opacity: 0;
+}
+
+.home-dock-item--ghost {
+  position: fixed;
+  z-index: 1000;
+  margin: 0;
+  transform: scale(1.04);
+  pointer-events: none;
 }
 
 .home-dock-item__main {

@@ -121,6 +121,12 @@
 .cui-toggle-switch {
   @apply p-3 rounded-(--p-form-field-border-radius);
   background-color: var(--toggle-switch-background);
+  --p-button-secondary-background: var(--toggle-switch-button-background);
+  --p-button-secondary-border-color: var(--toggle-switch-button-background);
+  --p-button-secondary-hover-background: var(--toggle-switch-button-hover-background);
+  --p-button-secondary-hover-border-color: var(--toggle-switch-button-hover-background);
+  --p-button-secondary-active-background: var(--toggle-switch-button-active-background);
+  --p-button-secondary-active-border-color: var(--toggle-switch-button-active-background);
 }
 
 .cui-schema-field:has(> .cui-toggle-switch) + .cui-schema-field:has(> .cui-toggle-switch) {

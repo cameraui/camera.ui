@@ -196,7 +196,7 @@ function shapeSheet() {
   const outline = outlineRef.value;
   if (!sheet || !outline) return;
   const { offsetWidth: width, offsetHeight: height } = sheet;
-  const path = sheetOutline(width, height, SHEET_INSET);
+  const path = sheetOutline(width, height, SHEET_INSET, parseFloat(getComputedStyle(sheet).bottom));
   sheet.style.clipPath = `path('${path}')`;
   outline.setAttribute('viewBox', `0 0 ${width} ${height}`);
   outline.firstElementChild?.setAttribute('d', path);
@@ -450,6 +450,11 @@ onUnmounted(() => {
     opacity 0.3s cubic-bezier(0.32, 0.72, 0, 1),
     height 0.3s cubic-bezier(0.32, 0.72, 0, 1),
     max-height 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+:root.cui-android .cui-bottom-sheet {
+  --sheet-bottom: max(calc(var(--keyboard-inset, 0px) - var(--safe-area-inset-bottom) - var(--sheet-inset)), 0px);
+  bottom: calc(var(--safe-area-inset-bottom) + var(--sheet-inset));
 }
 
 .cui-bottom-sheet--stacked-behind {

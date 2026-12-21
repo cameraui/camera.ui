@@ -203,6 +203,7 @@ function close(): void {
 }
 
 function passOn(event: MouseEvent): void {
+  if ((event as PointerEvent).pointerType === 'touch') return;
   const below = document.elementsFromPoint(event.clientX, event.clientY).find((el) => !el.closest('.cui-entry-menu'));
   close();
   below?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: event.clientX, clientY: event.clientY, button: 2 }));

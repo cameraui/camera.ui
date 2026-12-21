@@ -284,6 +284,9 @@
   --drawer-background: var(--p-surface-0);
   --sidebar-view-background: #1a1a1a;
   --toggle-switch-background: #f3f7fc;
+  --toggle-switch-button-background: #e2e8f0;
+  --toggle-switch-button-hover-background: #cbd5e1;
+  --toggle-switch-button-active-background: #b8c4d4;
   --editor-background: #fff;
   --mask-background: rgba(0, 0, 0, 0.1);
 
@@ -393,6 +396,9 @@
   --drawer-background: var(--p-surface-900);
   --sidebar-view-background: #1a1a1a;
   --toggle-switch-background: #1f1f1f;
+  --toggle-switch-button-background: #2d2d2d;
+  --toggle-switch-button-hover-background: #363636;
+  --toggle-switch-button-active-background: #424242;
   --editor-background: #121212;
   --mask-background: rgba(0, 0, 0, 0.5);
 

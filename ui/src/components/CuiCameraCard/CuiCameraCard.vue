@@ -557,25 +557,12 @@
                   </Button>
 
                   <Button
-                    v-if="showFullscreenMenu"
+                    v-if="hasMoreMenuItems || showFullscreenMenu"
                     fluid
                     text
                     severity="contrast"
                     class="control-bar-btn"
                     :class="{ '!text-primary': fullscreenMenuActive }"
-                    @click="toggleOverlay('fullscreen', () => fullscreenMenuRef?.toggleMenu($event))"
-                  >
-                    <template #icon>
-                      <i-lucide:more-vertical class="w-[18px] h-[18px]" />
-                    </template>
-                  </Button>
-
-                  <Button
-                    v-if="hasMoreMenuItems"
-                    fluid
-                    text
-                    severity="contrast"
-                    class="control-bar-btn"
                     @click="toggleOverlay('more', () => morePopoverRef?.toggle($event))"
                   >
                     <template #icon>
@@ -737,6 +724,15 @@
                     <i-fluent:picture-in-picture-16-filled v-else class="w-[18px] h-[18px] shrink-0" />
                     <span>{{ isPip ? $t('components.player.hide_pip') : $t('components.player.show_pip') }}</span>
                   </button>
+
+                  <template v-if="showFullscreenMenu">
+                    <div v-if="hasMoreMenuItems" class="more-menu-divider" />
+                    <label v-for="item in fullscreenMenuItems" :key="item.key" class="more-menu-item" :class="{ 'more-menu-item--disabled': item.disabled }">
+                      <component :is="item.icon" class="w-[18px] h-[18px] shrink-0" />
+                      <span class="mr-auto">{{ item.label }}</span>
+                      <ToggleSwitch :model-value="item.toggleState" :disabled="item.disabled" @update:model-value="item.onClick?.()" />
+                    </label>
+                  </template>
                 </div>
               </Popover>
             </div>
@@ -916,16 +912,6 @@
     <CuiMenu v-if="mountedOverlays.cast" ref="castMenuRef" :items="castMenuItems"></CuiMenu>
 
     <CuiMenu
-      v-if="mountedOverlays.fullscreen"
-      ref="fullscreenMenuRef"
-      :sheet="false"
-      :items="fullscreenMenuItems"
-      :popover="appendedMenuPopover"
-      @show="controlBarPopoverOpen = true"
-      @hide="controlBarPopoverOpen = false"
-    ></CuiMenu>
-
-    <CuiMenu
       v-if="mountedOverlays.ptzPreset"
       ref="ptzPresetMenuRef"
       :sheet="false"
@@ -950,6 +936,10 @@ import {
 } from '@camera.ui/browser';
 import { mergeWith } from '@camera.ui/common/utils';
 import { NvrPlaybackKey, NvrPlaybackMapKey, playheadUs } from '@camera.ui/nvr';
+import ShortcutsIcon from '~icons/lucide/layout-grid';
+import PipSourceIcon from '~icons/mdi/picture-in-picture-bottom-right';
+import TimelineFillIcon from '~icons/mingcute/timeline-fill';
+import TimelineIcon from '~icons/mingcute/timeline-line';
 
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { castFn } from '@/api/routes/cast.js';
@@ -966,7 +956,7 @@ import { resolveEventIcons } from '@/utils/eventIcons.js';
 import { frozenReaction } from '@/utils/frozenPicture.js';
 import { createLongPress } from '@/utils/longPress.js';
 import { maskPrivacyZones } from '@/utils/privacyMask.js';
-import { CAMERA_CARD_DEFAULTS } from './types.js';
+import { CAMERA_CARD_DEFAULTS, CONTROL_BAR_PRIORITY } from './types.js';
 import { useCameraMicrophone } from './useCameraMicrophone.js';
 import { useStreamPathInfo } from './useStreamPathInfo.js';
 
@@ -985,7 +975,7 @@ import type { DBCamera } from '@shared/types';
 import type { CardPassThroughOptions, Popover } from 'openvue';
 import type { CSSProperties, WatchHandle } from 'vue';
 import type { ZoomableEvent } from 'vue-zoomable';
-import type { CuiCameraCardEmits, CuiCameraCardModels, CuiCameraCardProps } from './types.js';
+import type { ControlBarItem, CuiCameraCardEmits, CuiCameraCardModels, CuiCameraCardProps } from './types.js';
 
 const ShareForm = asyncComponent(() => import('@/components/CuiDialog/templates/ShareForm/ShareForm.vue'));
 const RecordOnRequest = asyncComponent(() => import('@/components/CuiDialog/templates/RecordOnRequest/RecordOnRequest.vue'));
@@ -1008,7 +998,7 @@ const log = useLogger();
 const router = useRouter();
 const routerStore = useRouterStore();
 const drawer = useCuiCameraDrawer();
-const { mounted: mountedOverlays, toggleOverlay } = useLazyOverlays<'layers' | 'actions' | 'cast' | 'fullscreen' | 'ptzPreset' | 'speed' | 'more'>();
+const { mounted: mountedOverlays, toggleOverlay } = useLazyOverlays<'layers' | 'actions' | 'cast' | 'ptzPreset' | 'speed' | 'more'>();
 const dialog = useCuiDialog();
 const toast = useCuiToast();
 const notificationsSocket = useNotificationsSocket();
@@ -1080,6 +1070,8 @@ const { data: cameraObj, isBusy: cameraLoading } = camerasQuery.getCameraQuery(t
 
 const UNIFIED_MAX_ZOOM = 5;
 const PLAYER_TINY_BREAKPOINT = 200;
+const CONTROL_BAR_SLOT = 38;
+const CONTROL_BAR_INSET = 32;
 const HORIZONTAL_TIMELINE_HEIGHT = 200;
 const STREAM_WAKE_TIMEOUT_MS = 10_000;
 const EMBEDDED_TIMELINE_VIEWS: TimelineSegment[] = ['timeline'];
@@ -1094,7 +1086,6 @@ const layerMenuRef = useTemplateRef<InstanceType<typeof CuiMenu>>('layerMenuRef'
 const actionMenuRef = useTemplateRef<InstanceType<typeof CuiMenu>>('actionMenuRef');
 const castMenuRef = useTemplateRef<InstanceType<typeof CuiMenu>>('castMenuRef');
 const ptzPresetMenuRef = useTemplateRef<InstanceType<typeof CuiMenu>>('ptzPresetMenuRef');
-const fullscreenMenuRef = useTemplateRef<InstanceType<typeof CuiMenu>>('fullscreenMenuRef');
 const detectionCanvasRef = useTemplateRef<InstanceType<typeof CuiBBoxPlayground>>('detectionCanvasRef');
 const embeddedTimelineRef = useTemplateRef<InstanceType<typeof CuiTimelineComponent>>('embeddedTimelineRef');
 const playerContainerRef = useTemplateRef('playerContainerRef');
@@ -1666,18 +1657,35 @@ const showOpenCameraButton = computed(() => cardClickAction.value !== 'redirect'
 const popoverAppendTarget = computed<HTMLElement | 'body'>(() => topmostFullscreen.value ?? 'body');
 const appendedMenuPopover = computed(() => ({ appendTo: popoverAppendTarget.value }));
 
-const controlBarLayout = computed(() => {
-  const full = isFullPlayer.value || cameraStream.isFullscreen.value;
-  return {
-    rewind: { inline: full, inMenu: !full },
-    fastForward: { inline: full, inMenu: !full },
-    speed: { inline: full, inMenu: !full },
-    speaker: { inline: full, inMenu: !full },
-    expand: { inline: full, inMenu: !full },
-    microphone: { inline: full, inMenu: !full },
-    pip: { inline: full, inMenu: !full },
-    search: { inline: full, inMenu: !full },
+const controlBarOptional = computed<ControlBarItem[]>(() => {
+  const shown: Record<ControlBarItem, boolean> = {
+    speaker: controlSpeakerButton.value,
+    rewind: controlRewindButton.value,
+    fastForward: controlFastForwardButton.value,
+    speed: true,
+    microphone: controlMicrophoneButton.value,
+    pip: controlPipButton.value,
+    search: canFind.value,
+    expand: expandableCard.value && !tapsForExpand.value,
   };
+  return CONTROL_BAR_PRIORITY.filter((item) => shown[item]);
+});
+
+const controlBarInline = computed(() => {
+  if (!isFullPlayer.value && !cameraStream.isFullscreen.value) return 0;
+  const fixed = [controlPlayPauseButton.value, controlFsButton.value, showOpenCameraButton.value].filter(Boolean).length;
+  const slots = Math.floor((playerContainer.width.value - CONTROL_BAR_INSET) / CONTROL_BAR_SLOT) - fixed;
+  const optional = controlBarOptional.value.length;
+  const menuSlot = showFullscreenMenu.value ? 1 : 0;
+  return optional + menuSlot <= slots ? optional : Math.max(0, slots - 1);
+});
+
+const controlBarLayout = computed(() => {
+  const inline = new Set(controlBarOptional.value.slice(0, controlBarInline.value));
+  return Object.fromEntries(CONTROL_BAR_PRIORITY.map((item) => [item, { inline: inline.has(item), inMenu: !inline.has(item) }])) as Record<
+    ControlBarItem,
+    { inline: boolean; inMenu: boolean }
+  >;
 });
 
 const fullscreenMenuItems = computed<MenuItem[]>(() => {
@@ -1687,6 +1695,7 @@ const fullscreenMenuItems = computed<MenuItem[]>(() => {
     items.push({
       key: 'shortcuts',
       label: t('components.player.shortcuts'),
+      icon: ShortcutsIcon,
       toggle: true,
       toggleState: shortcutsVisible.value,
       onClick: () => toggleShortcuts(),
@@ -1697,6 +1706,7 @@ const fullscreenMenuItems = computed<MenuItem[]>(() => {
     items.push({
       key: 'timeline',
       label: t('views.camera.timeline'),
+      icon: timelineState.value ? TimelineFillIcon : TimelineIcon,
       toggle: true,
       toggleState: timelineState.value,
       disabled: showPtz.value,
@@ -1708,6 +1718,7 @@ const fullscreenMenuItems = computed<MenuItem[]>(() => {
     items.push({
       key: 'pip-source',
       label: t('components.form.label.pip_source'),
+      icon: PipSourceIcon,
       toggle: true,
       toggleState: toolbarPipToggleActive.value,
       onClick: () => emit('togglePip'),
@@ -2630,18 +2641,25 @@ defineExpose({
   transition: background 0.15s ease;
 }
 
-.more-menu-item:hover:not(:disabled) {
+.more-menu-item:hover:not(:disabled, .more-menu-item--disabled) {
   background: rgba(255, 255, 255, 0.1);
 }
 
-.more-menu-item:active:not(:disabled) {
+.more-menu-item:active:not(:disabled, .more-menu-item--disabled) {
   background: rgba(255, 255, 255, 0.18);
   transition: none;
 }
 
-.more-menu-item:disabled {
+.more-menu-item:disabled,
+.more-menu-item--disabled {
   opacity: 0.35;
   cursor: default;
+}
+
+.more-menu-divider {
+  height: 1px;
+  margin: 4px 8px;
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .more-menu-item-active {

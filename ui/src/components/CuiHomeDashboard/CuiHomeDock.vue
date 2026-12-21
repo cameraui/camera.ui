@@ -9,7 +9,13 @@
         <CuiHomeDockPanel v-if="!inline && openItem" :item="openItem" :cameras :sensors :room-names="roomNames" :inline="false" @close="open = undefined" />
       </Transition>
 
-      <nav ref="listRef" class="home-dock__items" :class="{ 'home-dock__items--editing': editing }" :aria-label="t('views.home_dashboard.dock')">
+      <nav
+        ref="listRef"
+        class="home-dock__items"
+        :class="{ 'home-dock__items--editing': editing }"
+        :style="inline ? itemsBleed : undefined"
+        :aria-label="t('views.home_dashboard.dock')"
+      >
         <CuiHomeDockItem
           v-for="item in rendered"
           :key="item.key"
@@ -79,6 +85,7 @@ const order = defineModel<DBHomeDockKey[]>('order');
 const { t } = useI18n();
 
 const HOLD_MS = 500;
+const REMOVE_OVERHANG_PX = 8;
 
 const slotRef = useTemplateRef<HTMLDivElement>('slotRef');
 const listRef = useTemplateRef<HTMLElement>('listRef');
@@ -120,10 +127,16 @@ useEventListener(
 );
 
 const { left, width, bottom } = useElementBounding(slotRef);
+const { bleedLeft, bleedStyle } = useBleedScroll(slotRef, listRef, { disabled: () => !props.inline || props.editing, bleed: () => props.inline });
 const pageLocked = useScrollLock(document.documentElement);
 
 onKeyStroke('Escape', () => (open.value = undefined));
 
+const itemsBleed = computed(() => ({
+  ...bleedStyle.value,
+  paddingLeft: `${bleedLeft.value + (props.editing ? REMOVE_OVERHANG_PX : 0)}px`,
+  paddingRight: `${bleedLeft.value}px`,
+}));
 const available = computed(() => {
   const items = new Map<DBHomeDockKey, HomeDockItem>();
   for (const category of DOCK_CATEGORIES) {
@@ -164,7 +177,8 @@ async function dragOver(key: DBHomeDockKey, event: HomePoint) {
   const cards = Array.from(listRef.value?.querySelectorAll<HTMLElement>('[data-dock-key]') ?? []);
   const target = cards.find((el) => {
     const rect = el.getBoundingClientRect();
-    return el.dataset.dockKey !== key && event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
+    const inRow = props.inline || (event.clientY >= rect.top && event.clientY <= rect.bottom);
+    return el.dataset.dockKey !== key && event.clientX >= rect.left && event.clientX <= rect.right && inRow;
   });
   const targetKey = target?.dataset.dockKey as DBHomeDockKey | undefined;
   if (targetKey === swappedWith) return;
@@ -299,7 +313,13 @@ watchEffect(() => (pageLocked.value = props.inline && !!openItem.value));
 }
 
 .home-dock--inline .home-dock__items--editing {
-  padding: 0.5rem 0 0 0.5rem;
+  margin-top: -0.75rem;
+  padding-top: 1.25rem;
+  pointer-events: none;
+}
+
+.home-dock--inline .home-dock__items--editing > * {
+  pointer-events: auto;
 }
 
 .home-dock__add {
