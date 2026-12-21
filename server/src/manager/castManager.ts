@@ -23,6 +23,9 @@ export interface CastCommand {
 const PRESENCE_SUBJECT = 'cast.presence';
 const PRESENCE_TTL_MS = 75_000;
 const SWEEP_INTERVAL_MS = 15_000;
+const MAX_TARGETS = 50;
+const MAX_NAME_LENGTH = 100;
+const DEVICE_ID = /^[\w-]{1,64}$/;
 
 export class CastManager {
   private proxyServer: ProxyServer;
@@ -42,10 +45,15 @@ export class CastManager {
   public async register(): Promise<void> {
     try {
       this.closePresenceUnsub = await this.proxyServer.proxy.subscribe<CastPresence>(PRESENCE_SUBJECT, (msg) => {
-        if (!msg?.deviceId || !msg?.name) return;
+        if (typeof msg?.deviceId !== 'string' || !DEVICE_ID.test(msg.deviceId) || typeof msg.name !== 'string') return;
+        const name = msg.name
+          .replace(/\p{Cc}/gu, ' ')
+          .trim()
+          .slice(0, MAX_NAME_LENGTH);
         const known = this.targets.get(msg.deviceId);
-        this.targets.set(msg.deviceId, { deviceId: msg.deviceId, name: msg.name, lastSeen: Date.now() });
-        if (known?.name !== msg.name) this.broadcast();
+        if (!name || (!known && this.targets.size >= MAX_TARGETS)) return;
+        this.targets.set(msg.deviceId, { deviceId: msg.deviceId, name, lastSeen: Date.now() });
+        if (known?.name !== name) this.broadcast();
       });
     } catch (err) {
       this.logger.warn(`cast presence subscribe failed: ${(err as Error).message}`);

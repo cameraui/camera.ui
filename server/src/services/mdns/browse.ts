@@ -29,6 +29,8 @@ const QUERY_REPEAT_MS = 1000;
 const QUERY_PTR = 12 as QType;
 const RESPONSE = 1 as PacketType;
 const TYPE = { A: 1 as RType, PTR: 12 as RType, TXT: 16 as RType, SRV: 33 as RType };
+const MAX_RECORDS = 2000;
+const MAX_SERVERS = 64;
 
 export function browseCameraUi(timeoutMs: number): Promise<BrowseResult> {
   return new Promise((resolve) => {
@@ -69,7 +71,7 @@ export function browseCameraUi(timeoutMs: number): Promise<BrowseResult> {
     socket.on('message', (message, rinfo) => {
       try {
         const packet = DNSPacket.decode(rinfo, message);
-        if (packet.type === RESPONSE) records.push(...packet.answers.values(), ...packet.additionals.values());
+        if (packet.type === RESPONSE) collectRecords(records, [...packet.answers.values(), ...packet.additionals.values()]);
       } catch {
         // not a packet ciao can read
       }
@@ -106,9 +108,23 @@ export function browseCameraUi(timeoutMs: number): Promise<BrowseResult> {
   });
 }
 
+export function collectRecords(records: ResourceRecord[], incoming: ResourceRecord[]): void {
+  for (const record of incoming) {
+    if (records.length >= MAX_RECORDS) return;
+    if (belongsToService(record)) records.push(record);
+  }
+}
+
 export function announcedServers(records: ResourceRecord[]): AnnouncedServer[] {
-  const named = (type: RType, name: string): ResourceRecord[] => records.filter((record) => record.type === type && sameName(record.name, name));
-  const instances = new Set(named(TYPE.PTR, SERVICE_TYPE).map((record) => (record as PTRRecord).ptrName.toLowerCase()));
+  const byName = new Map<string, ResourceRecord[]>();
+  for (const record of records) {
+    const key = `${record.type}:${record.name.toLowerCase()}`;
+    const known = byName.get(key);
+    if (known) known.push(record);
+    else byName.set(key, [record]);
+  }
+  const named = (type: RType, name: string): ResourceRecord[] => byName.get(`${type}:${name.toLowerCase()}`) ?? [];
+  const instances = [...new Set(named(TYPE.PTR, SERVICE_TYPE).map((record) => (record as PTRRecord).ptrName.toLowerCase()))].slice(0, MAX_SERVERS);
 
   const servers: AnnouncedServer[] = [];
   for (const instance of instances) {
@@ -123,6 +139,9 @@ export function announcedServers(records: ResourceRecord[]): AnnouncedServer[] {
   return servers;
 }
 
-function sameName(a: string, b: string): boolean {
-  return a.toLowerCase() === b.toLowerCase();
+function belongsToService(record: ResourceRecord): boolean {
+  const name = record.name.toLowerCase();
+  if (record.type === TYPE.PTR) return name === SERVICE_TYPE;
+  if (record.type === TYPE.SRV || record.type === TYPE.TXT) return name.endsWith(`.${SERVICE_TYPE}`);
+  return record.type === TYPE.A;
 }

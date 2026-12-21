@@ -924,6 +924,7 @@ export interface DBWebPushDevice {
   p256dh: string;
   auth: string;
   createdAt: number;
+  sessionDeviceId?: string;
 }
 
 export interface DBNotificationSettings {

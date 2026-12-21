@@ -14,6 +14,8 @@ const PUSH_TTL_SECONDS = 3600;
 const FOREGROUND_LEASE_MS = 15_000;
 const SEND_TIMEOUT_MS = 10_000;
 const PUSH_SERVICE_HOSTS = ['.googleapis.com', '.mozilla.com', '.push.apple.com', '.notify.windows.com'];
+const MAX_DEVICES_PER_USER = 20;
+const SEND_CONCURRENCY = 10;
 
 const signUpSchema = zod.object({
   endpoint: zod.url({ protocol: /^https$/ }),
@@ -50,7 +52,7 @@ export class WebPushNotifier implements NotifierInterface {
     return device ? notifierDevice(device) : null;
   }
 
-  public async registerDevice(ownerUserId: string, input: Record<string, unknown>): Promise<NotifierDevice> {
+  public async registerDevice(ownerUserId: string, input: Record<string, unknown>, sessionDeviceId?: string): Promise<NotifierDevice> {
     const parsed = signUpSchema.safeParse(input);
     if (!parsed.success) throw new DeviceInputError('Not a browser push subscription');
     const { endpoint, keys, name } = parsed.data;
@@ -58,6 +60,7 @@ export class WebPushNotifier implements NotifierInterface {
     if (!PUSH_SERVICE_HOSTS.some((suffix) => host.endsWith(suffix))) throw new DeviceInputError(`${host} is not the push service of a browser`);
 
     const id = webPushDeviceId(endpoint);
+    await this.makeRoom(ownerUserId, id);
     const device = await this.dbs.commit(this.dbs.webPushDevicesDB, id, (current) => ({
       _id: id,
       ownerUserId,
@@ -67,6 +70,7 @@ export class WebPushNotifier implements NotifierInterface {
       p256dh: keys.p256dh,
       auth: keys.auth,
       createdAt: current?.createdAt ?? Date.now(),
+      sessionDeviceId,
     }));
     return notifierDevice(device!);
   }
@@ -91,21 +95,20 @@ export class WebPushNotifier implements NotifierInterface {
   public async sendNotification(deviceIds: string[], n: Notification): Promise<void> {
     const keys = await this.keys();
     const failed: string[] = [];
-    await Promise.all(
-      deviceIds.map(async (deviceId) => {
-        const device = this.dbs.webPushDevicesDB.get(deviceId);
-        if (!device) return;
-        const host = new URL(device.endpoint).host;
-        const status = await this.post(device, n, keys).catch(() => 0);
-        if (status === 404 || status === 410) {
-          // the browser dropped its sign-up, it signs up again when push is turned back on
-          this.logger.debug(`Web push: ${host} no longer knows browser "${device.name}", removed it`);
-          await this.dbs.webPushDevicesDB.remove(deviceId);
-        } else if (status < 200 || status >= 300) {
-          failed.push(`${host} ${status || 'unreachable'}`);
-        }
-      }),
-    );
+    await inBatches(deviceIds, SEND_CONCURRENCY, async (deviceId) => {
+      const device = this.dbs.webPushDevicesDB.get(deviceId);
+      // a browser whose session was signed out gets nothing until it signs in again
+      if (!device || !this.hasSession(device)) return;
+      const host = new URL(device.endpoint).host;
+      const status = await this.post(device, n, keys).catch(() => 0);
+      if (status === 404 || status === 410) {
+        // the browser dropped its sign-up, it signs up again when push is turned back on
+        this.logger.debug(`Web push: ${host} no longer knows browser "${device.name}", removed it`);
+        await this.dbs.webPushDevicesDB.remove(deviceId);
+      } else if (status < 200 || status >= 300) {
+        failed.push(`${host} ${status || 'unreachable'}`);
+      }
+    });
     if (failed.length) throw new Error(`push service failed: ${failed.join(', ')}`);
   }
 
@@ -127,7 +130,7 @@ export class WebPushNotifier implements NotifierInterface {
   public imageOwner(deviceId: string, notificationId: string, signature: string): string | undefined {
     const device = this.dbs.webPushDevicesDB.get(deviceId);
     const keys = this.dbs.webPushKeysDB.get('keys');
-    if (!device || !keys) return undefined;
+    if (!device || !keys || !this.hasSession(device)) return undefined;
     const expected = Buffer.from(imageSignature(keys, deviceId, notificationId));
     const given = Buffer.from(signature);
     return expected.length === given.length && timingSafeEqual(expected, given) ? device.ownerUserId : undefined;
@@ -137,6 +140,21 @@ export class WebPushNotifier implements NotifierInterface {
     for (const { key, value } of this.dbs.webPushDevicesDB.getRange()) {
       if (userIds.includes(value.ownerUserId)) await this.dbs.webPushDevicesDB.remove(key);
     }
+  }
+
+  private hasSession(device: DBWebPushDevice): boolean {
+    for (const { value: token } of this.dbs.tokensDB.getRange()) {
+      if (token.user_id !== device.ownerUserId || token.type === 'api') continue;
+      if (!device.sessionDeviceId || token.device.id === device.sessionDeviceId) return true;
+    }
+    return false;
+  }
+
+  private async makeRoom(ownerUserId: string, id: string): Promise<void> {
+    const devices = [...this.dbs.webPushDevicesDB.getRange()].map(({ value }) => value).filter((device) => device.ownerUserId === ownerUserId && device._id !== id);
+    const excess = devices.length - MAX_DEVICES_PER_USER + 1;
+    if (excess <= 0) return;
+    for (const device of devices.sort((a, b) => a.createdAt - b.createdAt).slice(0, excess)) await this.dbs.webPushDevicesDB.remove(device._id);
   }
 
   private async keys(): Promise<DBWebPushKeys> {
@@ -200,4 +218,8 @@ function notifierDevice(device: DBWebPushDevice): NotifierDevice {
 
 function imageSignature(keys: DBWebPushKeys, deviceId: string, notificationId: string): string {
   return createHmac('sha256', keys.imageKey).update(`${deviceId}.${notificationId}`).digest('base64url');
+}
+
+async function inBatches<T>(items: T[], size: number, run: (item: T) => Promise<void>): Promise<void> {
+  for (let start = 0; start < items.length; start += size) await Promise.all(items.slice(start, start + size).map(run));
 }

@@ -118,8 +118,8 @@ export class NotificationsService {
     await this.proxyServer.notificationManager.markUnseen(userId, id);
   }
 
-  public async registerDevice(userId: string, body: RegisterDeviceInput): Promise<NotifierDevice> {
-    return this.proxyServer.notificationManager.registerDevice(body.pluginName, userId, body.input);
+  public async registerDevice(userId: string, body: RegisterDeviceInput, sessionDeviceId?: string): Promise<NotifierDevice> {
+    return this.proxyServer.notificationManager.registerDevice(body.pluginName, userId, body.input, sessionDeviceId);
   }
 
   public async revokeDevice(deviceId: string, requesterUserId: string, requesterRole: DBRoles): Promise<void> {

@@ -236,7 +236,7 @@ export class NotificationsController {
       if (!req.body?.pluginName || typeof req.body.pluginName !== 'string') {
         return reply.code(400).send({ statusCode: 400, message: 'pluginName is required' });
       }
-      const device = await this.service.registerDevice(userId, req.body);
+      const device = await this.service.registerDevice(userId, req.body, req.locals.jwt?.device_id);
       return reply.code(201).send(device);
     } catch (error: any) {
       const message = error?.message ?? String(error);

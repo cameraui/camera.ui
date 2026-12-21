@@ -406,7 +406,10 @@ export const loginUserSchema = zod
         .min(1)
         .max(128)
         .refine((id) => !isManagedDevice(id), validationError('format')),
-      name: zod.string().trim().min(1).max(100),
+      name: zod
+        .string()
+        .transform((name) => name.replace(/\p{Cc}/gu, ' ').trim())
+        .pipe(zod.string().min(1).max(100)),
     }),
   })
   .strict();

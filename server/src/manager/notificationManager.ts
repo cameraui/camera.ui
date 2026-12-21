@@ -432,8 +432,8 @@ export class NotificationManager {
     });
   }
 
-  public async registerDevice(pluginName: string, ownerUserId: string, input: Record<string, unknown>): Promise<NotifierDevice> {
-    if (pluginName === WEB_PUSH_NOTIFIER) return this.webPush.registerDevice(ownerUserId, input);
+  public async registerDevice(pluginName: string, ownerUserId: string, input: Record<string, unknown>, sessionDeviceId?: string): Promise<NotifierDevice> {
+    if (pluginName === WEB_PUSH_NOTIFIER) return this.webPush.registerDevice(ownerUserId, input, sessionDeviceId);
 
     const plugin = this.resolvePlugin(pluginName);
     if (!plugin) {
