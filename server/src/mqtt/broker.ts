@@ -9,6 +9,10 @@ import type { AuthenticateError } from 'aedes';
 import type { Server, Socket } from 'node:net';
 import type { LoggerService } from '../services/logger/index.js';
 
+const MAX_PACKET_BYTES = 16 * 1024 * 1024;
+const CONNECT_TIMEOUT_MS = 10_000;
+const MAX_CONNECTIONS = 128;
+
 export interface MqttBrokerOptions {
   port: number;
   username: string | null;
@@ -34,6 +38,8 @@ export class MqttBroker {
     if (this.server) return;
 
     const aedes = await Aedes.createBroker({
+      maximumPacketSize: MAX_PACKET_BYTES,
+      connectTimeout: CONNECT_TIMEOUT_MS,
       authenticate: (_client, username, password, done) => {
         if (!options.username || !options.password) {
           done(null, true);
@@ -60,6 +66,7 @@ export class MqttBroker {
     });
 
     const server = createServer(aedes.handle);
+    server.maxConnections = MAX_CONNECTIONS;
     server.on('connection', (socket) => {
       this.connections.add(socket);
       socket.once('close', () => this.connections.delete(socket));

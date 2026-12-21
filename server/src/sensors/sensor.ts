@@ -4,6 +4,7 @@ import { checkPropertyWrite, isSourceReachable } from '@camera.ui/sdk/internal';
 
 import { DETECTION_SENSOR_TYPES, PROPERTY_CAPABILITY_MAP, SENSOR_TYPE_CONFIG, sensorPropertySpec, VIRTUAL_SENSOR_OWNER_ID } from './types.js';
 import { writeVirtualSensor } from './virtual.js';
+import { checkServerSensorWrite } from './write-check.js';
 
 import type { Logger } from '@camera.ui/common/logger';
 import type { Promisify } from '@camera.ui/rpc';
@@ -128,17 +129,17 @@ export class ServerSensor implements SensorLike {
 
   public async updateValue(property: string, value: unknown): Promise<void> {
     if (!isSourceReachable(this.data.sourceState)) throw new Error(`${this.displayName} is not reachable`);
-    const spec = sensorPropertySpec(this, property);
-    if (spec) value = checkPropertyWrite({ [property]: spec }, property, value);
-    // the host mirrors what hardware would report and resets momentary values
+    // the host mirrors what hardware would report, resets momentary values and checks the write
     if (this.pluginId === VIRTUAL_SENSOR_OWNER_ID) {
       writeVirtualSensor(this.id, property, value);
       return;
     }
+    const spec = sensorPropertySpec(this, property);
     if (!this.pluginId) {
-      this.applyPropertyWrites({ [property]: value });
+      this.applyPropertyWrites({ [property]: checkServerSensorWrite(spec, property, value) });
       return;
     }
+    if (spec) value = checkPropertyWrite({ [property]: spec }, property, value);
 
     await this.ctx.createPluginSensorRpc(this.pluginId, this.id).updateValue(property, value);
   }
@@ -222,7 +223,7 @@ export class ServerSensor implements SensorLike {
   private writeProperty(property: string, value: unknown): boolean {
     const storeKey = `${this.id}:${property}`;
     const previousValue = this.ctx.propertyValues.get(storeKey);
-    if (isEqual(previousValue, value, true)) return false;
+    if (unchanged(previousValue, value)) return false;
 
     this.ctx.propertyValues.set(storeKey, value);
     this.data.properties[property] = value;
@@ -293,5 +294,13 @@ export class ServerSensor implements SensorLike {
         `Sensor "${this.name}" (${this.type}): Property "${property}" set without declaring capability "${required}". Consumers may ignore this value.`,
       );
     }
+  }
+}
+
+function unchanged(previous: unknown, value: unknown): boolean {
+  try {
+    return isEqual(previous, value, true);
+  } catch {
+    return false;
   }
 }

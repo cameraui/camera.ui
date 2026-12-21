@@ -26,6 +26,8 @@ import type { StoredSensorData } from '../rpc/interfaces/sensor.js';
 import type { SensorRegistry } from '../sensors/registry.js';
 import type { MqttManager } from './manager.js';
 
+const MAX_COMMAND_BYTES = 16 * 1024;
+
 interface ActiveDetectionState {
   motion: boolean;
   labels: Set<string>;
@@ -200,6 +202,7 @@ export class MqttBridge {
     const sensor = this.registry.getSensor(sensorId, { connectedOnly: true });
     if (!sensor || !this.isHaExportable(sensor.data) || !isWritableSensor(sensor.type, sensor.pluginId)) return;
 
+    if (payload.byteLength > MAX_COMMAND_BYTES) return;
     const value = parseCommandPayload(payload.toString('utf8'));
     // HA sends a cover's stop on the open/close topic
     const stop = value === COVER_STOP_PAYLOAD ? resolveSensorSemantics(sensor.data)?.stop : undefined;

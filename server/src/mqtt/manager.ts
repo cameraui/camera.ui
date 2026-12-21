@@ -231,7 +231,11 @@ export class MqttManager {
         client.subscribe(filter, { qos: 0 }, () => {});
       }
 
-      this.bridge.publishFullState();
+      try {
+        this.bridge.publishFullState();
+      } catch (error: any) {
+        this.logger.warn(`MQTT could not publish the current state: ${error.message}`);
+      }
     });
 
     client.on('message', (topic, payload) => {

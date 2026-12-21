@@ -32,7 +32,8 @@ import {
 
 import { inject } from '../container.js';
 import { NamespaceManager } from '../rpc/namespaces.js';
-import { PROPERTY_CAPABILITY_MAP, VIRTUAL_SENSOR_OWNER_ID } from '../sensors/types.js';
+import { PROPERTY_CAPABILITY_MAP, sensorPropertySpec, VIRTUAL_SENSOR_OWNER_ID } from '../sensors/types.js';
+import { checkServerSensorWrite } from './write-check.js';
 
 import type { SensorRegistry } from './registry.js';
 
@@ -136,7 +137,9 @@ export class VirtualSensorHost {
     this.disposers.length = 0;
   }
 
-  public applyUpdate(property: string, value: unknown): void {
+  public applyUpdate(property: string, input: unknown): void {
+    const sensor = this.registry.getSensor(this.sensorId);
+    const value = checkServerSensorWrite(sensor && sensorPropertySpec(sensor, property), property, input);
     const momentary = MOMENTARY[this.type];
     if (momentary?.property === property) {
       // the idle value is owned by the reset timer
