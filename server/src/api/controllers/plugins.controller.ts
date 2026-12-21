@@ -1,12 +1,12 @@
 import { orderBy } from '@camera.ui/common/utils';
 import { canCreateCameras, canProvideSensorsToAnyCameras, hasInterface, PluginInterface, PluginRole } from '@camera.ui/sdk';
 import { pathExists, remove } from 'fs-extra/esm';
-import { mkdtemp, readFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 import { inject } from '../../container.js';
 import { PluginManager } from '../../plugins/index.js';
+import { PLUGIN_IDENTIFIER_PATTERN } from '../../plugins/types.js';
 import { ConfigService } from '../../services/config/index.js';
 import { createLogDownload } from '../../services/logger/logReader.js';
 import { attachmentHeader } from '../../utils/attachment.js';
@@ -15,11 +15,11 @@ import { squarePng } from '../../utils/image.js';
 import {
   assertNotDeprecated,
   checkForUpdate,
-  extractPackage,
   getFullManifest,
   getPackument,
   getVersionsAndDistTags,
   invalidatePackage,
+  readPackageFile,
   searchPackages,
 } from '../../utils/npm/index.js';
 import { liveDistTags, readTarballPackageJson } from '../../utils/npm/registry.js';
@@ -70,6 +70,7 @@ interface LocalInstallRequest {
 }
 
 const searchResultBlacklist = new Set(['camera.ui', 'homebridge-camera-ui']);
+const MAX_REGISTRY_FILE_BYTES = 5 * 1024 * 1024;
 const pluginLogoCache = new TtlCache<string, string>({ max: 100, ttl: 1000 * 60 * 60 * 24 });
 
 function assertProtocolCompat(protocolLevel: unknown): void {
@@ -771,7 +772,7 @@ export class PluginsController {
         }
       }
 
-      if (!result.length && (query.startsWith('camera-ui-') || this.isScopedPlugin(query)) && !searchResultBlacklist.has(query.toLowerCase())) {
+      if (!result.length && PLUGIN_IDENTIFIER_PATTERN.test(query.toLowerCase()) && !searchResultBlacklist.has(query.toLowerCase())) {
         const singlePluginQuey = await this.searchNpmRegistrySingle(query.toLowerCase());
         return singlePluginQuey ? [singlePluginQuey] : [];
       }
@@ -1130,14 +1131,12 @@ export class PluginsController {
   }
 
   private async readLogoFromTarball(pluginName: string): Promise<string | null> {
-    const tmpDir = await mkdtemp(join(tmpdir(), 'camera.ui-logo-'));
     try {
-      await extractPackage(`${pluginName}@latest`, tmpDir);
-      return await this.readLogoFromPath(join(tmpDir, 'logo.png'));
+      const file = await readPackageFile(`${pluginName}@latest`, 'logo.png', MAX_REGISTRY_FILE_BYTES);
+      const logo = file && (await squarePng(file, 100));
+      return logo ? logo.toString('base64') : null;
     } catch {
       return null;
-    } finally {
-      await remove(tmpDir);
     }
   }
 
@@ -1190,14 +1189,11 @@ export class PluginsController {
   }
 
   private async readRegistryDoc(pluginName: string, fileName: string, version = 'latest'): Promise<string | null> {
-    const tmpDir = await mkdtemp(join(tmpdir(), 'camera.ui-doc-'));
     try {
-      await extractPackage(`${pluginName}@${version}`, tmpDir);
-      return await readDoc(join(tmpDir, fileName));
+      const file = await readPackageFile(`${pluginName}@${version}`, fileName, MAX_REGISTRY_FILE_BYTES);
+      return file ? file.toString('utf8') : null;
     } catch {
       return null;
-    } finally {
-      await remove(tmpDir);
     }
   }
 

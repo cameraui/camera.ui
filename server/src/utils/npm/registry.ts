@@ -18,6 +18,11 @@ const FULL_ACCEPT = 'application/json';
 const REQUEST_TIMEOUT_MS = 5 * 60 * 1000;
 const RETRIES = 2;
 const RETRY_DELAY_MS = 500;
+const MAX_DOCUMENT_BYTES = 32 * 1024 * 1024;
+const MAX_TARBALL_BYTES = 1024 * 1024 * 1024;
+const MAX_UNPACKED_BYTES = 4 * 1024 * 1024 * 1024;
+const MAX_ENTRIES = 100_000;
+const PACKAGE_NAME = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/i;
 
 export interface PackageDist {
   tarball: string;
@@ -134,21 +139,27 @@ export async function searchRegistry(query: string, size: number): Promise<Searc
 }
 
 export async function extractTarball(manifest: PackageManifest, dest: string, signal?: AbortSignal): Promise<void> {
-  const staging = await mkdtemp(join(tmpdir(), 'camera.ui-pkg-'));
-  const tarball = join(staging, 'package.tgz');
+  await withVerifiedTarball(manifest, (tarball) => unpackTarball(tarball, dest, manifest), signal);
+}
 
-  try {
-    const [sha512, sha1] = await download(manifest.dist.tarball, tarball, ['sha512', 'sha1'], signal);
-    verifyIntegrity(manifest, sha512, sha1);
-
-    await unpackTarball(tarball, dest, manifest);
-  } finally {
-    await rm(staging, { recursive: true, force: true });
-  }
+export async function readTarballEntry(manifest: PackageManifest, fileName: string, maxBytes: number): Promise<Buffer | undefined> {
+  return withVerifiedTarball(manifest, async (tarball) => {
+    let content: Buffer | undefined;
+    await list({
+      file: tarball,
+      filter: (path, entry) => path.slice(path.indexOf('/') + 1) === fileName && 'size' in entry && entry.size <= maxBytes,
+      onEntry: async (entry) => {
+        content ??= Buffer.from(await entry.arrayBuffer());
+      },
+    });
+    return content;
+  });
 }
 
 export async function unpackTarball(file: string, dest: string, manifest: Pick<PackageManifest, 'name' | 'bin'>): Promise<void> {
   await emptyDir(dest);
+  let entries = 0;
+  let bytes = 0;
   await extract({
     file,
     cwd: dest,
@@ -159,6 +170,11 @@ export async function unpackTarball(file: string, dest: string, manifest: Pick<P
     filter: (_path, entry) => {
       if (entry.type.endsWith('Link')) {
         return false;
+      }
+      entries++;
+      bytes += 'size' in entry ? entry.size : 0;
+      if (entries > MAX_ENTRIES || bytes > MAX_UNPACKED_BYTES) {
+        throw registryError(`${manifest.name} unpacks to more than ${MAX_ENTRIES} files or ${MAX_UNPACKED_BYTES} bytes`, 'ETOOLARGE');
       }
       entry.mode = entryMode(manifest, entry.path, entry.mode ?? 0, entry.type);
       return entry.type.endsWith('File');
@@ -226,8 +242,8 @@ export function authHeaders(url: string): Record<string, string> {
 }
 
 function packumentUrl(name: string): string {
-  const escaped = name.startsWith('@') ? name.replace('/', '%2f') : name;
-  return `${trimSlashes(registryFor(name))}/${escaped}`;
+  if (!PACKAGE_NAME.test(name)) throw registryError(`${name} is not a valid package name`, 'EINVALIDPACKAGENAME');
+  return `${trimSlashes(registryFor(name))}/${name.replace('/', '%2f')}`;
 }
 
 function trimSlashes(url: string): string {
@@ -260,7 +276,37 @@ function requestDispatcher(): Dispatcher {
 
 async function fetchJson<T>(url: string, accept: string): Promise<T> {
   const response = await request(url, accept);
-  return (await response.json()) as T;
+  return JSON.parse((await readLimited(response, MAX_DOCUMENT_BYTES)).toString('utf8')) as T;
+}
+
+async function readLimited(response: Response, maxBytes: number): Promise<Buffer> {
+  const tooLarge = (): RegistryError => registryError(`${response.url} answered with more than ${maxBytes} bytes`, 'ETOOLARGE');
+  if (Number(response.headers.get('content-length')) > maxBytes) {
+    await response.body?.cancel();
+    throw tooLarge();
+  }
+
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for await (const chunk of response.body ?? []) {
+    size += chunk.byteLength;
+    if (size > maxBytes) throw tooLarge();
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
+async function withVerifiedTarball<T>(manifest: PackageManifest, use: (tarball: string) => Promise<T>, signal?: AbortSignal): Promise<T> {
+  const staging = await mkdtemp(join(tmpdir(), 'camera.ui-pkg-'));
+  const tarball = join(staging, 'package.tgz');
+
+  try {
+    const [sha512, sha1] = await download(manifest.dist.tarball, tarball, ['sha512', 'sha1'], signal);
+    verifyIntegrity(manifest, sha512, sha1);
+    return await use(tarball);
+  } finally {
+    await rm(staging, { recursive: true, force: true });
+  }
 }
 
 async function request(url: string, accept: string, signal?: AbortSignal): Promise<Response> {
@@ -306,10 +352,21 @@ export async function download(url: string, dest: string, algorithms: string[], 
     throw registryError(`Empty response for ${url}`, 'EEMPTYBODY');
   }
 
+  if (Number(response.headers.get('content-length')) > MAX_TARBALL_BYTES) {
+    await response.body.cancel();
+    throw registryError(`${url} is larger than ${MAX_TARBALL_BYTES} bytes`, 'ETOOLARGE');
+  }
+
   const hashes = algorithms.map((algorithm) => createHash(algorithm));
   const body = Readable.fromWeb(response.body as never);
+  let size = 0;
 
   body.on('data', (chunk: Buffer) => {
+    size += chunk.length;
+    if (size > MAX_TARBALL_BYTES) {
+      body.destroy(registryError(`${url} is larger than ${MAX_TARBALL_BYTES} bytes`, 'ETOOLARGE'));
+      return;
+    }
     for (const hash of hashes) {
       hash.update(chunk);
     }
@@ -322,7 +379,7 @@ export async function download(url: string, dest: string, algorithms: string[], 
 
 export async function fetchText(url: string): Promise<string> {
   const response = await request(url, 'text/plain');
-  return response.text();
+  return (await readLimited(response, MAX_DOCUMENT_BYTES)).toString('utf8');
 }
 
 function verifyIntegrity(manifest: PackageManifest, sha512Digest: Buffer, sha1Digest: Buffer): void {

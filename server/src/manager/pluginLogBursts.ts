@@ -20,6 +20,7 @@ const BURST_QUIET = 10 * 60_000;
 const UPDATE_DELAY = 5_000;
 const MAX_GROUPS = 20;
 const MAX_TEXT = 300;
+const MAX_SCANNED = 2_000;
 
 export class PluginLogBursts {
   private bursts = new Map<string, PluginLogBurst>();
@@ -28,7 +29,7 @@ export class PluginLogBursts {
   constructor(private flush: (burst: PluginLogBurst, create: boolean) => Promise<boolean>) {}
 
   public note(pluginId: string, cameraId: string | undefined, severity: Severity, message: string, at: number): void {
-    const text = maskSecrets(firstLine(message)).slice(0, MAX_TEXT);
+    const text = maskSecrets(firstLine(message.slice(0, MAX_SCANNED))).slice(0, MAX_TEXT);
     if (!text) return;
 
     const key = cameraId ? `${pluginId}:${cameraId}` : pluginId;

@@ -14,6 +14,7 @@ import {
   fetchPackument,
   liveDistTags,
   markBins,
+  readTarballEntry,
   readTarballPackageJson,
   registryFor,
   resolveManifest,
@@ -154,6 +155,11 @@ export async function extractPackage(spec: string, dest: string): Promise<Packag
 
   await extractTarball(manifest, dest);
   return manifest;
+}
+
+export async function readPackageFile(spec: string, fileName: string, maxBytes: number): Promise<Buffer | undefined> {
+  const { name, wanted } = parseSpec(spec);
+  return readTarballEntry(resolveManifest(await getPackument(name, { refresh: true }), spec, wanted), fileName, maxBytes);
 }
 
 export async function extractLocalPackage(file: string, dest: string): Promise<void> {
