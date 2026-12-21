@@ -193,7 +193,8 @@ export class AssistantController {
       if (!thread) return reply.code(404).send({ statusCode: 404, message: 'Thread not found' });
       return reply.code(200).send(thread);
     } catch (error: any) {
-      return reply.code(500).send({ statusCode: 500, message: error.message });
+      const statusCode = error.statusCode ?? 500;
+      return reply.code(statusCode).send({ statusCode, message: error.message });
     }
   }
 

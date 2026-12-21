@@ -1,3 +1,4 @@
+import { detectImageMimeType } from '@tanstack/ai';
 import { createHash } from 'node:crypto';
 
 import type { ModelMessage, UIMessage } from '@tanstack/ai';
@@ -11,6 +12,7 @@ const KINDS = new Set<string>(['image', 'audio', 'video']);
 const PICTURES_LEAD = 'The pictures of the tool results above. Carry on with what was asked.';
 const PICTURE_LEFT_OUT = '[picture left out, the context window holds only the newest]';
 const DEFAULT_MIME: Record<AssistantUploadKind, string> = { image: 'image/jpeg', audio: 'audio/wav', video: 'video/mp4' };
+const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 
 export interface DataPart {
   type: string;
@@ -52,7 +54,11 @@ export function attachmentKey(base64: string): string {
 }
 
 export function isDataUpload(part: DataPart): boolean {
-  return KINDS.has(part.type) && part.source?.type === 'data' && typeof part.source.value === 'string' && part.source.value.length > 0;
+  return KINDS.has(part.type) && part.source?.type === 'data' && typeof part.source.value === 'string' && BASE64.test(part.source.value);
+}
+
+function isPicture(part: DataPart): boolean {
+  return part.type === 'image' && isDataUpload(part) && detectImageMimeType(part.source!.value!) !== undefined;
 }
 
 export function isAttachmentMarker(part: DataPart): boolean {
@@ -84,7 +90,7 @@ export function messagesForModel(messages: ModelMessage[], sendImages: boolean, 
       out.push(message);
       continue;
     }
-    const content = (message.content as DataPart[]).filter((part) => !isAttachmentMarker(part) && (!isDataUpload(part) || (part.type === 'image' && sendImages)));
+    const content = (message.content as DataPart[]).filter((part) => !part.source || (sendImages && isPicture(part)));
     if (content.length === message.content.length) {
       out.push(message);
       continue;

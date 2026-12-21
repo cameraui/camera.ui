@@ -7,6 +7,7 @@ import { inject } from '../container.js';
 
 const FFMPEG_TIMEOUT_MS = 60_000;
 const MAX_FRAMES = 10;
+const MAX_AUDIO_SECONDS = 600;
 const JPEG_START = Buffer.from([0xff, 0xd8, 0xff]);
 const JPEG_END = Buffer.from([0xff, 0xd9]);
 const EXTENSIONS: Record<string, string> = {
@@ -32,7 +33,7 @@ export function isWav(data: Buffer): boolean {
 export async function toWav(data: Buffer, mimeType: string): Promise<Buffer> {
   if (isWav(data)) return data;
   return withTempFile(data, mimeType, async (file) => {
-    const { stdout } = await ffmpeg(['-i', file, '-vn', '-ac', '1', '-ar', '16000', '-f', 'wav', 'pipe:1']);
+    const { stdout } = await ffmpeg(['-i', file, '-vn', '-ac', '1', '-ar', '16000', '-t', String(MAX_AUDIO_SECONDS), '-f', 'wav', 'pipe:1']);
     if (!isWav(stdout)) throw new Error('ffmpeg produced no audio, is the file an audio recording?');
     return stdout;
   });

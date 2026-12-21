@@ -11,12 +11,18 @@ import type { AssistantThreadSummary } from './types.js';
 
 const DEFAULT_THREADS_PER_USER = 50;
 const MAX_STORED_MESSAGES = 200;
+const MAX_STORED_BYTES = 4 * 1024 * 1024;
+const MAX_PINNED_THREADS = 100;
 const DEFAULT_STORED_IMAGES = 24;
 const TITLE_MAX = 60;
 const THREAD_ID = /^[\w.-]{1,128}$/;
 const KEY_END = '￿';
 
 let attachmentSeq = 0;
+
+export class PinLimitError extends Error {
+  public readonly statusCode = 409;
+}
 
 export class AssistantThreadStore {
   private dbs: Database;
@@ -176,6 +182,9 @@ export class AssistantThreadStore {
   public async update(userId: string, threadId: string, patch: { title?: string; pinned?: boolean }): Promise<DBAssistantThread | undefined> {
     const key = threadKey(userId, threadId);
     const title = patch.title?.trim().slice(0, TITLE_MAX);
+    if (patch.pinned && !this.dbs.assistantThreadsDB.get(key)?.pinned && this.metas(userId).filter((thread) => thread.pinned).length >= MAX_PINNED_THREADS) {
+      throw new PinLimitError(`At most ${MAX_PINNED_THREADS} chats can be pinned`);
+    }
     const meta = await this.dbs.commit(this.dbs.assistantThreadsDB, key, (current) =>
       current ? { ...current, title: title ?? current.title, pinned: patch.pinned ?? current.pinned } : undefined,
     );
@@ -290,26 +299,36 @@ function toBase64(data: Uint8Array): string {
 }
 
 function compactMessages(messages: unknown[]): unknown[] {
-  return messages.map((message) => {
-    const parts = partsOf(message);
-    if (!parts.length) return message;
-    const field = Array.isArray((message as { parts?: unknown }).parts) ? 'parts' : 'content';
+  return newestWithinSize(messages.map(compactMessage));
+}
 
-    let changed = false;
-    const next = parts.map((part) => {
-      const typed = part as { type: string; content?: unknown; source?: { type?: string; value?: string; mimeType?: string } };
-      if (isDataUpload(typed)) {
-        changed = true;
-        return markerFor(typed);
-      }
-      if (typed?.type !== 'tool-result') return part;
-      const content = withoutImages(typed.content);
-      if (content === typed.content) return part;
+function newestWithinSize(messages: unknown[]): unknown[] {
+  const sizes = messages.map((message) => JSON.stringify(message)?.length ?? 0);
+  let total = sizes.reduce((sum, size) => sum + size, 0);
+  let start = 0;
+  while (total > MAX_STORED_BYTES && start < messages.length) total -= sizes[start++];
+  return start ? messages.slice(start) : messages;
+}
+
+function compactMessage(message: unknown): unknown {
+  const parts = partsOf(message);
+  if (!parts.length) return message;
+  const field = Array.isArray((message as { parts?: unknown }).parts) ? 'parts' : 'content';
+
+  let changed = false;
+  const next = parts.map((part) => {
+    const typed = part as { type: string; content?: unknown; source?: { type?: string; value?: string; mimeType?: string } };
+    if (isDataUpload(typed)) {
       changed = true;
-      return { ...typed, content };
-    });
-    return changed ? { ...(message as object), [field]: next } : message;
+      return markerFor(typed);
+    }
+    if (typed?.type !== 'tool-result') return part;
+    const content = withoutImages(typed.content);
+    if (content === typed.content) return part;
+    changed = true;
+    return { ...typed, content };
   });
+  return changed ? { ...(message as object), [field]: next } : message;
 }
 
 function withoutImages(content: unknown): unknown {

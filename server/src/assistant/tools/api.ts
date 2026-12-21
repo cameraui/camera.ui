@@ -5,12 +5,20 @@ import { inject } from '../../container.js';
 import { internalCallHeaders } from '../../api/utils/internal-call.js';
 import { approvalSchema, toolError, withImages } from './shared.js';
 
+import { apiPath } from '../api-catalog.js';
+
 import type { ApiCatalog, ApiMethod } from '../api-catalog.js';
 import type { CoreTool, ToolContext } from './shared.js';
 
 const MAX_RESULT_CHARS = 16_000;
 const MAX_ARRAY_ITEMS = 40;
-const SECRET_KEY = /(password|passwd|secret|token|api[_-]?key|access[_-]?key|credential|authorization|private[_-]?key|pin(code)?$|setup[_-]?code|qr[_-]?code|pairing)/i;
+const SECRET_KEY = new RegExp(
+  [
+    'password|passwd|secret|token|api[_-]?key|access[_-]?key|credential|authorization|private[_-]?key',
+    'pin(code)?$|setup[_-]?code|qr[_-]?code|pairing|backup[_-]?codes|^key$|^twoFactor$',
+  ].join('|'),
+  'i',
+);
 const URL_CREDENTIALS = /(\w+:\/\/)([^/\s:@]+):([^/\s@]+)@/g;
 
 export function createApiTools(catalog: ApiCatalog): CoreTool[] {
@@ -87,16 +95,17 @@ async function request(
   body: Record<string, unknown> | undefined,
   ctx: ToolContext,
 ) {
-  const endpoint = catalog.resolve(method, path);
-  if (!endpoint) return toolError(`${method} ${path} is not an endpoint the assistant may use. Call api_search to find the right one.`);
+  const target = apiPath(path);
+  const endpoint = target && catalog.resolve(method, target.path);
+  if (!target || !endpoint) return toolError(`${method} ${path} is not an endpoint the assistant may use. Call api_search to find the right one.`);
   if (!ctx.context.authorization) return toolError('No session available for API calls.');
 
   const app = inject('server').app;
   if (!app) return toolError('The API is not ready.');
 
-  const search = new URLSearchParams();
+  const search = target.query;
   for (const [key, value] of Object.entries(query ?? {})) search.set(key, String(value));
-  const url = search.size ? `${path}?${search.toString()}` : path;
+  const url = search.size ? `${target.path}?${search.toString()}` : target.path;
 
   // fastify rejects a json content type without a body
   const response = await app.inject({

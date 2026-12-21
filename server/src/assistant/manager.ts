@@ -52,13 +52,12 @@ import { skillSources, toolsNamedBySkills, withNextSteps } from './skills.js';
 import { AssistantThreadStore, contentParts } from './threads.js';
 import { withToolNameRepair } from './tool-names.js';
 import { leanTools } from './tool-schema.js';
-import { isBrowserTool } from './tools/index.js';
+import { isBrowserTool, isChatOnlyTool } from './tools/index.js';
 import { ASSISTANT_CARD_EVENT } from './tools/shared.js';
 import { describeUploads, extractUploads, messagesForModel } from './uploads.js';
 import { AssistantUsageStore } from './usage.js';
 
 import type { AssistantAccess, AssistantAskResult, AssistantModelSpec } from '@camera.ui/sdk';
-import type { AutomationDraft } from './automation-draft.js';
 import type { ChatMiddleware, ChatMiddlewareConfig, FetchWrapper, Interrupt, ModelMessage, RunErrorEvent, StreamChunk, StreamDurability, UIMessage } from '@tanstack/ai';
 import type { MemoryAdapter, MemoryTurn } from '@tanstack/ai-memory';
 import type { FastifyReply, FastifyRequest } from 'fastify';
@@ -79,6 +78,7 @@ import type {
 } from '../api/database/types.js';
 import type { ConfigService } from '../services/config/index.js';
 import type { LoggerService } from '../services/logger/index.js';
+import type { AutomationDraft } from './automation-draft.js';
 import type { PromptSections, RunPlan } from './budget.js';
 import type { ExternalServer } from './external.js';
 import type { AssistantQuestion } from './interrupts.js';
@@ -815,7 +815,7 @@ export class AssistantManager {
     const available =
       entry.capabilities?.toolCalling === false
         ? []
-        : this.registry.toolsFor(ctx.role).filter((tool) => !tool.needsApproval && !isBrowserTool(tool) && !disabledGroups.has(toolGroup(tool)));
+        : this.registry.toolsFor(ctx.role).filter((tool) => !tool.needsApproval && !isBrowserTool(tool) && !isChatOnlyTool(tool) && !disabledGroups.has(toolGroup(tool)));
     const web = webSearchFor(settings, entry, disabledGroups);
     const sections = promptSections(ctx, this.promptFacts(user, web.state));
     const plan = this.plan(settings, entry, sections, available);
@@ -1435,12 +1435,19 @@ function usageEvent(settings: Pick<AssistantSettings, 'provider' | 'model'>, sta
   };
 }
 
+function attachmentOf(attachments: Record<string, DBAssistantAttachment>, key: string): DBAssistantAttachment {
+  if (!Object.hasOwn(attachments, key)) {
+    Object.defineProperty(attachments, key, { value: { images: [], references: [] }, enumerable: true, writable: true, configurable: true });
+  }
+  return attachments[key];
+}
+
 function collectAttachment(chunk: StreamChunk, attachments: Record<string, DBAssistantAttachment>): void {
   if (chunk.type === EventType.CUSTOM) {
     const value = chunk.value as { toolCallId?: string | null; data?: string; mimeType?: string; caption?: string | null; kind?: string; id?: string } | undefined;
     const key = value?.toolCallId;
     if (!key) return;
-    const entry = (attachments[key] ??= { images: [], references: [] });
+    const entry = attachmentOf(attachments, key);
     if (chunk.name === 'assistant.setting' && typeof (value as { setting?: unknown }).setting === 'string') {
       (entry.settings ??= []).push((value as { setting: string }).setting);
     } else if (chunk.name === 'assistant.notice' && typeof (value as { notice?: { model?: unknown } }).notice?.model === 'string') {
@@ -1470,7 +1477,7 @@ function collectAttachment(chunk: StreamChunk, attachments: Record<string, DBAss
   } else if (chunk.type === EventType.TOOL_CALL_RESULT) {
     const images = imageParts(chunk.content);
     if (!images.length || !chunk.toolCallId) return;
-    const entry = (attachments[chunk.toolCallId] ??= { images: [], references: [] });
+    const entry = attachmentOf(attachments, chunk.toolCallId);
     if (!entry.images.length) entry.images.push(...images);
   }
 }

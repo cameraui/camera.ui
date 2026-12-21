@@ -12,12 +12,18 @@ import type { DBCamera } from '../../api/database/types.js';
 import type { CoreTool, ToolContext } from './shared.js';
 
 const SNAPSHOT_MAX_BYTES = 6 * 1024 * 1024;
-const ROOM_SUFFIX = /\s*\([^()]*\)\s*$/;
 
 export function resolveCameraName(name: string): { id: string; name: string } | undefined {
   const cameras = new CamerasService().list();
-  const match = findCamera(cameras, name) ?? findCamera(cameras, name.replace(ROOM_SUFFIX, ''));
+  const match = findCamera(cameras, name) ?? findCamera(cameras, withoutRoom(name));
   return match ? { id: match._id, name: match.name } : undefined;
+}
+
+function withoutRoom(name: string): string {
+  const trimmed = name.trimEnd();
+  const open = trimmed.lastIndexOf('(');
+  if (open < 0 || trimmed.indexOf(')', open) !== trimmed.length - 1) return name;
+  return trimmed.slice(0, open).trimEnd();
 }
 
 function findCamera(cameras: DBCamera[], name: string): DBCamera | undefined {

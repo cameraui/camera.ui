@@ -86,7 +86,7 @@ export class DocsIndex {
   }
 
   public read(page: string, heading?: string): { title: string; url: string; headings: string[]; text: string } | undefined {
-    const normalized = page.replace(/^\/+|\/+$/g, '');
+    const normalized = page.split('/').filter(Boolean).join('/');
     const parts = this.sections.filter((section) => section.page === normalized);
     if (!parts.length) return undefined;
 

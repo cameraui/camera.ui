@@ -9,6 +9,7 @@ import { isAdminRequest } from '../middlewares/authPermission.middleware.js';
 import { CamerasService } from '../services/cameras.service.js';
 import { PluginsService } from '../services/plugins.service.js';
 import { collectBulk } from '../utils/bulk.js';
+import { isInternalCall } from '../utils/internal-call.js';
 import { resolvePluginName } from '../utils/plugin.js';
 
 import type { AssignedPlugin, ProbeConfig, SchemaConfig } from '@camera.ui/sdk';
@@ -85,7 +86,7 @@ export class CamerasController {
         });
       }
 
-      return reply.code(200).send(isAdminRequest(req) ? camera : withoutSourceCredentials(camera));
+      return reply.code(200).send(showsSourceCredentials(req) ? camera : withoutSourceCredentials(camera));
     } catch (error: any) {
       return reply.code(500).send({
         statusCode: 500,
@@ -556,7 +557,7 @@ export class CamerasController {
       const result = this.service.list();
       const ordered = orderBy(result, ['name'], ['asc']);
 
-      return isAdminRequest(req) ? ordered : ordered.map(withoutSourceCredentials);
+      return showsSourceCredentials(req) ? ordered : ordered.map(withoutSourceCredentials);
     } catch (error: any) {
       return reply.code(500).send({
         statusCode: 500,
@@ -1170,4 +1171,8 @@ export class CamerasController {
       });
     }
   }
+}
+
+function showsSourceCredentials(req: FastifyRequest<AuthLoginRequest>): boolean {
+  return isAdminRequest(req) && !isInternalCall(req);
 }

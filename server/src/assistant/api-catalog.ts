@@ -25,6 +25,7 @@ interface OpenApiDocument {
   paths?: Record<string, Record<string, OpenApiOperation>>;
 }
 
+const MAX_PATH_LENGTH = 1024;
 const METHODS: ApiMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 
 const SYNONYMS: Record<string, string[]> = {
@@ -124,8 +125,7 @@ export class ApiCatalog {
   }
 
   public resolve(method: ApiMethod, path: string): ApiEndpoint | undefined {
-    const clean = path.split('?')[0].replace(/\/+$/, '') || '/';
-    const segments = clean.split('/');
+    const segments = path.split('/');
 
     return this.endpoints.find((endpoint) => {
       if (endpoint.method !== method) return false;
@@ -134,6 +134,25 @@ export class ApiCatalog {
       return template.every((part, i) => matchSegment(part, segments[i]));
     });
   }
+}
+
+export function apiPath(raw: string): { path: string; query: URLSearchParams } | undefined {
+  if (raw.length > MAX_PATH_LENGTH || raw.includes('\\') || raw.includes('#') || [...raw].some((char) => char < ' ' || char === '\x7f')) return undefined;
+  const at = raw.indexOf('?');
+  const segments: string[] = [];
+  for (const segment of (at < 0 ? raw : raw.slice(0, at)).split('/')) {
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(segment);
+    } catch {
+      return undefined;
+    }
+    if (decoded === '.' || decoded === '..' || decoded.includes('/') || decoded.includes('\\')) return undefined;
+    segments.push(encodeURIComponent(decoded));
+  }
+  while (segments.length > 1 && segments.at(-1) === '') segments.pop();
+  // rebuilt from the checked segments, so fastify routes exactly what the catalog matched
+  return { path: segments.join('/') || '/', query: new URLSearchParams(at < 0 ? '' : raw.slice(at + 1)) };
 }
 
 function matchSegment(template: string, segment: string): boolean {

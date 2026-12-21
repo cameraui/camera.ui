@@ -15,6 +15,7 @@ import type { ProxyServer } from '../../rpc/index.js';
 import type { ConfigService } from '../../services/config/index.js';
 import type { CoreTool, ToolContext } from './shared.js';
 
+const DISCOVERY_QUERIES = new Set<QueryName>(['discovered_cameras', 'rescan_cameras', 'camera_connection_schema', 'discovered_sensors', 'rescan_sensors']);
 const QUERIES = {
   discovered_cameras: 'cameras found in the network, adopted or not, and whether a scan runs',
   rescan_cameras: 'scan the network for cameras again',
@@ -105,6 +106,7 @@ const systemAction = toolDefinition({
 
 async function runQuery(action: QueryName, args: Args, ctx: ToolContext): Promise<unknown> {
   const proxy = inject('proxy');
+  if (DISCOVERY_QUERIES.has(action) && !isAdmin(ctx)) return toolError('Discovery is available to admins only.');
 
   switch (action) {
     case 'discovered_cameras':

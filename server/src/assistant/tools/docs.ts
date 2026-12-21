@@ -26,7 +26,7 @@ export function createDocsTools(docs: DocsIndex): CoreTool[] {
     lazy: true,
     description: 'Read a documentation page found with docs_search, whole or one section.',
     inputSchema: zod.object({
-      page: zod.string().min(1).describe('Page path from docs_search, e.g. cameras/add-camera'),
+      page: zod.string().min(1).max(200).describe('Page path from docs_search, e.g. cameras/add-camera'),
       heading: zod.string().optional().describe('Heading of the section, omit for the whole page'),
     }),
   }).server<ToolContext['context']>(({ page, heading }) => {

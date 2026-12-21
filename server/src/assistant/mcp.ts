@@ -1,7 +1,7 @@
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
-import { convertSchemaToJsonSchema } from '@tanstack/ai';
+import { convertSchemaToJsonSchema, isStandardSchema, validateJsonSchema, validateWithStandardSchema } from '@tanstack/ai';
 import { randomUUID } from 'node:crypto';
 
 import { inject } from '../container.js';
@@ -57,6 +57,19 @@ function toContent(result: unknown, extraImages: { data: string; mimeType: strin
   return isError ? { content, isError } : { content };
 }
 
+async function checkedInput(tool: CoreTool, input: Record<string, unknown>): Promise<{ value: unknown } | { error: string }> {
+  const schema = tool.inputSchema;
+  if (schema === undefined) return { value: input };
+  if (isStandardSchema(schema)) {
+    const result = await validateWithStandardSchema(schema, input);
+    return result.success ? { value: result.data } : { error: result.issues.map((issue) => issue.message).join(', ') };
+  }
+  const jsonSchema = convertSchemaToJsonSchema(schema);
+  if (!jsonSchema) return { value: input };
+  const result = validateJsonSchema(jsonSchema, input);
+  return result.issues ? { error: result.issues.map((issue) => issue.message).join(', ') } : { value: result.value };
+}
+
 export class AssistantMcp {
   private logger = inject('logger');
 
@@ -73,10 +86,13 @@ export class AssistantMcp {
       const tool = tools.find((candidate) => candidate.name === call.params.name);
       if (!tool?.execute) return { content: [{ type: 'text', text: `Unknown tool "${call.params.name}".` }], isError: true };
 
+      const input = await checkedInput(tool, call.params.arguments ?? {});
+      if ('error' in input) return { content: [{ type: 'text', text: `Invalid arguments for ${tool.name}: ${input.error}` }], isError: true };
+
       const images: { data: string; mimeType: string }[] = [];
       const started = Date.now();
       try {
-        const result = await tool.execute(call.params.arguments ?? {}, {
+        const result = await tool.execute(input.value, {
           context: ctx,
           toolCallId: randomUUID(),
           abortSignal: extra.signal,
