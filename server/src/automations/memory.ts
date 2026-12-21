@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import type { Database as DB } from 'lmdb';
 
 export type MemoryScope = 'automation' | 'global';
@@ -13,6 +15,8 @@ export interface StoredVariable {
 
 const VARIABLE_PREFIX = 'var:';
 const COOLDOWN_PREFIX = 'cooldown:';
+const MAX_COOLDOWN_KEY_LENGTH = 200;
+const MAX_COOLDOWNS_PER_NODE = 1000;
 
 export class FlowMemory {
   private variables = new Map<string, StoredVariable>();
@@ -60,11 +64,17 @@ export class FlowMemory {
   }
 
   public pass(flowId: string, nodeId: string, key: string, periodMs: number): boolean {
-    const id = `${COOLDOWN_PREFIX}${flowId}:${nodeId}:${key}`;
+    if (periodMs <= 0) return true;
+
+    const node = `${COOLDOWN_PREFIX}${flowId}:${nodeId}:`;
+    const id = node + (key.length > MAX_COOLDOWN_KEY_LENGTH ? createHash('sha256').update(key).digest('hex') : key);
     const now = Date.now();
-    if (now - (this.cooldowns.get(id) ?? 0) < periodMs) return false;
-    this.cooldowns.set(id, now);
+    const last = this.cooldowns.get(id);
+    if (last !== undefined && now - last < periodMs) return false;
+
+    if (last === undefined) this.makeRoom(node, now - periodMs);
     this.db.put(id, now);
+    this.cooldowns.set(id, now);
     return true;
   }
 
@@ -73,6 +83,15 @@ export class FlowMemory {
     for (const key of [...this.variables.keys(), ...this.cooldowns.keys()]) {
       if (prefixes.some((prefix) => key.startsWith(prefix))) this.remove(key);
     }
+  }
+
+  private makeRoom(node: string, endedBefore: number): void {
+    const entries = [...this.cooldowns].filter(([id]) => id.startsWith(node));
+    if (entries.length < MAX_COOLDOWNS_PER_NODE) return;
+
+    const ended = entries.filter(([, at]) => at <= endedBefore);
+    const drop = ended.length ? ended : entries.sort((a, b) => a[1] - b[1]).slice(0, entries.length - MAX_COOLDOWNS_PER_NODE + 1);
+    for (const [id] of drop) this.remove(id);
   }
 
   private read(key: string): StoredVariable | undefined {

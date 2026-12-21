@@ -1,4 +1,9 @@
+import { fetchSignal, readBytes } from '../utilities/fetch-bytes.js';
+
 import type { ActionContext } from './types.js';
+
+const MAX_BODY_BYTES = 10 * 1024 * 1024;
+const MAX_JSON_VARIABLES = 100;
 
 export async function actionHttp(ctx: ActionContext, data: Record<string, unknown>): Promise<void> {
   const url = ctx.resolve(data.url as string);
@@ -10,6 +15,7 @@ export async function actionHttp(ctx: ActionContext, data: Record<string, unknow
     method,
     headers,
     body: ['POST', 'PUT', 'PATCH'].includes(method) ? body : undefined,
+    signal: fetchSignal(ctx.signal),
   });
 
   if (!ctx.suppressVariableWrites) {
@@ -19,18 +25,18 @@ export async function actionHttp(ctx: ActionContext, data: Record<string, unknow
     const contentType = response.headers.get('content-type') ?? '';
 
     if (contentType.includes('image/') || contentType.includes('application/octet-stream')) {
-      const buffer = Buffer.from(await response.arrayBuffer());
+      const buffer = await readBytes(response, MAX_BODY_BYTES);
       ctx.variables.set('http.body', buffer.toString('base64'));
       ctx.variables.set('http.base64', `data:${contentType};base64,${buffer.toString('base64')}`);
     } else {
-      const text = await response.text();
+      const text = (await readBytes(response, MAX_BODY_BYTES)).toString('utf8');
       ctx.variables.set('http.body', text);
 
       try {
         const json = JSON.parse(text);
         ctx.variables.set('http.json', text);
         if (typeof json === 'object' && json !== null) {
-          for (const [key, value] of Object.entries(json)) {
+          for (const [key, value] of Object.entries(json).slice(0, MAX_JSON_VARIABLES)) {
             if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
               ctx.variables.set(`http.${key}`, String(value));
             }
@@ -41,7 +47,7 @@ export async function actionHttp(ctx: ActionContext, data: Record<string, unknow
       }
     }
   } else {
-    // consume the body anyway, an unread body leaks
-    await response.arrayBuffer();
+    // an unread body keeps the connection
+    await response.body?.cancel();
   }
 }

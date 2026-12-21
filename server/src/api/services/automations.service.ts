@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 
 import { dropFromCameraList, referencesCamera, withCameraList } from '../../automations/detectionCameras.js';
 import { normalizeSwitchCaseHandles } from '../../automations/switchHandles.js';
@@ -180,7 +180,8 @@ export class AutomationsService {
     const nodes = input.nodes.map((node) => {
       const newId = randomBytes(6).toString('hex');
       idMap.set(node.id, newId);
-      return { ...node, id: newId };
+      const data = withoutTriggerSecrets(node.data);
+      return { ...node, id: newId, data: node.type === 'trigger-webhook' ? { ...data, webhookId: randomUUID() } : data };
     });
 
     const edges = input.edges.map((edge) => ({
@@ -267,4 +268,9 @@ export class AutomationsService {
       .onFlowDeleted(flowId)
       .catch((error: unknown) => this.logger.warn(`Failed to notify automation engine: ${error}`));
   }
+}
+
+export function withoutTriggerSecrets(data: DBAutomationNode['data']): DBAutomationNode['data'] {
+  const { webhookSecret: _webhookSecret, geofenceId: _geofenceId, geofenceUserSecrets: _geofenceUserSecrets, ...rest } = data;
+  return rest;
 }

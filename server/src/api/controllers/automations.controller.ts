@@ -2,7 +2,7 @@ import { getPluginMethodsForClient } from '../../automations/pluginMethodRegistr
 import { inject } from '../../container.js';
 import { getAutomationBlueprint, getAutomationCatalog, invalidateAutomationRegistry } from '../../utils/automation-registry/index.js';
 import { isAdminRequest } from '../middlewares/authPermission.middleware.js';
-import { AutomationsService } from '../services/automations.service.js';
+import { AutomationsService, withoutTriggerSecrets } from '../services/automations.service.js';
 import { collectBulk } from '../utils/bulk.js';
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -24,16 +24,7 @@ import type {
 } from '../types/index.js';
 
 function maskAutomation<T extends Pick<DBAutomation, 'nodes'>>(automation: T): T {
-  return {
-    ...automation,
-    nodes: automation.nodes.map((node) => {
-      const data = { ...node.data };
-      delete (data as { webhookSecret?: string }).webhookSecret;
-      delete (data as { geofenceId?: string }).geofenceId;
-      delete (data as { geofenceUserSecrets?: unknown }).geofenceUserSecrets;
-      return { ...node, data };
-    }),
-  };
+  return { ...automation, nodes: automation.nodes.map((node) => ({ ...node, data: withoutTriggerSecrets(node.data) })) };
 }
 
 export class AutomationsController {

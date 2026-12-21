@@ -11,6 +11,7 @@ export interface GeofenceState {
   lon: number;
   state: 'inside' | 'outside';
   updatedAt: number;
+  reportedAt?: number;
 }
 
 export function registerGeofence(geofenceMap: Map<string, GeofenceMapping>, flow: DBAutomation, triggerNode: DBAutomationNode): void {

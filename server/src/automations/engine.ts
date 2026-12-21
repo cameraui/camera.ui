@@ -1,4 +1,4 @@
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 import { AutomationsService } from '../api/services/automations.service.js';
 import { UsersService } from '../api/services/users.service.js';
@@ -37,6 +37,9 @@ interface RunResult {
 
 const DUPLICATE_WINDOW_MS = 5000;
 const GEOFENCE_STATE_PREFIX = 'geofence:';
+const GEOFENCE_REPORT_MAX_AGE_MS = 5 * 60 * 1000;
+const GEOFENCE_CLOCK_SKEW_MS = 60 * 1000;
+const UNKNOWN_USER_SECRET = randomBytes(32).toString('hex');
 const MAX_CALL_DEPTH = 5;
 
 export class AutomationEngine {
@@ -239,26 +242,19 @@ export class AutomationEngine {
       return { triggered: false, error: 'Invalid payload: requires { lat: number, lon: number, user: string, timestamp: number }' };
     }
 
-    const secret = mapping.userSecrets[parsed.user];
-    if (!secret) return { triggered: false, error: 'Unknown or untracked user' };
+    const rejected = { triggered: false, error: 'Invalid signature or expired report' };
+    const known = Object.hasOwn(mapping.userSecrets, parsed.user);
+    const secret = known ? mapping.userSecrets[parsed.user] : UNKNOWN_USER_SECRET;
 
     const payload = typeof body === 'string' ? body : JSON.stringify(body ?? '');
-    const expected = createHmac('sha256', secret).update(payload).digest('hex');
+    const expected = createHmac('sha256', secret).update(payload).digest();
+    const given = Buffer.from(signature, 'hex');
+    if (!known || given.length !== expected.length || !timingSafeEqual(given, expected)) return rejected;
 
-    try {
-      const sigBuf = Buffer.from(signature, 'hex');
-      const expBuf = Buffer.from(expected, 'hex');
-      if (sigBuf.length !== expBuf.length || !timingSafeEqual(sigBuf, expBuf)) {
-        return { triggered: false, error: 'Invalid signature' };
-      }
-    } catch {
-      return { triggered: false, error: 'Invalid signature format' };
-    }
-
-    const REPLAY_WINDOW_MS = 5 * 60 * 1000;
-    if (Math.abs(Date.now() - parsed.timestamp) > REPLAY_WINDOW_MS) {
-      return { triggered: false, error: 'Stale or future timestamp (replay protection)' };
-    }
+    const stateKey = `${geofenceId}:${parsed.user}`;
+    const lastEntry = this.geofenceStates.get(stateKey);
+    const age = Date.now() - parsed.timestamp;
+    if (age > GEOFENCE_REPORT_MAX_AGE_MS || age < -GEOFENCE_CLOCK_SKEW_MS || parsed.timestamp <= (lastEntry?.reportedAt ?? 0)) return rejected;
 
     const user = this.userService.findByName(parsed.user);
     if (!user) return { triggered: false, error: 'Unknown user' };
@@ -282,10 +278,7 @@ export class AutomationEngine {
     const distance = haversineDistance(parsed.lat, parsed.lon, zoneLat, zoneLon);
     const currentState: 'inside' | 'outside' = distance <= radius ? 'inside' : 'outside';
 
-    const stateKey = `${geofenceId}:${parsed.user}`;
-    const lastEntry = this.geofenceStates.get(stateKey);
-
-    this.geofenceStates.set(stateKey, { lat: parsed.lat, lon: parsed.lon, state: currentState, updatedAt: Date.now() });
+    this.geofenceStates.set(stateKey, { lat: parsed.lat, lon: parsed.lon, state: currentState, updatedAt: Date.now(), reportedAt: parsed.timestamp });
 
     // persisted so a restart does not swallow the next enter/leave transition
     this.dbs.automationStateDB.put(GEOFENCE_STATE_PREFIX + stateKey, this.geofenceStates.get(stateKey));

@@ -1,11 +1,13 @@
 import { Severity } from '@camera.ui/sdk';
 
 import { inject } from '../../container.js';
+import { fetchBytes } from '../utilities/fetch-bytes.js';
 
 import type { Notification } from '@camera.ui/sdk';
 import type { ActionContext } from './types.js';
 
 const VALID_SEVERITIES = new Set<string>(Object.values(Severity));
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
 export async function actionNotification(ctx: ActionContext, data: Record<string, unknown>): Promise<void> {
   const title = ctx.resolve((data.title as string) ?? '').trim();
@@ -43,12 +45,7 @@ async function fetchThumbnail(ctx: ActionContext, data: Record<string, unknown>)
 
   try {
     if (raw.startsWith('http://') || raw.startsWith('https://')) {
-      const res = await fetch(raw);
-      if (!res.ok) {
-        ctx.logger.warn(`[automation:${ctx.flowName}] action-notification image fetch failed: ${res.status}`);
-        return undefined;
-      }
-      return new Uint8Array(await res.arrayBuffer());
+      return new Uint8Array(await fetchBytes(raw, MAX_IMAGE_BYTES, ctx.signal));
     }
 
     // a data: URL or raw base64, as action-image-input and action-snapshot store it
@@ -57,7 +54,7 @@ async function fetchThumbnail(ctx: ActionContext, data: Record<string, unknown>)
     const buf = Buffer.from(b64, 'base64');
     return buf.byteLength > 0 ? new Uint8Array(buf) : undefined;
   } catch (err) {
-    ctx.logger.warn(`[automation:${ctx.flowName}] action-notification image decode failed: ${(err as Error).message}`);
+    ctx.logger.warn(`[automation:${ctx.flowName}] action-notification image failed: ${(err as Error).message}`);
     return undefined;
   }
 }
