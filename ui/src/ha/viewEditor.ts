@@ -1,14 +1,9 @@
 import { haProxyPath } from '@/connection/modes/ha.js';
-import { cameraAttributes, cameraEntities, entryIdFromPanels, entryIds } from './types.js';
+import { editorEntryId, serverLabel } from './editorForm.js';
+import { entryIds } from './types.js';
 
+import type { HaForm } from './editorForm.js';
 import type { HaViewCardConfig, HomeAssistant } from './types.js';
-
-interface HaForm extends HTMLElement {
-  hass?: HomeAssistant | null;
-  schema?: unknown[];
-  data?: unknown;
-  computeLabel?: (schema: { name: string }) => string;
-}
 
 interface ViewOption {
   value: string;
@@ -23,15 +18,6 @@ const ACTIVITY_MODES: ViewOption[] = [
   { value: 'activity', label: 'Activity' },
   { value: 'standby', label: 'Standby' },
 ];
-
-function entryIdFor(hass: HomeAssistant, config: HaViewCardConfig | null): string | undefined {
-  if (config?.entry) return config.entry;
-  for (const entity of cameraEntities(hass)) {
-    const id = cameraAttributes(hass, entity).entry_id;
-    if (id) return id;
-  }
-  return entryIdFromPanels(hass);
-}
 
 class CameraUiViewCardEditor extends HTMLElement {
   private config: HaViewCardConfig | null = null;
@@ -73,7 +59,7 @@ class CameraUiViewCardEditor extends HTMLElement {
   private async loadViews(): Promise<void> {
     const hass = this.hassValue;
     if (!hass) return;
-    const entryId = entryIdFor(hass, this.config);
+    const entryId = editorEntryId(hass, this.config);
     if (!entryId || this.loadedFor === entryId) return;
     this.loadedFor = entryId;
     try {
@@ -88,22 +74,13 @@ class CameraUiViewCardEditor extends HTMLElement {
     this.render();
   }
 
-  private serverLabel(entryId: string): string {
-    const hass = this.hassValue;
-    if (!hass) return entryId;
-    const entity = cameraEntities(hass).find((id) => cameraAttributes(hass, id).entry_id === entryId);
-    const name = entity ? cameraAttributes(hass, entity).friendly_name : undefined;
-    return name ? `${name}, … (${entryId.slice(-6)})` : entryId;
-  }
-
   private render(): void {
     if (!this.form) return;
     this.form.hass = this.hassValue;
     const servers = this.hassValue ? entryIds(this.hassValue) : [];
     this.form.schema = [
-      // one server is the common case, the picker only shows up with several camera.ui entries
       ...(servers.length > 1
-        ? [{ name: 'entry', selector: { select: { mode: 'dropdown', options: servers.map((id) => ({ value: id, label: this.serverLabel(id) })) } } }]
+        ? [{ name: 'entry', selector: { select: { mode: 'dropdown', options: servers.map((id) => ({ value: id, label: serverLabel(this.hassValue, id) })) } } }]
         : []),
       { name: 'view', required: true, selector: { select: { mode: 'dropdown', options: this.options } } },
       { name: 'rearrange', selector: { boolean: {} } },

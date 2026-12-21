@@ -3,13 +3,14 @@ window.__CUI_HA_CARDS__ = true;
 import { cameraAttributes, cameraEntities, entryIdFromPanels, firstCameraUiCamera, isCameraUiCamera } from './types.js';
 
 import type { CardConfig, CardController, CardKind } from './cards.js';
-import type { HaCameraCardConfig, HaEventsCardConfig, HaViewCardConfig, HomeAssistant } from './types.js';
+import type { HaCameraCardConfig, HaEventsCardConfig, HaSensorCardConfig, HaViewCardConfig, HomeAssistant } from './types.js';
 
 const CARDS_CONTRACT = 2;
 
 interface CardBackend {
   readonly entryId: string;
   readonly contract: number;
+  readonly kinds?: readonly CardKind[];
   createCard(kind: CardKind, host: HTMLElement): CardController;
   stubConfig(kind: CardKind, hass?: HomeAssistant): Partial<CardConfig>;
   configForm(kind: CardKind): { schema: unknown[] } | null;
@@ -32,7 +33,10 @@ const GRID: Record<CardKind, { size: number; options: Record<string, number | st
   camera: { size: 5, options: { rows: 4, columns: 12, min_rows: 2, min_columns: 3 } },
   events: { size: 4, options: { rows: 3, min_rows: 3, max_rows: 3, columns: 12, min_columns: 4 } },
   view: { size: 8, options: { rows: 8, columns: 'full', min_rows: 3, min_columns: 6 } },
+  sensor: { size: 2, options: { rows: 2, columns: 6, min_rows: 1, min_columns: 2 } },
 };
+
+const CARD_KINDS: readonly CardKind[] = ['camera', 'events', 'view', 'sensor'];
 
 const HULL_STYLE = `
   :host { display: block; height: 100%; }
@@ -56,6 +60,7 @@ if (BUNDLE_ENTRY_ID) {
       backends.set(BUNDLE_ENTRY_ID, {
         entryId: BUNDLE_ENTRY_ID,
         contract: CARDS_CONTRACT,
+        kinds: CARD_KINDS,
         createCard: (kind, host) => backend.createCard(kind, host, BUNDLE_ENTRY_ID),
         stubConfig: backend.stubConfig,
         configForm: backend.configForm,
@@ -85,7 +90,8 @@ function entryIdFor(kind: CardKind, config: CardConfig, hass: HomeAssistant): st
     const entity = (config as unknown as HaCameraCardConfig).entity;
     return cameraAttributes(hass, entity).entry_id ?? (hass.states[entity]?.state === 'unavailable' ? entryIdFromPanels(hass) : undefined);
   }
-  if (kind === 'view' && (config as unknown as HaViewCardConfig).entry) return (config as unknown as HaViewCardConfig).entry;
+  const entry = (config as unknown as HaViewCardConfig | HaSensorCardConfig).entry;
+  if ((kind === 'view' || kind === 'sensor') && entry) return entry;
   if (kind === 'events') {
     for (const entity of (config as unknown as HaEventsCardConfig).entities ?? []) {
       const id = cameraAttributes(hass, entity).entry_id;
@@ -169,6 +175,10 @@ abstract class CardHull extends HTMLElement {
       this.show('message', 'This camera.ui server needs an update, its dashboard cards do not match the ones already loaded');
       return;
     }
+    if (!(backend.kinds ?? ['camera', 'events', 'view']).includes(this.kind)) {
+      this.show('message', 'This camera.ui server needs an update for this card');
+      return;
+    }
     this.stopWaiting();
     this.shadowRoot?.replaceChildren();
     this.controller = backend.createCard(this.kind, this);
@@ -247,9 +257,22 @@ class CameraUiViewCardElement extends CardHull {
   }
 }
 
+class CameraUiSensorCardElement extends CardHull {
+  protected readonly kind = 'sensor';
+
+  public static getStubConfig(): Partial<CardConfig> {
+    return anyBackend()?.stubConfig('sensor') ?? { size: 'auto' };
+  }
+
+  public static getConfigElement(): HTMLElement {
+    return anyBackend()?.configElement('sensor') ?? document.createElement('cameraui-sensor-card-editor');
+  }
+}
+
 if (!customElements.get('cameraui-card')) customElements.define('cameraui-card', CameraUiCardElement);
 if (!customElements.get('cameraui-view-card')) customElements.define('cameraui-view-card', CameraUiViewCardElement);
 if (!customElements.get('cameraui-events-card')) customElements.define('cameraui-events-card', CameraUiEventsCardElement);
+if (!customElements.get('cameraui-sensor-card')) customElements.define('cameraui-sensor-card', CameraUiSensorCardElement);
 
 window.customCards = window.customCards ?? [];
 if (!window.customCards.some((card) => (card as { type?: string }).type === 'cameraui-card')) {
@@ -275,6 +298,12 @@ if (!window.customCards.some((card) => (card as { type?: string }).type === 'cam
       type: 'cameraui-events-card',
       name: 'camera.ui Events',
       description: 'Recent camera.ui events with thumbnails, click opens the camera.ui dialog.',
+      documentationURL: 'https://github.com/cameraui/homeassistant-integration',
+    },
+    {
+      type: 'cameraui-sensor-card',
+      name: 'camera.ui Sensor',
+      description: 'A camera.ui sensor tile that picks its design from the card size.',
       documentationURL: 'https://github.com/cameraui/homeassistant-integration',
     },
   );

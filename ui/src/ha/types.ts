@@ -41,6 +41,15 @@ export interface HaViewCardConfig {
   entry?: string;
 }
 
+export type HaSensorCardSize = 'auto' | 'mini' | 'small' | 'medium' | 'widget' | 'large';
+
+export interface HaSensorCardConfig {
+  type: string;
+  sensor?: string;
+  size?: HaSensorCardSize;
+  entry?: string;
+}
+
 export interface HaCameraAttributes {
   camera_name?: string;
   entry_id?: string;

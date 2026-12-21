@@ -4,7 +4,9 @@ import { reactive } from 'vue';
 
 import HaCameraCard from './HaCameraCard.vue';
 import HaEventsCard from './HaEventsCard.vue';
+import HaSensorCard from './HaSensorCard.vue';
 import HaViewCard from './HaViewCard.vue';
+import './sensorEditor.js';
 import { ensureShell } from './shell.js';
 import { adoptStyles } from './styles.js';
 import { cameraAttributes, cameraEntities, firstCameraUiCamera } from './types.js';
@@ -14,7 +16,7 @@ import type { Component } from 'vue';
 import type { Shell } from './shell.js';
 import type { HaCameraAttributes, HaCameraCardConfig, HaEventsCardConfig, HomeAssistant } from './types.js';
 
-export type CardKind = 'camera' | 'events' | 'view';
+export type CardKind = 'camera' | 'events' | 'view' | 'sensor';
 
 export interface CardConfig {
   type: string;
@@ -35,6 +37,7 @@ interface KindSpec {
   readonly component: Component;
   readonly cardSize: number;
   readonly gridOptions: Record<string, number | string>;
+  readonly hostStyle?: string;
   stubConfig(hass?: HomeAssistant): Partial<CardConfig>;
   configForm?(): { schema: unknown[] };
   configElement?(): HTMLElement;
@@ -131,6 +134,15 @@ const KINDS: Record<CardKind, KindSpec> = {
     configElement: () => document.createElement('cameraui-view-card-editor'),
     unavailable: (_config, hass) => anyCameraUnavailable(cameraEntities(hass), hass),
   },
+  sensor: {
+    component: HaSensorCard,
+    cardSize: 2,
+    gridOptions: { rows: 2, columns: 6, min_rows: 1, min_columns: 2 },
+    hostStyle: 'ha-card { background: none; border: none; box-shadow: none; overflow: visible; }',
+    stubConfig: () => ({ size: 'auto' }),
+    configElement: () => document.createElement('cameraui-sensor-card-editor'),
+    unavailable: (_config, hass) => anyCameraUnavailable(cameraEntities(hass), hass),
+  },
 };
 
 class Controller implements CardController {
@@ -183,7 +195,7 @@ class Controller implements CardController {
     if (!this.mountEl) {
       const shadow = this.host.shadowRoot ?? this.host.attachShadow({ mode: 'open' });
       const sizing = document.createElement('style');
-      sizing.textContent = HOST_STYLE;
+      sizing.textContent = HOST_STYLE + (KINDS[this.kind].hostStyle ?? '');
       shadow.append(sizing);
       this.host.toggleAttribute('fill', this.fills());
       const scope = document.createElement('div');
