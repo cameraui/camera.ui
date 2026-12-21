@@ -236,7 +236,14 @@ export class StreamsRoute {
   }
 
   public async killConsumersByTag(tag: string): Promise<number> {
-    const params = new URLSearchParams({ tag });
+    return this.killConsumers(new URLSearchParams({ tag }));
+  }
+
+  public async killConsumersByOwner(owner: string): Promise<number> {
+    return this.killConsumers(new URLSearchParams({ owner }));
+  }
+
+  private async killConsumers(params: URLSearchParams): Promise<number> {
     const response = await fetchInstance()(`/consumer?${params}`, {
       method: 'DELETE',
     });

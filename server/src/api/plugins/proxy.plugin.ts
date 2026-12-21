@@ -1,4 +1,5 @@
 import fp from 'fastify-plugin';
+import { randomUUID } from 'node:crypto';
 import { WebSocket, WebSocketServer } from 'ws';
 
 import { inject, provide, tryInject } from '../../container.js';
@@ -52,6 +53,7 @@ interface Relay {
   client?: WebSocket;
   ended?: Refusal;
   endsAt?: number;
+  owner?: string;
 }
 
 const GO2RTC_VIEWER_MESSAGES = new Set(['mse', 'mse/stop', 'mp4', 'hls', 'mjpeg', 'webcodecs', 'webrtc/offer', 'webrtc/candidate', 'talkback']);
@@ -220,6 +222,11 @@ export class RelayRegistry {
       if (!relay.client) relay.ended = why;
       else if (relay.client.readyState === WebSocket.OPEN) relay.client.close(...why);
       relay.upstream.terminate();
+      if (relay.owner) {
+        tryInject('go2rtcApi')
+          ?.streamsRoute.killConsumersByOwner(relay.owner)
+          .catch(() => {});
+      }
     }
   }
 
@@ -351,6 +358,7 @@ class WebSocketProxy {
       let go2rtcViewer = false;
       let privileged = false;
       let src: string | undefined;
+      let owner: string | undefined;
 
       if (this.target === 'go2rtc') {
         src = url.searchParams.get('src') ?? '';
@@ -361,7 +369,8 @@ class WebSocketProxy {
           this.reject(request, socket, head, 4403, denied);
           return;
         }
-        targetUrl += `?src=${encodeURIComponent(src)}`;
+        owner = randomUUID();
+        targetUrl += `?src=${encodeURIComponent(src)}&owner=${owner}`;
 
         if (dbToken.user_id.startsWith(SHARE_USER_PREFIX)) {
           targetUrl += `&tag=${encodeURIComponent(dbToken.user_id)}`;
@@ -422,7 +431,7 @@ class WebSocketProxy {
       };
 
       const serverWs = new WebSocket(targetUrl, wsOptions);
-      const relay: Relay = { tokenId: dbToken.id, userId: dbToken.user_id, target: this.target, src, privileged, upstream: serverWs, endsAt };
+      const relay: Relay = { tokenId: dbToken.id, userId: dbToken.user_id, target: this.target, src, privileged, upstream: serverWs, endsAt, owner };
       this.relays.add(relay);
       serverWs.once('close', () => {
         if (!relay.client) this.relays.remove(relay);
