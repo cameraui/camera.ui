@@ -79,7 +79,8 @@ export class IngressSession {
     if (!this.accessToken || !this.tokenId || Date.now() >= this.expiresAt - REFRESH_MARGIN_MS) {
       return false;
     }
-    return this.authService.findById(this.tokenId)?.access_token === this.accessToken;
+    const token = this.authService.findById(this.tokenId);
+    return !!token && this.authService.holdsAccessToken(token, this.accessToken);
   }
 
   private async mint(): Promise<string | undefined> {

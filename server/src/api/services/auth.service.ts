@@ -1,5 +1,5 @@
 import { mergeWith } from '@camera.ui/common/utils';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from 'node:crypto';
 
 import { inject, tryInject } from '../../container.js';
 import { tokenIndex } from '../database/tokenIndex.js';
@@ -9,6 +9,11 @@ import type { Database } from '../database/index.js';
 import type { ClientKind, DBToken, DBTokenDevice } from '../types/index.js';
 
 const MAX_USER_AGENT_LENGTH = 512;
+
+export interface TokenPair {
+  access_token: string;
+  refresh_token: string;
+}
 
 export class AuthService {
   private dbs: Database;
@@ -38,31 +43,40 @@ export class AuthService {
   }
 
   public findByAccessToken(access_token: string): DBToken | undefined {
-    return this.rowsWith(access_token).find((t) => t.access_token === access_token);
+    return this.rowsWith(access_token).find((t) => holds(t, t.access_token, access_token));
   }
 
   public findByRefreshToken(refresh_token: string): DBToken | undefined {
-    return this.rowsWith(refresh_token).find((t) => t.refresh_token === refresh_token);
+    return this.rowsWith(refresh_token).find((t) => holds(t, t.refresh_token, refresh_token));
+  }
+
+  public holdsAccessToken(token: DBToken, access_token: string | undefined): boolean {
+    return !!access_token && holds(token, token.access_token, access_token);
   }
 
   public resolveAccessToken(access_token: string): { token: DBToken; via: 'current' | 'previous' } | undefined {
     const rows = this.rowsWith(access_token);
 
-    const current = rows.find((t) => t.access_token === access_token);
+    const current = rows.find((t) => holds(t, t.access_token, access_token));
     if (current) return { token: current, via: 'current' };
 
-    const previous = rows.find((t) => t.previous_access_token === access_token && this.withinRotationGrace(t));
+    const previous = rows.find((t) => holds(t, t.previous_access_token, access_token) && this.withinRotationGrace(t));
     return previous ? { token: previous, via: 'previous' } : undefined;
   }
 
   public resolveRefreshToken(refresh_token: string): { token: DBToken; via: 'current' | 'previous' } | undefined {
     const rows = this.rowsWith(refresh_token);
 
-    const current = rows.find((t) => t.refresh_token === refresh_token);
+    const current = rows.find((t) => holds(t, t.refresh_token, refresh_token));
     if (current) return { token: current, via: 'current' };
 
-    const previous = rows.find((t) => t.previous_refresh_token === refresh_token && this.withinRotationGrace(t));
+    const previous = rows.find((t) => holds(t, t.previous_refresh_token, refresh_token) && this.withinRotationGrace(t));
     return previous ? { token: previous, via: 'previous' } : undefined;
+  }
+
+  public gracePair(token: DBToken, previousRefreshToken: string): TokenPair | undefined {
+    if (!token.hashed) return { access_token: token.access_token, refresh_token: token.refresh_token };
+    return token.grace_pair ? openPair(token.grace_pair, previousRefreshToken) : undefined;
   }
 
   public findByDeviceId(userId: string, deviceId: string): DBToken | undefined {
@@ -73,7 +87,7 @@ export class AuthService {
   }
 
   public async insert(token: DBToken): Promise<void> {
-    await this.dbs.tokensDB.put(token.id, token);
+    await this.dbs.tokensDB.put(token.id, stored(token));
   }
 
   public async invalidateById(id: string): Promise<void> {
@@ -209,29 +223,34 @@ export class AuthService {
     };
   }
 
-  public async rotate(oldToken: DBToken, newAccessToken: string): Promise<DBToken | undefined> {
+  public async rotate(oldToken: DBToken, newAccessToken: string, presentedRefreshToken: string): Promise<{ token: DBToken; pair: TokenPair } | undefined> {
     const now = Date.now();
     const window = oldToken.persistent ? TOKEN_LIFETIME.REFRESH_PERSISTENT_MS : TOKEN_LIFETIME.REFRESH_NON_PERSISTENT_MS;
-    const refreshToken = this.generateRefreshToken();
+    const pair: TokenPair = { access_token: newAccessToken, refresh_token: this.generateRefreshToken() };
 
     const rotated = await this.dbs.commit(this.dbs.tokensDB, oldToken.id, (current) => {
       if (current?.refresh_token !== oldToken.refresh_token) return undefined;
 
       return {
         ...current,
-        access_token: newAccessToken,
+        hashed: true,
+        access_token: hashToken(pair.access_token),
         access_token_expires_at: now + TOKEN_LIFETIME.ACCESS_SECONDS * 1000,
-        refresh_token: refreshToken,
+        refresh_token: hashToken(pair.refresh_token),
         refresh_token_expires_at: oldToken.persistent ? now + window : oldToken.refresh_token_expires_at,
         device: { ...oldToken.device, last_seen_at: now },
         parent_token_id: oldToken.parent_token_id ?? oldToken.id,
-        previous_access_token: oldToken.access_token,
-        previous_refresh_token: oldToken.refresh_token,
+        previous_access_token: oldToken.hashed ? oldToken.access_token : hashToken(oldToken.access_token),
+        previous_refresh_token: oldToken.hashed ? oldToken.refresh_token : hashToken(oldToken.refresh_token),
+        grace_pair: sealPair(pair, presentedRefreshToken),
         rotated_at: now,
       };
     });
+    if (rotated) return { token: rotated, pair };
 
-    return rotated ?? this.dbs.tokensDB.get(oldToken.id);
+    const winner = this.dbs.tokensDB.get(oldToken.id);
+    const handedOut = winner && this.gracePair(winner, presentedRefreshToken);
+    return winner && handedOut ? { token: winner, pair: handedOut } : undefined;
   }
 
   public mergeDevice(token: DBToken, patch: Partial<DBTokenDevice>): DBToken {
@@ -242,7 +261,8 @@ export class AuthService {
   }
 
   private rowsWith(token: string): DBToken[] {
-    return tokenIndex(this.dbs.tokensDB).rows(token);
+    const index = tokenIndex(this.dbs.tokensDB);
+    return [...index.rows(hashToken(token)), ...index.rows(token)];
   }
 
   private withinRotationGrace(token: DBToken): boolean {
@@ -251,5 +271,51 @@ export class AuthService {
 
   private generateRefreshToken(): string {
     return randomBytes(48).toString('base64url');
+  }
+}
+
+export function hashToken(token: string): string {
+  return createHash('sha256').update(token).digest('base64url');
+}
+
+function holds(row: DBToken, stored: string | undefined, presented: string): boolean {
+  if (!stored) return false;
+  return row.hashed ? stored === hashToken(presented) : stored === presented;
+}
+
+function stored(token: DBToken): DBToken {
+  if (token.hashed) return token;
+  return {
+    ...token,
+    hashed: true,
+    access_token: hashToken(token.access_token),
+    refresh_token: token.refresh_token ? hashToken(token.refresh_token) : '',
+    ...(token.type === 'api' && { token_hint: tokenHint(token.access_token) }),
+  };
+}
+
+export function tokenHint(token: string): string {
+  return `${token.slice(0, 8)}…${token.slice(-4)}`;
+}
+
+function graceKey(refreshToken: string): Buffer {
+  return createHash('sha256').update(`grace:${refreshToken}`).digest();
+}
+
+function sealPair(pair: TokenPair, refreshToken: string): string {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', graceKey(refreshToken), iv);
+  const sealed = Buffer.concat([cipher.update(JSON.stringify(pair), 'utf8'), cipher.final()]);
+  return Buffer.concat([iv, cipher.getAuthTag(), sealed]).toString('base64url');
+}
+
+function openPair(sealed: string, refreshToken: string): TokenPair | undefined {
+  try {
+    const data = Buffer.from(sealed, 'base64url');
+    const decipher = createDecipheriv('aes-256-gcm', graceKey(refreshToken), data.subarray(0, 12));
+    decipher.setAuthTag(data.subarray(12, 28));
+    return JSON.parse(Buffer.concat([decipher.update(data.subarray(28)), decipher.final()]).toString('utf8')) as TokenPair;
+  } catch {
+    return undefined;
   }
 }

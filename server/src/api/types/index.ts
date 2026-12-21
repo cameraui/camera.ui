@@ -151,6 +151,9 @@ export interface DBToken {
   previous_access_token?: string;
   previous_refresh_token?: string;
   rotated_at?: number;
+  hashed?: boolean;
+  token_hint?: string;
+  grace_pair?: string;
 }
 
 export const API_TOKEN_PREFIX = 'cui_';

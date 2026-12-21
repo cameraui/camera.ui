@@ -4,7 +4,7 @@ import { inject } from '../../container.js';
 import { INGRESS_DEVICE_PREFIX } from '../../services/config/constants.js';
 import { isExpiredToken } from '../database/tokenSweep.js';
 import { currentPasswordRefusal, remoteDefaultLogin, verifyLogin } from '../middlewares/authValidation.middleware.js';
-import { AuthService } from '../services/auth.service.js';
+import { AuthService, tokenHint } from '../services/auth.service.js';
 import { ServerService } from '../services/server.service.js';
 import { TwoFactorService } from '../services/twoFactor.service.js';
 import { UsersService } from '../services/users.service.js';
@@ -286,9 +286,10 @@ export class AuthController {
       }
 
       if (resolved.via === 'previous') {
+        const pair = this.service.gracePair(oldToken, req.body.refresh_token);
+        if (!pair) return reply.code(401).send({ statusCode: 401, message: 'Invalid refresh token' });
         const response: JwtTokenResponse = {
-          access_token: oldToken.access_token,
-          refresh_token: oldToken.refresh_token,
+          ...pair,
           access_token_expires_at: oldToken.access_token_expires_at ?? Date.now() + TOKEN_LIFETIME.ACCESS_SECONDS * 1000,
           refresh_token_expires_at: oldToken.refresh_token_expires_at,
         };
@@ -296,16 +297,15 @@ export class AuthController {
       }
 
       const newAccessToken = this.signAccessToken(user, oldToken.device.id);
-      const rotated = await this.service.rotate(oldToken, newAccessToken);
+      const rotated = await this.service.rotate(oldToken, newAccessToken, req.body.refresh_token);
       if (!rotated) {
         return reply.code(401).send({ statusCode: 401, message: 'Invalid refresh token' });
       }
 
       const response: JwtTokenResponse = {
-        access_token: rotated.access_token,
-        refresh_token: rotated.refresh_token,
-        access_token_expires_at: rotated.access_token_expires_at ?? Date.now() + TOKEN_LIFETIME.ACCESS_SECONDS * 1000,
-        refresh_token_expires_at: rotated.refresh_token_expires_at,
+        ...rotated.pair,
+        access_token_expires_at: rotated.token.access_token_expires_at ?? Date.now() + TOKEN_LIFETIME.ACCESS_SECONDS * 1000,
+        refresh_token_expires_at: rotated.token.refresh_token_expires_at,
       };
 
       return reply.code(200).send(response);
@@ -653,7 +653,7 @@ export class AuthController {
     return {
       id: token.id,
       name: token.name ?? '',
-      token_hint: `${token.access_token.slice(0, 8)}…${token.access_token.slice(-4)}`,
+      token_hint: token.token_hint ?? tokenHint(token.access_token),
       created_at: token.device.created_at,
       last_seen_at: token.device.last_seen_at,
     };
@@ -668,7 +668,7 @@ export class AuthController {
       .map((t) => ({
         id: t.id,
         device: t.device,
-        is_current: t.access_token === currentToken,
+        is_current: this.service.holdsAccessToken(t, currentToken),
         managed: isManagedDevice(t.device.id),
         persistent: t.persistent,
         refresh_token_expires_at: t.refresh_token_expires_at,
