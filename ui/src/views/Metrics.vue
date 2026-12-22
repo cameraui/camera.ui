@@ -365,6 +365,7 @@ import { slideTab } from '@/common/tabSlide.js';
 import { isHeaderChart } from '@/components/CuiChartTable/types.js';
 import { factsPreview } from '@/components/CuiEntryFacts/preview.js';
 import { DEFAULT_PROCESS_LOAD, MAX_METRICS_DATA_POINTS } from '@/composables/sockets/useMetricsSocket.js';
+import { storageForecast } from '@/utils/storageForecast.js';
 
 import type { TableHeader, TableHeaderChart } from '@/components/CuiChartTable/types.js';
 import type { DeleteCameraRecordingsProps } from '@/components/CuiDialog/templates/DeleteCameraRecordings/types.js';
@@ -1084,6 +1085,15 @@ const shownSegments = computed(() => storageSegments.value.filter((segment) => s
 
 const storageBarLabel = computed(() => storageSegments.value.map((segment) => `${segment.label}: ${formatGB(segment.value)}`).join(', '));
 
+const forecastFacts = computed<StorageFact[]>(() => {
+  const forecast = stats.value && storageForecast(stats.value);
+  if (!forecast) return [];
+  const facts = [{ label: t('views.metrics.forecast_per_day'), value: formatRoughGB(forecast.perDayGB) }];
+  if (forecast.neededGB !== undefined) facts.push({ label: t('views.metrics.forecast_needed'), value: formatRoughGB(forecast.neededGB) });
+  if (forecast.lastsDays !== undefined) facts.push({ label: t('views.metrics.forecast_lasts'), value: roughDays(forecast.lastsDays) });
+  return facts;
+});
+
 const spaceFacts = computed<StorageFact[]>(() => {
   if (!stats.value) return [];
   const [nvr, other] = storageSegments.value;
@@ -1095,6 +1105,7 @@ const spaceFacts = computed<StorageFact[]>(() => {
       label: t('views.metrics.retention'),
       value: stats.value.retentionDays > 0 ? t('views.metrics.days_count', { count: stats.value.retentionDays }) : t('views.metrics.unlimited'),
     },
+    ...forecastFacts.value,
   ];
 });
 
@@ -1417,6 +1428,15 @@ function formatGB(gb: number): string {
   if (gb >= 1000) return `${(gb / 1000).toFixed(2)} TB`;
   if (gb >= 1) return `${gb.toFixed(2)} GB`;
   return `${(gb * 1000).toFixed(0)} MB`;
+}
+
+function formatRoughGB(gb: number): string {
+  if (gb >= 1000) return `≈ ${(gb / 1000).toFixed(1)} TB`;
+  return gb >= 1 ? `≈ ${gb.toFixed(0)} GB` : `≈ ${(gb * 1000).toFixed(0)} MB`;
+}
+
+function roughDays(days: number): string {
+  return days > 0 ? `≈ ${t('views.metrics.days_count', { count: days })}` : t('views.metrics.less_than_day');
 }
 
 function cameraLimits(retentionDays: number, maxStorageGB: number): string {
