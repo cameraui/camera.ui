@@ -16,8 +16,7 @@ const CLIP_DIR = join(dirname(fileURLToPath(import.meta.url)), 'clips');
 const RESIZE = { width: 160, height: 160 };
 const HARDWARE_CODEC = { h264: 'h264', hevc: 'hevc', hevc10: 'hevc', mjpeg: 'mjpeg' } as const;
 const SNAPSHOT = { width: 640, height: 360 };
-const MAX_DRIVER_DIFFERENCE = 10;
-const MAX_JPEG_DIFFERENCE = 30;
+const MAX_JPEG_DIFFERENCE = 10;
 
 async function firstFrame(codec: DeviceCodec, hardware?: HardwareContext): Promise<Frame | undefined> {
   await using input = await Demuxer.open(join(CLIP_DIR, `${codec}.mp4`));
@@ -91,7 +90,7 @@ async function probeSnapshot(frame: Frame, hardware?: HardwareContext): Promise<
 
     const actual = await picture(scaler, frame);
     const expected = hardware ? await picture(software, reference) : await software.toBuffer(reference, { resize: RESIZE, format: 'rgb' });
-    return actual && expected && meanDifference(actual, expected) < (hardware ? MAX_DRIVER_DIFFERENCE : MAX_JPEG_DIFFERENCE) ? 'ok' : 'failed';
+    return actual && expected && meanDifference(actual, expected) < MAX_JPEG_DIFFERENCE ? 'ok' : 'failed';
   } catch {
     return 'failed';
   }
