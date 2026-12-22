@@ -105,6 +105,17 @@ export class SensorsQuery {
     });
   }
 
+  public assignSensorQuery() {
+    return useMutation({
+      mutationFn: ({ sensor, cameraId }: { sensor: TransformedSensor; cameraId: string; cameraname: string }) =>
+        patchSensorFn({ id: sensor.id, data: { assignedCameraIds: [...sensor.assignedCameraIds, cameraId] } }),
+      onSuccess: async (_data, variables) => {
+        await this._queryClient.refetchQueries({ queryKey: ['sensorsList'] });
+        await this._queryClient.refetchQueries({ queryKey: ['cameras', variables.cameraname], exact: true });
+      },
+    });
+  }
+
   public deleteSensorQuery() {
     return useMutation({
       mutationFn: deleteSensorFn,

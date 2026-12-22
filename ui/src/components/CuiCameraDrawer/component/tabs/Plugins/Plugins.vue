@@ -161,7 +161,27 @@
             </CuiChip>
           </CuiChipGroup>
 
-          <span v-else-if="!contentLoading" class="text-sm text-muted text-center min-h-[30px]">{{ $t('components.camera_options.no_sensors') }}</span>
+          <template v-else-if="!contentLoading && !allSensorsLoading && !assignableSensors.length">
+            <template v-if="originDiscoversSensors">
+              <span class="text-sm text-muted text-center">{{ $t('components.camera_options.adopt_sensor_first') }}</span>
+              <Button severity="secondary" size="small" class="self-center" :label="$t('components.camera_options.open_sensors')" @click="$router.push('/sensors')" />
+            </template>
+            <span v-else class="text-sm text-muted text-center min-h-[30px]">{{ $t('components.camera_options.no_sensors') }}</span>
+          </template>
+
+          <template v-if="assignableSensors.length">
+            <Button
+              severity="secondary"
+              outlined
+              size="small"
+              class="self-start"
+              aria-haspopup="menu"
+              :label="$t('components.camera_options.assign_sensor')"
+              :loading="assignSensorPending"
+              @click="assignMenuRef?.toggleMenu($event)"
+            />
+            <CuiMenu ref="assignMenuRef" :items="assignMenuItems" max-height="60vh" />
+          </template>
 
           <template v-if="selectedSensor">
             <Divider class="m-0 py-3" />
@@ -273,7 +293,7 @@
 
 <script setup lang="ts">
 import { useCameraStorage, useSensors, useSensorStorage } from '@camera.ui/browser';
-import { canCreateCameras, isHub, SensorType } from '@camera.ui/sdk';
+import { canCreateCameras, isHub, PluginInterface, SensorType } from '@camera.ui/sdk';
 import {
   chosenSensorId,
   getAccessorySensorTypes,
@@ -296,7 +316,8 @@ import CuiSchema from '@/components/CuiSchema/CuiSchema.vue';
 import type { PluginSchemaProps } from '@/components/CuiDialog/templates/PluginSchema/types.js';
 import type { ReactiveSensor } from '@camera.ui/browser';
 import type { AssignedPlugin, PluginConfig } from '@camera.ui/sdk';
-import type { PluginExtension } from '@shared/types';
+import type { PluginExtension, TransformedSensor } from '@shared/types';
+import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { CameraOptionsTabEmits, CameraOptionsTabProps } from '../../types.js';
 
 const PluginSchemaDialog = asyncComponent(() => import('@/components/CuiDialog/templates/PluginSchema/PluginSchema.vue'));
@@ -328,6 +349,8 @@ const { camera, cameraDevice, loading } = toRefs(props);
 const { data: plugins, isBusy: pluginsLoading } = pluginsQuery.getPluginsQuery({ page: 1, pageSize: -1 });
 const { data: cameraExtensions, isBusy: cameraExtensionsLoading, suspense: cameraExtensionsSuspense } = camerasQuery.getCameraExtensionsQuery(camera.value.name);
 const { data: cameraSensors, isBusy: cameraSensorsLoading } = sensorsQuery.getCameraSensorsQuery(camera.value._id);
+const { data: everySensor, isLoading: allSensorsLoading } = sensorsQuery.getSensorsQuery();
+const { mutateAsync: assignSensor, isPending: assignSensorPending } = sensorsQuery.assignSensorQuery();
 const { data: extensionsList, isBusy: extensionsListLoading } = pluginsQuery.getPluginsExtensionsQuery({ page: 1, pageSize: -1 });
 const { mutateAsync: enableExtension, isPending: enableExtensionPending } = camerasQuery.enableCameraExtensionQuery();
 const { mutateAsync: disableExtension, isPending: disableExtensionPending } = camerasQuery.disableCameraExtensionQuery();
@@ -350,6 +373,7 @@ const SENSOR_TYPES: Record<SensorCategory, SensorType[]> = {
 };
 
 const schemaRef = useTemplateRef<InstanceType<typeof CuiSchema>>('schemaRef');
+const assignMenuRef = useTemplateRef('assignMenuRef');
 const selectedExtension = ref<ExtensionTypes>();
 const selectedPlugin = ref('');
 const selectedHubPlugin = ref<string>();
@@ -377,6 +401,10 @@ const installedSensors = computed(() =>
   allSensors.value.filter((sensor) => sensor.pluginId === VIRTUAL_SENSOR_OWNER_ID || !plugins.value || plugins.value.result.some((p) => p.id === sensor.pluginId)),
 );
 
+const unassignedSensors = computed<TransformedSensor[]>(() =>
+  (everySensor.value ?? []).filter((sensor) => !sensor.assignmentLocked && !sensor.assignedCameraIds.includes(camera.value._id)),
+);
+
 const sensorsForType = computed<ReactiveSensor[]>(() => installedSensors.value.filter((sensor) => sensor.type === selectedType.value));
 
 const originsForType = computed<SensorOrigin[]>(() => {
@@ -387,6 +415,7 @@ const originsForType = computed<SensorOrigin[]>(() => {
     const id = pluginIdOf(extension.pluginName);
     if (id && extension.contract.provides.includes(type) && pluginProvidesTypeHere(extension, type)) ids.add(id);
   }
+  if (virtualSensorLeft(type)) ids.add(VIRTUAL_SENSOR_OWNER_ID);
   return [...ids].map(originOf).sort(compareOrigins);
 });
 
@@ -397,6 +426,25 @@ const sensorsForOrigin = computed<ReactiveSensor[]>(() =>
 );
 
 const selectedSensor = computed(() => sensorsForOrigin.value.find((sensor) => sensor.id === selectedSensorId.value));
+
+const assignableSensors = computed<TransformedSensor[]>(() =>
+  unassignedSensors.value
+    .filter((sensor) => sensor.type === selectedType.value && sensor.pluginId === selectedOrigin.value)
+    .sort((a, b) => a.displayName.localeCompare(b.displayName)),
+);
+
+const assignMenuItems = computed<MenuItem[]>(() =>
+  assignableSensors.value.map((sensor) => ({
+    key: sensor.id,
+    label: sensor.displayName,
+    description: sensor.room === 'Default' ? t('components.form.label.room_default') : sensor.room,
+    onClick: () => assignToCamera(sensor),
+  })),
+);
+
+const originDiscoversSensors = computed(() =>
+  cameraExtensions.value?.some((p) => p.pluginName === selectedOriginPluginName.value && p.contract.interfaces.includes(PluginInterface.SensorDiscovery)),
+);
 
 const originSettingsPlugin = computed(() => {
   const name = selectedOriginPluginName.value;
@@ -522,8 +570,12 @@ const filteredExtensions = computed<PluginExtension[]>(() => {
 });
 
 function typeOffered(type: SensorType): boolean {
-  if (installedSensors.value.some((sensor) => sensor.type === type)) return true;
+  if (virtualSensorLeft(type) || installedSensors.value.some((sensor) => sensor.type === type)) return true;
   return (cameraExtensions.value ?? []).some((p) => p.contract.provides.includes(type) && pluginProvidesTypeHere(p, type));
+}
+
+function virtualSensorLeft(type: SensorType): boolean {
+  return unassignedSensors.value.some((sensor) => sensor.virtual && sensor.type === type);
 }
 
 function pluginProvidesTypeHere(p: PluginExtension, type: SensorType): boolean {
@@ -666,6 +718,16 @@ async function onSensorChip(value: string | number | object | undefined): Promis
   if (!sensor || loading.value || sensorUsePending.value) return;
   try {
     await setSensorUse({ cameraname: camera.value.name, sensorId: sensor.id, inUse: !isInUse(sensor) });
+  } catch (error) {
+    toast.add({ severity: 'error', detail: error, life: 3000 });
+  }
+}
+
+async function assignToCamera(sensor: TransformedSensor): Promise<void> {
+  if (assignSensorPending.value) return;
+  try {
+    await assignSensor({ sensor, cameraId: camera.value._id, cameraname: camera.value.name });
+    selectedSensorId.value = sensor.id;
   } catch (error) {
     toast.add({ severity: 'error', detail: error, life: 3000 });
   }
