@@ -12,7 +12,7 @@ import { detectionRecord } from './debug/detection-record.js';
 import { DetectionPipeline } from './detection-pipeline.js';
 import { clippedBy, clusterBoxes, DetectionWindow, mergeWindowDetections, MOTION_PAD, planWindowsOnce, TRACK_PAD } from './detection-window.js';
 import { DwellManager } from './dwell-manager.js';
-import { DetectionEventManager, MOMENT_RANK_ATTRIBUTE, MOMENT_RANK_OBJECT, SECONDARY_FRESH_MS } from './event-manager.js';
+import { alertPossible, boxMayAlert, DetectionEventManager, MOMENT_RANK_ATTRIBUTE, MOMENT_RANK_OBJECT, SECONDARY_FRESH_MS } from './event-manager.js';
 import { EventThumbnailer } from './event-thumbnailer.js';
 import { externalTrace, motionTrace, traceAttributes, traceSource, traceStamp, windowTrace } from './event-trace.js';
 import { faceNote } from './face-tracks.js';
@@ -127,6 +127,23 @@ interface AnalysisFrame {
   role?: CoordinatorSourceUrl['role'];
 }
 
+interface AssistedObjects {
+  detections: Detection[];
+  assisted: boolean;
+  raw?: Detection[];
+}
+
+interface OpenReport {
+  sensorId: string;
+  detections: Detection[];
+  looks: number;
+  lastLookAt: number;
+  anchored: boolean;
+  locatedLabels: Set<string>;
+  outsideLabels: Set<string>;
+  waitsOutside: boolean;
+}
+
 interface AttributeMomentCandidate {
   label: string;
   box: BoundingBox;
@@ -170,6 +187,11 @@ const ASSIST_RETRY_MS = 1000;
 const ASSIST_LOOKS = 5;
 const THUMBNAIL_REFRESH_MIN_MS = 1000;
 const EMPTY_WRITE_REFRESH_MS = 5000;
+
+function outsideLabels(found: Detection[], kept: Detection[]): string[] {
+  const inside = new Set(kept.map((d) => d.label.toLowerCase()));
+  return [...new Set(found.map((d) => d.label.toLowerCase()))].filter((label) => !inside.has(label));
+}
 
 function momentPictures(rendered: RenderedMoment): Pick<SegmentMoment, 'strip' | 'card' | 'stripWindow' | 'cardWindow'> {
   return { strip: rendered.strip, card: rendered.card, stripWindow: rendered.stripWindow, cardWindow: rendered.cardWindow };
@@ -240,7 +262,7 @@ export class DetectionCoordinator {
   private videoStopPromise?: Promise<void>;
   private adHocVideoLoop = false;
   private processingExternalSecondary = false;
-  private openReport?: { sensorId: string; detections: Detection[]; looks: number; lastLookAt: number; anchored: boolean };
+  private openReport?: OpenReport;
 
   private lastObjectCallAt = 0;
   private objectIntervalMs = 0;
@@ -718,6 +740,7 @@ export class DetectionCoordinator {
 
     if (sensorType === SensorType.Object) {
       const filtered = this.applyExternalDetectionFilters(sensorType, properties);
+      const open = this.openReport?.sensorId === sensorId ? this.openReport : undefined;
 
       // keeps the autotracker's return-home timer alive even while suppression gates the rest
       const externalDetections = (filtered.detections as Detection[] | undefined) ?? [];
@@ -728,19 +751,26 @@ export class DetectionCoordinator {
       detectionRecord.tick({
         externalObject: { detected: filtered.detected === true, count: externalDetections.length },
       });
-      this.ingestDetectionResult(SensorType.Object, sensorId, filtered);
-      for (const detection of externalDetections) {
-        this.externalObjectLabels.add(detection.label);
-        if (detection.attribute && ACTIVITY_ATTRIBUTES.has(detection.attribute)) this.externalObjectAttributes.add(detection.attribute);
-      }
-      this.syncActivity();
+      // a repeated report without a position says nothing new about what the assist saw outside the zones
+      const counted = externalDetections.filter((d) => !isFullFrameBox(d.box) || !open?.outsideLabels.has(d.label.toLowerCase()));
+      const dropped = counted.length < externalDetections.length;
+      this.ingestDetectionResult(SensorType.Object, sensorId, dropped ? { ...filtered, detections: counted, detected: counted.length > 0 } : filtered);
+      this.noteExternalObjects(counted);
 
       if (filtered.detected !== true) {
-        if (this.openReport?.sensorId === sensorId) this.openReport = undefined;
+        if (open) this.openReport = undefined;
       } else if (this.plugins.hasEligibleObjectAssist()) {
         // a camera that repeats its report keeps the looks it already had
-        const open = this.openReport?.sensorId === sensorId ? this.openReport : undefined;
-        this.openReport = { sensorId, detections: externalDetections, looks: open?.looks ?? 0, lastLookAt: open?.lastLookAt ?? 0, anchored: open?.anchored ?? false };
+        this.openReport = {
+          sensorId,
+          detections: externalDetections,
+          looks: open?.looks ?? 0,
+          lastLookAt: open?.lastLookAt ?? 0,
+          anchored: open?.anchored ?? false,
+          locatedLabels: open?.locatedLabels ?? new Set(),
+          outsideLabels: open?.outsideLabels ?? new Set(),
+          waitsOutside: open?.waitsOutside ?? false,
+        };
       }
 
       const wantsFrame =
@@ -2482,8 +2512,15 @@ export class DetectionCoordinator {
         try {
           const anchored = this.hasAnchors();
           const objects = await this.runObjectAssist(analysis.frame, reported, analysis.scaler);
-          this.noteReportLook(sensorId, objects.assisted, anchored, results.timestamp);
-          this.ingestAssistedObjects(sensorId, objects);
+          const kept = this.keptAssistedObjects(objects);
+          const news = this.noteReportLook(sensorId, objects, kept, anchored, results.timestamp);
+          if (!news) {
+            // still outside: ingesting it again would hold the event open for a parked car
+            const assisted = objects.assisted ? this.pipeline.processExternal(objects.detections) : undefined;
+            this.eventManager.traceTick(this.finishTrace(externalTrace(results.timestamp, reported, assisted, objects.raw), analysis, results));
+            return;
+          }
+          this.ingestAssistedObjects(sensorId, objects, kept);
 
           if (objects.assisted) {
             // crop the object like the frame pipeline, so face and plate secondaries run on the subject
@@ -2544,17 +2581,29 @@ export class DetectionCoordinator {
     }
   }
 
-  private noteReportLook(sensorId: string, assisted: boolean, anchored: boolean, at: number): void {
+  private noteReportLook(sensorId: string, objects: AssistedObjects, kept: Detection[], anchored: boolean, at: number): boolean {
     const open = this.openReport;
-    if (open?.sensorId !== sensorId) return;
-    open.looks = assisted ? ASSIST_LOOKS : open.looks + 1;
+    if (open?.sensorId !== sensorId) return true;
+    open.looks = objects.assisted ? ASSIST_LOOKS : open.looks + 1;
     open.lastLookAt = at;
     open.anchored = anchored;
+    if (!objects.assisted) return !open.waitsOutside;
+
+    const known = open.waitsOutside && objects.detections.every((d) => open.locatedLabels.has(d.label.toLowerCase()));
+    for (const detection of objects.detections) open.locatedLabels.add(detection.label.toLowerCase());
+    for (const label of outsideLabels(objects.detections, kept)) open.outsideLabels.add(label);
+    for (const detection of kept) open.outsideLabels.delete(detection.label.toLowerCase());
+
+    const zones = this.getNormalizedDetectionZones();
+    open.waitsOutside = !kept.some((d) => boxMayAlert(d.label, d.box, zones)) && objects.detections.some((d) => alertPossible(d.label, zones));
+    return !known || !open.waitsOutside;
   }
 
   private lookAgainIfDue(now: number): void {
     const open = this.openReport;
-    if (!open || open.looks >= ASSIST_LOOKS || this.processingExternalSecondary) return;
+    if (!open || this.processingExternalSecondary) return;
+    // what stands outside the zones can still walk in, as long as something moves
+    if (open.looks >= ASSIST_LOOKS && !(open.waitsOutside && this.motionActive())) return;
     if (this.ptzAutotracker.suppressionActive || !this.plugins.hasEligibleObjectAssist()) return;
     // the first look often comes before the diff has anything to show
     if (now - open.lastLookAt < ASSIST_RETRY_MS && (open.anchored || !this.hasAnchors())) return;
@@ -2565,29 +2614,34 @@ export class DetectionCoordinator {
     return this.anchorBoxes.length > 0 || this.farewellBoxes.length > 0;
   }
 
-  private ingestAssistedObjects(sensorId: string, objects: { detections: Detection[]; assisted: boolean }): void {
-    if (!objects.assisted) return;
+  private noteExternalObjects(detections: Detection[]): void {
+    for (const detection of detections) {
+      this.externalObjectLabels.add(detection.label);
+      if (detection.attribute && ACTIVITY_ATTRIBUTES.has(detection.attribute)) this.externalObjectAttributes.add(detection.attribute);
+    }
+    this.syncActivity();
+  }
+
+  private keptAssistedObjects(objects: AssistedObjects): Detection[] {
+    if (!objects.assisted) return [];
     // the assist returns raw detector output, merge like the frame path or near-duplicates inflate the count
-    const merged = this.pipeline.runObjectMergeAndZoneFilter(objects.detections);
-    const refiltered = this.applyExternalDetectionFilters(SensorType.Object, {
-      detected: merged.length > 0,
-      detections: merged,
-    });
+    return this.pipeline.runObjectMergeAndZoneFilter(objects.detections);
+  }
+
+  private ingestAssistedObjects(sensorId: string, objects: AssistedObjects, kept: Detection[]): void {
+    if (!objects.assisted) return;
     detectionRecord.tick({
       assistIngest: {
         raw: objects.detections.map((d) => ({ label: d.label, score: d.confidence, box: d.box })),
-        merged: merged.length,
-        kept: ((refiltered.detections as Detection[] | undefined) ?? []).length,
+        kept: kept.length,
       },
     });
-    this.ingestDetectionResult(SensorType.Object, sensorId, refiltered);
+    this.ingestDetectionResult(SensorType.Object, sensorId, { detected: kept.length > 0, detections: kept });
+    this.noteExternalObjects(kept);
+    this.eventManager.objectsOutside(outsideLabels(objects.detections, kept));
   }
 
-  private async runObjectAssist(
-    frame: Frame,
-    reported: Detection[],
-    scaler: FrameScaler = this.frameScaler,
-  ): Promise<{ detections: Detection[]; assisted: boolean; raw?: Detection[] }> {
+  private async runObjectAssist(frame: Frame, reported: Detection[], scaler: FrameScaler = this.frameScaler): Promise<AssistedObjects> {
     if (!this.plugins.hasEligibleObjectAssist()) {
       return { detections: reported, assisted: false };
     }

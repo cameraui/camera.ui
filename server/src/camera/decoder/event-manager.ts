@@ -178,6 +178,20 @@ function mayAlert(label: string, box: BoundingBox | undefined, hits: Set<string>
   return claiming.some((zone) => hits?.has(zone.name));
 }
 
+export function alertPossible(label: string, zones: NormalizedDetectionZone[]): boolean {
+  return mayAlert(label, undefined, undefined, alertZonesOf(zones));
+}
+
+export function boxMayAlert(label: string, box: BoundingBox, zones: NormalizedDetectionZone[]): boolean {
+  const alertZones = alertZonesOf(zones);
+  const hits = new Set(alertZones.filter((zone) => zoneHit(box, zone)).map((zone) => zone.name));
+  return mayAlert(label, box, hits, alertZones);
+}
+
+function alertZonesOf(zones: NormalizedDetectionZone[]): NormalizedDetectionZone[] {
+  return zones.filter((zone) => zone.alertLabels !== undefined);
+}
+
 function alertVerdict(segment: RecordedSegment): string {
   return segment.detections.map((detection) => `${detection.label}:${detection.alert}`).join();
 }
@@ -269,6 +283,7 @@ export class DetectionEventManager {
   private activeSegment: RecordedSegment | null = null;
   private segmentTrackPaths = new Map<number, DetectionPath>();
   private segmentLabelZones = new Map<string, Set<string>>();
+  private segmentOutsideLabels = new Set<string>();
   private segmentIndex = 0;
   private lastPublishTime = 0;
 
@@ -433,6 +448,14 @@ export class DetectionEventManager {
       this.segmentClosePendingSince = now;
       this.lingerTimer = setTimeout(() => this.closeLingeredSegment(Date.now()), DetectionEventManager.SEGMENT_LINGER_MS);
     }
+  }
+
+  public objectsOutside(labels: string[]): void {
+    if (!this.activeSegment) return;
+    const verdict = alertVerdict(this.activeSegment);
+    for (const label of labels) this.segmentOutsideLabels.add(label.toLowerCase());
+    this.muteOutside();
+    if (alertVerdict(this.activeSegment) !== verdict) this.publishSegment('segment-update');
   }
 
   public traceTick(trace: TraceTick): void {
@@ -648,6 +671,7 @@ export class DetectionEventManager {
     };
     this.segmentTrackPaths = new Map();
     this.segmentLabelZones = new Map();
+    this.segmentOutsideLabels = new Set();
     this.enrichSegment(data, now);
 
     // both carry the tick's stamp, an older pending moment belongs to a tick that opened nothing
@@ -665,6 +689,12 @@ export class DetectionEventManager {
     this.activeEvent.lastUpdate = now;
     this.updateTypes();
     this.publishSegment('segment-start');
+  }
+
+  private muteOutside(): void {
+    for (const detection of this.activeSegment?.detections ?? []) {
+      if (!placedBox(detection.box) && this.segmentOutsideLabels.has(detection.label.toLowerCase())) detection.alert = false;
+    }
   }
 
   private dropStaleParkedVectors(now: number): void {
@@ -866,6 +896,12 @@ export class DetectionEventManager {
         if (path) d.path = path;
       }
 
+      for (const obj of data.objects) {
+        if (!placedBox(obj.box) || !this.segmentOutsideLabels.delete(obj.label.toLowerCase())) continue;
+        const detection = this.activeSegment.detections.find((d) => d.label === obj.label);
+        if (detection) delete detection.alert;
+      }
+
       // per label: an alert zone gates pushes per label, a car in the driveway must not vouch for the person on the road
       if (data.detectionZones && data.detectionZones.length > 0) {
         for (const obj of data.objects) {
@@ -881,7 +917,7 @@ export class DetectionEventManager {
           }
         }
 
-        const alertZones = data.detectionZones.filter((zone) => zone.alertLabels !== undefined);
+        const alertZones = alertZonesOf(data.detectionZones);
         const zonesSet = new Set<string>();
         for (const detection of this.activeSegment.detections) {
           const hits = this.segmentLabelZones.get(detection.label);
@@ -891,6 +927,7 @@ export class DetectionEventManager {
         }
         this.activeSegment.zones = zonesSet.size > 0 ? [...zonesSet] : undefined;
       }
+      this.muteOutside();
     }
 
     this.faceMinConfidence = data.faceMinConfidence ?? 0;
