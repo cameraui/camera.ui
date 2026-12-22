@@ -1,6 +1,6 @@
 <template>
   <Form class="w-full" :validation-schema="confirmCameraSchema">
-    <CuiCameraSetup ref="setupRef" :form="cameraForm" :is-loading="isLoading" adopted>
+    <CuiCameraSetup ref="setupRef" :form="cameraForm" :is-loading="isLoading" :owner-plugin-id="originalDraft.pluginInfo?.id" adopted>
       <template #details>
         <div v-if="readOnlyInfo.length" class="flex flex-col gap-6">
           <div v-for="entry in readOnlyInfo" :key="entry.label" class="flex flex-col field-gap">
@@ -54,6 +54,7 @@ const cameraForm = ref<CameraSetupForm>({
   activityMode: originalDraft.value.interfaceSettings.activityMode,
   snapshotMode: originalDraft.value.snapshotSettings.mode,
   recordingMode: originalDraft.value.recordingSettings.mode,
+  plugins: [...originalDraft.value.plugins],
 });
 const confirming = ref(false);
 

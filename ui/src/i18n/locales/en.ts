@@ -1317,6 +1317,8 @@ export default {
           no_cameras_found: 'No cameras found',
           no_schema_available: 'No connection form available for this device type',
           operation_hint: 'Power and connection set the values below, each one can be changed.',
+          plugin_hub_hint: 'Passes the camera on to another system',
+          plugins_hint: 'Choose the plugins for this camera.',
           power: 'Power',
           power_battery: 'Battery',
           power_mains: 'Mains',

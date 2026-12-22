@@ -273,7 +273,7 @@
 
 <script setup lang="ts">
 import { useCameraStorage, useSensors, useSensorStorage } from '@camera.ui/browser';
-import { canCreateCameras, canProvideSensorsToAnyCameras, isHub, SensorType } from '@camera.ui/sdk';
+import { canCreateCameras, isHub, SensorType } from '@camera.ui/sdk';
 import {
   chosenSensorId,
   getAccessorySensorTypes,
@@ -290,6 +290,7 @@ import { CamerasQuery } from '@/api/routes/cameras.js';
 import { PluginsQuery } from '@/api/routes/plugins.js';
 import { SensorsQuery } from '@/api/routes/sensors.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
+import { canJoinCamera } from '@/common/cameraPlugins.js';
 import CuiSchema from '@/components/CuiSchema/CuiSchema.vue';
 
 import type { PluginSchemaProps } from '@/components/CuiDialog/templates/PluginSchema/types.js';
@@ -515,17 +516,8 @@ const filteredExtensions = computed<PluginExtension[]>(() => {
   const _plugins = plugins.value?.result || [];
   const _extensions = extensionsList.value?.result || [];
   return _extensions.filter((extension) => {
-    const plugin = _plugins.find((p) => p.pluginName === extension.pluginName);
-    const hasProvides = extension.contract.provides.length > 0;
-    const hasConsumes = extension.contract.consumes.length > 0;
-
-    const isThisCamerasController = camera.value.pluginInfo?.name === extension.pluginName;
-    if (isThisCamerasController) return false;
-    if (canCreateCameras(extension.contract) && !canProvideSensorsToAnyCameras(extension.contract)) {
-      return false;
-    }
-
-    return plugin && (hasProvides || hasConsumes || isHub(extension.contract));
+    if (camera.value.pluginInfo?.name === extension.pluginName) return false;
+    return _plugins.some((p) => p.pluginName === extension.pluginName) && canJoinCamera(extension.contract);
   });
 });
 

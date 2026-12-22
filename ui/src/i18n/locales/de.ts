@@ -1325,6 +1325,8 @@ export default {
           no_cameras_found: 'Keine Kameras gefunden',
           no_schema_available: 'Kein Verbindungsformular für diesen Gerätetyp verfügbar',
           operation_hint: 'Stromversorgung und Verbindung legen die Werte darunter fest, jeder lässt sich ändern.',
+          plugin_hub_hint: 'Gibt die Kamera an ein anderes System weiter',
+          plugins_hint: 'Wähle die Plugins für diese Kamera.',
           power: 'Stromversorgung',
           power_battery: 'Akku',
           power_mains: 'Netz',

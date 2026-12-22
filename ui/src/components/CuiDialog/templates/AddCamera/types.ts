@@ -34,4 +34,5 @@ export const DEFAULT_CAMERA: CameraSetupForm = {
   activityMode: 'always-on',
   snapshotMode: 'interval',
   recordingMode: 'continuous',
+  plugins: [],
 };

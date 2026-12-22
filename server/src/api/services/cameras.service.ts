@@ -139,7 +139,11 @@ export class CamerasService {
 
     let camera = cameraData;
     for (const { name } of requested) {
-      camera = (await this.activatePluginByName(camera.name, name)) ?? camera;
+      try {
+        camera = (await this.activatePluginByName(camera.name, name)) ?? camera;
+      } catch (error) {
+        inject('logger').warn(`${name} did not take over the new camera ${camera.name}:`, error);
+      }
     }
 
     return (await this.activateDefaultExtensions(camera)) ?? camera;
