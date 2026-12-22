@@ -2,6 +2,7 @@ import { ServerController } from '../controllers/server.controller.js';
 import { onlyAdminCanDoThisAction, onlyMasterCanDoThisAction } from '../middlewares/authPermission.middleware.js';
 import { validJWTNeeded } from '../middlewares/authValidation.middleware.js';
 import {
+  diagnosticsQuerySchema,
   patchServerSchema,
   serverChangelogQuerySchema,
   serverLanguageSchema,
@@ -177,6 +178,30 @@ export const ServerRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
       summary: 'Install a specific server version',
       description: 'Answers 409 with the workers that would no longer connect after the update, unless confirmWorkers is set.',
       body: updateServerSchema,
+    },
+  });
+
+  app.withTypeProvider<ZodTypeProvider>().route({
+    url: '/diagnostics',
+    method: 'POST',
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    handler: serverController.startDiagnostics.bind(serverController),
+    schema: {
+      tags: ['Server'],
+      summary: 'Check system, video hardware, plugins and cameras, or return the check that is running',
+      querystring: diagnosticsQuerySchema,
+    },
+  });
+
+  app.withTypeProvider<ZodTypeProvider>().route({
+    url: '/diagnostics',
+    method: 'GET',
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    handler: serverController.getDiagnostics.bind(serverController),
+    schema: {
+      tags: ['Server'],
+      summary: 'The running or last check, with a text to share once it is done',
+      querystring: diagnosticsQuerySchema,
     },
   });
 

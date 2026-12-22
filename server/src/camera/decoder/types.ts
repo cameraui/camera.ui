@@ -180,6 +180,7 @@ export interface FrameWorkerPerfSnapshot extends FrameWorkerPerfCounters {
   ticks: number;
   mainStreamEnabled: boolean;
   frameAnalysis: boolean;
+  decoder?: { inUse: string; width: number };
   detectors: Record<string, DetectorInfo>;
   frameBytes?: Record<string, number>;
 }

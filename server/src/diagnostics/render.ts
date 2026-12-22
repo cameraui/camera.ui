@@ -1,0 +1,52 @@
+import { translate } from '../i18n/translate.js';
+
+import type { LanguageAbbreviations } from '../api/schemas/users.schema.js';
+import type { CheckStatus, DiagnosticCheck, DiagnosticReport, Report, Text } from './types.js';
+
+const MARKS: Record<CheckStatus, string> = { ok: '[ok]     ', info: '         ', warning: '[warning]', error: '[error]  ', skipped: '[skipped]' };
+
+export function localizeReport(report: Report, language: LanguageAbbreviations): DiagnosticReport {
+  const text = (value: Text) => (typeof value === 'string' ? value : translate(language, `diagnostics.${value.key}`, value.params));
+  const checks = report.sections.flatMap((section) => section.checks);
+
+  return {
+    createdAt: report.createdAt,
+    scope: report.scope,
+    errors: checks.filter((check) => check.status === 'error').length,
+    warnings: checks.filter((check) => check.status === 'warning').length,
+    sections: report.sections.map((section) => ({
+      id: section.id,
+      title: text({ key: section.id }),
+      pending: section.pending,
+      checks: section.checks.map((check) => ({
+        label: text(check.label),
+        name: check.name,
+        status: check.status,
+        value: check.value === undefined ? undefined : [check.value].flat().map(text).join(' · '),
+        hint: check.hint === undefined ? undefined : text(check.hint),
+      })),
+    })),
+  };
+}
+
+export function reportText(report: Report): string {
+  const { sections, errors, warnings, createdAt, scope } = localizeReport(report, 'en');
+  const lines = [
+    translate('en', 'diagnostics.title'),
+    new Date(createdAt).toISOString(),
+    translate('en', `diagnostics.scope_${scope}`),
+    errors || warnings ? translate('en', 'diagnostics.summary', { errors, warnings }) : translate('en', 'diagnostics.summary_ok'),
+  ];
+
+  for (const section of sections) {
+    lines.push('', section.title);
+    const width = Math.max(...section.checks.map((check) => check.label.length));
+    for (const check of section.checks) lines.push(...checkLines(check, width));
+  }
+  return `${lines.join('\n')}\n`;
+}
+
+function checkLines(check: DiagnosticCheck, width: number): string[] {
+  const line = `  ${MARKS[check.status]} ${check.label.padEnd(width)}  ${check.value ?? ''}`.trimEnd();
+  return check.hint ? [line, `            > ${check.hint}`] : [line];
+}

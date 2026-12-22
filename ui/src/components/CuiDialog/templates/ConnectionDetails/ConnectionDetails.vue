@@ -1,49 +1,56 @@
 <template>
   <div class="flex flex-col gap-6">
-    <div class="flex flex-col field-gap">
-      <span class="section-chip">{{ $t('components.connection_details.current') }}</span>
-      <span class="text-sm font-bold text-color">{{ targetLabel }}</span>
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint break-all">{{ targetUrl }}</Message>
-    </div>
-
-    <div class="flex flex-col field-gap">
-      <span class="section-chip">{{ $t('components.connection_details.server_view') }}</span>
-      <span class="text-sm text-color">{{ currentType }}</span>
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint break-all">{{ currentAddress }}</Message>
-    </div>
-
-    <div class="flex flex-col field-gap">
-      <span class="section-chip">{{ $t('components.connection_details.last_attempt') }}</span>
-
-      <p v-if="rows.length === 0" class="text-sm text-muted">{{ $t('components.connection_details.no_attempts') }}</p>
-
-      <div v-else class="flex flex-col gap-2">
-        <div v-for="row in rows" :key="row.url" class="flex items-start gap-3">
-          <span class="mt-1.5 w-2 h-2 rounded-full shrink-0" :class="dotClass(row)" />
-          <div class="flex flex-col min-w-0">
-            <span class="text-sm text-color">
-              {{ row.modeLabel }}
-              <span class="text-muted">·</span>
-              {{ formatDuration(row) }}
-              <span class="text-muted">·</span>
-              {{ outcomeLabel(row) }}
-            </span>
-            <span class="text-xs text-muted break-all">{{ row.url }}</span>
-          </div>
-        </div>
+    <div class="flex items-start gap-3">
+      <component :is="target ? IconCheck : IconError" class="w-6 h-6 shrink-0" :class="target ? 'text-green-500' : 'text-red-500'" />
+      <div class="flex flex-col gap-1 min-w-0">
+        <span class="text-base font-semibold text-color">{{ summary }}</span>
+        <span v-if="target" class="text-sm text-muted break-all">{{ target.url }}</span>
       </div>
     </div>
+
+    <Accordion :value="['attempts']" multiple>
+      <AccordionPanel value="attempts">
+        <AccordionHeader class="px-0">
+          <span class="flex items-center gap-3 w-full pr-3">
+            <span class="text-color font-normal flex-1 min-w-0">{{ $t('components.connection_details.last_attempt') }}</span>
+            <Tag class="shrink-0" :severity="attemptState.severity" :value="attemptState.value" />
+          </span>
+        </AccordionHeader>
+        <AccordionContent :pt="{ content: { class: 'px-0' } }">
+          <DiagnosticsSteps v-if="steps.length" :steps="steps" />
+          <p v-else class="text-sm text-muted">{{ $t('components.connection_details.no_attempts') }}</p>
+        </AccordionContent>
+      </AccordionPanel>
+
+      <AccordionPanel value="server">
+        <AccordionHeader class="px-0">
+          <span class="flex items-center gap-3 w-full pr-3">
+            <span class="text-color font-normal flex-1 min-w-0">{{ $t('components.connection_details.server_view') }}</span>
+            <Tag class="shrink-0" severity="secondary" :value="currentType" />
+          </span>
+        </AccordionHeader>
+        <AccordionContent :pt="{ content: { class: 'px-0' } }">
+          <span class="text-sm text-color break-all">{{ currentAddress }}</span>
+        </AccordionContent>
+      </AccordionPanel>
+    </Accordion>
   </div>
 </template>
 
 <script setup lang="ts">
+import IconCheck from '~icons/mdi/check-circle';
+import IconError from '~icons/mdi/close-circle';
+
 import { ApiQuery } from '@/api/routes/api.js';
 import { copyToClipboard } from '@/common/utils.js';
 import { useBootMode } from '@/connection/bootApp.js';
 import { isLanTarget } from '@/connection/endpointScope.js';
 import { getConnection, isConnectionBooted } from '@/connection/instance.js';
+import DiagnosticsSteps from '../Diagnostics/DiagnosticsSteps.vue';
 
 import type { Endpoint } from '@camera.ui/transport';
+import type { CheckStatus } from '@shared/types';
+import type { DiagnosticStep } from '../Diagnostics/types.js';
 import type { AttemptRow, ConnectionDetailsProps } from './types.js';
 
 const props = defineProps<ConnectionDetailsProps>();
@@ -58,12 +65,10 @@ const connection = isConnectionBooted() ? getConnection() : undefined;
 const bootMode = useBootMode();
 const round = computed(() => connection?.attempts.rounds.value[0]);
 
-const targetUrl = computed(() => connection?.target.value?.endpoint.url ?? t('components.connection_details.no_target'));
-const targetLabel = computed(() => {
-  const endpoint = connection?.target.value?.endpoint;
-  if (!endpoint) return t('components.connection_details.no_target');
-  return scopeLabel(endpoint);
-});
+const target = computed(() => connection?.target.value?.endpoint);
+const summary = computed(() =>
+  target.value ? `${t('components.connection_details.state_connected')} · ${scopeLabel(target.value)}` : t('components.connection_details.no_target'),
+);
 
 const rows = computed<AttemptRow[]>(
   () =>
@@ -73,18 +78,29 @@ const rows = computed<AttemptRow[]>(
     })) ?? [],
 );
 
+const steps = computed<DiagnosticStep[]>(() =>
+  rows.value.map((row) => ({ status: stepStatus(row), label: row.modeLabel, lines: [`${formatDuration(row)} · ${outcomeLabel(row)}`, row.url] })),
+);
+
+const attemptState = computed(() => {
+  if (!rows.value.length) return { severity: 'secondary', value: t('components.connection_details.state_none') };
+  if (rows.value.some((row) => row.outcome === 'connected')) return { severity: 'success', value: t('components.connection_details.state_connected') };
+  if (rows.value.some((row) => row.outcome === 'pending')) return { severity: 'secondary', value: t('components.connection_details.state_pending') };
+  return { severity: 'danger', value: t('components.connection_details.state_failed') };
+});
+
 function scopeLabel(endpoint: Endpoint): string {
   return isLanTarget(endpoint, bootMode) ? t('components.connection_details.mode_lan') : t('components.connection_details.mode_wan');
 }
 
 function isInUse(row: AttemptRow): boolean {
-  return row.outcome === 'connected' && row.url === targetUrl.value;
+  return row.outcome === 'connected' && row.url === target.value?.url;
 }
 
-function dotClass(row: AttemptRow): string {
-  if (isInUse(row)) return 'bg-green-500';
-  if (row.outcome === 'failed') return 'bg-red-500';
-  return 'bg-neutral-400';
+function stepStatus(row: AttemptRow): CheckStatus {
+  if (isInUse(row)) return 'ok';
+  if (row.outcome === 'failed') return target.value ? 'warning' : 'error';
+  return 'skipped';
 }
 
 function formatDuration(row: AttemptRow): string {
@@ -106,7 +122,7 @@ async function onConfirm(): Promise<void | null> {
     new Date().toISOString(),
     `camera.ui ${apiInfo.value?.version ?? '?'}`,
     '',
-    `${targetLabel.value}: ${targetUrl.value}`,
+    target.value ? `${summary.value}: ${target.value.url}` : summary.value,
     `server sees: ${props.currentType} ${props.currentAddress}`,
     '',
   ];

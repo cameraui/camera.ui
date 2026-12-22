@@ -455,8 +455,11 @@ export class DetectionCoordinator {
       };
     }
 
+    const width = this.frameSource.videoWidth;
+
     return {
       ...counters,
+      decoder: width ? { inUse: this.frameSource.hardwareContext?.deviceTypeName ?? 'cpu', width } : undefined,
       detectors,
       mainStreamEnabled: this.mainStreamAvailable,
       frameAnalysis: this.plugins.shouldVideoBeActive(),

@@ -175,6 +175,11 @@ export class ServerManager {
     return join(serverBinDirPath, this.binDir, this.serverBinName);
   }
 
+  public get diagnosticsPath(): string {
+    if (IS_DEV) return join(this.serverPath, 'src', 'diagnostics', 'local.ts');
+    return join(this.serverModulesPath, APP_SERVER_NAME, 'dist', 'server', 'src', 'diagnostics', 'local.js');
+  }
+
   private isServerHealthy(): boolean {
     return existsSync(join(this.serverModulesPath, APP_SERVER_NAME, 'package.json')) && existsSync(this.serverBinPath);
   }

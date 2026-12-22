@@ -1,9 +1,8 @@
-import { randomBytes } from 'node:crypto';
-import { createSocket } from 'node:dgram';
 import { lookup } from 'node:dns/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { inject } from '../container.js';
+import { stunMappings } from '../utils/stun.js';
 import { cloudFetch } from './api/instance.js';
 
 import type { Logger } from '@camera.ui/common';
@@ -29,8 +28,6 @@ const BACKOFF_MIN_MS = 30_000;
 const BACKOFF_MAX_MS = 30 * 60_000;
 const STUN_HOST = 'stun.cloudflare.com';
 const STUN_PORT = 3478;
-const STUN_TIMEOUT_MS = 2_000;
-const STUN_MAGIC_COOKIE = 0x2112a442;
 const STUN_LOOKUP_TTL_MS = 60 * 60_000;
 
 export class TurnRelay {
@@ -195,33 +192,7 @@ async function pinIPv4(server: IceServer): Promise<IceServer> {
   return { ...server, urls };
 }
 
-function stunReachable(): Promise<boolean> {
-  return new Promise((resolve) => {
-    const socket = createSocket('udp4');
-    const transactionId = randomBytes(12);
-    const request = Buffer.alloc(20);
-    request.writeUInt16BE(0x0001, 0);
-    request.writeUInt32BE(STUN_MAGIC_COOKIE, 4);
-    transactionId.copy(request, 8);
-
-    let settled = false;
-    const done = (reachable: boolean): void => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      socket.close();
-      resolve(reachable);
-    };
-    const timer = setTimeout(() => done(false), STUN_TIMEOUT_MS);
-
-    socket.on('error', () => done(false));
-    socket.on('message', (message) => {
-      if (message.length >= 20 && message.readUInt16BE(0) === 0x0101 && message.subarray(8, 20).equals(transactionId)) {
-        done(true);
-      }
-    });
-    socket.send(request, STUN_PORT, STUN_HOST, (error) => {
-      if (error) done(false);
-    });
-  });
+async function stunReachable(): Promise<boolean> {
+  const [mapping] = await stunMappings([{ host: STUN_HOST, port: STUN_PORT }]);
+  return mapping !== undefined;
 }

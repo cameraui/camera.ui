@@ -8,7 +8,7 @@ import { axiosInstance as api } from '..';
 import type { TunnelAddresses } from '@/connection/types.js';
 import type { UpdateServerInput } from '@/schemas/server.schema.js';
 import type { UnitSystem } from '@camera.ui/sdk';
-import type { CustomCertificateState, DBLocation, DBServer, Go2RtcInfo, LanguageAbbreviations, MethodKeys, ServerInfo } from '@shared/types';
+import type { CustomCertificateState, DBLocation, DBServer, DiagnosticStatus, Go2RtcInfo, LanguageAbbreviations, MethodKeys, ServerInfo } from '@shared/types';
 import type { AxiosResponse } from 'axios';
 import type { AckResponse } from '..';
 
@@ -109,6 +109,16 @@ export async function downloadCertFn(): Promise<BlobPart> {
 
 export async function go2rtcInfo({ signal }: { signal: AbortSignal }): Promise<Go2RtcInfo> {
   const response: AxiosResponse<Go2RtcInfo> = await api.get('/server/go2rtc', { signal });
+  return response.data;
+}
+
+export async function startDiagnostics(language: LanguageAbbreviations): Promise<DiagnosticStatus> {
+  const response: AxiosResponse<DiagnosticStatus> = await api.post('/server/diagnostics', undefined, { params: { language } });
+  return response.data;
+}
+
+export async function getDiagnostics(language: LanguageAbbreviations): Promise<DiagnosticStatus> {
+  const response: AxiosResponse<DiagnosticStatus> = await api.get('/server/diagnostics', { params: { language } });
   return response.data;
 }
 

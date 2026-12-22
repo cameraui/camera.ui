@@ -89,6 +89,7 @@ import type { ActionPluginInput, BulkInstallPluginsInput, BulkPluginNamesInput, 
 import type { CloudflareManagedConnectInput, PairInitInput, PairPollInput, PatchRemoteInput, PutRelayInput, PutWebrtcInput } from '../schemas/remote.schema.js';
 import type { CreateSensorDeviceInput, CreateVirtualSensorInput, PatchSensorDeviceInput, PatchSensorInput, SensorCommandInput } from '../schemas/sensors.schema.js';
 import type {
+  DiagnosticsQueryInput,
   PatchServerInput,
   ServerChangelogQueryInput,
   ServerLanguageInput,
@@ -697,6 +698,10 @@ export interface ServerUpdateRequest {
 
 export interface UpdatesRunRequest {
   Body?: RunUpdatesInput;
+}
+
+export interface DiagnosticsRequest {
+  Querystring: DiagnosticsQueryInput;
 }
 
 export interface ServerChangelogRequest {

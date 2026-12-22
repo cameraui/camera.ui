@@ -1,16 +1,15 @@
 import { RPCMethod } from '@camera.ui/rpc';
 import { randomUUID } from 'node:crypto';
 import { closeSync, createReadStream, existsSync, fstatSync, openSync, readSync, statSync } from 'node:fs';
-import { readFile, realpath, stat, unlink } from 'node:fs/promises';
+import { realpath, stat, unlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { Readable } from 'node:stream';
 
 import { DownloadsService } from '../api/services/downloads.service.js';
 import { inject, tryInject } from '../container.js';
-import { NVR_PLUGIN_NAMES } from '../plugins/nvr.js';
-import { decodeEnvelope } from '../plugins/store/envelope.js';
-import { STORE_FILE_NAME } from '../plugins/store/pluginStoreFile.js';
+import { NVR_PLUGIN_NAMES } from '../plugins/nvrNames.js';
+import { CONFIG_STORE_DIR, readPluginSetting } from '../plugins/store/setting.js';
 import { NamespaceManager, SUBJECT_TOKEN } from '../rpc/namespaces.js';
 import { attachmentHeader } from '../utils/attachment.js';
 
@@ -72,7 +71,6 @@ const PIPE_PROBE_MS = 15 * 1000;
 // a client that takes no bytes for this long is gone, a save dialog or a short pause stays below it
 const PIPE_STALL_MS = 5 * 60 * 1000;
 
-const CONFIG_STORE_DIR = 'volume';
 const EXPORTS_DIR = '.exports';
 const ZONE_KINDS = ['closed', 'exports', 'plugin', 'plugins'] as const;
 
@@ -123,15 +121,6 @@ function zoneAllows(kind: ZoneKind, segments: string[]): boolean {
 
 function isSubjectToken(value: unknown): value is string {
   return typeof value === 'string' && SUBJECT_TOKEN.test(value);
-}
-
-async function readPluginSetting(storagePath: string, key: string): Promise<string | undefined> {
-  try {
-    const value = decodeEnvelope(await readFile(join(storagePath, CONFIG_STORE_DIR, STORE_FILE_NAME))).plugin?.[key];
-    return typeof value === 'string' ? value : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 export class DownloadManager implements DownloadManagerInterface {

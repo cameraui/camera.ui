@@ -26,7 +26,7 @@
     "build": "npm run build:server && npm run copy:files && node scripts/build-docs.mjs",
     "build:server": "rimraf dist/server && tsc && mypy src",
     "check": "tsc --noEmit && node ../scripts/check-imports.mjs server",
-    "copy:files": "cpy package.json dist/server && cpy requirements.txt dist/server && cpy 'src/**/*.py' dist/server/src --parents && cpy 'src/**/*.jpg' dist/server/src --parents",
+    "copy:files": "cpy package.json dist/server && cpy requirements.txt dist/server && cpy 'src/**/*.py' dist/server/src --parents && cpy 'src/**/*.{jpg,mp4}' dist/server/src --parents",
     "format": "prettier --write 'src/' 'bin/' 'tests/' --ignore-unknown --no-error-on-unmatched-pattern && ruff format",
     "install-updates": "npm i --save --legacy-peer-deps",
     "lint": "eslint --fix . && ruff check --fix && mypy --config-file ./mypy.ini src",

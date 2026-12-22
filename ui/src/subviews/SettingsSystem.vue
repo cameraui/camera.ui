@@ -321,6 +321,18 @@
       </div>
 
       <div>
+        <span class="card-title">{{ $t('components.diagnostics.title') }}</span>
+        <Card class="cui-card">
+          <template #content>
+            <div class="flex flex-col gap-6">
+              <span class="text-sm">{{ $t('components.diagnostics.info') }}</span>
+              <Button :disabled="actionsDisabled" class="cui-button-medium ml-auto" :label="$t('components.diagnostics.start')" @click="openDiagnostics" />
+            </div>
+          </template>
+        </Card>
+      </div>
+
+      <div>
         <span class="card-title">{{ $t('views.settings.advanced') }}</span>
         <Card class="cui-card">
           <template #content>
@@ -388,6 +400,7 @@ import type { CustomCertificateState, LanguageAbbreviations } from '@shared/type
 
 const VersionsHandlerDialog = asyncComponent(() => import('@/components/CuiDialog/templates/VersionsHandler/VersionsHandler.vue'));
 const CertificateUploadDialog = asyncComponent(() => import('@/components/CuiDialog/templates/CertificateUpload/CertificateUpload.vue'));
+const DiagnosticsDialog = asyncComponent(() => import('@/components/CuiDialog/templates/Diagnostics/Diagnostics.vue'));
 
 const apiQuery = new ApiQuery();
 const serverQuery = new ServerQuery();
@@ -729,6 +742,17 @@ async function loadCertificateState(): Promise<void> {
   } catch (error) {
     log.error('Certificate state failed:', error);
   }
+}
+
+function openDiagnostics(): void {
+  dialog.openComponentDialog(DiagnosticsDialog, {
+    data: {
+      title: t('components.diagnostics.title'),
+      confirmText: t('components.diagnostics.copy'),
+      cancelText: t('components.form.button.close'),
+      contentProps: {},
+    },
+  });
 }
 
 function openCertificateUpload(): void {

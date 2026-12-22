@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { networkInterfaceDefault, networkInterfaces } from 'systeminformation';
 
 import { backupCommand, CameraUiApi, createPrompt, remindBackupKey, restoreCommand } from './backup-cli.js';
+import { diagnoseCommand } from './diagnose-cli.js';
 import { followFile } from './follow-file.js';
 import { DarwinInstaller } from './installer/darwin.js';
 import { FreeBSDInstaller } from './installer/freebsd.js';
@@ -56,7 +57,20 @@ export class CameraUiCLI {
   public processPath = (process.env.PATH ?? '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin') + ':/opt/homebridge/bin';
 
   public action!:
-    'install' | 'uninstall' | 'reinstall' | 'before-start' | 'start' | 'stop' | 'restart' | 'run' | 'logs' | 'status' | 'update-server' | 'backup' | 'restore';
+    | 'install'
+    | 'uninstall'
+    | 'reinstall'
+    | 'before-start'
+    | 'start'
+    | 'stop'
+    | 'restart'
+    | 'run'
+    | 'logs'
+    | 'status'
+    | 'update-server'
+    | 'backup'
+    | 'restore'
+    | 'diagnose';
 
   public homePath!: string;
   public storagePath!: string;
@@ -70,6 +84,8 @@ export class CameraUiCLI {
   public gid?: number;
   public updateVersion?: string;
   public backupOutput?: string;
+  public diagnoseOutput?: string;
+  public diagnoseJson = false;
   public restoreFile?: string;
   public restoreOptions: RestoreCommandOptions = {};
   public credentials: Credentials = {};
@@ -419,6 +435,22 @@ export class CameraUiCLI {
       });
 
     program
+      .command('diagnose')
+      .description('Check system, video hardware and versions, with an admin sign-in also plugins, workers and cameras')
+      .option('-o, --output <file>', 'Write the report to a file')
+      .option('--json', 'Print the report as JSON')
+      .option('--token <token>', 'API token of an admin, the CAMERA_UI_API_TOKEN variable works too')
+      .option('--username <name>', 'Admin to sign in with, the password comes from CAMERA_UI_PASSWORD or a prompt')
+      .option('--code <code>', 'Two-factor code of the admin')
+      .action((_options, command) => {
+        const options = command.opts();
+        this.action = 'diagnose';
+        this.diagnoseOutput = options.output;
+        this.diagnoseJson = options.json === true;
+        this.credentials = { token: options.token ?? process.env.CAMERA_UI_API_TOKEN, username: options.username, code: options.code };
+      });
+
+    program
       .command('restore <file>')
       .description('Restore a backup on the running camera.ui server, needs an admin sign-in')
       .option('--move', 'This server takes over from the server of the backup')
@@ -472,7 +504,9 @@ export class CameraUiCLI {
         this.homePath = join(__dirname, '..', '..', '..', '..', '.camera.ui');
       } else {
         // the service often runs as another user, so the recorded home and the env beat the caller's home
-        const targetsExistingInstall = ['logs', 'status', 'start', 'stop', 'restart', 'update-server', 'uninstall', 'backup', 'restore'].includes(this.action);
+        const targetsExistingInstall = ['logs', 'status', 'start', 'stop', 'restart', 'update-server', 'uninstall', 'backup', 'restore', 'diagnose'].includes(
+          this.action,
+        );
         const homePath = (targetsExistingInstall ? this.installer.getPersistedInstall().homePath : undefined) ?? process.env.CAMERA_UI_HOME_PATH;
         this.homePathFollowsUser = homePath === undefined;
         this.homePath = homePath ?? join(this.getUserHomeDir(), '.camera.ui');
@@ -542,6 +576,10 @@ export class CameraUiCLI {
       case 'backup':
       case 'restore': {
         this.backupAction();
+        break;
+      }
+      case 'diagnose': {
+        this.diagnoseAction();
         break;
       }
       default: {
@@ -725,6 +763,27 @@ export class CameraUiCLI {
     process.exit(success ? 0 : 1);
   }
 
+  private async diagnoseAction(): Promise<void> {
+    const port = Number(process.env.CAMERA_UI_PORT) || this.uiPort;
+
+    try {
+      const passed = await diagnoseCommand(new CameraUiApi(`https://127.0.0.1:${port}`), {
+        script: this.serverManager.diagnosticsPath,
+        dataPath: this.storagePath,
+        port,
+        launcher: this.launcherVersion(),
+        credentials: { ...this.credentials, password: process.env.CAMERA_UI_PASSWORD },
+        prompt: createPrompt(),
+        output: this.diagnoseOutput,
+        json: this.diagnoseJson,
+      });
+      process.exit(passed ? 0 : 1);
+    } catch (error) {
+      this.logger(error.message, 'fail');
+      process.exit(1);
+    }
+  }
+
   private async waitForWorker(startTime: number, maxWaitTime: number): Promise<boolean> {
     const spinner = new Spinner({ text: 'Starting the worker...' }).start();
     let firstWriteAt: number | undefined;
@@ -824,9 +883,12 @@ export class CameraUiCLI {
   }
 
   private showVersion(): void {
-    const pjson = JSON.parse(readFileSync(join(__dirname, '..', 'package.json'), 'utf8'));
-    console.log('v' + pjson.version);
+    console.log('v' + this.launcherVersion());
     process.exit(0);
+  }
+
+  private launcherVersion(): string {
+    return JSON.parse(readFileSync(join(__dirname, '..', 'package.json'), 'utf8')).version;
   }
 
   private programUsage(): void {
@@ -840,6 +902,7 @@ export class CameraUiCLI {
     console.log('    run                              run camera.ui daemon');
     console.log('    logs                             tails the camera.ui service logs');
     console.log('    status                           check the status of the camera.ui service');
+    console.log('    diagnose                         check system and video hardware, as a report to share');
     console.log('    update-server [version]          update the camera.ui server to the latest version or a specific version');
   }
 

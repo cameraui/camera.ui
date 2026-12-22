@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import { instanceLocation } from '../../automations/sun.js';
 import { inject } from '../../container.js';
+import { diagnostics } from '../../diagnostics/index.js';
 import { instanceLanguage, instanceUnitSystem } from '../../i18n/index.js';
 import { ConfigService } from '../../services/config/index.js';
 import { createLogDownload } from '../../services/logger/logReader.js';
@@ -23,6 +24,7 @@ import type { LogManager } from '../../services/logger/logManager.js';
 import type { DBServer } from '../database/types.js';
 import type {
   AuthLoginRequest,
+  DiagnosticsRequest,
   FilesParamsRequest,
   Go2RtcInfo,
   NatsInfo,
@@ -343,6 +345,15 @@ export class ServerController {
         message: error.message,
       });
     }
+  }
+
+  public startDiagnostics(req: FastifyRequest<AuthLoginRequest & DiagnosticsRequest>, reply: FastifyReply): FastifyReply {
+    diagnostics.start();
+    return this.getDiagnostics(req, reply);
+  }
+
+  public getDiagnostics(req: FastifyRequest<AuthLoginRequest & DiagnosticsRequest>, reply: FastifyReply): FastifyReply {
+    return reply.code(200).send(diagnostics.status(req.query.language));
   }
 
   public downloadLog(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): FastifyReply | void {

@@ -47,6 +47,13 @@ export const serverChangelogQuerySchema = zod
   })
   .strict();
 
+export const diagnosticsQuerySchema = zod
+  .object({
+    language: zod.enum(LANGUAGES).optional().default('en'),
+  })
+  .strict();
+
+export type DiagnosticsQueryInput = zod.output<typeof diagnosticsQuerySchema>;
 export type PatchServerInput = zod.output<typeof patchServerSchema>;
 export type UpdateServerInput = zod.output<typeof updateServerSchema>;
 export type ServerLanguageInput = zod.output<typeof serverLanguageSchema>;
