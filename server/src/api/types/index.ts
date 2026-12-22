@@ -355,7 +355,29 @@ export interface PluginsProgress {
   pluginName: string;
   action: 'install' | 'update' | 'uninstall';
   version: string;
-  status: 'queued' | 'running';
+  status: 'queued' | 'running' | 'failed';
+  info?: PluginInstallInfo;
+  error?: string;
+}
+
+export interface PluginInstallInfo {
+  displayName?: string;
+  description?: string;
+  version?: string;
+  logo?: string;
+  isPython?: boolean;
+  isGo?: boolean;
+}
+
+export interface SetupPlugin {
+  pluginName: string;
+  displayName: string;
+}
+
+export interface PluginsSetup {
+  available: boolean;
+  objectPlugin: SetupPlugin;
+  cameraPlugins: SetupPlugin[];
 }
 
 export interface PluginsResponse {

@@ -101,7 +101,7 @@
       </div>
 
       <CuiEmptyState
-        v-else-if="!filteredPlugins.length || !hasPermission(undefined, 'admin')"
+        v-else-if="!entries.length || !hasPermission(undefined, 'admin')"
         :title="$t('views.plugins.no_plugins')"
         :hint="searchQuery.trim() ? $t('views.plugins.no_matches_hint') : $t('views.plugins.no_plugins_hint')"
       >
@@ -119,29 +119,34 @@
       >
         <template #content>
           <CuiDataTable
-            :value="filteredPlugins"
+            :value="entries"
             paginator
             striped-rows
             class="w-full"
-            @row-click="(e: DataTableRowClickEvent) => onRowClick(e.data.pluginName, e.originalEvent)"
+            @row-click="(e: DataTableRowClickEvent) => !e.data.install && onRowClick(e.data.pluginName, e.originalEvent)"
           >
             <Column header="" header-class="p-2 pl-4 w-12 max-w-12 cui-select-only" class="p-2 pl-4 w-12 max-w-12 cui-select-only">
               <template #body="{ data }">
-                <CuiSelectMark :selected="selectedIds.has(data.pluginName)" />
+                <CuiSelectMark v-if="!data.install" :selected="selectedIds.has(data.pluginName)" />
               </template>
             </Column>
 
             <Column header="" header-class="p-2 pl-4 w-5 max-w-5" class="p-2 pl-4 w-5 max-w-5">
               <template #body="{ data }">
                 <div class="flex items-center justify-center">
-                  <CuiPluginStatusBadge :plugin-name="data.pluginName" />
+                  <CuiPluginInstallStatus v-if="data.install" :install="data.install" />
+                  <CuiPluginStatusBadge v-else :plugin-name="data.pluginName" />
                 </div>
               </template>
             </Column>
 
             <Column field="displayName" sortable :sort-field="pluginSortName" :header="t('views.plugins.plugin')" header-class="p-2 min-w-48" class="p-2 min-w-48">
               <template #body="{ data }">
-                <RouterLink :to="`/plugins/${data.pluginName}`" :data-plugin="data.pluginName" class="flex flex-col min-w-0">
+                <div v-if="data.install" class="flex flex-col min-w-0 opacity-60">
+                  <span class="font-bold text-color text-sm truncate">{{ data.displayName }}</span>
+                  <span class="text-xs text-muted truncate">{{ data.pluginName }}</span>
+                </div>
+                <RouterLink v-else :to="`/plugins/${data.pluginName}`" :data-plugin="data.pluginName" class="flex flex-col min-w-0">
                   <div class="flex items-center gap-3 min-w-0">
                     <span class="font-bold text-color text-sm truncate">{{ data.displayName || data.pluginName }}</span>
                     <i-icon-park-solid:up-c
@@ -157,7 +162,10 @@
 
             <Column field="installedVersion" sortable :header="t('views.plugins.version')" header-class="p-2" class="p-2">
               <template #body="{ data }">
-                <div class="flex flex-col">
+                <span v-if="data.install" class="text-sm" :class="data.install.status === 'failed' ? 'text-red-500' : 'text-muted'">
+                  {{ $t(`views.plugins.install_${data.install.status}`) }}
+                </span>
+                <div v-else class="flex flex-col">
                   <span class="text-sm">v{{ data.installedVersion || data.latestVersion }}</span>
                   <span v-if="updates[data.pluginName]?.updateAvailable" class="text-xs text-green-500">v{{ updates[data.pluginName]?.latestVersion }}</span>
                 </div>
@@ -166,7 +174,8 @@
 
             <Column header-class="p-0 pr-2" class="p-0 pr-2 cui-entry-cell">
               <template #body="{ data }">
-                <CuiPluginTableActions :plugin="data" :selection-mode @start-selection="selectPlugin(data.pluginName)" />
+                <CuiPluginInstallActions v-if="data.install" :install="data.install" class="justify-end" />
+                <CuiPluginTableActions v-else :plugin="data" :selection-mode @start-selection="selectPlugin(data.pluginName)" />
               </template>
             </Column>
           </CuiDataTable>
@@ -181,15 +190,17 @@
           gridTemplateColumns: `repeat(auto-fill, minmax(${smBreakpoint ? '100%' : '450px'}, 1fr))`,
         }"
       >
-        <CuiPluginCard
-          v-for="plugin in filteredPlugins"
-          :key="plugin.pluginName"
-          :plugin
-          :selection-mode="selectionMode"
-          :selected="selectedIds.has(plugin.pluginName)"
-          @select="toggleSelection(plugin.pluginName)"
-          @start-selection="selectPlugin(plugin.pluginName)"
-        />
+        <template v-for="entry in entries" :key="entry.pluginName">
+          <CuiPluginInstallCard v-if="entry.install" :install="entry.install" />
+          <CuiPluginCard
+            v-else
+            :plugin="entry as CameraUiPlugin"
+            :selection-mode="selectionMode"
+            :selected="selectedIds.has(entry.pluginName)"
+            @select="toggleSelection(entry.pluginName)"
+            @start-selection="selectPlugin(entry.pluginName)"
+          />
+        </template>
       </div>
     </Transition>
 
@@ -265,8 +276,11 @@ import TableIcon from '~icons/mingcute/table-2-line';
 import PlayIcon from '~icons/solar/play-bold';
 import PlusIcon from '~icons/typcn/plus';
 
-import type { CameraUiPlugin, IConfig, INpmPluginState } from '@shared/types';
+import type { PluginEntry } from '@/components/CuiPluginCard/types.js';
+import type { CameraUiPlugin, IConfig, INpmPluginState, PluginsProgress } from '@shared/types';
 import type { DataTableRowClickEvent } from 'openvue';
+
+import { orderBy } from '@camera.ui/common/utils';
 
 import { ConfigQuery } from '@/api/routes/config.js';
 import { bulkDisablePluginsFn, bulkEnablePluginsFn, bulkInstallPluginsFn, bulkUninstallPluginsFn, getPluginUpdateFn, PluginsQuery } from '@/api/routes/plugins.js';
@@ -278,6 +292,8 @@ import { useCardSelection } from '@/composables/useCardSelection.js';
 import { usePluginUpdates } from '@/composables/usePluginUpdates.js';
 
 const PluginSearchDialog = asyncComponent(() => import('@/components/CuiDialog/templates/PluginSearch/PluginSearch.vue'));
+
+const FINISHING_MS = 5_000;
 
 const pluginsQuery = new PluginsQuery();
 const configQuery = new ConfigQuery();
@@ -291,6 +307,7 @@ const { phoneChrome } = useSharedCuiStates();
 const { width: windowWidth, height: windowHeight } = useSharedWindowSize();
 const { startUpdate } = usePluginUpdates();
 const updatesSocket = useUpdatesSocket();
+const { queue, installs: allInstalls } = usePluginInstalls();
 
 const uiStore = useUiStore();
 const { uiSettings } = storeToRefs(uiStore);
@@ -305,6 +322,7 @@ const menuRef = useTemplateRef('menuRef');
 
 const searchQuery = ref('');
 const updates = ref<Record<string, INpmPluginState | undefined>>({});
+const finishing = shallowRef<PluginsProgress[]>([]);
 const updateAllRunning = ref(false);
 
 const { selectionMode, selectedIds, selectedItems, allSelected, bulkBusy, exitSelectionMode, toggleSelectAll, toggleSelection } = useCardSelection(
@@ -338,10 +356,19 @@ const isLoading = computed(() => pluginsLoading.value && !plugins.value);
 const viewMode = computed(() => uiSettings.value.plugins.view);
 
 const filteredPlugins = computed(() => {
-  const list = plugins.value?.result ?? [];
-  const q = searchQuery.value.toLowerCase().trim();
-  if (!q) return list;
-  return list.filter((p) => p.pluginName.toLowerCase().includes(q) || p.displayName?.toLowerCase().includes(q));
+  return (plugins.value?.result ?? []).filter(matchesSearch);
+});
+
+const entries = computed<PluginEntry[]>(() => {
+  const installing: PluginEntry[] = [
+    ...allInstalls.value,
+    ...finishing.value.filter((entry) => !allInstalls.value.some((other) => other.pluginName === entry.pluginName)),
+  ]
+    .filter((entry) => !plugins.value?.result.some((plugin) => plugin.pluginName === entry.pluginName))
+    .map((install) => ({ pluginName: install.pluginName, displayName: install.info?.displayName ?? install.pluginName, install }))
+    .filter(matchesSearch);
+
+  return installing.length ? orderBy([...filteredPlugins.value, ...installing], ['displayName'], ['asc']) : filteredPlugins.value;
 });
 
 const updatablePlugins = computed(() => (plugins.value?.result ?? []).filter((p) => updates.value[p.pluginName]?.updateAvailable));
@@ -354,10 +381,27 @@ const skeletonCount = computed(() => {
   return cols * rows;
 });
 
+watch(queue, (now, before) => {
+  const gone = before.filter((entry) => entry.action === 'install' && entry.status === 'running' && !now.some((other) => other.pluginName === entry.pluginName));
+  if (gone.length) {
+    finishing.value = [...finishing.value, ...gone];
+    setTimeout(() => {
+      finishing.value = finishing.value.filter((entry) => !gone.includes(entry));
+    }, FINISHING_MS);
+  }
+
+  pluginsQuery.queryClient.refetchQueries({ queryKey: ['pluginsList'] });
+});
+
 onFileChosen((files) => {
   const file = files?.[0];
   if (file) installLocalPlugin({ file });
 });
+
+function matchesSearch(entry: PluginEntry): boolean {
+  const q = searchQuery.value.toLowerCase().trim();
+  return !q || entry.pluginName.toLowerCase().includes(q) || Boolean(entry.displayName?.toLowerCase().includes(q));
+}
 
 function onTableClick(event: MouseEvent) {
   const link = (event.target as HTMLElement).closest<HTMLElement>('a[data-plugin]');

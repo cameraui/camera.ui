@@ -46,7 +46,15 @@
       <h3>{{ $t('components.plugin_search.featured') }}</h3>
       <div class="featured-row custom-scrollbar mt-3">
         <div v-for="plugin in featuredPlugins" :key="plugin.pluginName" class="featured-item">
-          <CuiPluginStoreCard :plugin :in-progress="isPluginInProgress(plugin.pluginName)" @open="openDetail" @install="openDialog" />
+          <CuiPluginStoreCard
+            :plugin
+            :in-progress="isPluginInProgress(plugin.pluginName)"
+            :selectable="Boolean(selected)"
+            :selected="selected?.includes(plugin.pluginName)"
+            @open="openDetail"
+            @install="openDialog"
+            @select="emit('select', $event)"
+          />
         </div>
       </div>
     </div>
@@ -82,8 +90,11 @@
         v-tooltip="{ value: isPluginInProgress(plugin.pluginName) ? $t('components.plugin_search.in_progress') : undefined }"
         :plugin
         :in-progress="isPluginInProgress(plugin.pluginName)"
+        :selectable="Boolean(selected)"
+        :selected="selected?.includes(plugin.pluginName)"
         @open="openDetail"
         @install="openDialog"
+        @select="emit('select', $event)"
       />
     </div>
   </div>
@@ -98,11 +109,15 @@ import type { PluginDetailProps } from '@/components/CuiDialog/templates/PluginD
 import type { VersionsHandlerProps } from '@/components/CuiDialog/templates/VersionsHandler/types.js';
 import type { DialogRefProps } from '@/composables/useCuiDialog.js';
 import type { CameraUiPlugin, PluginsQuery as PQuery } from '@shared/types';
+import type { PluginSearchEmits, PluginSearchProps } from './types.js';
 
 const VersionsHandlerDialog = asyncComponent(() => import('@/components/CuiDialog/templates/VersionsHandler/VersionsHandler.vue'));
 const PluginDetailDialog = asyncComponent(() => import('@/components/CuiDialog/templates/PluginDetail/PluginDetail.vue'));
 
 const pluginsQuery = new PluginsQuery();
+
+const props = defineProps<PluginSearchProps>();
+const emit = defineEmits<PluginSearchEmits>();
 
 const dialog = useCuiDialog();
 const { t } = useI18n();
@@ -206,15 +221,27 @@ function openDialog(plugin: CameraUiPlugin) {
   });
 }
 
+function detailConfirmText(plugin: CameraUiPlugin): string {
+  if (!props.selected) return t('components.form.button.install');
+  return props.selected.includes(plugin.pluginName) ? t('components.form.button.remove') : t('components.form.button.select');
+}
+
 function openDetail(plugin: CameraUiPlugin) {
+  const selection = Boolean(props.selected);
+  const unselectable = selection && (plugin.protocolCompat === 'serverTooOld' || isPluginInProgress(plugin.pluginName));
+
   dialog.openComponentDialog<PluginDetailProps>(PluginDetailDialog, {
     data: {
       title: t('components.dialog.title.details'),
-      confirmText: t('components.form.button.install'),
-      hideConfirmButton: Boolean(plugin.installPath),
+      confirmText: detailConfirmText(plugin),
+      hideConfirmButton: Boolean(plugin.installPath || unselectable),
       contentProps: {
         plugin: unref(plugin),
+        selection,
       },
+    },
+    onConfirm: () => {
+      if (selection) emit('select', plugin);
     },
   });
 }

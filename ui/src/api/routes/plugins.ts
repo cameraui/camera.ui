@@ -17,6 +17,7 @@ import type {
   PluginExtensionConfig,
   PluginsProgressResponse,
   PluginsResponse,
+  PluginsSetup,
   SetStorageInput,
   SubmitStorageInput,
   PluginsQuery as _PluginsQuery,
@@ -43,6 +44,19 @@ export async function installLocalPluginFn({ file }: { file: File }): Promise<Ca
 export async function bulkInstallPluginsFn({ plugins }: { plugins: InstallPluginInput[] }): Promise<BulkResult> {
   const response: AxiosResponse<BulkResult> = await api.post('/plugins/install', { plugins }, { timeout: PLUGIN_INSTALL_TIMEOUT_MS });
   return response.data;
+}
+
+export async function getPluginsSetupFn(): Promise<PluginsSetup> {
+  const response: AxiosResponse<PluginsSetup> = await api.get('/plugins/setup');
+  return response.data;
+}
+
+export async function installSetupPluginsFn(pluginNames: string[]): Promise<void> {
+  await api.post('/plugins/setup', { pluginNames });
+}
+
+export async function clearFailedInstallsFn(pluginNames: string[]): Promise<void> {
+  await api.delete('/plugins/setup', { data: { pluginNames } });
 }
 
 export async function bulkEnablePluginsFn({ pluginNames }: { pluginNames: string[] }): Promise<BulkResult> {

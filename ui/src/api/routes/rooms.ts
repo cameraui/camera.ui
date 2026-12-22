@@ -20,11 +20,12 @@ export async function deleteRoom(roomId: string): Promise<void> {
 export class RoomsQuery {
   private queryClient = useQueryClient();
 
-  public getRoomsQuery() {
+  public getRoomsQuery(enabled: () => boolean = () => true) {
     return useQueryEnhanced({
       queryKey: ['rooms'],
       queryFn: ({ signal }) => getRooms({ signal }),
       staleTime: 10_000,
+      enabled,
     });
   }
 

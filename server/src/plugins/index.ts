@@ -567,8 +567,10 @@ export class PluginManager {
 
           this.logger.log(`Installing default plugin: ${pluginName}@latest`);
 
-          const installPath = await this.pluginsService.manage(pluginName, 'install', 'latest');
+          const info = await this.pluginsService.installInfo(pluginName);
+          const installPath = await this.pluginsService.manage(pluginName, 'install', 'latest', undefined, { info });
           const plugin = await this.loadPlugin(installPath);
+          this.pluginsService.emitManageQueue();
 
           if (this.configService.config.plugins.disabledPlugins.includes(plugin.pluginName)) {
             plugin.disabled = true;

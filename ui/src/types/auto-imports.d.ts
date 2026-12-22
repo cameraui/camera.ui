@@ -394,6 +394,7 @@ declare global {
   const usePlacementLabel: typeof import('../composables/usePlacementLabel').usePlacementLabel
   const usePlacementSocket: typeof import('../composables/sockets/usePlacementSocket').usePlacementSocket
   const usePlugin: typeof import('@camera.ui/browser').usePlugin
+  const usePluginInstalls: typeof import('../composables/sockets/usePluginsSocket').usePluginInstalls
   const usePluginStatuses: typeof import('../composables/sockets/usePluginsSocket').usePluginStatuses
   const usePluginUpdates: typeof import('../composables/usePluginUpdates').usePluginUpdates
   const usePluginsSocket: typeof import('../composables/sockets/usePluginsSocket').usePluginsSocket
@@ -1101,6 +1102,7 @@ declare module 'vue' {
     readonly usePlacementLabel: UnwrapRef<typeof import('../composables/usePlacementLabel')['usePlacementLabel']>
     readonly usePlacementSocket: UnwrapRef<typeof import('../composables/sockets/usePlacementSocket')['usePlacementSocket']>
     readonly usePlugin: UnwrapRef<typeof import('@camera.ui/browser')['usePlugin']>
+    readonly usePluginInstalls: UnwrapRef<typeof import('../composables/sockets/usePluginsSocket')['usePluginInstalls']>
     readonly usePluginStatuses: UnwrapRef<typeof import('../composables/sockets/usePluginsSocket')['usePluginStatuses']>
     readonly usePluginUpdates: UnwrapRef<typeof import('../composables/usePluginUpdates')['usePluginUpdates']>
     readonly usePluginsSocket: UnwrapRef<typeof import('../composables/sockets/usePluginsSocket')['usePluginsSocket']>

@@ -9,6 +9,7 @@ import { PluginManager } from '../../plugins/index.js';
 import { pythonEnvEntries, writeInstallMarker } from '../../plugins/install-state.js';
 import { extractLocalPackage, extractPackage, getFullManifest, installDependencies } from '../../utils/npm/index.js';
 import { describeHost, describePlatformRequirement, isPlatformCompatible, platformRequirement } from '../../utils/platform.js';
+import { getCatalog } from '../../utils/plugin-registry/index.js';
 import { elidePath, getTerminalCols, InstallLogger } from '../utils/install-logger.js';
 import { CamerasService } from './cameras.service.js';
 import { updatesService } from './updates.service.js';
@@ -18,13 +19,16 @@ import type { Plugin } from '../../plugins/plugin.js';
 import type { PluginWorker } from '../../plugins/worker.js';
 import type { ConfigService } from '../../services/config/index.js';
 import type { LoggerService } from '../../services/logger/index.js';
+import type { PackageManifest } from '../../utils/npm/registry.js';
+import type { CatalogEntry } from '../../utils/plugin-registry/index.js';
 import type { Database } from '../database/index.js';
 import type { DBPlugin } from '../database/types.js';
-import type { BackupInfo, PluginsProgress } from '../types/index.js';
+import type { BackupInfo, PluginInstallInfo, PluginsProgress } from '../types/index.js';
 
 const MANAGE_CONCURRENCY = 2;
 const DEPENDENCY_SECTIONS = ['dependencies', 'optionalDependencies', 'peerDependencies'] as const;
 const manageQueue: PluginsProgress[] = [];
+const failedInstalls = new Map<string, PluginsProgress>();
 const manageWaiters: (() => void)[] = [];
 let manageRunning = 0;
 
@@ -33,6 +37,7 @@ interface ManageOptions {
   restart?: boolean;
   onLeftStopped?: () => void;
   tarball?: string;
+  info?: PluginInstallInfo;
 }
 
 async function sameDependencies(previousDir: string, nextDir: string): Promise<boolean> {
@@ -221,13 +226,15 @@ export class PluginsService {
       throw new Error(`Cannot ${action} plugin ${pluginName} while ${existingAction.action} is ${existingAction.status}.`);
     }
 
-    const entry: PluginsProgress = { pluginName, action, version: version ?? 'latest', status: 'queued' };
+    const info = { ...opts.info, displayName: opts.info?.displayName ?? PluginManager.transformDisplaName(pluginName) };
+    const entry: PluginsProgress = { pluginName, action, version: version ?? 'latest', status: 'queued', info };
+    failedInstalls.delete(pluginName);
     manageQueue.push(entry);
     this.emitManageQueue();
 
-    const source = opts.internal ? 'run' : 'manual';
+    const activity = { version, source: opts.internal ? 'run' : 'manual', install: action === 'install', displayName: info.displayName } as const;
     if (action !== 'uninstall') {
-      updatesService().notifyPluginManage(pluginName, 'start', { version, source });
+      updatesService().notifyPluginManage(pluginName, 'start', activity);
     }
 
     try {
@@ -242,12 +249,12 @@ export class PluginsService {
       try {
         const result = await this.runManage(log, entry, targetDir, pluginId, opts);
         if (action !== 'uninstall') {
-          updatesService().notifyPluginManage(pluginName, 'success', { version, source });
+          updatesService().notifyPluginManage(pluginName, 'success', activity);
         }
         return result;
       } catch (error: any) {
         if (action !== 'uninstall') {
-          updatesService().notifyPluginManage(pluginName, 'error', { version, error: error?.message ?? String(error), source });
+          updatesService().notifyPluginManage(pluginName, 'error', { ...activity, error: error?.message ?? String(error) });
         }
         throw error;
       } finally {
@@ -278,7 +285,37 @@ export class PluginsService {
   }
 
   public installingPlugins(): PluginsProgress[] {
-    return [...manageQueue];
+    return [...manageQueue, ...failedInstalls.values()];
+  }
+
+  public async installInfo(pluginName: string, manifest?: PackageManifest): Promise<PluginInstallInfo> {
+    const [catalog, resolved] = await Promise.all([
+      getCatalog().catch((): Record<string, CatalogEntry> => ({})),
+      manifest ?? getFullManifest(`${pluginName}@latest`).catch(() => undefined),
+    ]);
+    const main = typeof resolved?.main === 'string' ? resolved.main : '';
+    return {
+      displayName: resolved?.displayName ?? PluginManager.transformDisplaName(pluginName),
+      description: typeof resolved?.description === 'string' ? resolved.description : undefined,
+      version: resolved?.version,
+      logo: catalog[pluginName]?.logo,
+      isPython: main.endsWith('.py'),
+      isGo: main.endsWith('.go'),
+    };
+  }
+
+  public noteFailedInstall(pluginName: string, error: string, info?: PluginInstallInfo): void {
+    failedInstalls.set(pluginName, { pluginName, action: 'install', version: 'latest', status: 'failed', info, error });
+    this.emitManageQueue();
+  }
+
+  public clearFailedInstalls(pluginNames: string[]): void {
+    for (const name of pluginNames) failedInstalls.delete(name);
+    this.emitManageQueue();
+  }
+
+  public emitManageQueue(): void {
+    inject('socketService').io.of('/plugins').emit('manage-queue', this.installingPlugins());
   }
 
   private formerPluginId(pluginName: string): string | undefined {
@@ -369,10 +406,6 @@ export class PluginsService {
       throw new Error(`Its worker could not start ${pluginName}@${version}: ${reason}`);
     }
     log.done();
-  }
-
-  private emitManageQueue(): void {
-    inject('socketService').io.of('/plugins').emit('manage-queue', this.installingPlugins());
   }
 
   private async installPlugin(

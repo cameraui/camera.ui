@@ -79,6 +79,15 @@
       </div>
 
       <Tag v-if="plugin.installPath" class="ml-auto" severity="success" :value="$t('components.plugin_card.installed')" />
+      <Button
+        v-else-if="selectable"
+        class="cui-button-medium ml-auto"
+        outlined
+        :severity="selected ? undefined : 'secondary'"
+        :label="selected ? $t('components.plugin_search.selected') : $t('components.form.button.select')"
+        :disabled="inProgress || plugin.protocolCompat === 'serverTooOld'"
+        @click="emit('select', plugin)"
+      />
       <Button v-else class="cui-button-medium ml-auto" :label="$t('components.form.button.install')" :disabled="inProgress" @click="emit('install', plugin)" />
     </div>
   </div>

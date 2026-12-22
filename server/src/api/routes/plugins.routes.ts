@@ -12,6 +12,7 @@ import {
   pluginVersionQuerySchema,
   removeStorageQuerySchema,
   searchQuerySchema,
+  setupPluginsSchema,
 } from '../schemas/plugins.schema.js';
 import { patchStorageSchema, setStorageSchema, submitStorageSchema } from '../schemas/storage.schema.js';
 
@@ -123,6 +124,41 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
     schema: {
       tags: ['Plugins'],
       summary: 'The platform a plugin build for this server targets',
+    },
+  });
+
+  app.withTypeProvider<ZodTypeProvider>().route({
+    url: '/setup',
+    method: 'GET',
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    handler: pluginsController.setup.bind(pluginsController),
+    schema: {
+      tags: ['Plugins'],
+      summary: 'Whether the server is still without cameras and plugins, which object detection plugin fits it and which camera plugins exist',
+    },
+  });
+
+  app.withTypeProvider<ZodTypeProvider>().route({
+    url: '/setup',
+    method: 'POST',
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    handler: pluginsController.installSetup.bind(pluginsController),
+    schema: {
+      tags: ['Plugins'],
+      summary: 'Install the named plugins in the background, answers right away',
+      body: setupPluginsSchema,
+    },
+  });
+
+  app.withTypeProvider<ZodTypeProvider>().route({
+    url: '/setup',
+    method: 'DELETE',
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    handler: pluginsController.clearFailedInstalls.bind(pluginsController),
+    schema: {
+      tags: ['Plugins'],
+      summary: 'Forget the failed background installs of the named plugins',
+      body: bulkPluginNamesSchema,
     },
   });
 

@@ -77,6 +77,18 @@ export const bulkInstallPluginsSchema = zod.object({
   plugins: zod.array(installPluginSchema).min(1).max(1000),
 });
 
+export const setupPluginNamesSchema = zod
+  .array(
+    zod
+      .string()
+      .trim()
+      .refine((pluginname) => PLUGIN_IDENTIFIER_PATTERN.test(pluginname), 'Not a valid plugin name'),
+  )
+  .min(1)
+  .max(50);
+
+export const setupPluginsSchema = zod.object({ pluginNames: setupPluginNamesSchema });
+
 export type BulkPluginNamesInput = zod.output<typeof bulkPluginNamesSchema>;
 export type BulkInstallPluginsInput = zod.output<typeof bulkInstallPluginsSchema>;
 export type InstallPluginInput = zod.output<typeof installPluginSchema>;

@@ -1,6 +1,6 @@
 <template>
   <Transition name="fade">
-    <div v-if="visible" class="cui-updates-indicator shadow-xl" :class="{ 'cursor-pointer': isAdmin }" :style="{ bottom: bottomOffset }" @click="goToUpdates">
+    <div v-if="visible" class="cui-updates-indicator shadow-xl" :class="{ 'cursor-pointer': isAdmin }" :style="{ bottom: bottomOffset }" @click="openPage">
       <div class="cui-updates-indicator__content">
         <ProgressSpinner v-if="!finishedText" class="!w-5 !h-5 shrink-0" stroke-width="5" />
         <i-mdi:alert-circle v-else-if="failedCount > 0" class="w-5 h-5 shrink-0 text-red-500" />
@@ -45,7 +45,10 @@ const runTotal = computed(() => payload.value?.items.length ?? 0);
 const shownInDialog = computed(() => !runActive.value && updatingItems.value.length > 0 && updatingItems.value.every(isShownInDialog));
 const visible = computed(() => isLoggedIn.value && !restarting.value && !shownInDialog.value && (updating.value || finishedText.value));
 
+const installing = computed(() => !runActive.value && !!payload.value?.items.length && payload.value.items.every((item) => item.install));
+
 const text = computed(() => {
+  if (installing.value) return installText();
   if (finishedText.value) {
     return failedCount.value > 0 ? t('views.updates.indicator_failed', { count: failedCount.value }) : t('views.updates.indicator_done');
   }
@@ -63,9 +66,18 @@ const text = computed(() => {
 
 const bottomOffset = computed(() => `calc(${bottombarHeight.value}px + 1rem + var(--safe-area-inset-bottom))`);
 
-function goToUpdates(): void {
+function installText(): string {
+  if (finishedText.value) {
+    return failedCount.value > 0 ? t('views.updates.indicator_install_failed', { count: failedCount.value }) : t('views.updates.indicator_install_done');
+  }
+  const [first, ...others] = updatingItems.value;
+  if (first && !others.length) return t('views.updates.indicator_install_one', { name: itemLabel(first) });
+  return t('views.updates.indicator_install_many', { count: updatingItems.value.length });
+}
+
+function openPage(): void {
   if (isAdmin.value) {
-    router.push('/updates');
+    router.push(installing.value ? '/plugins' : '/updates');
   }
 }
 

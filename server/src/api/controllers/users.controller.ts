@@ -5,6 +5,7 @@ import { inject } from '../../container.js';
 import { INGRESS_USERNAME } from '../../services/config/constants.js';
 import { currentPasswordRefusal, storedPassword } from '../middlewares/authValidation.middleware.js';
 import { CamerasService } from '../services/cameras.service.js';
+import { PluginInstallService } from '../services/plugin-install.service.js';
 import { UsersService } from '../services/users.service.js';
 import { generateStartPassword, isPanelViewer } from '../utils/utils.js';
 
@@ -189,7 +190,10 @@ export class UsersController {
         }
       }
 
+      const setupPlugins = user.role === 'master' && user.firstLogin && req.body.password ? req.body.setupPlugins : undefined;
+
       delete req.body.firstLogin;
+      delete req.body.setupPlugins;
       delete req.body.passwordConfirm;
       delete req.body.currentPassword;
 
@@ -204,6 +208,8 @@ export class UsersController {
       if (patchedLanguage && patchedLanguage !== (user.preferences.language ?? 'auto')) {
         this.emitUserLanguage(user._id, patchedLanguage);
       }
+
+      if (setupPlugins) new PluginInstallService().installInBackground(setupPlugins);
 
       return reply.code(200).send(userView(newUser));
     } catch (error: any) {

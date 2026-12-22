@@ -1,4 +1,4 @@
-import type { CameraUiPlugin } from '@shared/types';
+import type { CameraUiPlugin, PluginsProgress } from '@shared/types';
 
 export const PLUGIN_CARD_SIZE = {
   HEIGHT: 220,
@@ -9,6 +9,12 @@ export interface CuiPluginCardProps {
   selectionMode?: boolean;
   selected?: boolean;
 }
+
+export interface CuiPluginInstallProps {
+  install: PluginsProgress;
+}
+
+export type PluginEntry = Partial<CameraUiPlugin> & { pluginName: string; install?: PluginsProgress };
 
 export interface CuiPluginCardEmits {
   select: [];

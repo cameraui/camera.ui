@@ -194,6 +194,8 @@ const showCompat = computed(
 );
 
 function onConfirm() {
+  if (props.selection) return;
+
   dialog.openComponentDialog<VersionsHandlerProps>(VersionsHandlerDialog, {
     data: {
       title: t('components.dialog.title.install'),

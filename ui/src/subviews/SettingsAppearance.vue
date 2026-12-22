@@ -168,6 +168,8 @@ const { settingsInNav, bottomBar, bottomBarOptions, isCollapsible, setCollapsibl
 const { smBreakpoint } = useSharedCuiBreakpoint();
 const homeStartPage = useHomeStartPage();
 
+const authStore = useAuthStore();
+
 const localeStore = useLocaleStore();
 const { language, languageOptions } = storeToRefs(localeStore);
 
@@ -177,7 +179,7 @@ const { colors, theme, autoMode } = storeToRefs(themeStore);
 const uiStore = useUiStore();
 const { uiSettings } = storeToRefs(uiStore);
 
-const { data: roomCatalog } = new RoomsQuery().getRoomsQuery();
+const { data: roomCatalog } = new RoomsQuery().getRoomsQuery(() => !authStore.mustSetPassword);
 
 const tableRowsOptions = [5, 10, 15, 25, 50, 100];
 

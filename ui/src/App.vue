@@ -238,10 +238,12 @@ async function consumePendingIntent(): Promise<void> {
 }
 
 async function onConnectionReady(): Promise<void> {
-  loadUnitSystem().catch((err) => log.warn('failed to load the unit system:', err));
   await authStore.refreshUser();
   instanceStore.saveCurrentTokens();
-  if (!authStore.mustSetPassword) instanceStore.fetchInstances();
+  if (authStore.mustSetPassword) return;
+
+  loadUnitSystem().catch((err) => log.warn('failed to load the unit system:', err));
+  instanceStore.fetchInstances();
 }
 
 watch(

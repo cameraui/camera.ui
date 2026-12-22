@@ -10,24 +10,18 @@ import { PLUGIN_IDENTIFIER_PATTERN } from '../../plugins/types.js';
 import { ConfigService } from '../../services/config/index.js';
 import { createLogDownload } from '../../services/logger/logReader.js';
 import { attachmentHeader } from '../../utils/attachment.js';
+import { cameraPlugins } from '../../utils/camera-plugins.js';
 import { checkEngineCompatibility, checkProtocolCompat } from '../../utils/engines.js';
 import { squarePng } from '../../utils/image.js';
-import {
-  assertNotDeprecated,
-  checkForUpdate,
-  getFullManifest,
-  getPackument,
-  getVersionsAndDistTags,
-  invalidatePackage,
-  readPackageFile,
-  searchPackages,
-} from '../../utils/npm/index.js';
+import { checkForUpdate, getFullManifest, getPackument, getVersionsAndDistTags, invalidatePackage, readPackageFile, searchPackages } from '../../utils/npm/index.js';
 import { liveDistTags, readTarballPackageJson } from '../../utils/npm/registry.js';
+import { objectPluginForThisHost } from '../../utils/object-plugin.js';
 import { hostPlatform, isPlatformCompatible, platformRequirement } from '../../utils/platform.js';
 import { computeTrust, getBlock, getBlocklist, getCatalog, getVerified, getWeeklyDownloads, invalidateRegistry } from '../../utils/plugin-registry/index.js';
 import { TtlCache } from '../../utils/ttl-cache.js';
 import { isAdminRequest } from '../middlewares/authPermission.middleware.js';
 import { CamerasService } from '../services/cameras.service.js';
+import { assertProtocolCompat, PluginInstallService } from '../services/plugin-install.service.js';
 import { PluginsService } from '../services/plugins.service.js';
 import { collectBulk, collectBulkParallel } from '../utils/bulk.js';
 import { resolvePluginName } from '../utils/plugin.js';
@@ -58,6 +52,7 @@ import type {
   PluginsParamsRemoveRequest,
   PluginsProgress,
   PluginsQueryRequest,
+  PluginsSetup,
   StoragePatchRequest,
   StorageSetRequest,
   StorageSubmitRequest,
@@ -72,16 +67,6 @@ interface LocalInstallRequest {
 const searchResultBlacklist = new Set(['camera.ui', 'homebridge-camera-ui']);
 const MAX_REGISTRY_FILE_BYTES = 5 * 1024 * 1024;
 const pluginLogoCache = new TtlCache<string, string>({ max: 100, ttl: 1000 * 60 * 60 * 24 });
-
-function assertProtocolCompat(protocolLevel: unknown): void {
-  const protocolCompat = checkProtocolCompat(protocolLevel);
-  if (protocolCompat === 'serverTooOld') {
-    throw Object.assign(new Error('This plugin version needs a newer camera.ui. Update camera.ui first.'), { statusCode: 409 });
-  }
-  if (protocolCompat === 'pluginTooOld') {
-    throw Object.assign(new Error('This plugin version was built for an older camera.ui and cannot run anymore. Pick a newer version.'), { statusCode: 409 });
-  }
-}
 
 function normalizeRepoUrl(url: string): string {
   let normalized = url.trim().replace(/^git\+/, '');
@@ -125,12 +110,14 @@ export class PluginsController {
   private pluginManager: PluginManager;
   private proxyServer: ProxyServer;
   private service: PluginsService;
+  private installer: PluginInstallService;
   private camerasService: CamerasService;
   private socketService: SocketService;
 
   constructor(private app: FastifyInstance) {
     this.io = app.io;
     this.service = new PluginsService();
+    this.installer = new PluginInstallService();
     this.camerasService = new CamerasService();
 
     this.logger = inject('logger');
@@ -853,7 +840,7 @@ export class PluginsController {
 
   public async installOrUpdate(req: FastifyRequest<AuthLoginRequest & PluginsInsertRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      const plugin = await this.installOne(req.body.pluginname, req.body.pluginversion);
+      const plugin = await this.installer.installOne(req.body.pluginname, req.body.pluginversion);
 
       const serverNsp = this.socketService.namespaces.get('/server');
       await (serverNsp as ServerNamespace).checkPlugins();
@@ -897,7 +884,7 @@ export class PluginsController {
     try {
       const versions = new Map(req.body.plugins.map((entry) => [entry.pluginname, entry.pluginversion]));
       const result = await collectBulkParallel([...versions.keys()], async (pluginname) => {
-        await this.installOne(pluginname, versions.get(pluginname)!);
+        await this.installer.installOne(pluginname, versions.get(pluginname)!);
       });
 
       const serverNsp = this.socketService.namespaces.get('/server');
@@ -912,9 +899,30 @@ export class PluginsController {
     }
   }
 
+  public async setup(_req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply | PluginsSetup> {
+    try {
+      const { DEFAULT_PLUGINS } = this.configService;
+      const untouched = this.service.listPlugins().every((plugin) => DEFAULT_PLUGINS.includes(plugin.pluginName)) && !this.camerasService.list().length;
+      const [objectPlugin, cameras] = await Promise.all([objectPluginForThisHost(ConfigService.RUNNING_VERSION), cameraPlugins()]);
+      return { available: untouched, objectPlugin, cameraPlugins: cameras };
+    } catch (error: any) {
+      return reply.code(500).send({ statusCode: 500, message: error.message });
+    }
+  }
+
+  public installSetup(req: FastifyRequest<AuthLoginRequest & PluginsBulkNamesRequest>, reply: FastifyReply): FastifyReply {
+    this.installer.installInBackground(req.body.pluginNames);
+    return reply.code(202).send();
+  }
+
+  public clearFailedInstalls(req: FastifyRequest<AuthLoginRequest & PluginsBulkNamesRequest>, reply: FastifyReply): FastifyReply {
+    this.service.clearFailedInstalls(req.body.pluginNames);
+    return reply.code(204).send();
+  }
+
   public async installProgress(_req: FastifyRequest<AuthLoginRequest & PaginationRequest>, reply: FastifyReply): Promise<FastifyReply | PluginsProgress[]> {
     try {
-      const pluginsInProgress = this.service.installingPlugins();
+      const pluginsInProgress = this.service.installingPlugins().filter((entry) => entry.status !== 'failed');
       return orderBy(pluginsInProgress, ['pluginName'], ['asc']);
     } catch (error: any) {
       return reply.code(500).send({
@@ -1028,38 +1036,6 @@ export class PluginsController {
     });
   }
 
-  private async installOne(pluginname: string, pluginversion: string): Promise<Plugin> {
-    const blocklist = await getBlocklist();
-    const block = getBlock(pluginname, pluginversion, blocklist);
-    if (block) {
-      throw Object.assign(new Error(`Plugin is blocked: ${block.reason}`), { statusCode: 403 });
-    }
-
-    const manifest = await getFullManifest(`${pluginname}@${pluginversion}`).catch(() => undefined);
-    if (manifest) assertNotDeprecated(manifest);
-    assertProtocolCompat(manifest?.cameraui?.protocolLevel);
-    await this.service.assertWorkerCanRun(pluginname, pluginversion);
-
-    let plugin = this.pluginManager.plugins.get(pluginname);
-
-    const command = plugin ? 'update' : 'install';
-
-    this.logger.log(`${plugin ? 'Updating' : 'Installing'} plugin: ${pluginname}@${pluginversion}`);
-
-    const installPath = await this.service.manage(pluginname, command, pluginversion, plugin?.id);
-
-    if (!plugin) {
-      plugin = await this.loadInstalledPlugin(installPath);
-    } else {
-      this.logger.log(`Plugin updated: ${plugin.pluginName}.${plugin.displayName} (${pluginversion})`);
-    }
-
-    invalidatePackage(plugin.pluginName);
-    await plugin.reparsePackageJson();
-
-    return plugin;
-  }
-
   private async installFromFile(tarball: string): Promise<Plugin> {
     const pjson = await readTarballPackageJson(tarball).catch((error: Error) => {
       throw Object.assign(error, { statusCode: 400 });
@@ -1084,7 +1060,7 @@ export class PluginsController {
     const installPath = await this.service.manage(name, plugin ? 'update' : 'install', version, plugin?.id, { tarball });
 
     if (!plugin) {
-      plugin = await this.loadInstalledPlugin(installPath);
+      plugin = await this.installer.loadInstalledPlugin(installPath);
     } else {
       // a plugin that crashed or was stopped starts with the new build
       await this.service.startPlugin(name);
@@ -1092,16 +1068,6 @@ export class PluginsController {
 
     await plugin.reparsePackageJson();
 
-    return plugin;
-  }
-
-  private async loadInstalledPlugin(installPath: string): Promise<Plugin> {
-    const plugin = await this.pluginManager.loadPlugin(installPath);
-    await this.camerasService.relinkPlugin(plugin.pluginName, plugin.id);
-
-    this.logger.log(`Plugin installed: ${plugin.pluginName}.${plugin.displayName} (${plugin.info.installedVersion})`);
-
-    this.pluginManager.initializeInstalledPlugin(plugin);
     return plugin;
   }
 

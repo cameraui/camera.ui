@@ -168,10 +168,19 @@ export function usePluginsSocket(pluginName: string) {
     status: computed(() => state.status),
     statusColor: computed(() => state.statusColor),
     placement: computed(() => state.placement),
-    manageEntry: computed(() => manageQueue.value.find((entry) => entry.pluginName === pluginName)),
+    manageEntry: computed(() => manageQueue.value.find((entry) => entry.pluginName === pluginName && entry.status !== 'failed')),
 
     connect,
     fetchStatus,
+  };
+}
+
+export function usePluginInstalls() {
+  ensureChannel();
+
+  return {
+    queue: computed(() => manageQueue.value),
+    installs: computed(() => manageQueue.value.filter((entry) => entry.action === 'install')),
   };
 }
 

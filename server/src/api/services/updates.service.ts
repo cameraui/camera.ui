@@ -34,6 +34,7 @@ export interface UpdatesActivityItem {
   name: string;
   displayName?: string;
   status: UpdatesItemStatus;
+  install?: boolean;
   source: 'run' | 'manual';
   installedVersion?: string;
   targetVersion?: string;
@@ -194,8 +195,12 @@ export class UpdatesService {
     }
   }
 
-  public notifyPluginManage(pluginName: string, phase: 'start' | 'success' | 'error', detail?: { version?: string; error?: string; source?: 'run' | 'manual' }): void {
-    this.notifyActivity('plugin', `plugin:${pluginName}`, pluginName, phase, detail, this.pluginDisplayName(pluginName));
+  public notifyPluginManage(
+    pluginName: string,
+    phase: 'start' | 'success' | 'error',
+    detail?: { version?: string; error?: string; source?: 'run' | 'manual'; install?: boolean; displayName?: string },
+  ): void {
+    this.notifyActivity('plugin', `plugin:${pluginName}`, pluginName, phase, detail, this.pluginDisplayName(pluginName) ?? detail?.displayName);
   }
 
   public notifyServerInstall(phase: 'start' | 'success' | 'error', detail?: { version?: string; error?: string; source?: 'run' | 'manual' }): void {
@@ -570,7 +575,7 @@ export class UpdatesService {
     id: string,
     name: string,
     phase: 'start' | 'success' | 'error' | 'restarting',
-    detail?: { version?: string; error?: string; source?: 'run' | 'manual' },
+    detail?: { version?: string; error?: string; source?: 'run' | 'manual'; install?: boolean },
     displayName?: string,
   ): void {
     // run items are driven by the orchestrator itself
@@ -587,9 +592,9 @@ export class UpdatesService {
     if (phase === 'start') {
       // a new attempt replaces what the last run reported, its error would come back once this one stops lingering
       if (this.lastRun) this.lastRun.items = this.lastRun.items.filter((item) => item.id !== id);
-      this.manual.set(id, { id, kind, name, displayName, status: 'updating', source: 'manual', targetVersion: detail?.version });
+      this.manual.set(id, { id, kind, name, displayName, install: detail?.install, status: 'updating', source: 'manual', targetVersion: detail?.version });
     } else {
-      const item = this.manual.get(id) ?? { id, kind, name, displayName, status: 'updating', source: 'manual' as const };
+      const item = this.manual.get(id) ?? { id, kind, name, displayName, install: detail?.install, status: 'updating', source: 'manual' as const };
       item.status = phase === 'restarting' ? 'restarting' : phase;
       item.error = detail?.error;
       this.manual.set(id, item);
@@ -640,10 +645,11 @@ export class UpdatesService {
     const socketService = tryInject('socketService');
     if (!socketService) return;
 
-    const publicItem = (item: UpdatesActivityItem): { kind: UpdatesItemKind; name: string; displayName?: string; status: UpdatesItemStatus } => ({
+    const publicItem = (item: UpdatesActivityItem): { kind: UpdatesItemKind; name: string; displayName?: string; install?: boolean; status: UpdatesItemStatus } => ({
       kind: item.kind,
       name: item.name,
       displayName: item.displayName,
+      install: item.install,
       status: item.status,
     });
 

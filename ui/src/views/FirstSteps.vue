@@ -31,9 +31,9 @@
           </template>
         </div>
 
-        <Tabs v-model:value="currentCategoryIndex" lazy>
+        <Tabs :value="currentStep" lazy>
           <TabPanels class="!p-0 !bg-transparent">
-            <TabPanel :value="0">
+            <TabPanel value="welcome">
               <Card class="cui-card">
                 <template #content>
                   <div class="flex flex-col items-center gap-6 py-6">
@@ -82,20 +82,27 @@
               </Card>
             </TabPanel>
 
-            <TabPanel :value="1">
+            <TabPanel value="appearance">
               <SettingsAppearance compact />
             </TabPanel>
 
-            <TabPanel :value="2">
+            <TabPanel value="account">
               <SettingsAccount ref="accountFormRef" firststeps />
             </TabPanel>
 
-            <TabPanel :value="3">
+            <TabPanel value="plugins">
+              <SetupPlugins v-if="setup" v-model="pluginChoice" :setup />
+            </TabPanel>
+
+            <TabPanel value="finish">
               <Card class="cui-card">
                 <template #content>
                   <div class="flex flex-col items-center gap-6 py-8">
                     <InlineSvg :src="getImageUrl('logo_animated.svg')" width="78px" height="84px" title="camera.ui" aria-label="camera.ui" />
                     <p class="text-center text-muted max-w-[375px]">{{ $t('views.firststeps.finish_message') }}</p>
+                    <p v-if="chosenPlugins.length" class="text-center text-sm text-muted max-w-[375px]">
+                      {{ $t('views.firststeps.finish_plugins', { count: chosenPlugins.length }) }}
+                    </p>
                   </div>
                 </template>
               </Card>
@@ -107,12 +114,17 @@
           <Button v-if="currentCategoryIndex > 0" class="cui-button-medium" severity="secondary" :label="$t('components.form.button.previous')" @click="previousStep" />
           <span v-else />
 
-          <Button
-            v-if="currentCategoryIndex > 0 && currentCategoryIndex < steps.length - 1"
-            class="cui-button-medium"
-            :label="$t('components.form.button.next')"
-            @click="nextStep"
-          />
+          <div v-if="currentCategoryIndex > 0 && currentCategoryIndex < steps.length - 1" class="flex gap-2">
+            <Button
+              v-if="currentStep === 'plugins'"
+              class="cui-button-medium"
+              severity="secondary"
+              variant="text"
+              :label="$t('views.firststeps.skip')"
+              @click="leavePlugins(true)"
+            />
+            <Button class="cui-button-medium" :label="$t('components.form.button.next')" @click="currentStep === 'plugins' ? leavePlugins(false) : nextStep()" />
+          </div>
           <Button
             v-else-if="currentCategoryIndex === steps.length - 1"
             class="cui-button-medium"
@@ -129,11 +141,15 @@
 <script setup lang="ts">
 import InlineSvg from 'vue-inline-svg';
 
+import { getPluginsSetupFn } from '@/api/routes/plugins.js';
+import { MOTION_PLUGIN } from '@/common/setupPlugins.js';
 import { deepToRaw, getImageUrl } from '@/common/utils.js';
 import SettingsAccount from '@/subviews/SettingsAccount.vue';
 import SettingsAppearance from '@/subviews/SettingsAppearance.vue';
+import SetupPlugins from '@/subviews/SetupPlugins.vue';
 
 import type { PatchUserInput } from '@/schemas/users.schema.js';
+import type { PluginsSetup, SetupPlugin } from '@shared/types';
 import type { Form } from 'vee-validate';
 
 const log = useLogger();
@@ -143,7 +159,6 @@ const { t } = useI18n();
 const authStore = useAuthStore();
 const { loginLoading } = storeToRefs(authStore);
 
-const steps = ref(['welcome', 'appearance', 'account', 'finish']);
 const accountFormRef = useTemplateRef<InstanceType<typeof SettingsAccount>>('accountFormRef');
 const backupFileInputRef = useTemplateRef('backupFileInputRef');
 const file = shallowRef<File>();
@@ -153,9 +168,15 @@ const backupRestore = useBackupRestore();
 const restoreError = backupRestore.lastError;
 const currentCategoryIndex = ref(0);
 const lastFormValues = ref<Record<string, any>>();
+const setup = shallowRef<PluginsSetup>();
+const pluginChoice = ref<SetupPlugin[]>([]);
+const pluginsSkipped = ref(false);
 
 const isLoading = computed(() => loginLoading.value);
 const isMaster = computed(() => hasPermission(undefined, 'master'));
+const steps = computed(() => ['welcome', 'appearance', 'account', ...(setup.value?.available ? ['plugins'] : []), 'finish']);
+const currentStep = computed(() => steps.value[currentCategoryIndex.value]);
+const chosenPlugins = computed(() => (setup.value?.available && !pluginsSkipped.value ? pluginChoice.value.map((plugin) => plugin.pluginName) : []));
 const formRef = computed<InstanceType<typeof Form>>(() => accountFormRef.value?.formRef as any);
 
 function stepCircleClass(idx: number): string {
@@ -166,7 +187,7 @@ function stepCircleClass(idx: number): string {
 
 async function nextStep() {
   if (currentCategoryIndex.value < steps.value.length - 1) {
-    if (currentCategoryIndex.value === 2) {
+    if (currentStep.value === 'account') {
       const values = formRef.value?.getValues();
 
       if (values) {
@@ -194,6 +215,11 @@ async function nextStep() {
       currentCategoryIndex.value++;
     }
   }
+}
+
+function leavePlugins(skip: boolean) {
+  pluginsSkipped.value = skip;
+  nextStep();
 }
 
 function previousStep() {
@@ -232,6 +258,7 @@ async function onFormSubmit(): Promise<void> {
 
   form.firstLogin = false;
   delete form.upload;
+  if (chosenPlugins.value.length) form.setupPlugins = chosenPlugins.value;
 
   try {
     if (file.value) {
@@ -247,8 +274,18 @@ async function onFormSubmit(): Promise<void> {
   }
 }
 
+onMounted(async () => {
+  if (!isMaster.value) return;
+
+  const result = await getPluginsSetupFn().catch(() => undefined);
+  if (!result) return;
+
+  pluginChoice.value = [MOTION_PLUGIN, result.objectPlugin];
+  setup.value = result;
+});
+
 watchEffect(() => {
-  if (currentCategoryIndex.value === 2) {
+  if (currentStep.value === 'account') {
     lastFormValues.value = undefined;
   }
 });

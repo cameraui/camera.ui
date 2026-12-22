@@ -26,6 +26,7 @@ export interface BlocklistEntry {
 const BASE_URL = 'https://raw.githubusercontent.com/cameraui/plugins/main/';
 const DOWNLOADS_URL = 'https://api.npmjs.org/downloads/point/last-week/';
 
+const FETCH_TIMEOUT_MS = 10_000;
 const CATALOG_TTL_MS = 60 * 60 * 1000;
 const VERIFIED_TTL_MS = 60 * 60 * 1000;
 const BLOCKLIST_TTL_MS = 15 * 60 * 1000;
@@ -44,7 +45,7 @@ export function invalidateRegistry(): void {
 }
 
 async function fetchJson<T>(url: string): Promise<T | undefined> {
-  const response = await fetch(url);
+  const response = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
   if (!response.ok) {
     return undefined;
   }
