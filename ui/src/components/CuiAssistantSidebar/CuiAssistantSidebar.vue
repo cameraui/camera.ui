@@ -1,10 +1,10 @@
 <template>
   <nav
     ref="sidebarRef"
-    class="cui-assistant-sidebar fixed transition-all duration-200 overflow-hidden md:!pl-0 pl-safe flex flex-col z-4"
+    class="cui-assistant-sidebar fixed transition-all duration-200 overflow-hidden flex flex-col z-4"
+    :class="isOverlay ? 'cui-panel-start' : { 'cui-panel-docked': isOpen }"
     :style="{
-      width: `${sidebarWidth}px`,
-      borderRightWidth: isOpen ? '1px' : '0px',
+      ...edgeStyle,
       paddingBottom: `calc(var(--safe-area-inset-top) + ${topbarOffset}px + var(--cui-bottom-bar) + var(--cui-bottom-gap))`,
     }"
   >
@@ -107,7 +107,7 @@ const search = ref('');
 
 const menu = useAssistantThreadMenu(listRef, { threads: () => props.threads, remove: (threadId) => emit('delete', threadId) });
 
-const sidebarWidth = computed(() => (props.isOpen ? ASSISTANT_SIDEBAR_WIDTH : 0));
+const { edgeStyle } = useEdgeSidebar({ width: ASSISTANT_SIDEBAR_WIDTH, isOpen: () => props.isOpen, isOverlay: () => props.isOverlay });
 
 const groups = computed(() => {
   const needle = search.value.trim().toLowerCase();

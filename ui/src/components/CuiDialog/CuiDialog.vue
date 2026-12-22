@@ -66,6 +66,7 @@
     </div>
 
     <div
+      ref="dialogBody"
       :class="[
         'p-dialog-body flex justify-center w-full overflow-y-auto py-1',
         floating ? 'px-6' : 'px-5',
@@ -129,6 +130,7 @@ const { isElectronApp } = useElectron();
 const dialogRef = inject<Ref<DynamicDialogInstance>>('dialogRef')!;
 
 const dialogHeader = useTemplateRef<HTMLElement>('dialogHeader');
+const dialogBody = useTemplateRef<HTMLElement>('dialogBody');
 const props = toRefs(dialogRef.value.data as ContentProps) as DeepShallowRef<ContentProps>;
 const {
   contentText,
@@ -159,6 +161,7 @@ const {
   contentClickConfirms,
   mobileEdgeToEdge,
 } = props;
+
 provide('dialogRefProps', props);
 provide('dialogConfirm', onConfirm);
 
@@ -175,6 +178,8 @@ const dialogTitle = ref(title.value);
 const hasDragged = ref(false);
 
 provide('dialogTitle', dialogTitle);
+
+useStatusClearance(dialogBody);
 
 let stepper: ReturnType<typeof useCuiDialogStepper> | undefined;
 

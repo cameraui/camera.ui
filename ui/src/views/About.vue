@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col">
-    <h1 v-if="!smBreakpoint" class="page-title">
+    <h1 v-if="!phoneChrome" class="page-title">
       {{ $t('views.about.title') }}
     </h1>
 
@@ -38,7 +38,7 @@ import { ApiQuery } from '@/api/routes/api.js';
 
 const apiQuery = new ApiQuery();
 
-const { smBreakpoint } = useSharedCuiBreakpoint();
+const { phoneChrome } = useSharedCuiStates();
 const { appVersion, nativeVersion, refreshAppVersion } = useAppVersion();
 
 const { data: apiInfo } = apiQuery.apiInfoQuery();

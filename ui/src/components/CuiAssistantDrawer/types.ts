@@ -7,7 +7,7 @@ export const CUI_ASSISTANT_DRAWER_PROPS: DrawerProps = {
   dismissable: true,
   baseZIndex: 1000,
   blockScroll: true,
-  pt: { root: { class: 'w-full sm:w-[460px]' } },
+  pt: { root: { class: 'w-full sm:w-[calc(460px+var(--safe-area-inset-right))]' } },
 };
 
 export const CUI_ASSISTANT_DRAWER_MINI_PROPS: DrawerProps = {

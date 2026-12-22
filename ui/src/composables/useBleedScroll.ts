@@ -11,8 +11,10 @@ export function useBleedScroll(
   options: BleedScrollOptions = {},
 ) {
   const { isTouch } = useSharedCuiUserAgent();
+  const { duo } = useFoldable();
 
   const bleedLeft = ref(0);
+  const bleedRight = ref(0);
   const scrollLeft = ref(0);
   const isAtStart = ref(true);
   const isSwiping = ref(false);
@@ -35,6 +37,7 @@ export function useBleedScroll(
           marginLeft: `${-bleedLeft.value}px`,
           width: '100dvw',
           paddingLeft: `${bleedLeft.value}px`,
+          paddingRight: duo.value ? `${bleedRight.value}px` : undefined,
         }
       : { width: '100%' },
   );
@@ -56,7 +59,9 @@ export function useBleedScroll(
   function updateBleed(): void {
     const el = container.value;
     if (!el) return;
-    bleedLeft.value = bleeds() ? el.getBoundingClientRect().left : 0;
+    const rect = el.getBoundingClientRect();
+    bleedLeft.value = bleeds() ? rect.left : 0;
+    bleedRight.value = bleeds() ? window.innerWidth - rect.right : 0;
   }
 
   function updateScrollPosition(): void {
@@ -121,5 +126,5 @@ export function useBleedScroll(
     }
   });
 
-  return { containerWidth, bleedLeft, bleedStyle, fadeStyle, scrollLeft, isAtStart, isSwiping, scrollToStart };
+  return { containerWidth, bleedLeft, bleedRight, bleedStyle, fadeStyle, scrollLeft, isAtStart, isSwiping, scrollToStart };
 }

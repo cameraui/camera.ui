@@ -1,0 +1,145 @@
+html.cui-duo {
+  --cui-rail-bottom: var(--vertical-tab-bar-bottom, 24px);
+}
+
+html.cui-duo .cui-fullscreen {
+  padding-right: 0 !important;
+  padding-bottom: 0 !important;
+  padding-left: 0 !important;
+}
+
+html.cui-duo [data-cui-fullscreen='scroll'] {
+  padding-bottom: var(--safe-area-inset-bottom);
+}
+
+html.cui-duo #video-container[data-cui-fullscreen='fit'] {
+  --cui-fs-vw: 100dvw;
+}
+
+html.cui-duo-status.vertical-bars-trailing .cui-status-under .cui-card-top-end {
+  right: calc(var(--cui-rail-width) + 0.5rem);
+}
+
+html.cui-duo-status.vertical-bars-leading .cui-status-under .cui-card-top-start {
+  translate: calc(var(--cui-rail-width) - 1rem) 0;
+}
+
+html.cui-duo-status.vertical-bars-trailing .p-dialog-maximized .p-dialog-header {
+  padding-right: var(--cui-rail-width);
+}
+
+html.cui-duo-status.vertical-bars-leading .p-dialog-maximized .p-dialog-header {
+  padding-left: var(--cui-rail-width);
+}
+
+html.cui-duo .cui-bottombar--rail {
+  transition:
+    filter 0.2s ease,
+    opacity 0.2s ease;
+}
+
+html.cui-duo.cui-page-scrim .cui-bottombar--rail,
+html.cui-duo.cui-page-scrim .cui-fab-group--rail {
+  filter: brightness(0.55);
+  pointer-events: none;
+}
+
+html.vertical-bars-leading.cui-page-sidebar .cui-bottombar--rail,
+html.vertical-bars-leading.cui-page-sidebar .cui-fab-group--rail {
+  opacity: 0;
+}
+
+html.vertical-bars-leading .cui-panel-start::before,
+html.vertical-bars-trailing .cui-panel-end::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--border-color);
+  pointer-events: none;
+}
+
+html.vertical-bars-leading .cui-panel-start::before {
+  left: var(--safe-area-inset-left);
+}
+
+html.vertical-bars-trailing .cui-panel-end::after {
+  right: var(--safe-area-inset-right);
+}
+
+html.vertical-bars-leading .cui-panel-end .cui-panel-header {
+  padding-right: 1.5rem;
+}
+
+html.vertical-bars-leading .cui-panel-docked {
+  border-left: 1px solid var(--border-color);
+}
+
+html.cui-duo .home-header--kiosk {
+  padding: 0.25rem 0.75rem 0;
+}
+
+html.cui-duo-corner {
+  --cui-panel-header: 60px;
+}
+
+html.cui-duo-corner .p-dialog-maximized .p-dialog-header,
+html.cui-duo-corner .cui-panel-end .cui-panel-header {
+  min-height: var(--cui-panel-header);
+  padding-right: calc(var(--cui-status-corner) + 4px);
+}
+
+.cui-camera-fold .cui-card-top-start {
+  translate: 0.25rem 0.75rem;
+}
+
+.cui-tabletop .cui-card-top-end {
+  right: calc(var(--cui-status-corner) + 0.5rem);
+  translate: 0 0.75rem;
+}
+
+.cui-camera-fold .pip-main-position .cui-card {
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.cui-book .cui-card-top-end {
+  right: var(--cui-crease-margin);
+  translate: 0 0.75rem;
+}
+
+.cui-book-timeline .z-21.top-2 {
+  padding-right: var(--cui-rail-width);
+}
+
+.cui-book .p-card .camera-toolbar-background {
+  padding-right: var(--cui-crease-margin);
+  padding-left: 1.5rem;
+}
+
+html.cui-duo-corner .cui-panel-end .cui-assistant-drawer-mark {
+  display: none;
+}
+
+html.cui-duo-corner .cui-fullscreen .cui-top-line {
+  padding-right: calc(var(--cui-status-corner) + 0.5rem);
+}
+
+html.cui-duo-corner .cui-fs-actions,
+html.cui-duo-corner .cui-fullscreen .cui-card-top-end {
+  right: calc(var(--cui-status-corner) + 0.5rem);
+}
+
+html.vertical-bars-trailing:not(.cui-duo-status) .cui-fs-actions {
+  right: 12px;
+}
+
+.cui-rail-edge {
+  border-right: 1px solid var(--topnavbar-border-color);
+}
+
+html.vertical-bars-leading .cui-rail-edge {
+  border-right: none;
+  border-left: 1px solid var(--topnavbar-border-color);
+}

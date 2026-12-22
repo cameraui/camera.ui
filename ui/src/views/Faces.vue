@@ -1,6 +1,6 @@
 <template>
   <div ref="reindexAnchorRef" class="flex flex-col">
-    <div v-if="!smBreakpoint" class="flex items-center justify-between">
+    <div v-if="!phoneChrome" class="flex items-center justify-between">
       <h1 class="page-title">
         {{ $t('views.faces.title') }}
       </h1>
@@ -403,7 +403,7 @@
         />
       </CuiFabMenu>
       <CuiFloatingButton
-        v-if="!smBreakpoint && faceStore.knownFaces.value.length"
+        v-if="!phoneChrome && faceStore.knownFaces.value.length"
         :tooltip-props="{ value: $t('views.faces.rescan_events') }"
         :button-props="{ severity: 'secondary', disabled: rescanning }"
         :icon="rescanning ? SpinnerIcon : RescanIcon"
@@ -453,6 +453,7 @@ const dialog = useCuiDialog();
 const toast = useCuiToast();
 const { t } = useI18n();
 const { smBreakpoint } = useSharedCuiBreakpoint();
+const { phoneChrome } = useSharedCuiStates();
 const { width: windowWidth } = useSharedWindowSize();
 const faceStore = useFaceStore();
 

@@ -2,7 +2,7 @@
   <div class="flex flex-col gap-2 min-w-0">
     <div class="flex flex-col">
       <span class="text-sm text-muted">{{ label }}</span>
-      <span class="text-xl font-bold tabular-nums">{{ latest === undefined ? '—' : format(latest) }}</span>
+      <span class="text-xl font-bold tabular-nums">{{ headline === undefined ? '—' : format(headline) }}</span>
     </div>
 
     <div
@@ -17,7 +17,7 @@
       <div v-else class="flex h-full items-center justify-center text-sm text-muted">{{ $t('components.charts.no_data') }}</div>
     </div>
 
-    <CuiChartTooltip :anchor="anchor" :title="tip?.title" :rows="tip?.rows" />
+    <CuiChartTooltip :anchor="tip && anchor" :title="tip?.title" :rows="tip?.rows" />
   </div>
 </template>
 
@@ -43,6 +43,7 @@ const { theme } = storeToRefs(useThemeStore());
 
 const lineRef = useTemplateRef<{ chart: ChartJS<'line'> | null }>('lineRef');
 const anchor = shallowRef<ChartTooltipAnchor>();
+const pointed = ref(false);
 
 let touching = false;
 
@@ -63,7 +64,7 @@ const crosshair: Plugin<'line'> = {
   },
 };
 
-const latest = computed(() => props.values.at(-1));
+const headline = computed(() => (props.index !== undefined && !pointed.value ? props.values[props.index] : props.values.at(-1)));
 const clock = computed(() => new Intl.DateTimeFormat(locale.value, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }));
 
 const chartData = computed<ChartData<'line'>>(() => ({
@@ -105,7 +106,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
 
 const tip = computed(() => {
   const { index } = props;
-  if (index === undefined || props.times[index] === undefined) return undefined;
+  if (!pointed.value || index === undefined || props.times[index] === undefined) return undefined;
   return {
     title: new Date(props.times[index]).toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit' }),
     rows: [{ text: format(props.values[index]) }],
@@ -133,24 +134,34 @@ function indexAt(event: PointerEvent): number | undefined {
   return elements.reduce((best, element, index) => (Math.abs(element.x - x) < Math.abs(elements[best].x - x) ? index : best), 0);
 }
 
-function onPointerDown(event: PointerEvent): void {
-  if (event.pointerType !== 'touch') return;
-  touching = true;
+function point(event: PointerEvent): void {
+  pointed.value = true;
   emit('update:index', indexAt(event));
 }
 
+function unpoint(): void {
+  pointed.value = false;
+  emit('update:index', undefined);
+}
+
+function onPointerDown(event: PointerEvent): void {
+  if (event.pointerType !== 'touch') return;
+  touching = true;
+  point(event);
+}
+
 function onPointerMove(event: PointerEvent): void {
-  if (event.pointerType === 'touch' ? touching : hoverActive()) emit('update:index', indexAt(event));
+  if (event.pointerType === 'touch' ? touching : hoverActive()) point(event);
 }
 
 function onPointerLeave(event: PointerEvent): void {
-  if (event.pointerType !== 'touch') emit('update:index', undefined);
+  if (event.pointerType !== 'touch') unpoint();
 }
 
 function onPointerEnd(event: PointerEvent): void {
   if (event.pointerType !== 'touch') return;
   touching = false;
-  emit('update:index', undefined);
+  unpoint();
 }
 
 function format(value: number): string {

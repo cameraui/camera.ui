@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col">
-    <h1 v-if="!smBreakpoint" class="page-title">
+    <h1 v-if="!phoneChrome" class="page-title">
       {{ $t(`views.${String($route.name).toLowerCase()}.title`) }}
     </h1>
 
@@ -25,7 +25,7 @@
           v-tooltip.left="{ value: t('views.plugins.install_from_file') }"
           severity="secondary"
           outlined
-          class="cui-button shrink-0"
+          class="cui-button cui-button-field shrink-0"
           :loading="installingLocal"
           @click="openFileDialog()"
         >
@@ -54,7 +54,7 @@
         v-tooltip.left="{ value: viewMode === 'cards' ? t('views.plugins.view_table') : t('views.plugins.view_cards') }"
         severity="secondary"
         outlined
-        class="cui-button shrink-0"
+        class="cui-button cui-button-field shrink-0"
         @click="toggleViewMode"
       >
         <template #icon>
@@ -63,7 +63,13 @@
       </Button>
 
       <template v-if="hasPermission(undefined, 'admin')">
-        <Button v-tooltip.left="{ value: t('views.plugins.settings') }" severity="secondary" outlined class="cui-button shrink-0" @click="menuRef?.toggleMenu($event)">
+        <Button
+          v-tooltip.left="{ value: t('views.plugins.settings') }"
+          severity="secondary"
+          outlined
+          class="cui-button cui-button-field shrink-0"
+          @click="menuRef?.toggleMenu($event)"
+        >
           <template #icon>
             <i-carbon:settings class="w-4.5 h-4.5" />
           </template>
@@ -281,6 +287,7 @@ const toast = useCuiToast();
 const { t } = useI18n();
 const reportBulk = useBulkReport('views.plugins.bulk_failed');
 const { smBreakpoint } = useSharedCuiBreakpoint();
+const { phoneChrome } = useSharedCuiStates();
 const { width: windowWidth, height: windowHeight } = useSharedWindowSize();
 const { startUpdate } = usePluginUpdates();
 const updatesSocket = useUpdatesSocket();

@@ -9,10 +9,17 @@ export function useCuiStates() {
   const route = useRoute();
   const routeMeta = useRouteMeta();
   const { state } = useCuiBus();
-  const { mdBreakpoint, smBreakpoint, xlBreakpoint } = useSharedCuiBreakpoint();
+  const { mdBreakpoint, smBreakpoint, xlBreakpoint, shortBreakpoint } = useSharedCuiBreakpoint();
   const kiosk = useKioskMode();
+  const { duo, barEdge, halfFold } = useFoldable();
 
   const { uiSettings } = storeToRefs(uiStore);
+
+  const phoneChrome = computed(() => smBreakpoint.value || duo.value);
+
+  const verticalBars = computed(() => duo.value && barEdge.value !== null);
+
+  const railShort = computed(() => verticalBars.value && shortBreakpoint.value);
 
   const navbarState = computed<NavbarState | 'minified' | undefined>(() => {
     if (!showNavbar.value) return undefined;
@@ -32,23 +39,32 @@ export function useCuiStates() {
     return route.path.includes('/settings') ? (xlBreakpoint.value ? 'opened' : state.subbarState ? state.subbarState : 'closed') : undefined;
   });
 
-  const showNavbar = computed(() => routeMeta.showNavbar.value && !kiosk.active.value);
-
   const showBottombar = computed(() => {
-    return routeMeta.showBottombar.value && uiSettings.value.interface.showBottomBarOnMobile && smBreakpoint.value && !kiosk.active.value;
+    return routeMeta.showBottombar.value && uiSettings.value.interface.showBottomBarOnMobile && phoneChrome.value && !kiosk.active.value;
   });
 
+  const showNavbar = computed(() => routeMeta.showNavbar.value && !kiosk.active.value && !cameraFold.value && !(duo.value && showBottombar.value));
+
   const showTopbar = computed(() => routeMeta.showTopbar.value && !kiosk.active.value);
+
+  const edgeToEdge = computed(() => duo.value && (kiosk.active.value || (!showTopbar.value && !showBottombar.value)));
+
+  const cameraFold = computed(() => (route.name === 'Camera' ? halfFold.value : null));
 
   const topbarHeight = computed(() => (showTopbar.value ? (routeMeta.minifiedTopbar.value ? 0 : TOPBAR_SIZE.HEIGHT) : 0));
 
   const topbarOffset = computed(() => (showTopbar.value ? topbarHeight.value + TOPBAR_SIZE.ELECTRON_OFFSET : 0));
 
-  const bottombarHeight = computed(() => (showBottombar.value ? BOTTOMBAR_SIZE.HEIGHT : 0));
+  const bottombarHeight = computed(() => (showBottombar.value && !verticalBars.value ? BOTTOMBAR_SIZE.HEIGHT : 0));
 
   return {
     navbarState,
     subbarState,
+    phoneChrome,
+    verticalBars,
+    railShort,
+    edgeToEdge,
+    cameraFold,
     showBottombar,
     showNavbar,
     showTopbar,

@@ -3,16 +3,16 @@
     <template #container="{ closeCallback }">
       <div
         class="cui-assistant-drawer flex h-full w-full flex-col non-draggable-region"
-        :class="{ 'p-safe !pb-0 md:!pl-0': !mini }"
+        :class="{ 'cui-panel-end relative p-safe !pb-0 sm:!pl-0': !mini }"
         :style="mini ? { '--cui-bottom-gap': '0.75rem' } : undefined"
       >
-        <div class="flex shrink-0 items-center gap-2 border-b border-color px-3 py-2">
+        <div class="cui-panel-header flex shrink-0 items-center gap-2 border-b border-color px-3 py-2">
           <div class="cui-assistant-drawer-mark flex h-8 w-8 items-center justify-center rounded-lg">
             <i-tabler:sparkles class="w-4.5 h-4.5 text-color" />
           </div>
-          <span class="text-sm font-semibold text-color">{{ $t('views.assistant.title') }}</span>
+          <span class="min-w-0 truncate text-sm font-semibold text-color">{{ $t('views.assistant.title') }}</span>
 
-          <div class="ml-auto flex items-center gap-0.5">
+          <div class="ml-auto flex shrink-0 items-center gap-0.5">
             <Button
               v-tooltip.bottom="{ value: $t('views.assistant.conversations') }"
               type="button"
@@ -242,6 +242,26 @@ onMounted(async () => {
   border: 1px solid var(--border-color);
   box-shadow: var(--shadow-lg);
   overflow: hidden;
+}
+
+.p-drawer-right .cui-assistant-drawer-mini.p-drawer-enter-active {
+  animation-name: cui-assistant-mini-enter;
+}
+
+.p-drawer-right .cui-assistant-drawer-mini.p-drawer-leave-active {
+  animation-name: cui-assistant-mini-leave;
+}
+
+@keyframes cui-assistant-mini-enter {
+  from {
+    transform: translate3d(calc(100% + max(1rem, var(--safe-area-inset-right))), 0, 0);
+  }
+}
+
+@keyframes cui-assistant-mini-leave {
+  to {
+    transform: translate3d(calc(100% + max(1rem, var(--safe-area-inset-right))), 0, 0);
+  }
 }
 </style>
 

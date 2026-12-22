@@ -112,7 +112,11 @@ const SettingsUsers = () => import('@/subviews/SettingsUsers.vue');
 const SettingsNotifications = () => import('@/subviews/SettingsNotifications.vue');
 const SettingsPermissions = () => import('@/subviews/SettingsPermissions.vue');
 
-const { smBreakpoint } = useSharedCuiBreakpoint();
+const { smBreakpoint, shortBreakpoint } = useSharedCuiBreakpoint();
+
+const { duo, halfFold } = useFoldable();
+
+const phoneCameraPage = computed(() => smBreakpoint.value || (duo.value && shortBreakpoint.value) || Boolean(halfFold.value));
 
 export const routes: RouteRecordRaw[] = [
   {
@@ -333,11 +337,11 @@ export const routes: RouteRecordRaw[] = [
       ui: {
         containerSettings: {
           disableScroll: true,
-          flushBottom: computed(() => smBreakpoint.value),
+          flushBottom: computed(() => smBreakpoint.value || Boolean(halfFold.value)),
         },
         showNavbar: true,
-        showTopbar: computed(() => !smBreakpoint.value),
-        showBottombar: computed(() => !smBreakpoint.value),
+        showTopbar: computed(() => !phoneCameraPage.value),
+        showBottombar: computed(() => !phoneCameraPage.value),
         showRouterLoading: true,
       },
     },
@@ -1611,7 +1615,7 @@ router.beforeEach(async (to, from) => {
       return resolveLandingPage();
     } else if (pageName === 'login') {
       return resolveLandingPage();
-    } else if (to.path === '/settings' && window.innerWidth >= 640) {
+    } else if (to.path === '/settings' && window.innerWidth >= 640 && !useFoldable().duo.value) {
       const view = useUiStore().uiSettings.interface.selectedSettingsView;
       return `/settings/${settingsViews.includes(view) ? view : 'account'}`;
     }

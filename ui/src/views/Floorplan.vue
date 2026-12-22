@@ -26,7 +26,7 @@
       <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
     </div>
 
-    <div v-else class="flex flex-1 min-h-0">
+    <div v-else class="flex flex-1 min-h-0" :class="{ 'cui-rail-edge': verticalBars && smBreakpoint }">
       <CuiFloorplanPalette
         v-if="editable && paletteOpen && !smBreakpoint"
         :cameras="unplacedCameras"
@@ -130,7 +130,7 @@
       </CuiEditBar>
       <CuiFloatingButton
         :tooltip-props="{ value: $t('views.floorplan.edit') }"
-        :button-props="{ severity: 'secondary' }"
+        :button-props="{ severity: 'secondary', disabled: editing }"
         :icon="PencilIcon"
         :icon-props="{ width: '100%', height: '100%' }"
         @click="startEdit"
@@ -263,6 +263,7 @@ const props = withDefaults(
 
 const { t } = useI18n();
 const { smBreakpoint } = useSharedCuiBreakpoint();
+const { verticalBars } = useSharedCuiStates();
 const dialog = useCuiDialog();
 const toast = useCuiToast();
 const router = useRouter();

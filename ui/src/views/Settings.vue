@@ -8,7 +8,7 @@
       <CuiTopbarBack :fallback="isListRoute ? '/menu' : '/settings'" />
     </CuiTopbarSlot>
 
-    <CuiSubNavbar v-if="!smBreakpoint" ref="subnavbarRef" class="z-4 min-w-0" />
+    <CuiSubNavbar v-if="!phoneChrome" ref="subnavbarRef" class="z-4 min-w-0" />
 
     <main
       class="relative w-full h-full"
@@ -17,7 +17,7 @@
       }"
     >
       <div class="w-full h-full relative">
-        <div v-if="!smBreakpoint" class="w-full flex flex-row h-[calc(40px+1rem)] py-2 items-center fixed z-2">
+        <div v-if="!phoneChrome" class="w-full flex flex-row h-[calc(40px+1rem)] py-2 items-center fixed z-2">
           <div class="ml-2" />
 
           <Button v-if="!xlBreakpoint" id="submenu-icon" severity="secondary" class="mr-2 cui-icon-lg relative z-2" text rounded @click="toggleNavbar">
@@ -45,8 +45,8 @@
           ref="containerRef"
           class="cui-tab-slide px-2 h-full w-full"
           :class="{
-            'pt-4': smBreakpoint,
-            'pt-[calc(40px+2rem)]': !smBreakpoint,
+            'pt-4': phoneChrome,
+            'pt-[calc(40px+2rem)]': !phoneChrome,
           }"
         >
           <CuiRouterLoading v-if="loadingSubview" class="w-full h-full relative overflow-x-hidden" />
@@ -68,7 +68,8 @@ import type { SubNavbarState } from '@/components/CuiSubNavbar/types.js';
 const router = useRouter();
 const routeMeta = useRouteMeta();
 const { bus } = useCuiBus();
-const { mdBreakpoint, xlBreakpoint, smBreakpoint } = useSharedCuiBreakpoint();
+const { mdBreakpoint, xlBreakpoint } = useSharedCuiBreakpoint();
+const { phoneChrome } = useSharedCuiStates();
 const sections = useSettingsSections();
 
 const loadingStore = useRouterStore();
@@ -102,7 +103,7 @@ function toggleNavbar() {
   bus.emit({ subbarState: state });
 }
 
-watch(smBreakpoint, (isMobile) => {
+watch(phoneChrome, (isMobile) => {
   if (!isMobile && isListRoute.value) {
     const view = useUiStore().uiSettings.interface.selectedSettingsView;
     router.replace(`/settings/${settingsViews.includes(view) ? view : 'account'}`);

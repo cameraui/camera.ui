@@ -1,6 +1,6 @@
 <template>
   <div>
-    <h1 v-if="!smBreakpoint" class="page-title">
+    <h1 v-if="!phoneChrome" class="page-title">
       {{ $t('views.updates.title') }}
     </h1>
 
@@ -157,7 +157,7 @@ const UpdateChangelogDialog = asyncComponent(() => import('@/components/CuiDialo
 const { t } = useI18n();
 const router = useRouter();
 const dialog = useCuiDialog();
-const { smBreakpoint } = useSharedCuiBreakpoint();
+const { phoneChrome } = useSharedCuiStates();
 
 const updatesStore = useUpdatesStore();
 const {

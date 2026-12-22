@@ -17,3 +17,4 @@ export interface CuiFloatingButtonEmits {
 }
 
 export const FAB_BAR_KEY: InjectionKey<Readonly<Ref<boolean>>> = Symbol('fab-bar');
+export const FAB_RAIL_KEY: InjectionKey<Readonly<Ref<boolean>>> = Symbol('fab-rail');

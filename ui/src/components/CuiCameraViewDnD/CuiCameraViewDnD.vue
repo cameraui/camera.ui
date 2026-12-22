@@ -4,7 +4,7 @@
       ref="viewRef"
       class="view-container w-full flex flex-col min-w-0 overflow-y-auto items-center"
       :class="{ 'px-2': editMode && lgBreakpoint }"
-      :style="isFullscreen ? { paddingBottom: fullscreenInsetBottom } : undefined"
+      :style="{ paddingBottom: isFullscreen ? fullscreenInsetBottom : scrollEnd }"
     >
       <template v-if="isFullscreen">
         <div class="cui-fs-actions">

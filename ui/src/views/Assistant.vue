@@ -41,7 +41,7 @@
 
     <main class="relative w-full h-full" :style="{ paddingLeft: mainPaddingLeft, transition: layoutReady ? 'padding-left 200ms' : undefined }">
       <div class="w-full h-full relative">
-        <div v-if="!smBreakpoint" class="w-full flex flex-row h-[calc(40px+1rem)] py-2 items-center fixed z-10">
+        <div v-if="!phoneChrome" class="w-full flex flex-row h-[calc(40px+1rem)] py-2 items-center fixed z-10">
           <div class="ml-2" />
 
           <Button
@@ -74,7 +74,7 @@
           </div>
         </div>
 
-        <div v-if="!smBreakpoint && state === 'ready'" class="fixed right-0 z-10 h-[calc(40px+1rem)] py-2 pr-safe-offset-2 flex items-center">
+        <div v-if="!phoneChrome && state === 'ready'" class="fixed right-0 z-10 h-[calc(40px+1rem)] py-2 pr-safe-offset-2 flex items-center">
           <Button
             v-tooltip.bottom="{ value: $t('views.assistant.new_conversation') }"
             severity="secondary"
@@ -89,7 +89,7 @@
           </Button>
         </div>
 
-        <div class="h-full w-full flex flex-col" :class="{ 'pt-2': smBreakpoint, 'pt-[calc(40px+2rem)]': !smBreakpoint }">
+        <div class="h-full w-full flex flex-col" :class="{ 'pt-2': phoneChrome, 'pt-[calc(40px+2rem)]': !phoneChrome }">
           <div v-if="infoPending || threadLoading" class="flex flex-1 items-center justify-center">
             <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
           </div>
@@ -142,7 +142,8 @@ const assistantQuery = new AssistantQuery();
 const route = useRoute();
 const router = useRouter();
 const { t } = useI18n();
-const { smBreakpoint, mdBreakpoint, xlBreakpoint } = useSharedCuiBreakpoint();
+const { mdBreakpoint, xlBreakpoint } = useSharedCuiBreakpoint();
+const { phoneChrome } = useSharedCuiStates();
 const { openTextDialog } = useCuiDialog();
 const notificationsSocket = useSocket('/notifications');
 const assistantDrawer = useCuiAssistantDrawer();

@@ -1,5 +1,9 @@
 <template>
-  <div ref="rootRef" class="cui-fab-menu flex flex-col items-center" :class="{ 'cui-fab-menu--open': expanded, 'cui-fab-bar-host': bar, 'cui-fab-menu--bar': barOpen }">
+  <div
+    ref="rootRef"
+    class="cui-fab-menu flex flex-col items-center"
+    :class="{ 'cui-fab-menu--open': expanded, 'cui-fab-bar-host': bar, 'cui-fab-menu--bar': barOpen && !inRail }"
+  >
     <CuiFabBar v-if="count !== undefined" :open :count :close-label="closeText" :origin="rootRef" @close="open = false">
       <slot />
     </CuiFabBar>
@@ -10,7 +14,7 @@
     </Transition>
     <CuiFloatingButton
       class="cui-fab-menu__trigger"
-      :inert="barOpen"
+      :inert="barOpen && !inRail"
       :tooltip-props="{ value: open ? closeText : label }"
       :button-props="{
         severity: 'secondary',
@@ -21,7 +25,7 @@
       }"
       :subtle="subtle && !open"
       :icon="CuiDotsIcon"
-      :icon-props="{ open: open && !bar }"
+      :icon-props="{ open: open && (!bar || inRail) }"
       @click="open = !open"
     />
   </div>
@@ -29,6 +33,7 @@
 
 <script setup lang="ts">
 import CuiDotsIcon from '../CuiDotsIcon/CuiDotsIcon.vue';
+import { FAB_RAIL_KEY } from '../CuiFloatingButton/types.js';
 import CuiFabBar from './CuiFabBar.vue';
 
 import type { CuiFabMenuEmits, CuiFabMenuProps } from './types.js';
@@ -41,6 +46,7 @@ const { t } = useI18n();
 
 const rootRef = useTemplateRef<HTMLElement>('rootRef');
 const expanded = ref(open.value);
+const inRail = inject(FAB_RAIL_KEY, ref(false));
 
 const bar = computed(() => props.count !== undefined);
 const barOpen = computed(() => bar.value && open.value);

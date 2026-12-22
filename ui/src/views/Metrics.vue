@@ -1,6 +1,6 @@
 <template>
   <div ref="containerRef">
-    <h1 v-if="!smBreakpoint" class="page-title">
+    <h1 v-if="!phoneChrome" class="page-title">
       {{ $t(`views.${String($route.name).toLowerCase()}.title`) }}
     </h1>
 
@@ -433,7 +433,8 @@ const dialog = useCuiDialog();
 const toast = useCuiToast();
 const { copy } = useClipboard();
 const metricsSocket = useMetricsSocket();
-const { mdBreakpoint, smBreakpoint, xsBreakpoint } = useSharedCuiBreakpoint();
+const { mdBreakpoint, xsBreakpoint } = useSharedCuiBreakpoint();
+const { phoneChrome } = useSharedCuiStates();
 const { beginServerRestart } = useServerRestart();
 const { statusWithPlacement } = usePlacementLabel();
 

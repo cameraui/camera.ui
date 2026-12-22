@@ -3,6 +3,7 @@
     class="cui-topnavbar fixed h-[55px] w-full p-2 pr-safe-offset-2 z-2 left-0 right-0"
     :class="{
       'overflow-x-scroll': scrollable,
+      'cui-topnavbar--joined': phoneChrome,
       // '!border-none': smBreakpoint,
     }"
     :style="{
@@ -42,12 +43,18 @@ const props = withDefaults(defineProps<CuiTopNavbarProps>(), {
 });
 
 const { scrollable, leftOffset, animate } = toRefs(props);
+
+const { phoneChrome } = useSharedCuiStates();
 </script>
 
 <style scoped>
 .cui-topnavbar {
   background: var(--topnavbar-background);
   border-bottom: 1px solid var(--topnavbar-border-color);
+}
+
+.cui-topnavbar--joined {
+  border-top: 1px solid var(--topbar-seam-color);
 }
 
 .hide-scrollbar {

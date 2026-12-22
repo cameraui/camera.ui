@@ -1,41 +1,53 @@
 <template>
   <div
     :class="{
-      'pt-2': !smBreakpoint,
-      'px-2': !smBreakpoint,
+      'pt-2': !phoneLayout,
+      'px-2': !phoneLayout,
     }"
     :style="swipeBackStyle"
   >
-    <div class="w-full h-full flex flex-col lg:flex-row gap-0 lg:gap-2 relative">
+    <div class="w-full h-full flex relative" :class="book ? 'flex-row' : 'flex-col lg:flex-row gap-0 lg:gap-2'">
       <div
         ref="cameraColumnRef"
         class="w-full flex flex-col"
         :class="{
-          'h-full': !smBreakpoint,
-          // 'h-[50%]': smBreakpoint,
+          'h-full': !phoneLayout || book,
+          'shrink-0': book,
+          // 'h-[50%]': phoneLayout,
         }"
         :style="{
+          width: book ? `${book.crease}px` : undefined,
           paddingRight: sideTimeline ? `${sideTimelineWidth + SIDE_TIMELINE_GAP}px` : '0px',
         }"
       >
         <div
           ref="cameraPaneRef"
           :class="{
-            flex: !smBreakpoint,
-            'h-full': paneFillsColumn,
+            'cui-status-under': edgeToEdge && !book,
+            'cui-camera-fold camera-toolbar-background': cameraFold,
+            'cui-tabletop': tabletop,
+            'cui-book': book,
+            flex: !phoneLayout,
+            'h-full': paneFillsColumn || book,
           }"
-          :style="recordingsInSheet ? undefined : { maxHeight: `min(${cameraShare * 100}%, calc(100% - ${TABS_MIN_HEIGHT}px))` }"
+          :style="{
+            height: tabletop ? `${tabletop.crease}px` : undefined,
+            paddingBottom: tabletop ? `${tabletop.margin}px` : book ? 'max(var(--safe-area-inset-bottom), 1rem)' : undefined,
+            '--cui-crease-margin': book ? `${book.margin}px` : undefined,
+            maxHeight: recordingsInSheet ? undefined : `min(${cameraShare * 100}%, calc(100% - ${TABS_MIN_HEIGHT}px))`,
+            minHeight: edgeToEdge ? 'calc(var(--cui-status-bottom) + 60px)' : undefined,
+          }"
         >
           <CuiCameraPipCard
             ref="cameraCardRef"
             :key="cameraName"
             v-model:source-role="qualityRole"
-            :back-button="smBreakpoint"
+            :back-button="phoneLayout || edgeToEdge"
             :camera-info="cameraName"
-            :flat-card="smBreakpoint"
+            :flat-card="phoneLayout"
             :resizable="smBreakpoint"
-            :control-microphone-button="!smBreakpoint"
-            :toolbar-ask-button="assistantReady && !smBreakpoint"
+            :control-microphone-button="!phoneLayout"
+            :toolbar-ask-button="assistantReady && !phoneLayout"
             :toolbar-timeline-button="cardTimeline"
             fullscreen-timeline
             :toolbar-description-button="nvrAvailable"
@@ -45,7 +57,7 @@
             :pip-camera="pipCameraQuery"
             @open-camera="openPipCamera"
             :camera-name-overlay="false"
-            :card-fit="paneFillsColumn ? 'contain' : 'aspect'"
+            :card-fit="paneFillsColumn || cameraFold ? 'contain' : 'aspect'"
             show-shortcuts
             view-transition
             class="flex-1 h-full min-w-0"
@@ -112,12 +124,23 @@
         id="camera-sidebar"
         :class="{
           'min-w-[300px]': smBreakpoint,
-          'border-t-[1px] border-color': smBreakpoint,
-          'fixed right-safe-offset-2 bottom-[var(--cui-bottom-gap)]': sideTimeline,
+          'border-t-[1px] border-color': phoneLayout && !book,
+          'flex-1 min-w-0 border-l-[1px] border-color cui-book-timeline': book,
+          fixed: sideTimeline,
         }"
         :style="{
           width: sideTimeline ? `${sideTimelineWidth}px` : undefined,
-          height: `calc(100% - ${topbarOffset}px - var(--safe-area-inset-top) - 0.5rem - var(--cui-bottom-gap))`,
+          right: sideTimeline ? (edgeToEdge ? '0.5rem' : 'calc(var(--safe-area-inset-right) + 0.5rem)') : undefined,
+          bottom: sideTimeline ? 'var(--cui-bottom-gap)' : undefined,
+          height: book
+            ? '100%'
+            : tabletop
+              ? `calc(100% - ${tabletop.crease}px)`
+              : `calc(100% - ${topbarOffset}px - var(--safe-area-inset-top) - 0.5rem - var(--cui-bottom-gap))`,
+          paddingTop: tabletop ? `${tabletop.margin}px` : undefined,
+          paddingLeft: book ? `${book.margin}px` : undefined,
+          background: cameraFold ? 'var(--card-background)' : undefined,
+          '--twsa-inset-bottom': timelineControlsInset,
         }"
       />
     </div>
@@ -150,7 +173,7 @@
         v-model:segment="timelineSegment"
         :camera-ids="cameraId ? [cameraId] : []"
         :loading="!isContentReady"
-        :flat-card="smBreakpoint || horizontalTimeline"
+        :flat-card="phoneLayout || horizontalTimeline"
         :type="!horizontalTimeline ? 'vertical' : 'horizontal'"
         :views="timelineViews"
         :find-count="findCount"
@@ -175,7 +198,7 @@
         :delete-available="isAdmin && !cameraCardIsFullscreen"
         :locks="isAdmin ? recordingLocks.locks.value : undefined"
         :ignore-bottom-safe-area="!horizontalTimeline"
-        :md-breakpoint="phoneBreakpoint"
+        :md-breakpoint="phoneBreakpoint || phoneLayout"
         :zone-filter-active="gridSearchActive"
         :zone-has-regions="gridSearchRegions.length > 0"
         :zone-box-matcher="zoneBoxMatcher"
@@ -190,7 +213,7 @@
         <template #bottom-right>
           <div class="flex gap-2 items-center empty:hidden" :class="horizontalTimeline ? 'flex-row-reverse' : 'flex-col-reverse'">
             <Button
-              v-if="smBreakpoint && !trimMode"
+              v-if="phoneLayout && !trimMode"
               v-tooltip.left="{ value: $t('components.player.intercom') }"
               rounded
               severity="primary"
@@ -218,7 +241,7 @@
             </Button>
 
             <Button
-              v-if="smBreakpoint && assistantReady && !cameraCardIsFullscreen && !trimMode"
+              v-if="phoneLayout && assistantReady && !cameraCardIsFullscreen && !trimMode"
               v-tooltip.left="{ value: $t('components.player.ask_assistant') }"
               rounded
               severity="secondary"
@@ -295,10 +318,10 @@ import { AssistantQuery } from '@/api/routes/assistant.js';
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
 import { cameraAspectRatio, extractErrorMessage } from '@/common/utils.js';
+import { RECORDING_LOCKS_DIALOG_SIZE } from '@/components/CuiDialog/templates/RecordingLocks/types.js';
 import { FindObjectKey } from '@/components/CuiFindObjectView/types.js';
 import { GridSearchKey } from '@/components/CuiGridSearch/types.js';
 import { boxOverlapsRegions } from '@/components/CuiGridSearch/utils.js';
-import { RECORDING_LOCKS_DIALOG_SIZE } from '@/components/CuiDialog/templates/RecordingLocks/types.js';
 import { useLockLabels } from '@/components/CuiTimelineLock/useLockLabels.js';
 
 import type CuiCameraPipCard from '@/components/CuiCameraPipCard/CuiCameraPipCard.vue';
@@ -331,7 +354,8 @@ const assistantActions = useAssistantActions();
 const { openEventTrace } = useEventTraceDialog();
 const { openSimilarSearch, openOnCamera, cameraSearch, forgetCameraSearch } = useSimilarSearchRoute();
 const { xmdBreakpoint, smBreakpoint, phoneBreakpoint, shortBreakpoint } = useSharedCuiBreakpoint();
-const { topbarOffset } = useSharedCuiStates();
+const { topbarOffset, edgeToEdge, cameraFold } = useSharedCuiStates();
+const { statusOverVideo } = storeToRefs(useThemeStore());
 const { isAvailable: nvrAvailable } = useRecordingExport();
 const { data: assistantStatus } = assistantQuery.getAssistantStatusQuery();
 
@@ -366,6 +390,7 @@ const rangeLocking = ref(false);
 const trimMode = ref<TrimVariant>();
 const cameraTab = ref('0');
 
+let reopenTimeline = false;
 let splitFrom: { y: number; height: number } | undefined;
 let routeSearch = cameraSearch();
 
@@ -379,10 +404,18 @@ const recordingLocks = useRecordingLocks(cameraId, isAdmin);
 const { lockRangeLabel } = useLockLabels();
 
 const cameraCardIsFullscreen = computed(() => Boolean(cameraCardRef.value?.isFullscreen));
-const cardTimeline = computed(() => xmdBreakpoint.value && !shortBreakpoint.value);
-const sideTimeline = computed(() => !smBreakpoint.value && !cardTimeline.value);
-const recordingsInSheet = computed(() => smBreakpoint.value || shortBreakpoint.value);
-const paneFillsColumn = computed(() => !smBreakpoint.value && recordingsInSheet.value);
+const tabletop = computed(() => (cameraFold.value?.posture === 'tabletop' ? cameraFold.value : undefined));
+const book = computed(() => (cameraFold.value?.posture === 'book' ? cameraFold.value : undefined));
+const phoneLayout = computed(() => smBreakpoint.value || Boolean(cameraFold.value));
+const cardTimeline = computed(() => xmdBreakpoint.value && !shortBreakpoint.value && !cameraFold.value);
+const sideTimeline = computed(() => !phoneLayout.value && !cardTimeline.value);
+const recordingsInSheet = computed(() => phoneLayout.value || shortBreakpoint.value);
+const paneFillsColumn = computed(() => !phoneLayout.value && recordingsInSheet.value);
+const timelineControlsInset = computed(() => {
+  if (cameraFold.value) return 'max(var(--safe-area-inset-bottom), 2rem)';
+  if (sideTimeline.value && edgeToEdge.value) return 'max(var(--safe-area-inset-bottom), calc(var(--cui-rail-bottom) - var(--cui-bottom-gap) - 0.5rem))';
+  return undefined;
+});
 const assistantReady = computed(() => assistantStatus.value?.state === 'ready');
 const horizontalTimeline = computed(() => cardTimeline.value || cameraCardIsFullscreen.value);
 
@@ -702,6 +735,22 @@ watch(
   },
 );
 
+watch(cameraFold, async (now, before) => {
+  if (Boolean(now) === Boolean(before)) return;
+  if (now) {
+    reopenTimeline = Boolean(cameraCardRef.value?.timelineState) && !cameraCardIsFullscreen.value;
+    if (reopenTimeline) cameraCardRef.value?.toggleTimeline();
+    return;
+  }
+  await nextTick();
+  if (reopenTimeline && cardTimeline.value) openCardTimeline();
+});
+
+watchEffect((onCleanup) => {
+  statusOverVideo.value = Boolean(tabletop.value);
+  onCleanup(() => (statusOverVideo.value = false));
+});
+
 watch(cameraCardRef, (card) => {
   if (!card || !window.history.state?.pipFullscreen) return;
   // a reload must not bring the fullscreen back
@@ -746,6 +795,15 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.cui-camera-fold :deep(.pip-main-position .p-card-content) {
+  height: 100%;
+}
+
+.cui-camera-fold :deep(.pip-main-position #video-container) {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
 .camera-tab-panels :deep(.p-tabpanel) {
   height: 100%;
   overflow-y: auto;

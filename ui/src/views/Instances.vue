@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col">
-    <h1 v-if="!smBreakpoint" class="page-title">{{ $t('views.instances.title') }}</h1>
+    <h1 v-if="!phoneChrome" class="page-title">{{ $t('views.instances.title') }}</h1>
 
     <CuiTopbarSlot position="left">
       <CuiTopbarBack fallback="/menu" />
@@ -126,6 +126,7 @@ const instancesQuery = new InstancesQuery();
 
 const { t } = useI18n();
 const { smBreakpoint } = useSharedCuiBreakpoint();
+const { phoneChrome } = useSharedCuiStates();
 const { width: windowWidth, height: windowHeight } = useSharedWindowSize();
 const dialog = useCuiDialog();
 const toast = useCuiToast();

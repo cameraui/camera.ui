@@ -4,7 +4,7 @@
       <template #content>
         <Button
           v-if="backButton"
-          class="dark-mode absolute top-[10px] left-4 z-10 bg-black/20 hover:bg-black/40 active:bg-black/60"
+          class="cui-card-top-start dark-mode absolute top-[10px] left-4 z-10 bg-black/20 hover:bg-black/40 active:bg-black/60"
           rounded
           text
           severity="contrast"
@@ -130,7 +130,7 @@
           <TransitionGroup
             tag="div"
             name="overlay-actions"
-            class="absolute top-[10px] h-8 z-9 flex items-center gap-1 pointer-events-none"
+            class="cui-card-top-start absolute top-[10px] h-8 z-9 flex items-center gap-1 pointer-events-none"
             :class="backButton ? 'left-16' : 'left-4'"
             @before-leave="(el: Element) => holdLeaving(el, 'left')"
           >
@@ -148,7 +148,7 @@
           <TransitionGroup
             tag="div"
             name="overlay-actions"
-            class="absolute top-[10px] right-4 z-9 flex items-center gap-2"
+            class="cui-card-top-end absolute top-[10px] right-4 z-9 flex items-center gap-2"
             @before-leave="(el: Element) => holdLeaving(el, 'right')"
           >
             <div v-if="showPtzToolbar" key="ptz" class="flex items-center gap-1 rounded-full bg-black/40 p-1">
@@ -287,7 +287,7 @@
                     !liveBlocked
                   "
                   v-tooltip.bottom="{ value: shortcutsEditMode ? t('components.player.finish_editing') : t('components.player.edit_shortcuts') }"
-                  class="dark-mode pointer-events-auto absolute top-[10px] bg-black/20 hover:bg-black/40 active:bg-black/60"
+                  class="cui-card-top-start dark-mode pointer-events-auto absolute top-[10px] bg-black/20 hover:bg-black/40 active:bg-black/60"
                   :class="backButton ? 'left-16' : 'left-4'"
                   rounded
                   text

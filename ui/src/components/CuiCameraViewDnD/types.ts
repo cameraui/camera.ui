@@ -93,6 +93,7 @@ export interface CuiCameraViewDnDProps {
   cameraCardProps: Omit<CuiCameraCardProps, 'cameraInfo'>;
   cameraCardModels?: CuiCameraCardModels;
   fullscreenInsetBottom?: string;
+  scrollEnd?: string;
   holdGroups?: boolean;
 }
 

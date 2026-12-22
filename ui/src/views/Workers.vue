@@ -1,6 +1,6 @@
 <template>
   <div>
-    <h1 v-if="!smBreakpoint" class="page-title">{{ $t('views.workers.title') }}</h1>
+    <h1 v-if="!phoneChrome" class="page-title">{{ $t('views.workers.title') }}</h1>
 
     <CuiTopbarSlot position="left">
       <CuiTopbarBack fallback="/menu" />
@@ -323,7 +323,7 @@ interface Assignment {
 }
 
 const { t } = useI18n();
-const { smBreakpoint } = useSharedCuiBreakpoint();
+const { phoneChrome } = useSharedCuiStates();
 const dialog = useCuiDialog();
 const updatesStore = useUpdatesStore();
 const toast = useCuiToast();

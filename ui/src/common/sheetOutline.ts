@@ -53,6 +53,18 @@ const SHEET_CORNER: Corner = {
   ],
 };
 
+const TIGHT_CORNER: Corner = {
+  extent: 12,
+  segments: [
+    [
+      [0, 12],
+      [0, 5.37],
+      [5.37, 0],
+      [12, 0],
+    ],
+  ],
+};
+
 const IPHONE_CORNERS: ReadonlyArray<readonly [width: number, height: number, dpr: number, radius: number, curve: CornerCurve]> = [
   [420, 912, 3, 62, [77.976, 41.447, 19.028, 8.195]],
   [402, 874, 3, 62, [74.896, 39.583, 18.225, 7.832]],
@@ -108,7 +120,8 @@ function screenCorners(inset: number): { left: Corner; right: Corner } | null {
   if (!curves) return null;
   const left = insetCorner(curves.left, inset);
   const right = insetCorner(curves.right, inset);
-  return left && right ? { left, right } : null;
+  if (!left && !right) return null;
+  return { left: left ?? TIGHT_CORNER, right: right ?? TIGHT_CORNER };
 }
 
 function displayCurves(): { left: CornerCurve; right: CornerCurve } | null {

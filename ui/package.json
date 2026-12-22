@@ -60,6 +60,7 @@
     "@capawesome/capacitor-badge": "^9.0.0",
     "@capgo/capacitor-native-biometric": "^9.0.2",
     "@capgo/capacitor-updater": "^9.1.7",
+    "@erkamyaman/capacitor-foldable": "^9.1.1",
     "@iconify/json": "^2.2.569",
     "@mdit/plugin-alert": "^2.2.0",
     "@mdit/plugin-footnote": "^1.3.0",

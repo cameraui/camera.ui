@@ -70,7 +70,7 @@
 
       <div class="w-full h-full relative">
         <div ref="overlayRef" class="recordings-top" :class="{ 'recordings-top--raised': headerRaised }">
-          <header v-if="!smBreakpoint" class="recordings-header px-2">
+          <header v-if="!phoneChrome" class="recordings-header px-2">
             <FilterButton v-if="!xlBreakpoint" />
 
             <h1 class="page-title !m-0 recordings-header__title">
@@ -314,6 +314,7 @@ const eventStore = useEventStore();
 const toast = useCuiToast();
 const { t, locale } = useI18n();
 const { smBreakpoint, xlBreakpoint, mdBreakpoint } = useSharedCuiBreakpoint();
+const { phoneChrome } = useSharedCuiStates();
 const { registerScrollToTop } = useCuiTopbarSlots();
 
 provideEventHoverPreview(20);
@@ -541,7 +542,7 @@ const semanticCount = computed<number | string>(() => {
 
 const isSimilarActive = computed(() => similarRequests.value.length > 0);
 const scrollStart = computed(() => Math.round(overlayHeight.value) + (isSimilarActive.value ? 0 : HEADER_GAP));
-const headerRaised = computed(() => !smBreakpoint.value && gridScrollY.value > HEADER_GAP);
+const headerRaised = computed(() => !phoneChrome.value && gridScrollY.value > HEADER_GAP);
 
 const similarCrops = computed(() => similarRequests.value.flatMap((request) => (request.crop ? [request.crop] : [])));
 

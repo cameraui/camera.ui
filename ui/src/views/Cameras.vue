@@ -1,6 +1,6 @@
 <template>
   <div ref="pageRef" class="flex flex-col cui-selectable" :class="{ 'cui-selecting': selectionMode }">
-    <h1 v-if="!smBreakpoint" class="page-title">
+    <h1 v-if="!phoneChrome" class="page-title">
       {{ $t(`views.${String($route.name).toLowerCase()}.title`) }}
     </h1>
 
@@ -246,7 +246,7 @@ const { t } = useI18n();
 const toast = useCuiToast();
 const dialog = useCuiDialog();
 const drawer = useCuiCameraDrawer();
-const { smBreakpoint } = useSharedCuiBreakpoint();
+const { phoneChrome } = useSharedCuiStates();
 
 const camerasSocket = useCamerasSocket();
 const queryClient = useQueryClient();

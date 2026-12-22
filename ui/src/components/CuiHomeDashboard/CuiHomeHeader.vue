@@ -1,5 +1,5 @@
 <template>
-  <header class="home-header">
+  <header class="home-header" :class="{ 'home-header--kiosk': kiosk }">
     <div class="home-header__bar">
       <div class="home-header__start" :inert="saving">
         <div class="home-header__rooms" :style="{ '--fade-start': atStart ? '0px' : '2.5rem', '--fade-end': atEnd ? '0px' : '2.5rem' }">

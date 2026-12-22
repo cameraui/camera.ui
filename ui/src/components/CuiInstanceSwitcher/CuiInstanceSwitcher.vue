@@ -1,6 +1,6 @@
 <template>
   <div v-if="instanceStore.isMultiInstance">
-    <Button v-if="smBreakpoint" severity="secondary" text class="cui-button p-2 text-color non-draggable-region" @click="menuRef?.toggleMenu">
+    <Button v-if="phoneChrome" severity="secondary" text class="cui-button p-2 text-color non-draggable-region" @click="menuRef?.toggleMenu">
       <template #icon>
         <i-bx:server class="w-6 h-6" />
       </template>
@@ -40,7 +40,7 @@ import type { InstanceReachability } from '@/components/CuiInstanceSwitcher/type
 import type { MenuItem } from '@/components/CuiMenu/types';
 
 const { t } = useI18n();
-const { smBreakpoint } = useSharedCuiBreakpoint();
+const { phoneChrome } = useSharedCuiStates();
 
 const instanceStore = useInstanceStore();
 

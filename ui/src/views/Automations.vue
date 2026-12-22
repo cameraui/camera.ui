@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col">
-    <h1 v-if="!smBreakpoint" class="page-title">
+    <h1 v-if="!phoneChrome" class="page-title">
       {{ t('views.automations.title') }}
     </h1>
 
@@ -20,19 +20,32 @@
         v-tooltip.left="{ value: t('views.automations.browse_community') }"
         severity="secondary"
         outlined
-        class="cui-button shrink-0"
+        class="cui-button cui-button-field shrink-0"
         @click="openStore"
       >
         <template #icon>
           <i-mdi:store-search class="w-4.5 h-4.5" />
         </template>
       </Button>
-      <Button v-tooltip="{ value: t('views.automations.import_blueprint') }" severity="secondary" outlined class="cui-button shrink-0" @click="triggerImport">
+      <Button
+        v-tooltip="{ value: t('views.automations.import_blueprint') }"
+        severity="secondary"
+        outlined
+        class="cui-button cui-button-field shrink-0"
+        @click="triggerImport"
+      >
         <template #icon>
           <i-carbon:download class="w-4.5 h-4.5" />
         </template>
       </Button>
-      <Button v-if="isAdmin" v-tooltip="{ value: t('views.automations.variables') }" severity="secondary" outlined class="cui-button shrink-0" @click="openVariables">
+      <Button
+        v-if="isAdmin"
+        v-tooltip="{ value: t('views.automations.variables') }"
+        severity="secondary"
+        outlined
+        class="cui-button cui-button-field shrink-0"
+        @click="openVariables"
+      >
         <template #icon>
           <i-mdi:variable-box class="w-4.5 h-4.5" />
         </template>
@@ -156,6 +169,7 @@ const dialog = useCuiDialog();
 const toast = useCuiToast();
 const { t } = useI18n();
 const { smBreakpoint } = useSharedCuiBreakpoint();
+const { phoneChrome } = useSharedCuiStates();
 const { width: windowWidth, height: windowHeight } = useSharedWindowSize();
 
 const { data: flowsData, isBusy: isLoading } = automationsQuery.getAutomationsQuery();

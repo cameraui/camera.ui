@@ -127,7 +127,7 @@ useEventListener(
 );
 
 const { left, width, bottom } = useElementBounding(slotRef);
-const { bleedLeft, bleedStyle } = useBleedScroll(slotRef, listRef, { disabled: () => !props.inline || props.editing, bleed: () => props.inline });
+const { bleedLeft, bleedRight, bleedStyle } = useBleedScroll(slotRef, listRef, { disabled: () => !props.inline || props.editing, bleed: () => props.inline });
 const pageLocked = useScrollLock(document.documentElement);
 
 onKeyStroke('Escape', () => (open.value = undefined));
@@ -135,7 +135,7 @@ onKeyStroke('Escape', () => (open.value = undefined));
 const itemsBleed = computed(() => ({
   ...bleedStyle.value,
   paddingLeft: `${bleedLeft.value + (props.editing ? REMOVE_OVERHANG_PX : 0)}px`,
-  paddingRight: `${bleedLeft.value}px`,
+  paddingRight: `${bleedRight.value}px`,
 }));
 const available = computed(() => {
   const items = new Map<DBHomeDockKey, HomeDockItem>();
@@ -245,6 +245,12 @@ watch(
 );
 
 watchEffect(() => (pageLocked.value = props.inline && !!openItem.value));
+
+watchEffect((onCleanup) => {
+  if (!openItem.value) return;
+  document.documentElement.classList.add('cui-page-scrim');
+  onCleanup(() => document.documentElement.classList.remove('cui-page-scrim'));
+});
 </script>
 
 <style scoped>

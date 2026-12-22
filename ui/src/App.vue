@@ -33,9 +33,9 @@
       class="relative w-dvw z-1 overflow-x-hidden"
       :style="{
         transition: layoutReady ? 'padding-left 200ms' : undefined,
-        paddingTop: topbarRef ? `${topbar.height.value}px` : 'var(--safe-area-inset-top)',
+        paddingTop: topInset,
         paddingLeft: navbarPaddingLeft,
-        paddingRight: 'var(--safe-area-inset-right)',
+        paddingRight: edgeToEdge ? '0px' : 'var(--safe-area-inset-right)',
         paddingBottom: 'var(--cui-bottom-bar)',
       }"
     >
@@ -102,14 +102,13 @@ import { TimelineOverlayKey } from '@camera.ui/nvr';
 
 import { loadUnitSystem } from '@/api/routes/server.js';
 import { clearPendingIntent, readPendingIntent } from '@/common/pushIntent';
-import { BOTTOMBAR_SIZE } from '@/components/CuiBottombar/types.js';
 import { NAVBAR_SIZE } from '@/components/CuiNavbar/types.js';
 import CuiPopoverSheet from '@/components/CuiPopoverSheet/CuiPopoverSheet.vue';
 import { getConnection, isConnectionBooted } from '@/connection/index.js';
 
 const CuiAssistantDrawer = defineAsyncComponent(() => import('@/components/CuiAssistantDrawer/CuiAssistantDrawer.vue'));
 
-const { navbarState, subbarState, showBottombar, showNavbar, showTopbar } = useSharedCuiStates();
+const { navbarState, subbarState, showBottombar, bottombarHeight, verticalBars, railShort, edgeToEdge, cameraFold, showNavbar, showTopbar } = useSharedCuiStates();
 const routeMeta = useRouteMeta();
 const route = useRoute();
 const router = useRouter();
@@ -134,6 +133,7 @@ useWebPushClicks();
 useElectronDeepLinks();
 useElectronDownloads();
 registerKeyboardInset();
+registerFoldable();
 
 const themeStore = useThemeStore();
 const { theme } = storeToRefs(themeStore);
@@ -154,6 +154,7 @@ const assistantDrawerOpened = ref(assistantDrawer.visible.value);
 const topbar = useElementSize(topbarRef, { width: 0, height: 0 }, { box: 'border-box' });
 
 const navbarTargetWidth = computed(() => {
+  if (!navbarState.value) return NAVBAR_SIZE.CLOSED;
   if (navbarState.value === 'closed' || navbarState.value === 'minified') {
     return mdBreakpoint.value ? NAVBAR_SIZE.CLOSED : NAVBAR_SIZE.MINIFIED;
   }
@@ -161,13 +162,14 @@ const navbarTargetWidth = computed(() => {
 });
 
 const navbarLeft = computed(() => {
-  if (navbarState.value === 'closed') {
+  if (!navbarState.value || navbarState.value === 'closed') {
     return 0;
   }
   return 8;
 });
 
 const navbarPaddingLeft = computed(() => {
+  if (edgeToEdge.value) return '0px';
   if (!navbarRef.value || mdBreakpoint.value) {
     return 'var(--safe-area-inset-left)';
   }
@@ -180,18 +182,22 @@ const appBG = computed(() => {
   return 'var(--ground-background)';
 });
 
-const containerHeight = computed(() => {
-  const top = topbarRef.value ? `${topbar.height.value}px` : 'var(--safe-area-inset-top)';
-  return `calc(100dvh - ${top} - var(--cui-bottom-bar))`;
+const topInset = computed(() => {
+  if (topbarRef.value) return `${topbar.height.value}px`;
+  return cameraFold.value?.posture === 'tabletop' ? '0px' : 'var(--safe-area-inset-top)';
 });
 
+const containerHeight = computed(() => `calc(100dvh - ${topInset.value} - var(--cui-bottom-bar))`);
+const railBottomLine = computed(() => verticalBars.value && !railShort.value);
+const bottomInset = computed(() => (railBottomLine.value ? 'var(--cui-rail-bottom)' : 'var(--safe-area-inset-bottom)'));
+
 const layoutVars = computed(() => ({
-  '--cui-top-bar': topbarRef.value ? `${topbar.height.value}px` : 'var(--safe-area-inset-top)',
-  '--cui-bottom-bar': showBottombar.value
-    ? `max(calc(${BOTTOMBAR_SIZE.HEIGHT}px + var(--safe-area-inset-bottom)), var(--keyboard-inset, 0px))`
+  '--cui-top-bar': topInset.value,
+  '--cui-bottom-bar': bottombarHeight.value
+    ? `max(calc(${bottombarHeight.value}px + var(--safe-area-inset-bottom)), var(--keyboard-inset, 0px))`
     : 'var(--keyboard-inset, 0px)',
-  '--cui-bottom-gap': showBottombar.value ? '8px' : 'max(8px, calc(var(--safe-area-inset-bottom) - var(--keyboard-inset, 0px)))',
-  '--cui-fab-bottom': `calc(${showBottombar.value ? BOTTOMBAR_SIZE.HEIGHT : 0}px + 1.25rem + var(--safe-area-inset-bottom))`,
+  '--cui-bottom-gap': bottombarHeight.value ? '8px' : `max(8px, calc(${bottomInset.value} - var(--keyboard-inset, 0px)))`,
+  '--cui-fab-bottom': railBottomLine.value ? 'var(--cui-rail-bottom)' : `calc(${bottombarHeight.value}px + 1.25rem + var(--safe-area-inset-bottom))`,
   '--cui-nav-left': navbarPaddingLeft.value,
 }));
 

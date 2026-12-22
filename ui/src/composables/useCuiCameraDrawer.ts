@@ -26,7 +26,7 @@ export const DEFAULT_DRAWER_PROPS: DrawerProps = {
   blockScroll: true,
   pt: {
     root: {
-      class: 'w-full sm:w-[400px]',
+      class: 'w-full sm:w-[calc(400px+var(--safe-area-inset-right))]',
     },
   },
 };

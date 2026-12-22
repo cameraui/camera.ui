@@ -6,10 +6,10 @@ interface NativeAppearancePlugin {
   setStyle(options: { style: SupportedThemes | 'system' }): Promise<void>;
 }
 
-async function syncNativeTheme(t: SupportedThemes, followSystem: boolean): Promise<void> {
+async function syncNativeTheme(t: SupportedThemes, followSystem: boolean, statusOverVideo: boolean): Promise<void> {
   if (!__CAPACITOR__) return;
   const [{ StatusBar, Style }, { registerPlugin }] = await Promise.all([import('@capacitor/status-bar'), import('@capacitor/core')]);
-  await StatusBar.setStyle({ style: t === 'dark' ? Style.Dark : Style.Light });
+  await StatusBar.setStyle({ style: t === 'dark' || statusOverVideo ? Style.Dark : Style.Light });
   // app builds without the plugin reject the call
   await registerPlugin<NativeAppearancePlugin>('Appearance')
     .setStyle({ style: followSystem ? 'system' : t })
@@ -78,6 +78,7 @@ export const useThemeStore = defineStore('theme', () => {
     },
   });
 
+  const statusOverVideo = ref(false);
   const themeChanged = ref(true);
   const colors = reactive<SupportedThemes[]>(['light', 'dark']);
 
@@ -157,9 +158,9 @@ export const useThemeStore = defineStore('theme', () => {
   });
 
   watch(
-    [theme, autoMode],
+    [theme, autoMode, statusOverVideo],
     () => {
-      syncNativeTheme(currentTheme(), autoMode.value);
+      syncNativeTheme(currentTheme(), autoMode.value, statusOverVideo.value);
     },
     { immediate: true },
   );
@@ -170,6 +171,7 @@ export const useThemeStore = defineStore('theme', () => {
     colors,
     theme,
     autoMode,
+    statusOverVideo,
     setAppTheme,
     getSystemMode,
     toggleTheme,

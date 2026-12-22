@@ -1,6 +1,6 @@
 <template>
   <div ref="pageRef" class="flex flex-col">
-    <h1 v-if="!smBreakpoint" class="page-title">
+    <h1 v-if="!phoneChrome" class="page-title">
       {{ t('views.sensors.title') }}
     </h1>
 
@@ -25,7 +25,13 @@
         </InputGroupAddon>
       </InputGroup>
 
-      <Button v-tooltip.left="{ value: t('views.sensors.settings') }" severity="secondary" outlined class="cui-button shrink-0" @click="menuRef?.toggleMenu($event)">
+      <Button
+        v-tooltip.left="{ value: t('views.sensors.settings') }"
+        severity="secondary"
+        outlined
+        class="cui-button cui-button-field shrink-0"
+        @click="menuRef?.toggleMenu($event)"
+      >
         <template #icon>
           <i-carbon:settings class="w-4.5 h-4.5" />
         </template>
@@ -522,7 +528,7 @@ const queryClient = useQueryClient();
 const toast = useCuiToast();
 const { t } = useI18n();
 const reportBulk = useBulkReport('views.sensors.bulk_failed');
-const { smBreakpoint } = useSharedCuiBreakpoint();
+const { phoneChrome } = useSharedCuiStates();
 const { sensors: liveSensors } = useAllSensors();
 
 const uiStore = useUiStore();

@@ -16,6 +16,7 @@ declare global {
   const MAX_WORKERS_DATA_POINTS: typeof import('../composables/sockets/useWorkersSocket').MAX_WORKERS_DATA_POINTS
   const MUTE_HOURS: typeof import('../composables/useNotificationMute').MUTE_HOURS
   const NAV_GROUPS: typeof import('../composables/useNavLayout').NAV_GROUPS
+  const RAIL_GAP: typeof import('../composables/useFoldable').RAIL_GAP
   const STAGE_MAX_ZOOM: typeof import('../composables/useStageZoom').STAGE_MAX_ZOOM
   const WebPushBlockedError: typeof import('../composables/useWebPush').WebPushBlockedError
   const acceptHMRUpdate: typeof import('pinia').acceptHMRUpdate
@@ -147,6 +148,7 @@ declare global {
   const refThrottled: typeof import('@vueuse/core').refThrottled
   const refWithControl: typeof import('@vueuse/core').refWithControl
   const register: typeof import('../composables/firebase-messaging-stub').register
+  const registerFoldable: typeof import('../composables/useFoldable').registerFoldable
   const registerKeyboardInset: typeof import('../composables/useKeyboardInset').registerKeyboardInset
   const replaceNotification: typeof import('../composables/sockets/useNotificationsSocket').replaceNotification
   const resetCamerasSocket: typeof import('../composables/sockets/useCamerasSocket').resetCamerasSocket
@@ -296,6 +298,7 @@ declare global {
   const useDownloadProgress: typeof import('../composables/useDownloadProgress').useDownloadProgress
   const useDraggable: typeof import('@vueuse/core').useDraggable
   const useDropZone: typeof import('@vueuse/core').useDropZone
+  const useEdgeSidebar: typeof import('../composables/useEdgeSidebar').useEdgeSidebar
   const useElectron: typeof import('../composables/useElectron').useElectron
   const useElectronDeepLinks: typeof import('../composables/useElectronDeepLinks').useElectronDeepLinks
   const useElectronDownloads: typeof import('../composables/useElectronDownloads').useElectronDownloads
@@ -324,6 +327,7 @@ declare global {
   const useFloorplanSocket: typeof import('../composables/sockets/useFloorplanSocket').useFloorplanSocket
   const useFocus: typeof import('@vueuse/core').useFocus
   const useFocusWithin: typeof import('@vueuse/core').useFocusWithin
+  const useFoldable: typeof import('../composables/useFoldable').useFoldable
   const useFps: typeof import('@vueuse/core').useFps
   const useFrozenPicture: typeof import('../composables/useFrozenPicture').useFrozenPicture
   const useFullscreen: typeof import('@vueuse/core').useFullscreen
@@ -413,6 +417,7 @@ declare global {
   const useQueryLoading: typeof import('../composables/useQueryLoading').useQueryLoading
   const useRAF: typeof import('../composables/useFn').useRAF
   const useRafFn: typeof import('@vueuse/core').useRafFn
+  const useRailBottom: typeof import('../composables/useFoldable').useRailBottom
   const useRecentEventTypes: typeof import('../composables/useRecentEventTypes').useRecentEventTypes
   const useRefHistory: typeof import('@vueuse/core').useRefHistory
   const useRegisterSW: typeof import('../composables/pwa-register-stub').useRegisterSW
@@ -456,6 +461,7 @@ declare global {
   const useSpeechRecognition: typeof import('@vueuse/core').useSpeechRecognition
   const useSpeechSynthesis: typeof import('@vueuse/core').useSpeechSynthesis
   const useStageZoom: typeof import('../composables/useStageZoom').useStageZoom
+  const useStatusClearance: typeof import('../composables/useStatusClearance').useStatusClearance
   const useStepper: typeof import('@vueuse/core').useStepper
   const useStorage: typeof import('@vueuse/core').useStorage
   const useStorageAsync: typeof import('@vueuse/core').useStorageAsync
@@ -591,6 +597,9 @@ declare global {
   export type { DownloadProgress, DownloadTransfer } from '../composables/useDownloadProgress'
   import('../composables/useDownloadProgress')
   // @ts-ignore
+  export type { EdgeSidebarOptions } from '../composables/useEdgeSidebar'
+  import('../composables/useEdgeSidebar')
+  // @ts-ignore
   export type { EntryMenuOptions } from '../composables/useEntryMenu'
   import('../composables/useEntryMenu')
   // @ts-ignore
@@ -599,6 +608,9 @@ declare global {
   // @ts-ignore
   export type { UseFindObjectOptions } from '../composables/useFindObject'
   import('../composables/useFindObject')
+  // @ts-ignore
+  export type { HalfFold } from '../composables/useFoldable'
+  import('../composables/useFoldable')
   // @ts-ignore
   export type { FrozenStillPosition, UseFrozenPictureOptions } from '../composables/useFrozenPicture'
   import('../composables/useFrozenPicture')
@@ -716,6 +728,7 @@ declare module 'vue' {
     readonly MAX_WORKERS_DATA_POINTS: UnwrapRef<typeof import('../composables/sockets/useWorkersSocket')['MAX_WORKERS_DATA_POINTS']>
     readonly MUTE_HOURS: UnwrapRef<typeof import('../composables/useNotificationMute')['MUTE_HOURS']>
     readonly NAV_GROUPS: UnwrapRef<typeof import('../composables/useNavLayout')['NAV_GROUPS']>
+    readonly RAIL_GAP: UnwrapRef<typeof import('../composables/useFoldable')['RAIL_GAP']>
     readonly STAGE_MAX_ZOOM: UnwrapRef<typeof import('../composables/useStageZoom')['STAGE_MAX_ZOOM']>
     readonly WebPushBlockedError: UnwrapRef<typeof import('../composables/useWebPush')['WebPushBlockedError']>
     readonly acceptHMRUpdate: UnwrapRef<typeof import('pinia')['acceptHMRUpdate']>
@@ -843,6 +856,7 @@ declare module 'vue' {
     readonly refThrottled: UnwrapRef<typeof import('@vueuse/core')['refThrottled']>
     readonly refWithControl: UnwrapRef<typeof import('@vueuse/core')['refWithControl']>
     readonly register: UnwrapRef<typeof import('../composables/firebase-messaging-stub')['register']>
+    readonly registerFoldable: UnwrapRef<typeof import('../composables/useFoldable')['registerFoldable']>
     readonly registerKeyboardInset: UnwrapRef<typeof import('../composables/useKeyboardInset')['registerKeyboardInset']>
     readonly resetCamerasSocket: UnwrapRef<typeof import('../composables/sockets/useCamerasSocket')['resetCamerasSocket']>
     readonly resetCuiBus: UnwrapRef<typeof import('../composables/useCuiAppBus')['resetCuiBus']>
@@ -990,6 +1004,7 @@ declare module 'vue' {
     readonly useDownloadProgress: UnwrapRef<typeof import('../composables/useDownloadProgress')['useDownloadProgress']>
     readonly useDraggable: UnwrapRef<typeof import('@vueuse/core')['useDraggable']>
     readonly useDropZone: UnwrapRef<typeof import('@vueuse/core')['useDropZone']>
+    readonly useEdgeSidebar: UnwrapRef<typeof import('../composables/useEdgeSidebar')['useEdgeSidebar']>
     readonly useElectron: UnwrapRef<typeof import('../composables/useElectron')['useElectron']>
     readonly useElectronDeepLinks: UnwrapRef<typeof import('../composables/useElectronDeepLinks')['useElectronDeepLinks']>
     readonly useElectronDownloads: UnwrapRef<typeof import('../composables/useElectronDownloads')['useElectronDownloads']>
@@ -1018,6 +1033,7 @@ declare module 'vue' {
     readonly useFloorplanSocket: UnwrapRef<typeof import('../composables/sockets/useFloorplanSocket')['useFloorplanSocket']>
     readonly useFocus: UnwrapRef<typeof import('@vueuse/core')['useFocus']>
     readonly useFocusWithin: UnwrapRef<typeof import('@vueuse/core')['useFocusWithin']>
+    readonly useFoldable: UnwrapRef<typeof import('../composables/useFoldable')['useFoldable']>
     readonly useFps: UnwrapRef<typeof import('@vueuse/core')['useFps']>
     readonly useFrozenPicture: UnwrapRef<typeof import('../composables/useFrozenPicture')['useFrozenPicture']>
     readonly useFullscreen: UnwrapRef<typeof import('@vueuse/core')['useFullscreen']>
@@ -1107,6 +1123,7 @@ declare module 'vue' {
     readonly useQueryLoading: UnwrapRef<typeof import('../composables/useQueryLoading')['useQueryLoading']>
     readonly useRAF: UnwrapRef<typeof import('../composables/useFn')['useRAF']>
     readonly useRafFn: UnwrapRef<typeof import('@vueuse/core')['useRafFn']>
+    readonly useRailBottom: UnwrapRef<typeof import('../composables/useFoldable')['useRailBottom']>
     readonly useRecentEventTypes: UnwrapRef<typeof import('../composables/useRecentEventTypes')['useRecentEventTypes']>
     readonly useRefHistory: UnwrapRef<typeof import('@vueuse/core')['useRefHistory']>
     readonly useRegisterSW: UnwrapRef<typeof import('../composables/pwa-register-stub')['useRegisterSW']>
@@ -1150,6 +1167,7 @@ declare module 'vue' {
     readonly useSpeechRecognition: UnwrapRef<typeof import('@vueuse/core')['useSpeechRecognition']>
     readonly useSpeechSynthesis: UnwrapRef<typeof import('@vueuse/core')['useSpeechSynthesis']>
     readonly useStageZoom: UnwrapRef<typeof import('../composables/useStageZoom')['useStageZoom']>
+    readonly useStatusClearance: UnwrapRef<typeof import('../composables/useStatusClearance')['useStatusClearance']>
     readonly useStepper: UnwrapRef<typeof import('@vueuse/core')['useStepper']>
     readonly useStorage: UnwrapRef<typeof import('@vueuse/core')['useStorage']>
     readonly useStorageAsync: UnwrapRef<typeof import('@vueuse/core')['useStorageAsync']>

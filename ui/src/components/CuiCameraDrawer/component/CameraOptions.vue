@@ -1,5 +1,5 @@
 <template>
-  <div class="drawer-header flex items-center w-full h-[45px] border-b-[1px] border-color px-3">
+  <div class="drawer-header cui-panel-header flex items-center w-full h-[var(--cui-panel-header,45px)] border-b-[1px] border-color px-3">
     <span class="font-semibold text-lg truncate">{{ cameraName }}</span>
     <Button text rounded severity="secondary" class="ml-auto cui-icon-md shrink-0" @click="emit('close')">
       <template #icon>
@@ -12,7 +12,7 @@
     ref="formRef"
     class="w-full"
     :style="{
-      height: `calc(100% - 45px - ${showSaveButton ? '70px' : '0px'})`,
+      height: `calc(100% - var(--cui-panel-header, 45px) - ${showSaveButton ? '70px' : '0px'})`,
     }"
     :validation-schema="cameraPatchSchema"
   >

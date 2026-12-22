@@ -99,6 +99,7 @@
             :camera-card-props
             :camera-card-models
             :fullscreen-inset-bottom="fullscreenTimelineShown ? timelineHeight : undefined"
+            :scroll-end="railScrollEnd"
             :hold-groups="playbackActive"
             @drop="dropCamera"
             @update="updateCard"
@@ -307,7 +308,7 @@
       <CuiFloatingButton
         v-if="currentView"
         :tooltip-props="{ value: $t('views.camview.edit_view') }"
-        :button-props="{ severity: 'secondary' }"
+        :button-props="{ severity: 'secondary', disabled: editMode }"
         :icon="PencilIcon"
         :icon-props="{ width: '100%', height: '100%' }"
         @click="editView = true"
@@ -417,7 +418,7 @@ const { t } = useI18n();
 const timelineLocaleSettings = useTimelineLocale();
 const dialog = useCuiDialog();
 const { activityItems, pictureItems } = useTileOptions();
-const { bottombarHeight } = useSharedCuiStates();
+const { bottombarHeight, verticalBars } = useSharedCuiStates();
 const { smBreakpoint, lgBreakpoint, phoneBreakpoint, shortBreakpoint } = useSharedCuiBreakpoint();
 const topmostFullscreen = useTopmostFullscreenElement();
 const { openOnCamera, openSimilarSearch } = useSimilarSearchRoute();
@@ -537,6 +538,9 @@ const gridEndGap = computed(() => {
 const sideTimeline = computed(() => lgBreakpoint.value || (shortBreakpoint.value && !smBreakpoint.value));
 const sideTimelineWidth = computed(() => (lgBreakpoint.value ? 400 : 300));
 
+// without a bar below, the grid scrolls to the screen edge and ends on the pill's line
+const railScrollEnd = computed(() => (verticalBars.value && (sideTimeline.value || !timelineSpaceOccupied.value) ? gridEndGap.value : undefined));
+
 const controlsBottom = computed(() => {
   if (sideTimeline.value) return 'var(--cui-bottom-gap)';
   if (timelineSpaceOccupied.value) return timelineClearance;
@@ -547,7 +551,7 @@ const sideWidth = computed(() => (sideTimeline.value && timelineSpaceOccupied.va
 
 const fabOffset = computed(() => (sideWidth.value ? `calc(${sideWidth.value}px + 1.25rem + var(--safe-area-inset-right))` : undefined));
 
-const controlsCoverFabs = computed(() => smBreakpoint.value && !controlsCollapsed.value && !!currentView.value && !editMode.value);
+const controlsCoverFabs = computed(() => smBreakpoint.value && !verticalBars.value && !controlsCollapsed.value && !!currentView.value && !editMode.value);
 
 const fabLift = computed<HTMLAttributes['style']>(() => {
   const lifts: string[] = [];
@@ -566,13 +570,13 @@ const contentContainerStyle = computed<HTMLAttributes['style']>(() => {
     return {
       width: sideWidth.value ? `calc(100% - ${sideWidth.value}px)` : '100%',
       height: '100%',
-      paddingBottom: gridEndGap.value,
+      paddingBottom: railScrollEnd.value ? undefined : gridEndGap.value,
       overflowY: 'scroll',
     };
   } else {
     return {
       height: '100%',
-      paddingBottom: timelineSpaceOccupied.value ? timelineClearance : gridEndGap.value,
+      paddingBottom: timelineSpaceOccupied.value ? timelineClearance : railScrollEnd.value ? undefined : gridEndGap.value,
       overflowY: 'scroll',
     };
   }

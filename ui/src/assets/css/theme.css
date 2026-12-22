@@ -277,6 +277,7 @@
   --subnavbar-item-active-background: #ffffff;
   --topnavbar-background: #f8f8f8;
   --topnavbar-border-color: #e5e7eb;
+  --topbar-seam-color: color-mix(in srgb, var(--topnavbar-border-color) 50%, transparent);
   --topbar-background: var(--p-surface-0);
   --sidebar-background: var(--p-surface-50);
   --card-background: var(--p-surface-0);
@@ -389,6 +390,7 @@
   --subnavbar-item-active-background: #1d1d1d;
   --topnavbar-background: #131313;
   --topnavbar-border-color: #232323;
+  --topbar-seam-color: color-mix(in srgb, var(--topnavbar-border-color) 50%, transparent);
   --topbar-background: var(--p-surface-900);
   --sidebar-background: var(--p-surface-950);
   --card-background: var(--p-surface-900);
@@ -675,6 +677,7 @@
 [data-mode='light'] .dark-mode .cui-topnavbar {
   --topnavbar-background: #f8f8f8;
   --topnavbar-border-color: #e5e7eb;
+  --topbar-seam-color: color-mix(in srgb, var(--topnavbar-border-color) 50%, transparent);
   --cui-topnavbar-item-bg: transparent;
   --cui-topnavbar-item-color: #64748b;
   --cui-topnavbar-item-hover-bg: #eff2f6;

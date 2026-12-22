@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col h-full min-h-0">
-    <h1 v-if="!smBreakpoint" class="page-title">
+    <h1 v-if="!phoneChrome" class="page-title">
       {{ $t('views.training.title') }}
     </h1>
 
@@ -36,7 +36,13 @@
         </InputGroupAddon>
       </InputGroup>
 
-      <Button v-tooltip.left="{ value: $t('views.training.submissions') }" severity="secondary" outlined class="cui-button shrink-0" @click="openSubmissions">
+      <Button
+        v-tooltip.left="{ value: $t('views.training.submissions') }"
+        severity="secondary"
+        outlined
+        class="cui-button cui-button-field shrink-0"
+        @click="openSubmissions"
+      >
         <template #icon>
           <i-mdi:cloud-check-outline class="w-4.5 h-4.5" />
         </template>
@@ -46,7 +52,7 @@
         v-tooltip.left="{ value: $t('views.training.collection') }"
         severity="secondary"
         outlined
-        class="cui-button shrink-0"
+        class="cui-button cui-button-field shrink-0"
         @click="settingsMenuRef?.toggleMenu($event)"
       >
         <template #icon>
@@ -249,6 +255,7 @@ const { t, te } = useI18n();
 const dialog = useCuiDialog();
 const toast = useCuiToast();
 const { smBreakpoint, shortBreakpoint } = useSharedCuiBreakpoint();
+const { phoneChrome } = useSharedCuiStates();
 const [DefineVerifyHint, ReuseVerifyHint] = createReusableTemplate();
 
 const candidates = trainingQuery.getCandidatesQuery();

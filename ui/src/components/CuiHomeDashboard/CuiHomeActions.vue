@@ -53,7 +53,7 @@
       </template>
       <CuiFloatingButton
         :tooltip-props="{ value: t('views.home_dashboard.edit') }"
-        :button-props="{ severity: 'secondary' }"
+        :button-props="{ severity: 'secondary', disabled: editing }"
         :icon="PencilIcon"
         :icon-props="{ width: '100%', height: '100%' }"
         @click="emit('edit')"

@@ -44,6 +44,7 @@ export function registerKeyboardInset(): void {
   if (__CAPACITOR__) {
     let nativeHeight = 0;
     let baseline = window.innerHeight;
+    let baseWidth = window.innerWidth;
 
     const apply = (): void => {
       const shrank = Math.max(0, baseline - window.innerHeight);
@@ -51,7 +52,8 @@ export function registerKeyboardInset(): void {
     };
 
     window.addEventListener('resize', () => {
-      if (nativeHeight === 0) baseline = window.innerHeight;
+      if (nativeHeight === 0 || (onDuo() && window.innerWidth !== baseWidth)) baseline = window.innerHeight;
+      baseWidth = window.innerWidth;
       apply();
     });
 
@@ -76,6 +78,8 @@ export function registerKeyboardInset(): void {
       };
 
       Keyboard.addListener('keyboardWillShow', (info) => {
+        // the duo reports a keyboard on every fold
+        if (onDuo() && !takesText(document.activeElement)) return;
         nativeHeight = info.keyboardHeight;
         apply();
         scrollFocusedIntoView();
@@ -150,6 +154,14 @@ export function registerKeyboardInset(): void {
   window.addEventListener('scroll', realign, { passive: true });
   window.visualViewport?.addEventListener('resize', realign);
   window.visualViewport?.addEventListener('scroll', realign);
+}
+
+function onDuo(): boolean {
+  return document.documentElement.classList.contains('cui-duo');
+}
+
+function takesText(element: Element | null): boolean {
+  return isTextEntryElement(element) || element instanceof HTMLIFrameElement;
 }
 
 function alignFocusedOverlay(): void {

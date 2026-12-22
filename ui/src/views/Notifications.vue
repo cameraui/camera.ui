@@ -60,7 +60,7 @@
       </CuiSwipeRow>
     </DefineRow>
 
-    <h1 v-if="!smBreakpoint" class="page-title">
+    <h1 v-if="!phoneChrome" class="page-title">
       {{ t('views.notifications.title') }}
     </h1>
 
@@ -95,7 +95,7 @@
         v-tooltip.left="{ value: t('components.notification_mute.mute') }"
         severity="secondary"
         outlined
-        class="cui-button shrink-0"
+        class="cui-button cui-button-field shrink-0"
         :class="{ 'text-primary': mutedUntil }"
         @click="muteMenuRef?.toggleMenu($event)"
       >
@@ -107,7 +107,7 @@
         v-tooltip.left="{ value: t('views.notifications.settings') }"
         severity="secondary"
         outlined
-        class="cui-button shrink-0"
+        class="cui-button cui-button-field shrink-0"
         @click="$router.push('/settings/notifications')"
       >
         <template #icon>
@@ -290,7 +290,8 @@ interface NotificationGroup {
 const route = useRoute();
 const router = useRouter();
 const { t } = useI18n();
-const { smBreakpoint, mdBreakpoint } = useSharedCuiBreakpoint();
+const { mdBreakpoint } = useSharedCuiBreakpoint();
+const { phoneChrome } = useSharedCuiStates();
 const { registerScrollToTop } = useCuiTopbarSlots();
 const {
   confirmDeleteAll,

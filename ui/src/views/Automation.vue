@@ -33,7 +33,7 @@
 
       <div class="shrink-0" :style="{ height: `${TOPNAVBAR_HEIGHT}px` }" />
 
-      <div class="flex flex-1 min-h-0">
+      <div class="flex flex-1 min-h-0" :class="{ 'cui-rail-edge': verticalBars && smBreakpoint }">
         <CuiAutomationNodePalette v-if="!smBreakpoint && paletteOpen && editing" class="w-[240px] shrink-0" />
 
         <CuiAutomationCanvas
@@ -109,10 +109,10 @@
             @click="togglePalette"
           />
         </CuiEditBar>
-        <template v-if="!editing">
+        <template v-if="!editing || verticalBars">
           <CuiFloatingButton
             :tooltip-props="{ value: t('views.automation.export_blueprint') }"
-            :button-props="{ severity: 'secondary' }"
+            :button-props="{ severity: 'secondary', disabled: isNew }"
             :icon="ShareIcon"
             :icon-props="{ width: '100%', height: '100%' }"
             @click="onExportBlueprint()"
@@ -120,14 +120,14 @@
           <CuiFloatingButton
             v-if="hasManualTrigger"
             :tooltip-props="{ value: t('views.automation.run') }"
-            :button-props="{ severity: 'secondary' }"
+            :button-props="{ severity: 'secondary', disabled: isNew || hasChanges }"
             :icon="PlayIcon"
             :icon-props="{ width: '100%', height: '100%' }"
             @click="onRun"
           />
           <CuiFloatingButton
             :tooltip-props="{ value: t('components.form.button.edit') }"
-            :button-props="{ severity: 'secondary' }"
+            :button-props="{ severity: 'secondary', disabled: editing }"
             :icon="PencilIcon"
             :icon-props="{ width: '100%', height: '100%' }"
             @click="editing = true"
@@ -211,6 +211,7 @@ const route = useRoute();
 const router = useRouter();
 const { t } = useI18n();
 const { smBreakpoint } = useSharedCuiBreakpoint();
+const { verticalBars } = useSharedCuiStates();
 const dialog = useCuiDialog();
 const toast = useCuiToast();
 

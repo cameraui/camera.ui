@@ -2,16 +2,18 @@
   <header
     class="cui-topbar fixed flex flex-row items-center top-0 left-0 right-0 pt-safe pr-safe draggable-region"
     :class="{
-      '!border-none': smBreakpoint,
+      '!border-none': phoneChrome,
     }"
     :style="{
       height: `calc(${topbarHeight}px + var(--safe-area-inset-top) + ${TOPBAR_SIZE.ELECTRON_OFFSET}px)`,
       viewTransitionName: 'cui-topbar',
-      background: smBreakpoint ? 'var(--ground-background)' : undefined,
-      paddingTop: isElectronApp ? `calc(${TOPBAR_SIZE.ELECTRON_OFFSET}px + var(--safe-area-inset-top))` : undefined,
+      background: phoneChrome ? 'var(--ground-background)' : undefined,
+      paddingTop: isElectronApp ? `calc(${TOPBAR_SIZE.ELECTRON_OFFSET}px + var(--safe-area-inset-top))` : statusCorner ? 'var(--safe-area-inset-top)' : undefined,
+      paddingLeft: phoneChrome ? paddingLeft : undefined,
+      paddingRight,
     }"
   >
-    <div v-if="smBreakpoint && !minifiedTopbar" class="flex flex-row items-center flex-1 p-2 gap-1">
+    <div v-if="phoneChrome && !minifiedTopbar" class="flex flex-row items-center flex-1 p-2 gap-1">
       <div class="flex-1 flex items-center justify-start min-w-0">
         <Button
           v-if="canToggleHostMenu"
@@ -102,12 +104,13 @@ const assistantQuery = new AssistantQuery();
 const props = defineProps<CuiTopbarProps>();
 
 const router = useRouter();
-const { smBreakpoint } = useSharedCuiBreakpoint();
 const { hasSlot, scrollToTop } = useCuiTopbarSlots();
 const { minifiedTopbar } = useRouteMeta();
-const { topbarHeight } = useSharedCuiStates();
+const { topbarHeight, phoneChrome } = useSharedCuiStates();
+const { mdBreakpoint } = useSharedCuiBreakpoint();
 const assistantDrawer = useCuiAssistantDrawer();
 const { isElectronApp } = useElectron();
+const { statusCorner, statusBottom, barEdge } = useFoldable();
 const { canToggle: canToggleHostMenu, badge: hostMenuBadge, toggle: toggleHostMenu } = useHostMenu();
 
 const instanceStore = useInstanceStore();
@@ -117,7 +120,31 @@ const { data: assistantStatus } = assistantQuery.getAssistantStatusQuery();
 
 const { offsetLeft, animate } = toRefs(props);
 
+const paddingLeft = computed(() => {
+  if (statusCorner.value || (barEdge.value === 'trailing' && !mdBreakpoint.value)) return '1rem';
+  if (barEdge.value === 'leading' && !statusBottom.value) return 'calc(var(--cui-rail-axis) - 1.75rem)';
+  return 'var(--safe-area-inset-left)';
+});
+
+const paddingRight = computed(() => {
+  if (statusCorner.value) return `${statusCorner.value.end + 4}px`;
+  if (barEdge.value === 'leading') return '1rem';
+  if (barEdge.value === 'trailing' && !statusBottom.value) return 'calc(var(--cui-rail-axis) - 1.75rem)';
+  return undefined;
+});
+
 const assistantReady = computed(() => assistantStatus.value?.state === 'ready');
+
+watchEffect((onCleanup) => {
+  if (!statusCorner.value) return;
+  const root = document.documentElement;
+  root.style.setProperty('--safe-area-inset-top', `${statusCorner.value.top}px`);
+  root.classList.add('cui-duo-corner');
+  onCleanup(() => {
+    root.style.removeProperty('--safe-area-inset-top');
+    root.classList.remove('cui-duo-corner');
+  });
+});
 </script>
 
 <style scoped>

@@ -223,6 +223,11 @@
   @apply h-[48px] text-base;
 }
 
+.cui-button-field {
+  --p-button-outlined-secondary-border-color: var(--p-form-field-border-color);
+  border-radius: var(--p-form-field-border-radius);
+}
+
 .cui-list-item {
   border-bottom: 1px solid var(--border-color);
   padding: 0.25rem 0;
