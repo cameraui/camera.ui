@@ -36,7 +36,7 @@
   },
   "dependencies": {
     "@aparajita/capacitor-secure-storage": "^8.0.1",
-    "@camera.ui/browser": "~0.1.32",
+    "@camera.ui/browser": "~0.1.33",
     "@camera.ui/common": "~0.0.65",
     "@camera.ui/logger": "~0.0.4",
     "@camera.ui/nvr": "~1.0.31",
@@ -47,7 +47,7 @@
     "@capacitor/app": "^9.0.3",
     "@capacitor/core": "^9.2.0",
     "@capacitor/device": "^9.0.3",
-    "@capacitor/file-transfer": "^3.0.1",
+    "@capacitor/file-transfer": "^3.0.2",
     "@capacitor/filesystem": "^9.0.0",
     "@capacitor/geolocation": "^9.0.1",
     "@capacitor/haptics": "^9.0.0",
