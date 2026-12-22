@@ -263,6 +263,7 @@ export class DetectionEventManager {
   private static readonly PERSON_TRACKS_MAX = 256;
   private static readonly PRE_EVENT_READS_MAX = 32;
   private static readonly KEEPALIVE_MS = 5_000;
+  private static readonly EVENT_MAX_MS = 24 * 60 * 60_000;
 
   private activeEvent: RecordedEvent | null = null;
   private activeSegment: RecordedSegment | null = null;
@@ -367,6 +368,11 @@ export class DetectionEventManager {
     this.carriedPlatesAt = data.platesAt;
     this.carriedClassifiersAt = data.classifiersAt;
     this.carriedCrossingsAt = data.lineCrossings?.[0]?.timestamp;
+
+    // what keeps the event going opens the next one right away
+    if (this.activeEvent && triggers.length > 0 && now - this.activeEvent.startTime >= DetectionEventManager.EVENT_MAX_MS) {
+      this.closeEvent();
+    }
 
     if (triggers.length === 0 && !this.activeEvent) return;
 
@@ -595,6 +601,11 @@ export class DetectionEventManager {
   }
 
   private endEvent(): void {
+    this.closeEvent();
+    this.onEventEndCallback?.();
+  }
+
+  private closeEvent(): void {
     if (!this.activeEvent) return;
 
     this.closeSegment();
@@ -624,10 +635,6 @@ export class DetectionEventManager {
     clearInterval(this.keepAliveTimer ?? undefined);
     this.keepAliveTimer = null;
     this.eventPlateVotes.clear();
-
-    if (this.onEventEndCallback) {
-      this.onEventEndCallback();
-    }
   }
 
   private openSegment(data: ProcessedDetectionData, now: number): void {
