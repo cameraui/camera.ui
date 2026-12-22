@@ -6,9 +6,11 @@ All notable changes to this project will be documented in this file.
 
 ### After the update
 
-- **Update the NVR plugin to 1.9.2.** Until then locking recordings, recording on request and the switch for the mute buttons in pushes don't work.
+- **Update the NVR plugin to 1.9.2.** Until then locking recordings, recording on request and the switch for the mute buttons in pushes don't work, and Metrics doesn't show how many days fit.
 
 ### Added
+
+- **The iPhone app fits the iPhone Duo.** Tab bar and buttons move to the edge next to the clock. Half folded, a camera shows the video on one side of the crease and the timeline on the other. Comes with the next iPhone app update. See [Mobile apps](https://docs.cameraui.com/install/mobile#iphone-duo) and [cameraui.com](https://cameraui.com/#features).
 
 - **Lock recordings in the timeline.** Pick a range to keep it past the retention, for as long as you choose. Locked ranges show yellow on the timeline, and Locked recordings at the top of Detections lists them with their size. See [Timeline & playback](https://docs.cameraui.com/recording/timeline-playback#locking-a-range).
 
@@ -20,7 +22,31 @@ All notable changes to this project will be documented in this file.
 
 - **Mute buttons in pushes, per server.** In the app, **Mute buttons** under General in the notification settings removes them from the pushes of this server. **Mute all cameras** in a push now mutes only the cameras of the server it came from. See [Notifications](https://docs.cameraui.com/notifications/#getting-push-on-your-phone).
 
+- **The built-in MQTT broker takes encrypted connections.** Turn on TLS under Settings → MQTT, devices then connect on a second port with the server's certificate. See [MQTT](https://docs.cameraui.com/admin/mqtt#encrypted-connections).
+
+- **Admins see the connected apps of every user.** They show under Settings → Users with the user they belong to, and admins can disconnect any of them. See [Security & 2FA](https://docs.cameraui.com/admin/security#connected-apps).
+
+- **Other apps can use the streaming API.** The new API card under Settings → Streaming makes it reachable on your network, with a login if you want one. Apps then take the camera streams from there, as HLS for example. See [Streaming](https://docs.cameraui.com/admin/streaming#api).
+
+- **Choose the plugins while adding a camera.** The new last step lists your installed plugins, with detection already selected. Before, you had to turn each one on in the camera's settings. See [Adding a camera](https://docs.cameraui.com/cameras/add-camera#plugins).
+
+- **The first setup installs the plugins you need.** Pick your camera brands, what camera.ui should detect and whether you use HomeKit or Home Assistant, and it installs the matching plugins, with the AI plugin that fits your hardware. More can be picked from the store. Plugins now also shows what is still being installed. See [Getting started](https://docs.cameraui.com/intro/getting-started#plugins).
+
+- **Diagnostics find what is wrong with an installation.** Diagnostics under Settings → System checks video hardware, container, plugins and cameras and says how to fix what it finds. Two tests on your own device cover playback, sound and microphone, and show why WebRTC live view doesn't connect. Copy the report when you ask for help, or run `cameraui diagnose` when the server doesn't start. The command comes with the new Docker image or, on bare metal, a [launcher update](https://docs.cameraui.com/install/linux#updating-the-launcher). See [Troubleshooting](https://docs.cameraui.com/troubleshooting/#run-diagnostics).
+
+- **Sensor cards for Home Assistant dashboards.** The new camera.ui Sensor card shows a sensor as on Home, with its controls, and picks icon, row, tile, widget or full view from the size you give it. See [Dashboard cards](https://docs.cameraui.com/home-assistant/card#camera-ui-sensor).
+
+- **A glass look for the Home Assistant cards.** Pick Glass under Appearance in a card's editor, and it turns translucent with a soft shadow, to go with a picture or gradient behind your dashboard. See [Dashboard cards](https://docs.cameraui.com/home-assistant/card#glass-look).
+
+- **Metrics shows how much storage your recordings need.** The storage overview now says what your cameras record per day, what the whole retention takes and, if the disk is too small, how many days fit. See [Storage & retention](https://docs.cameraui.com/recording/storage#keeping-an-eye-on-usage).
+
+- **Assign sensors from the camera.** In a camera's Plugins tab, **Assign sensor** adds a sensor you already have, from Home Assistant or a virtual one for example. Before, this only worked on the Sensors page. See [Sensors](https://docs.cameraui.com/sensors/setup#choose-the-sensors-a-camera-uses).
+
 ### Changed
+
+- **The Windows desktop app is signed.** Windows shows S8 Labs UG (haftungsbeschränkt) as the publisher. SmartScreen can still warn about a fresh release. See [Desktop app](https://docs.cameraui.com/install/desktop#windows).
+
+- **The default login works only from your own network.** Do the first sign-in on a new server, or the one after a reset of the master password, from a device there and set your own password. See [Quick start](https://docs.cameraui.com/intro/quick-start#_2-sign-in).
 
 - **The app says why it can't reach your server.** When camera.ui Cloud can't find your server or the server opens at home only, the connecting screen and the bar at the bottom say so. See [Troubleshooting](https://docs.cameraui.com/troubleshooting/#can-t-reach-the-server-remotely).
 
@@ -32,24 +58,76 @@ All notable changes to this project will be documented in this file.
 
 - **Home fills wide screens.** On ultrawide monitors Home gets more columns and the tiles keep their size. Before, it stopped at a fixed width and left empty space at the sides. See [Customizing Home](https://docs.cameraui.com/cameras/home-customize#editing-a-page).
 
+- **Adding a server asks you to confirm its certificate.** When you add another camera.ui server, or its certificate changed when you enter the login again, camera.ui shows the fingerprint before the login goes out. The other server shows its own under Instances. See [Instances](https://docs.cameraui.com/admin/instances).
+
+- **The HTTP Request step no longer waits forever.** It fails when the other service takes longer than 30 seconds or sends a very large answer. See [Automation variables](https://docs.cameraui.com/automations/variables#results-of-actions).
+
+- **Webhooks take up to 1 MB.** A call that sends more, a large picture for example, no longer starts the automation. See [Webhook](https://docs.cameraui.com/automations/variables#webhook).
+
+- **Image input loads only a URL typed into the field.** A URL that arrives in a variable, from a webhook for example, is no longer loaded. Picture data in a variable still works. See [Automations](https://docs.cameraui.com/automations/#utilities).
+
+- **An imported blueprint gets new trigger addresses.** Webhook and geofence triggers get a new address and new secrets, so enter them again where they are used. See [Blueprints](https://docs.cameraui.com/automations/blueprints#importing).
+
+- **Sign-in through a proxy covers other websites only when you list them.** A dashboard on another address that calls camera.ui needs an entry under Allowed websites. See [Sign-in through a proxy](https://docs.cameraui.com/remote/proxy-sign-in#in-the-app).
+
+- **Privacy mode covers the detection sensors.** Users who aren't admins don't see what the camera's motion, object, face, plate and audio sensors report, also not later in the history. See [Privacy mode](https://docs.cameraui.com/cameras/privacy-mode#while-it-is-on).
+
+- **Push ends when you sign out.** A phone or browser that signs out, or whose session ends through Sign out other devices or a new password, gets no push from this server until it signs in again. See [Notifications](https://docs.cameraui.com/notifications/#getting-push-on-your-phone).
+
+- **Turning off 2FA asks for your password.** New backup codes do too, on top of the current code. See [Security & 2FA](https://docs.cameraui.com/admin/security#two-factor-authentication).
+
+- **The assistant asks before it remembers or forgets something.** The chat shows the fact, Edit and Allow work as for other tools. See [Assistant](https://docs.cameraui.com/assistant/#what-the-assistant-remembers).
+
+- **The timeline is calmer when a camera did not record.** Only outages still fill the timeline with color. Privacy mode is a purple bar, recordings on another host a blue one, everything else a thin line with an icon that shows the details, now in your language. The same colors and texts show on Apple TV. See [Timeline & playback](https://docs.cameraui.com/recording/timeline-playback#when-a-camera-was-not-recording).
+
+- **An event ends after a day at the latest.** With constant motion the next one starts right away.
+
 ### Fixed
 
 - **A security fix for accounts without admin rights.**
+
+- **A security fix for push notifications in the app.**
+
+- **Security fixes for sign-in, sessions and connected apps.**
+
+- **Security fixes for remote servers and streams.**
+
+- **Security fixes for automations, plugins and notifications.**
+
+- **A security fix for backups.**
+
+- **Security fixes for workers, the assistant and MQTT.**
 
 - **The iPhone app no longer closes when you take a photo for an upload.** The same goes for saving an exported recording or picture to Photos.
 
 - **The Cameras page leaves out the event strip without the NVR plugin.** Without the plugin it only said that the NVR plugin is not running. With the plugin installed but stopped, the strip still says so.
 
+- **Detection looks at the right part of the picture with Quick Sync and Vulkan.** On these decoders camera.ui could cut out the wrong area, so boxes sat next to the object or objects were missed. With 10-bit H.265 on Quick Sync, pictures could be missing altogether.
+
+- **Snapshots show the full contrast.** Black came out as dark gray and white as light gray, and the colors of many HD cameras were slightly off.
+
 - **Events get their picture when a worker decodes the camera.** A camera without a plugin that takes its snapshots from a source with the Snapshot role or **Use for snapshot** could end up without an event picture on a worker.
 
 - **Thinking models on OpenAI-compatible servers can use tools.** DeepSeek with thinking turned on rejected the request after the first tool call.
 
+- **Object zones hold with object assist.** A camera that only reports what it saw still notified you when object assist found the object outside the zone. The event now stays in the timeline without a notification, and you get one if the object enters the zone later. See [Zones & privacy](https://docs.cameraui.com/cameras/zones-and-masks).
+
+- **Long press shows the preview on Android.** The preview closed again right after it opened.
+
 - **Smaller fixes in the interface.**
+  - Buttons next to a switch, such as Re-sync, are easier to see in light mode
+  - Tabs that don't fit scroll to the one you tap and no longer show a dead arrow
+  - The tabs in the zone editor scroll on narrow screens instead of cutting off their names
+  - In full screen, buttons that don't fit move into the ⋮ menu, together with the switches for shortcuts and timeline
   - The date above a camera's timeline shows the day instead of the year, in the order of your language
   - Camview keeps its name in the German menu
   - On Apple TV an address without a port also finds a server behind a reverse proxy
+  - Clocks on Apple TV show AM and PM where your region uses them
+  - A long server name on Apple TV no longer runs into the tabs
+  - Pointing at one chart in the history of a process shows the value of that moment above the other one too
   - The back button in the automation editor has the same size as everywhere else
   - The view options on Recordings sit at the right edge on phones held sideways
+  - Connection details show at a glance whether the last attempt worked and which addresses failed
   - The edit button on Home stays at the bottom when the page shows no categories
   - The categories on Home keep their size and icon when you swipe between rooms on a phone
   - Security in the Home categories shows the alarm system, not a siren in the same room
@@ -61,6 +139,16 @@ All notable changes to this project will be documented in this file.
   - A message you send while the assistant waits for your decision or answer stays in the field, with a hint
   - The assistant tries an answer again that broke off at the provider
   - Delete all notifications in one step: in the selection bar of the list, or by holding or right-clicking the bell's trash button
+  - The Training page says what submitted frames are for and that nothing is uploaded on its own
+  - A click on a device in the sensor list shows its sensors, Edit is in the row's ⋮ menu
+
+- **Smaller fixes on phones.**
+  - The categories on Home reach the screen edges, and while editing their remove buttons are no longer cut off
+  - While editing Home, a category can be dragged across the whole page
+  - On Android, action sheets sit above the navigation buttons
+  - On Android, the loading screen follows light and dark mode, with the next app update
+  - Automations on Home can be as wide as the screen
+  - The battery no longer squeezes a device's name in the sensor list, open the device to see the charge
 
 ## [2.6.6]
 
