@@ -108,11 +108,11 @@
                     <span
                       v-if="data.battery"
                       v-tooltip="batteryLow(data.battery) ? t('components.automation_nodes.sensor_property_low') : sensorTypeLabel(SensorType.Battery)"
-                      class="flex items-center gap-0.5 shrink-0 text-xs"
-                      :class="batteryLow(data.battery) ? 'text-orange-500' : 'text-muted'"
+                      class="items-center gap-0.5 shrink-0 text-xs"
+                      :class="batteryLow(data.battery) ? 'flex text-orange-500' : 'hidden sm:flex text-muted'"
                     >
                       <component :is="sensorIcon(SensorType.Battery, data.battery)" class="w-4 h-4" />
-                      {{ sensorReading(data.battery) }}
+                      <span class="hidden sm:inline">{{ sensorReading(data.battery) }}</span>
                     </span>
                   </div>
                   <Button
@@ -754,6 +754,7 @@ function memberLabel(row: SensorRow, member: TransformedSensor): string {
 }
 
 function memberDetail(row: SensorRow, member: TransformedSensor): string {
+  if (member.id === row.battery?.id) return sensorReading(row.battery) ?? sensorTypeLabel(member.type);
   if (row.device) return sensorTypeLabel(member.type);
   return member.displayName === member.name ? '' : member.displayName;
 }
