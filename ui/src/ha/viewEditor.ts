@@ -1,5 +1,5 @@
 import { haProxyPath } from '@/connection/modes/ha.js';
-import { editorEntryId, serverLabel } from './editorForm.js';
+import { APPEARANCE_FIELD, editorEntryId, serverLabel } from './editorForm.js';
 import { entryIds } from './types.js';
 
 import type { HaForm } from './editorForm.js';
@@ -10,7 +10,13 @@ interface ViewOption {
   label: string;
 }
 
-const LABELS: Record<string, string> = { entry: 'camera.ui server', view: 'camera.ui view', rearrange: 'Rearrange button', activity_mode: 'Activity mode' };
+const LABELS: Record<string, string> = {
+  entry: 'camera.ui server',
+  view: 'camera.ui view',
+  rearrange: 'Rearrange button',
+  activity_mode: 'Activity mode',
+  appearance: 'Appearance',
+};
 
 const ACTIVITY_MODES: ViewOption[] = [
   { value: 'per-camera', label: 'Per Camera' },
@@ -85,8 +91,9 @@ class CameraUiViewCardEditor extends HTMLElement {
       { name: 'view', required: true, selector: { select: { mode: 'dropdown', options: this.options } } },
       { name: 'rearrange', selector: { boolean: {} } },
       { name: 'activity_mode', selector: { select: { mode: 'dropdown', options: ACTIVITY_MODES } } },
+      APPEARANCE_FIELD,
     ];
-    this.form.data = { rearrange: true, activity_mode: 'per-camera', ...this.config };
+    this.form.data = { rearrange: true, activity_mode: 'per-camera', appearance: 'default', ...this.config };
     this.form.computeLabel = (schema) => LABELS[schema.name] ?? schema.name;
   }
 }

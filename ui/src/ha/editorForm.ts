@@ -9,6 +9,19 @@ export interface HaForm extends HTMLElement {
   computeLabel?: (schema: { name: string }) => string;
 }
 
+export const APPEARANCE_FIELD = {
+  name: 'appearance',
+  selector: {
+    select: {
+      mode: 'dropdown',
+      options: [
+        { value: 'default', label: 'Standard' },
+        { value: 'glass', label: 'Glass' },
+      ],
+    },
+  },
+};
+
 export function editorEntryId(hass: HomeAssistant, config: { entry?: string } | null): string | undefined {
   if (config?.entry) return config.entry;
   for (const entity of cameraEntities(hass)) {

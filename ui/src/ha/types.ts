@@ -16,6 +16,8 @@ export interface HomeAssistant extends HaHost {
 
 export type ClickAction = 'ha' | 'popup' | 'none';
 
+export type HaCardAppearance = 'default' | 'glass';
+
 export interface HaCameraCardConfig {
   type: string;
   entity: string;
@@ -26,11 +28,13 @@ export interface HaCameraCardConfig {
   fit?: 'contain' | 'cover';
   detection_indicator?: boolean;
   mode?: 'snapshot' | 'live';
+  appearance?: HaCardAppearance;
 }
 
 export interface HaEventsCardConfig {
   type: string;
   entities?: string[];
+  appearance?: HaCardAppearance;
 }
 
 export interface HaViewCardConfig {
@@ -38,6 +42,7 @@ export interface HaViewCardConfig {
   view?: string;
   rearrange?: boolean;
   activity_mode?: CameraActivityMode | 'per-camera';
+  appearance?: HaCardAppearance;
   entry?: string;
 }
 
@@ -47,6 +52,7 @@ export interface HaSensorCardConfig {
   type: string;
   sensor?: string;
   size?: HaSensorCardSize;
+  appearance?: HaCardAppearance;
   entry?: string;
 }
 

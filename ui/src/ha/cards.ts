@@ -2,6 +2,7 @@ import '@/plugins/logger.js';
 
 import { reactive } from 'vue';
 
+import { APPEARANCE_FIELD } from './editorForm.js';
 import HaCameraCard from './HaCameraCard.vue';
 import HaEventsCard from './HaEventsCard.vue';
 import HaSensorCard from './HaSensorCard.vue';
@@ -72,6 +73,49 @@ const HOST_STYLE = `
   .cui-ha > div > * { flex: 1 1 auto; min-height: 0; }
 `;
 
+const GLASS_STYLE = `
+  :host([glass]) {
+    --glass-background: rgba(255, 255, 255, 0.55);
+    --glass-hover: rgba(60, 60, 90, 0.09);
+    --glass-line: rgba(255, 255, 255, 0.75);
+    --glass-shadow: 0 22px 40px -16px rgba(40, 35, 35, 0.38), 0 3px 8px rgba(40, 35, 35, 0.1);
+  }
+  :host([glass='dark']) {
+    --glass-background: rgba(26, 25, 34, 0.42);
+    --glass-hover: rgba(255, 255, 255, 0.09);
+    --glass-line: rgba(255, 255, 255, 0.1);
+    --glass-shadow: 0 22px 44px -14px rgba(0, 0, 0, 0.65), 0 4px 10px rgba(0, 0, 0, 0.25);
+  }
+  :host([glass]) .cui-ha > div {
+    --p-content-background: var(--glass-background);
+    --p-content-hover-background: var(--glass-hover);
+    --card-background: transparent;
+    --camera-toolbar-background: transparent;
+    --border-color: var(--glass-line);
+  }
+  :host([glass]) .cui-ha, :host([glass]) .cui-ha > div { background: transparent; }
+`;
+
+const GLASS_CARD_STYLE = `
+  :host([glass]) ha-card {
+    border: 1px solid var(--glass-line);
+    border-radius: 1.5rem;
+    background: var(--glass-background);
+    box-shadow: var(--glass-shadow);
+    backdrop-filter: blur(26px);
+    -webkit-backdrop-filter: blur(26px);
+  }
+`;
+
+const GLASS_SENSOR_STYLE = `
+  :host([glass]) .cui-ha :is(.tile-card, .tile-widget, .tile-panel) {
+    box-shadow: var(--glass-shadow), inset 0 0 0 1px var(--glass-line);
+    backdrop-filter: blur(26px);
+    -webkit-backdrop-filter: blur(26px);
+  }
+  :host([glass]) .cui-ha .tile-panel { box-shadow: var(--glass-shadow); }
+`;
+
 function anyCameraUnavailable(entities: string[], hass: HomeAssistant): boolean {
   return entities.some((id) => hass.states[id]?.state === 'unavailable');
 }
@@ -103,6 +147,7 @@ const KINDS: Record<CardKind, KindSpec> = {
             { name: 'controls', selector: { boolean: {} } },
             { name: 'toolbar', selector: { boolean: {} } },
             { name: 'detection_indicator', selector: { boolean: {} } },
+            APPEARANCE_FIELD,
           ],
         },
       ],
@@ -120,7 +165,7 @@ const KINDS: Record<CardKind, KindSpec> = {
     cardSize: 4,
     gridOptions: { rows: 3, min_rows: 3, max_rows: 3, columns: 12, min_columns: 4 },
     stubConfig: () => ({}),
-    configForm: () => ({ schema: [{ name: 'entities', selector: { entity: { domain: 'camera', multiple: true } } }] }),
+    configForm: () => ({ schema: [{ name: 'entities', selector: { entity: { domain: 'camera', multiple: true } } }, APPEARANCE_FIELD] }),
     unavailable: (config, hass) => {
       const entities = (config as unknown as HaEventsCardConfig).entities;
       return anyCameraUnavailable(entities?.length ? entities : cameraEntities(hass), hass);
@@ -138,7 +183,7 @@ const KINDS: Record<CardKind, KindSpec> = {
     component: HaSensorCard,
     cardSize: 2,
     gridOptions: { rows: 2, columns: 6, min_rows: 1, min_columns: 2 },
-    hostStyle: 'ha-card { background: none; border: none; box-shadow: none; overflow: visible; }',
+    hostStyle: `ha-card { background: none; border: none; box-shadow: none; overflow: visible; }${GLASS_SENSOR_STYLE}`,
     stubConfig: () => ({ size: 'auto' }),
     configElement: () => document.createElement('cameraui-sensor-card-editor'),
     unavailable: (_config, hass) => anyCameraUnavailable(cameraEntities(hass), hass),
@@ -195,7 +240,7 @@ class Controller implements CardController {
     if (!this.mountEl) {
       const shadow = this.host.shadowRoot ?? this.host.attachShadow({ mode: 'open' });
       const sizing = document.createElement('style');
-      sizing.textContent = HOST_STYLE + (KINDS[this.kind].hostStyle ?? '');
+      sizing.textContent = HOST_STYLE + GLASS_STYLE + (KINDS[this.kind].hostStyle ?? GLASS_CARD_STYLE);
       shadow.append(sizing);
       this.host.toggleAttribute('fill', this.fills());
       const scope = document.createElement('div');
@@ -236,6 +281,7 @@ class Controller implements CardController {
     const config = this.config;
     const hass = this.hass;
     if (!config || !hass || !this.host.isConnected || !this.mountEl) return;
+    this.applyAppearance(config, hass);
     if (this.props) {
       Object.assign(this.props, this.buildProps(config, hass));
       this.shell?.update(hass);
@@ -250,6 +296,11 @@ class Controller implements CardController {
       this.props = reactive(this.buildProps(this.config ?? config, this.hass ?? hass));
       this.mountId = shell.addMount(this.mountEl, KINDS[this.kind].component, this.props);
     });
+  }
+
+  private applyAppearance(config: CardConfig, hass: HomeAssistant): void {
+    if (config.appearance !== 'glass') this.host.removeAttribute('glass');
+    else this.host.setAttribute('glass', hass.themes?.darkMode ? 'dark' : 'light');
   }
 
   private buildProps(config: CardConfig, hass: HomeAssistant): Record<string, unknown> {
