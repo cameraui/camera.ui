@@ -4404,7 +4404,7 @@ export default {
     training: {
       title: 'Training',
       no_candidates: 'No training candidates yet',
-      no_candidates_hint: 'Frames with detections collect here as events happen.',
+      no_candidates_hint: 'Frames with detections collect here. If you submit some, they help train the next models. Nothing is uploaded on its own.',
       no_matches: 'No matches',
       no_matches_hint: 'Change the search or the filter.',
       all_cameras: 'All cameras',
@@ -4427,7 +4427,8 @@ export default {
       submit_selected: 'Submit selected to the community pool',
       submit_ready: 'Submit {count} verified frame | Submit {count} verified frames',
       submit_disabled: 'Verify frames first',
-      verify_hint: 'Open a frame, correct its boxes and verify it. Verified frames can then be submitted with the button at the bottom right.',
+      verify_hint:
+        "Help improve detection: open a frame, correct its boxes, verify it and submit it at the bottom right. It's voluntary, nothing is uploaded on its own.",
       upload_progress: 'Uploading {done} of {total}…',
       upload_failed_summary: '{count} failed',
       upload_queued: 'Queued',

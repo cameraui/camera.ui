@@ -4425,7 +4425,8 @@ export default {
     training: {
       title: 'Training',
       no_candidates: 'Noch keine Trainingskandidaten',
-      no_candidates_hint: 'Frames mit Erkennungen sammeln sich hier, sobald Events passieren.',
+      no_candidates_hint:
+        'Hier sammeln sich Bilder mit Erkennungen. Reichst du welche ein, helfen sie beim Training der nächsten Modelle. Von allein wird nichts hochgeladen.',
       no_matches: 'Keine Treffer',
       no_matches_hint: 'Ändere die Suche oder den Filter.',
       all_cameras: 'Alle Kameras',
@@ -4448,7 +4449,8 @@ export default {
       submit_selected: 'Auswahl in den Community-Pool einreichen',
       submit_ready: '{count} bestätigten Frame einreichen | {count} bestätigte Frames einreichen',
       submit_disabled: 'Erst Bilder bestätigen',
-      verify_hint: 'Bild öffnen, Boxen korrigieren und bestätigen. Bestätigte Bilder lassen sich danach unten rechts einreichen.',
+      verify_hint:
+        'Hilf mit, die Erkennung zu verbessern: Bild öffnen, Boxen korrigieren, bestätigen und unten rechts einreichen. Das ist freiwillig, von allein wird nichts hochgeladen.',
       upload_progress: 'Lade {done} von {total} hoch…',
       upload_failed_summary: '{count} fehlgeschlagen',
       upload_queued: 'Wartet',
