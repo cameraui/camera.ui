@@ -1141,7 +1141,7 @@ function handleRowClick(row: SensorRow, event?: Event) {
     toggleSelection(row.key);
     return;
   }
-  if (isCameraGroup(row)) {
+  if (row.members.length) {
     expandedRows.value = toggleKey(expandedRows.value, row.key);
     return;
   }
