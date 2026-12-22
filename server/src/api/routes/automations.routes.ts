@@ -230,6 +230,7 @@ export const AutomationsRoute: FastifyPluginAsync = async (app: FastifyInstance)
     url: '/webhook/:webhookId',
     method: 'POST',
     handler: controller.webhook.bind(controller),
+    config: { formBody: true },
     schema: {
       tags: ['Automations'],
       summary: 'Fire an automation via webhook',
