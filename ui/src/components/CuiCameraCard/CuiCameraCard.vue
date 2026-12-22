@@ -111,6 +111,7 @@
                   :views="embeddedTimelineViews"
                   :find-count="find?.count.value"
                   :only-events="find?.keys.value"
+                  :locks="embeddedLocks"
                   :overlay-class="cameraStream.isFullscreen.value ? 'timeline-overlay !z-0' : undefined"
                   :locale-settings="timelineLocale"
                   :md-breakpoint="mdBreakpoint"
@@ -935,7 +936,7 @@ import {
   useTopmostFullscreenElement,
 } from '@camera.ui/browser';
 import { mergeWith } from '@camera.ui/common/utils';
-import { NvrPlaybackKey, NvrPlaybackMapKey, playheadUs } from '@camera.ui/nvr';
+import { NvrPlaybackKey, NvrPlaybackMapKey, playheadUs, useRecordingLocks } from '@camera.ui/nvr';
 import ShortcutsIcon from '~icons/lucide/layout-grid';
 import PipSourceIcon from '~icons/mdi/picture-in-picture-bottom-right';
 import TimelineFillIcon from '~icons/mingcute/timeline-fill';
@@ -1486,6 +1487,10 @@ const timelineContainerStyle = computed(() => {
 });
 const embeddedTimelineShown = computed(() => embeddedTimeline.value && timelineVisible.value && Boolean(cameraId.value));
 const embeddedTimelineCameraIds = computed(() => (cameraId.value ? [cameraId.value] : []));
+const { locks: embeddedLocks } = useRecordingLocks(
+  cameraId,
+  computed(() => embeddedTimelineShown.value && hasPermission(undefined, 'admin')),
+);
 
 const { icons: eventIconMap, generic: genericEventIcon } = resolveEventIcons();
 const detectionIconChips = computed(() => {

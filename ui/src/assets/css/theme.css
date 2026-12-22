@@ -355,16 +355,13 @@
   --timeline-event-thumb-border: var(--p-surface-200);
   --timeline-event-thumb-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.1);
 
-  --timeline-sys-info-bg: rgba(59, 130, 246, 0.1);
-  --timeline-sys-info-border: rgb(59, 130, 246);
-  --timeline-sys-success-bg: rgba(34, 197, 94, 0.1);
-  --timeline-sys-success-border: rgb(34, 197, 94);
-  --timeline-sys-warning-bg: rgba(245, 158, 11, 0.1);
-  --timeline-sys-warning-border: rgb(245, 158, 11);
+  --timeline-sys-error-line: rgb(239, 68, 68);
   --timeline-sys-error-bg: rgba(239, 68, 68, 0.1);
-  --timeline-sys-error-border: rgb(239, 68, 68);
-  --timeline-sys-degraded-bg: rgba(139, 92, 246, 0.1);
-  --timeline-sys-degraded-border: rgb(139, 92, 246);
+  --timeline-sys-warning-line: rgb(249, 115, 22);
+  --timeline-sys-info-line: rgb(59, 130, 246);
+  --timeline-sys-info-bar: #d9e6fd;
+  --timeline-sys-privacy-line: rgb(139, 92, 246);
+  --timeline-sys-privacy-bar: #e6dffd;
 
   --cui-topnavbar-item-bg: transparent;
   --cui-topnavbar-item-color: #64748b;
@@ -468,16 +465,13 @@
   --timeline-event-thumb-border: var(--p-surface-700);
   --timeline-event-thumb-shadow: 0 2px 6px 0 rgba(0, 0, 0, 0.4);
 
-  --timeline-sys-info-bg: rgba(59, 130, 246, 0.1);
-  --timeline-sys-info-border: rgb(59, 130, 246);
-  --timeline-sys-success-bg: rgba(34, 197, 94, 0.1);
-  --timeline-sys-success-border: rgb(34, 197, 94);
-  --timeline-sys-warning-bg: rgba(245, 158, 11, 0.1);
-  --timeline-sys-warning-border: rgb(245, 158, 11);
+  --timeline-sys-error-line: rgb(239, 68, 68);
   --timeline-sys-error-bg: rgba(239, 68, 68, 0.1);
-  --timeline-sys-error-border: rgb(239, 68, 68);
-  --timeline-sys-degraded-bg: rgba(139, 92, 246, 0.1);
-  --timeline-sys-degraded-border: rgb(139, 92, 246);
+  --timeline-sys-warning-line: rgb(249, 115, 22);
+  --timeline-sys-info-line: rgb(59, 130, 246);
+  --timeline-sys-info-bar: #22355a;
+  --timeline-sys-privacy-line: rgb(139, 92, 246);
+  --timeline-sys-privacy-bar: #3a3060;
 
   --cui-topnavbar-item-bg: transparent;
   --cui-topnavbar-item-color: #595959;

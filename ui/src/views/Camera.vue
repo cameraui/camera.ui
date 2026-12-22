@@ -318,7 +318,6 @@ import { AssistantQuery } from '@/api/routes/assistant.js';
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
 import { cameraAspectRatio, extractErrorMessage } from '@/common/utils.js';
-import { RECORDING_LOCKS_DIALOG_SIZE } from '@/components/CuiDialog/templates/RecordingLocks/types.js';
 import { FindObjectKey } from '@/components/CuiFindObjectView/types.js';
 import { GridSearchKey } from '@/components/CuiGridSearch/types.js';
 import { boxOverlapsRegions } from '@/components/CuiGridSearch/utils.js';
@@ -326,7 +325,6 @@ import { useLockLabels } from '@/components/CuiTimelineLock/useLockLabels.js';
 
 import type CuiCameraPipCard from '@/components/CuiCameraPipCard/CuiCameraPipCard.vue';
 import type { DeleteRangeProps } from '@/components/CuiDialog/templates/DeleteRange/types.js';
-import type { RecordingLocksProps } from '@/components/CuiDialog/templates/RecordingLocks/types.js';
 import type { FindPick } from '@/components/CuiFindObjectView/types.js';
 import type { SimilarResultOpen } from '@/components/CuiSimilarResults/types.js';
 import type { EventDescription, RecordedEvent, RecordingLock, TrimVariant } from '@camera.ui/nvr';
@@ -337,7 +335,6 @@ const CuiCameraTable = asyncComponent(() => import('@/components/CuiCameraTable/
 const CuiCameraShares = asyncComponent(() => import('@/components/CuiCameraShares/CuiCameraShares.vue'));
 const CuiBottomSheet = asyncComponent(() => import('@/components/CuiBottomSheet/CuiBottomSheet.vue'));
 const DeleteRangeDialog = asyncComponent(() => import('@/components/CuiDialog/templates/DeleteRange/DeleteRange.vue'));
-const RecordingLocksDialog = asyncComponent(() => import('@/components/CuiDialog/templates/RecordingLocks/RecordingLocks.vue'));
 
 const assistantQuery = new AssistantQuery();
 const camerasQuery = new CamerasQuery();
@@ -401,6 +398,7 @@ const isAdmin = computed(() => hasPermission(undefined, 'admin'));
 const cameraId = computed(() => camera.value?._id);
 
 const recordingLocks = useRecordingLocks(cameraId, isAdmin);
+const { openRecordingLocks } = useRecordingLocksDialog(recordingLocks, jumpToLock);
 const { lockRangeLabel } = useLockLabels();
 
 const cameraCardIsFullscreen = computed(() => Boolean(cameraCardRef.value?.isFullscreen));
@@ -622,24 +620,6 @@ async function onRangeLock(durationMs: number) {
   } finally {
     rangeLocking.value = false;
   }
-}
-
-function openRecordingLocks(lockIds?: string[]) {
-  dialog.openComponentDialog<RecordingLocksProps>(RecordingLocksDialog, {
-    data: {
-      title: i18n.t('components.timeline.locked_recordings'),
-      hideConfirmButton: true,
-      cancelText: i18n.t('components.form.button.close'),
-      contentProps: {
-        lockIds,
-        list: recordingLocks.list,
-        update: recordingLocks.update,
-        unlock: recordingLocks.unlock,
-        onJump: jumpToLock,
-      },
-    },
-    dialogSize: RECORDING_LOCKS_DIALOG_SIZE,
-  });
 }
 
 function jumpToLock(lock: RecordingLock) {

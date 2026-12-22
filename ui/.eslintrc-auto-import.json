@@ -520,6 +520,7 @@
     "useRafFn": true,
     "useRailBottom": true,
     "useRecentEventTypes": true,
+    "useRecordingLocksDialog": true,
     "useRefHistory": true,
     "useRegisterSW": true,
     "useResizableZoom": true,

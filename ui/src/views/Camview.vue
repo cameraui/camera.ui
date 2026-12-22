@@ -199,6 +199,8 @@
             :trim-mode="exportMode"
             trim-variant="export"
             :export-available="Boolean(exportCameraId)"
+            :locks="recordingLocks.locks.value"
+            @lock-select="openRecordingLocks"
             @toggle-export-mode="exportMode = !exportMode"
           >
             <template #bottom-right>
@@ -331,7 +333,7 @@
 
 <script setup lang="ts">
 import { useTopmostFullscreenElement } from '@camera.ui/browser';
-import { CuiTimeline, useMultiNvrPlayback } from '@camera.ui/nvr';
+import { CuiTimeline, useMultiNvrPlayback, useRecordingLocks } from '@camera.ui/nvr';
 import StreamingModeMseIcon from '~icons/cbi/iosfacetime';
 import ActivityModeIcon from '~icons/fluent/pulse-24-filled';
 import SelectAllIcon from '~icons/fluent/select-all-on-20-filled';
@@ -376,7 +378,7 @@ import type CuiMenu from '@/components/CuiMenu/CuiMenu.vue';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { SimilarResultOpen } from '@/components/CuiSimilarResults/types.js';
 import type { VideoStreamingMode } from '@camera.ui/browser';
-import type { TimelineSegment } from '@camera.ui/nvr';
+import type { RecordingLock, TimelineSegment } from '@camera.ui/nvr';
 import type { CameraActivityMode, StreamingRole } from '@camera.ui/sdk';
 import type { CamviewTileFrame, DBCamera, DBCamviewCardFit, DBCamviewLayout, DBCamviewLayoutCamera, DBCamviewViewSize } from '@shared/types';
 import type { HTMLAttributes } from 'vue';
@@ -730,6 +732,8 @@ const timelineCameraIds = computed(() => {
   return id && viewCameraIds.value.includes(id) ? [id] : viewCameraIds.value;
 });
 
+const isAdmin = computed(() => hasPermission(undefined, 'admin'));
+
 const exportCameraId = computed(() => (timelineCameraIds.value.length === 1 ? timelineCameraIds.value[0] : undefined));
 
 // a group plays back only the camera it shows
@@ -746,6 +750,8 @@ const cameraNameMap = computed(() => {
 
 const playbackRole = computed(() => (playerControls.value.sourceRole === 'high-resolution' ? 'auto' : (playerControls.value.sourceRole ?? 'low-resolution')));
 const { master } = useMultiNvrPlayback(viewCameraIds, { sourceRole: playbackRole, scrubRole: 'low', activeIds: playbackCameraIds });
+const recordingLocks = useRecordingLocks(exportCameraId, isAdmin);
+const { openRecordingLocks } = useRecordingLocksDialog(recordingLocks, jumpToLock);
 const playbackActive = computed(() => master.mode.value !== 'idle');
 
 const timelineInitialTimestamp = computed(() =>
@@ -1045,6 +1051,12 @@ function onTimelineEventSelect(payload: { timestamp: number; cameraId?: string }
   const current = expandedCameraId.value;
   if (!current) viewDndRef.value?.showCamera(id);
   else if (id !== current) viewDndRef.value?.expandCameraById(id);
+}
+
+function jumpToLock(lock: RecordingLock): void {
+  timelineSegment.value = 'timeline';
+  master.play(lock.startMs * 1000);
+  cuiTimelineRef.value?.scrollToTime(lock.startMs);
 }
 
 async function openFindMatch({ event, camera, timestamp }: SimilarResultOpen, pick: FindPick): Promise<void> {

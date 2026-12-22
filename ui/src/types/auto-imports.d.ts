@@ -419,6 +419,7 @@ declare global {
   const useRafFn: typeof import('@vueuse/core').useRafFn
   const useRailBottom: typeof import('../composables/useFoldable').useRailBottom
   const useRecentEventTypes: typeof import('../composables/useRecentEventTypes').useRecentEventTypes
+  const useRecordingLocksDialog: typeof import('../composables/useRecordingLocksDialog').useRecordingLocksDialog
   const useRefHistory: typeof import('@vueuse/core').useRefHistory
   const useRegisterSW: typeof import('../composables/pwa-register-stub').useRegisterSW
   const useResizableZoom: typeof import('../composables/useResizableZoom').useResizableZoom
@@ -1125,6 +1126,7 @@ declare module 'vue' {
     readonly useRafFn: UnwrapRef<typeof import('@vueuse/core')['useRafFn']>
     readonly useRailBottom: UnwrapRef<typeof import('../composables/useFoldable')['useRailBottom']>
     readonly useRecentEventTypes: UnwrapRef<typeof import('../composables/useRecentEventTypes')['useRecentEventTypes']>
+    readonly useRecordingLocksDialog: UnwrapRef<typeof import('../composables/useRecordingLocksDialog')['useRecordingLocksDialog']>
     readonly useRefHistory: UnwrapRef<typeof import('@vueuse/core')['useRefHistory']>
     readonly useRegisterSW: UnwrapRef<typeof import('../composables/pwa-register-stub')['useRegisterSW']>
     readonly useResizableZoom: UnwrapRef<typeof import('../composables/useResizableZoom')['useResizableZoom']>
