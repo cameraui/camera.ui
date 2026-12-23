@@ -193,6 +193,11 @@ function outsideLabels(found: Detection[], kept: Detection[]): string[] {
   return [...new Set(found.map((d) => d.label.toLowerCase()))].filter((label) => !inside.has(label));
 }
 
+function missedReports(reported: Detection[], found: Detection[]): Detection[] {
+  const labels = new Set(found.map((d) => d.label.toLowerCase()));
+  return reported.filter((d) => !labels.has(d.label.toLowerCase()));
+}
+
 function momentPictures(rendered: RenderedMoment): Pick<SegmentMoment, 'strip' | 'card' | 'stripWindow' | 'cardWindow'> {
   return { strip: rendered.strip, card: rendered.card, stripWindow: rendered.stripWindow, cardWindow: rendered.cardWindow };
 }
@@ -2516,11 +2521,12 @@ export class DetectionCoordinator {
           const anchored = this.hasAnchors();
           const objects = await this.runObjectAssist(analysis.frame, reported, analysis.scaler);
           const kept = this.keptAssistedObjects(objects);
+          const missed = objects.assisted ? missedReports(reported, objects.detections) : [];
           const news = this.noteReportLook(sensorId, objects, kept, anchored, results.timestamp);
           if (!news) {
             // still outside: ingesting it again would hold the event open for a parked car
             const assisted = objects.assisted ? this.pipeline.processExternal(objects.detections) : undefined;
-            this.eventManager.traceTick(this.finishTrace(externalTrace(results.timestamp, reported, assisted, objects.raw), analysis, results));
+            this.eventManager.traceTick(this.finishTrace(externalTrace(results.timestamp, reported, assisted, objects.raw, missed), analysis, results));
             return;
           }
           this.ingestAssistedObjects(sensorId, objects, kept);
@@ -2528,7 +2534,7 @@ export class DetectionCoordinator {
           if (objects.assisted) {
             // crop the object like the frame pipeline, so face and plate secondaries run on the subject
             const objectDetections = this.pipeline.processExternal(objects.detections);
-            const trace = externalTrace(results.timestamp, reported, objectDetections, objects.raw);
+            const trace = externalTrace(results.timestamp, reported, objectDetections, objects.raw, missed);
             detectionRecord.tick({ assistProcessed: { count: objectDetections.length, bufferedObjects: this.currentDetectionState.object?.detections?.length ?? 0 } });
             await this.runSecondariesAndThumbnails(analysis, objectDetections, results);
             await this.captureExternalMoment(objectDetections, analysis, results.timestamp);

@@ -260,9 +260,10 @@ export function windowTrace(plan: PlanRecord | undefined): Pick<TraceTick, 'win'
   return { win: plan.reason === 'cover' ? 'cover' : 'full' };
 }
 
-export function externalTrace(tMs: number, reported: Detection[], assisted: Detection[] | undefined, assistRaw?: Detection[]): TraceTick {
+export function externalTrace(tMs: number, reported: Detection[], assisted: Detection[] | undefined, assistRaw?: Detection[], missed: Detection[] = []): TraceTick {
   const withBox = (list: Detection[]) => list.filter((d) => d.box);
   const objects = assisted ? withBox(assisted) : withBox(reported);
+  const inState = (list: Detection[], state: string) => list.map((d) => ({ id: 0, label: d.label, conf: round(d.confidence), state, speed: 0, box: traceBox(d.box) }));
   return {
     tMs,
     objectRan: assistRaw !== undefined,
@@ -275,7 +276,7 @@ export function externalTrace(tMs: number, reported: Detection[], assisted: Dete
       width: round(d.box.width),
       height: round(d.box.height),
     })),
-    world: objects.map((d) => ({ id: 0, label: d.label, conf: round(d.confidence), state: 'external', speed: 0, box: traceBox(d.box) })),
+    world: [...inState(objects, 'external'), ...inState(withBox(missed), 'reported')],
     events: [],
   };
 }

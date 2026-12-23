@@ -217,7 +217,7 @@
             <div v-if="selected.tick.world.length" class="chips">
               <span v-for="(obj, i) in selected.tick.world" :key="i" class="chip">
                 <span class="chip-dot" :style="{ background: STATE_COLORS[obj.state] ?? '#fff' }" />
-                {{ objectText(obj) }}
+                {{ objectText(selected.tick, obj) }}
               </span>
             </div>
             <span v-else class="tile-empty">–</span>
@@ -388,6 +388,7 @@ const STATE_COLORS: Record<string, string> = {
   lost: '#ef4444',
   departed: '#ef4444',
   external: '#60a5fa',
+  reported: '#60a5fa',
 };
 const MOTION_COLOR = detectionStyle('motion').color;
 const MOTION_FILL = 'rgba(168, 85, 247, 0.22)';
@@ -477,6 +478,7 @@ const findings = computed<TraceFinding[]>(() => {
   if (tick.external && tick.objectRan && tick.detections.length === 0) frame(t('views.recordings.trace.hint_assist_empty'));
   for (const obj of tick.world) {
     if (obj.state === 'tentative') frame(t('views.recordings.trace.hint_tentative', { label: obj.label, id: obj.id }));
+    if (obj.state === 'reported') frame(t('views.recordings.trace.hint_assist_missed', { label: obj.label }));
   }
   for (const attr of tick.attrs ?? []) {
     if (attr.weak) frame(droppedFinding(attr));
@@ -706,7 +708,7 @@ function drawPicture(canvas: HTMLCanvasElement, picture: ImageBitmap, tick: Trac
   for (const obj of tick.world) {
     const color = STATE_COLORS[obj.state] ?? '#ffffff';
     strokeBox(ctx, obj.box, w, h, color);
-    labelBox(ctx, obj.box, w, h, color, objectLabel(obj), scale);
+    labelBox(ctx, obj.box, w, h, color, objectLabel(tick, obj), scale);
   }
 
   for (const attr of tick.attrs ?? []) {
@@ -862,15 +864,25 @@ function statusClass(frameStatus: TraceFrameStatus): string {
 }
 
 function objectId(obj: TraceTick['world'][number]): string {
-  return obj.state === 'external' ? '' : ` #${obj.id}`;
+  return obj.state === 'external' || obj.state === 'reported' ? '' : ` #${obj.id}`;
 }
 
-function objectLabel(obj: TraceTick['world'][number]): string {
-  return `${obj.label} ${pct(obj.score ?? obj.conf)}${objectId(obj)} ${t(`views.recordings.trace.state_${obj.state}`, obj.state)}${lastSure(obj, ' (', ')')}`;
+function stateText(tick: TraceTick, obj: TraceTick['world'][number]): string {
+  if (obj.state === 'reported' || (obj.state === 'external' && !foundByAssist(tick, obj))) return t('views.recordings.trace.state_external');
+  if (obj.state === 'external') return t('views.recordings.trace.state_assist');
+  return t(`views.recordings.trace.state_${obj.state}`, obj.state);
 }
 
-function objectText(obj: TraceTick['world'][number]): string {
-  return `${obj.label}${objectId(obj)} · ${t(`views.recordings.trace.state_${obj.state}`, obj.state)} · ${pct(obj.score ?? obj.conf)}${lastSure(obj, ' · ')}`;
+function foundByAssist(tick: TraceTick, obj: TraceTick['world'][number]): boolean {
+  return tick.detections.some((det) => det.label.toLowerCase() === obj.label.toLowerCase() && missedThreshold(det) === undefined);
+}
+
+function objectLabel(tick: TraceTick, obj: TraceTick['world'][number]): string {
+  return `${obj.label} ${pct(obj.score ?? obj.conf)}${objectId(obj)} ${stateText(tick, obj)}${lastSure(obj, ' (', ')')}`;
+}
+
+function objectText(tick: TraceTick, obj: TraceTick['world'][number]): string {
+  return `${obj.label}${objectId(obj)} · ${stateText(tick, obj)} · ${pct(obj.score ?? obj.conf)}${lastSure(obj, ' · ')}`;
 }
 
 function lastSure(obj: TraceTick['world'][number], before: string, after = ''): string {
