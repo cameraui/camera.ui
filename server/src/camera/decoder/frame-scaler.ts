@@ -71,6 +71,7 @@ export interface LetterboxedFrame {
 }
 
 const LETTERBOX_FILL = 114;
+const GRAPH_IDLE_MS = 30_000;
 
 function packedBytes(width: number, height: number, format: ScaledFormat): number {
   if (format === 'nv12') return width * height + 2 * Math.ceil(width / 2) * Math.ceil(height / 2);
@@ -577,10 +578,10 @@ export class FrameScaler {
   private getScaler(sourceWidth = 0, targetWidth = 0): Scaler {
     const hardware = this.hardwareContext ? { hardware: this.hardwareContext } : {};
     if (targetWidth > sourceWidth) {
-      this.upScaler ??= new Scaler({ ...hardware, flags: SWS_BICUBIC });
+      this.upScaler ??= new Scaler({ ...hardware, flags: SWS_BICUBIC, idleTimeout: GRAPH_IDLE_MS });
       return this.upScaler;
     }
-    this.downScaler ??= new Scaler({ ...hardware, flags: SWS_AREA });
+    this.downScaler ??= new Scaler({ ...hardware, flags: SWS_AREA, idleTimeout: GRAPH_IDLE_MS });
     return this.downScaler;
   }
 }
