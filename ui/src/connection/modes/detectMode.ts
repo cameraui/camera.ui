@@ -44,8 +44,8 @@ async function detectCapacitorMode(): Promise<DetectedMode> {
   const { SecureStorage } = await import('@aparajita/capacitor-secure-storage');
   const [origin, proxyToken, proxyRefresh, proxyTokenExp, proxyRefreshExp, serverId, serverName, cloudApiBase] = await Promise.all([
     Preferences.get({ key: 'mobileOrigin' }),
-    SecureStorage.get('proxyAuthToken'),
-    SecureStorage.get('proxyRefreshToken'),
+    SecureStorage.get('proxyAuthToken').catch(() => null),
+    SecureStorage.get('proxyRefreshToken').catch(() => null),
     Preferences.get({ key: 'proxyTokenExpiresAt' }),
     Preferences.get({ key: 'proxyRefreshTokenExpiresAt' }),
     Preferences.get({ key: 'currentServerId' }),
