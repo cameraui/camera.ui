@@ -153,14 +153,7 @@
       "vite": "$vite"
     },
     "vitest": "$vitest",
-    "@vite-pwa/assets-generator": "$@vite-pwa/assets-generator",
-    "@aparajita/capacitor-secure-storage": {
-      "@capacitor/android": "^9.2.1",
-      "@capacitor/app": "$@capacitor/app",
-      "@capacitor/core": "$@capacitor/core",
-      "@capacitor/ios": "^9.2.1",
-      "@capacitor/keyboard": "$@capacitor/keyboard"
-    }
+    "@vite-pwa/assets-generator": "$@vite-pwa/assets-generator"
   },
   "author": "seydx (https://github.com/cameraui/camera.ui)",
   "license": "MIT",
