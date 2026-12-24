@@ -4,7 +4,7 @@ import { fork } from 'node:child_process';
 import { inject } from '../../container.js';
 import { NamespaceManager } from '../../rpc/namespaces.js';
 import { nodeDecoderPath } from '../../utils/path.js';
-import { DECODER_STOP_BUDGET_MS, SupervisedChild, supervisedSpawn } from '../../utils/supervised-child.js';
+import { DECODER_MALLOC_ENV, DECODER_STOP_BUDGET_MS, SupervisedChild, supervisedSpawn } from '../../utils/supervised-child.js';
 import { Slots } from '../lifecycle/limits.js';
 import { ManagedWorkload } from '../lifecycle/managed-workload.js';
 import { WorkerCapability } from '../types.js';
@@ -165,7 +165,7 @@ export class FrameDecodingHandler implements CapabilityHandler<WorkerCapability.
     this.logger.debug(`Forking FrameWorker for ${name}`);
 
     const child = fork(nodeDecoderPath, [processName], {
-      env: { ...process.env, ...supervision.env },
+      env: { ...DECODER_MALLOC_ENV, ...process.env, ...supervision.env },
       silent: true,
       detached: supervision.detached,
       windowsHide: supervision.windowsHide,

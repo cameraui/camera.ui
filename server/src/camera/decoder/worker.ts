@@ -10,7 +10,7 @@ import { NamespaceManager } from '../../rpc/namespaces.js';
 import { isShuttingDown } from '../../shutdown-state.js';
 import { nodeDecoderPath } from '../../utils/path.js';
 import { exitInfo } from '../../utils/process-exit.js';
-import { DECODER_STOP_BUDGET_MS, SupervisedChild, supervisedSpawn } from '../../utils/supervised-child.js';
+import { DECODER_MALLOC_ENV, DECODER_STOP_BUDGET_MS, SupervisedChild, supervisedSpawn } from '../../utils/supervised-child.js';
 import { LocalStartAbandoned, RemotePlacement } from '../../workers/lifecycle/remote-placement.js';
 import { WORKER_PROTOCOL, WorkerCapability } from '../../workers/types.js';
 import { detectionPaused } from '../pauses.js';
@@ -597,6 +597,7 @@ export class FrameWorker extends Subscribed {
 
     this.process = fork(nodeDecoderPath, [processName], {
       env: {
+        ...DECODER_MALLOC_ENV,
         ...process.env,
         ...supervision.env,
       },

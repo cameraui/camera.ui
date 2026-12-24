@@ -12,6 +12,11 @@ export const PLUGIN_STOP_BUDGET_MS = 8000;
 export const DECODER_STOP_BUDGET_MS = 2000;
 export const KILL_MARGIN_MS = 1000;
 
+export const DECODER_MALLOC_ENV = {
+  MALLOC_MMAP_THRESHOLD_: '131072',
+  MALLOC_TRIM_THRESHOLD_: '131072',
+};
+
 const POSIX = process.platform !== 'win32';
 
 export type ChildRole = 'plugin' | 'frame';
