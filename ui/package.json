@@ -104,7 +104,7 @@
     "vue-chartjs": "^5.3.7",
     "vue-i18n": "^11.5.2",
     "vue-inline-svg": "^5.0.0",
-    "vue-router": "^5.7.2",
+    "vue-router": "^5.7.3",
     "vue-sonner": "^2.1.0",
     "vue-view-transitions": "^1.2.1",
     "vue-zoomable": "^1.2.8",
