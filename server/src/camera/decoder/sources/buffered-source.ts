@@ -7,7 +7,7 @@ import { FrameHandle } from './frame-handle.js';
 import { ReconnectLoop } from './reconnect-loop.js';
 import { RtpIndex } from './rtp-index.js';
 import { SnapshotFetcher } from './snapshot-fetcher.js';
-import { configureLowDelayDecoder, createFrameFilter, openVideoInput } from './video-input.js';
+import { configureLowDelayDecoder, createFrameFilter, FrameClock, openVideoInput } from './video-input.js';
 
 import type { Logger } from '@camera.ui/common/logger';
 import type { FrameWorkerDecoderSettings } from '@camera.ui/sdk';
@@ -52,6 +52,7 @@ export class BufferedSource implements AnalysisSource {
 
   private decoder?: Decoder;
   private filter?: FilterAPI;
+  private clock?: FrameClock;
   private filterQueue: Promise<unknown> = Promise.resolve();
   private decodedThrough = -1;
 
@@ -316,7 +317,8 @@ export class BufferedSource implements AnalysisSource {
     this.videoStream = videoStream;
     this.hwContext = hardwareContext;
     this.resolvedFps = fps;
-    this.filter = createFrameFilter(this.hwContext ?? null, fps);
+    this.clock = new FrameClock(fps);
+    this.filter = createFrameFilter(this.hwContext ?? null);
     this.frameScaler ??= new FrameScaler(this.hwContext, this.logger, this.config.privacy);
 
     this.waitingForKeyframe = true;
@@ -459,6 +461,7 @@ export class BufferedSource implements AnalysisSource {
   }
 
   private async runFilter(frame: Frame): Promise<Frame> {
+    this.clock?.stamp(frame);
     if (!this.filter) return frame;
 
     let outputs: Frame[];

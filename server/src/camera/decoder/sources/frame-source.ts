@@ -6,7 +6,7 @@ import { FrameHandle } from './frame-handle.js';
 import { ReconnectLoop } from './reconnect-loop.js';
 import { RtpIndex } from './rtp-index.js';
 import { SnapshotFetcher } from './snapshot-fetcher.js';
-import { configureLowDelayDecoder, createFrameFilter, openVideoInput } from './video-input.js';
+import { configureLowDelayDecoder, createFrameFilter, FrameClock, openVideoInput } from './video-input.js';
 
 import type { Logger } from '@camera.ui/common/logger';
 import type { FrameWorkerDecoderSettings } from '@camera.ui/sdk';
@@ -30,6 +30,7 @@ export class FrameSource implements AnalysisSource {
   private input?: Demuxer;
   private decoder?: Decoder;
   private filter?: FilterAPI;
+  private clock?: FrameClock;
   private _hardwareContext?: HardwareContext | null;
 
   private connected = false;
@@ -220,12 +221,13 @@ export class FrameSource implements AnalysisSource {
 
     this.logger.debug(`Detection stream: ${videoStream.codecpar.width}x${videoStream.codecpar.height} @ ${fps}fps`);
 
-    this.filter = createFrameFilter(this._hardwareContext ?? null, fps);
+    this.clock = new FrameClock(fps);
+    this.filter = createFrameFilter(this._hardwareContext ?? null);
   }
 
   private async consume(): Promise<CycleOutcome> {
     const videoStream = this.input?.video();
-    if (!this.input || !this.decoder || !this.filter || !videoStream) {
+    if (!this.input || !this.decoder || !videoStream) {
       return { delivered: false };
     }
 
@@ -283,6 +285,7 @@ export class FrameSource implements AnalysisSource {
   }
 
   private async applyFilter(frame: Frame): Promise<Frame> {
+    this.clock?.stamp(frame);
     if (!this.filter) return frame;
 
     let outputs: Frame[];

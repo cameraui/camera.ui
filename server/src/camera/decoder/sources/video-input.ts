@@ -7,7 +7,7 @@ import { acquireHardwareContext } from '../hardware.js';
 import type { Logger } from '@camera.ui/common/logger';
 import type { FrameWorkerDecoderSettings } from '@camera.ui/sdk';
 import type { HardwareContext } from 'node-av/api';
-import type { CodecContext, Stream } from 'node-av/lib';
+import type { CodecContext, Frame, Stream } from 'node-av/lib';
 
 // go2rtc answers the RTSP keepalive every 55 s, so only a dead go2rtc trips this
 export const RTSP_READ_TIMEOUT_US = 60_000_000;
@@ -57,14 +57,22 @@ export async function openVideoInput(url: string, logger: Logger, options: Video
   };
 }
 
-export function createFrameFilter(hardwareContext: HardwareContext | null, fps: number): FilterAPI {
-  let chain = FilterPreset.chain(hardwareContext).filter('setpts', { expr: `N/(${fps}*TB)` });
+export function createFrameFilter(hardwareContext: HardwareContext | null): FilterAPI | undefined {
+  // OpenCL decodes on the CPU and has to upload, every other frame goes on as it is
+  if (hardwareContext?.deviceType !== AV_HWDEVICE_TYPE_OPENCL) return undefined;
+  return FilterAPI.create(FilterPreset.chain(hardwareContext).hwupload().build(), { hardware: hardwareContext });
+}
 
-  if (hardwareContext?.deviceType === AV_HWDEVICE_TYPE_OPENCL) {
-    chain = chain.hwupload();
+export class FrameClock {
+  private count = 0;
+
+  constructor(private readonly fps: number) {}
+
+  public stamp(frame: Frame): void {
+    const { num, den } = frame.timeBase;
+    const step = num > 0 && den > 0 ? den / (num * this.fps) : 1;
+    frame.pts = BigInt(Math.trunc(this.count++ * Math.max(1, step)));
   }
-
-  return FilterAPI.create(chain.build(), { hardware: hardwareContext });
 }
 
 export function configureLowDelayDecoder(context: CodecContext): void {
