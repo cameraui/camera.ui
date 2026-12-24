@@ -814,6 +814,7 @@ declare module 'vue' {
     SensorEdit: typeof import('./../components/CuiDialog/templates/SensorEdit/SensorEdit.vue')['default']
     SensorGroup: typeof import('./../components/CuiDialog/templates/SensorGroup/SensorGroup.vue')['default']
     SensorHistory: typeof import('./../components/CuiDialog/templates/SensorHistory/SensorHistory.vue')['default']
+    ServerFingerprint: typeof import('./../components/CuiDialog/templates/ServerFingerprint/ServerFingerprint.vue')['default']
     Settings: typeof import('./../components/CuiCameraDrawer/component/tabs/Settings/Settings.vue')['default']
     ShareForm: typeof import('./../components/CuiDialog/templates/ShareForm/ShareForm.vue')['default']
     SimilarImageSearch: typeof import('./../components/CuiDialog/templates/SimilarImageSearch/SimilarImageSearch.vue')['default']

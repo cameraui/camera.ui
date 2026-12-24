@@ -13,6 +13,19 @@
         </InputIcon>
         <InputText v-model="searchQuery" :placeholder="t('views.instances.search')" class="w-full" />
       </IconField>
+      <Button
+        v-if="identity?.certificateFingerprint"
+        v-tooltip.left="{ value: t('views.instances.own_fingerprint') }"
+        :aria-label="t('views.instances.own_fingerprint')"
+        severity="secondary"
+        outlined
+        class="cui-button cui-button-field shrink-0"
+        @click="openFingerprint(identity.certificateFingerprint)"
+      >
+        <template #icon>
+          <i-mdi:fingerprint class="w-4.5 h-4.5" />
+        </template>
+      </Button>
     </div>
 
     <Transition name="fade-2" mode="out-in">
@@ -55,14 +68,6 @@
         </template>
       </CuiEmptyState>
     </Transition>
-
-    <div v-if="identity?.certificateFingerprint" class="flex flex-col field-gap mt-6">
-      <label class="cui-label">{{ $t('views.instances.own_fingerprint') }}</label>
-      <span class="text-xs font-mono break-all">{{ identity.certificateFingerprint }}</span>
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
-        {{ $t('views.instances.own_fingerprint_hint') }}
-      </Message>
-    </div>
 
     <CuiFloatingButtonGroup :force-visible="selectionMode">
       <CuiFabMenu
@@ -116,11 +121,13 @@ import { isSelectClick } from '@/common/entryMenu.js';
 import { useCardSelection } from '@/composables/useCardSelection.js';
 
 import type { CreateInstancePayload, ServerStatus, UpdateInstancePayload } from '@/api/routes/instances.js';
+import type { ServerFingerprintProps } from '@/components/CuiDialog/templates/ServerFingerprint/types.js';
 import type { InstanceInfo } from '@/components/CuiInstanceCard/types.js';
 import type { InstanceEntry, InstanceReachability } from '@/components/CuiInstanceSwitcher/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 
 const EditInstanceDialog = asyncComponent(() => import('@/components/CuiDialog/templates/EditInstanceDialog/EditInstanceDialog.vue'));
+const ServerFingerprintDialog = asyncComponent(() => import('@/components/CuiDialog/templates/ServerFingerprint/ServerFingerprint.vue'));
 
 const instancesQuery = new InstancesQuery();
 
@@ -336,6 +343,19 @@ function onCardClick(instance: InstanceInfo, event: MouseEvent) {
   } else {
     instanceStore.switchInstance(instance.id);
   }
+}
+
+function openFingerprint(fingerprint: string) {
+  dialog.openComponentDialog<ServerFingerprintProps>(ServerFingerprintDialog, {
+    data: {
+      title: t('views.instances.own_fingerprint'),
+      hideCancelButton: true,
+      hideConfirmButton: true,
+      dialogContentClass: 'pb-6',
+      contentProps: { fingerprint },
+    },
+    dialogSize: { desktop: { width: '520px', maxWidth: '90vw', maxHeight: '90vh' } },
+  });
 }
 
 function openAddDialog() {
