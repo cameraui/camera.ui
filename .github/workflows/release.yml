@@ -146,3 +146,17 @@ jobs:
             --notes-file "$notes" \
             --verify-tag \
             $prerelease
+
+      - name: Post to Discord
+        continue-on-error: true
+        env:
+          DISCORD_WEBHOOKS: ${{ secrets.DISCORD_WEBHOOKS }}
+          REPO_IS_PUBLIC: "true"
+          DIR: ${{ steps.r.outputs.dir }}
+          VERSION: ${{ steps.r.outputs.version }}
+        run: |
+          if [ "$DIR" = "server" ]; then
+            node .github/scripts/discord-release.mjs updates camera.ui "$VERSION" "https://github.com/$GITHUB_REPOSITORY/releases/tag/$GITHUB_REF_NAME" CHANGELOG.md
+          else
+            node .github/scripts/discord-release.mjs local,updates "camera.ui launcher" "$VERSION" "https://docs.cameraui.com/install/linux#updating-the-launcher"
+          fi
