@@ -200,61 +200,72 @@
                   <div v-else-if="!stats" class="text-sm text-muted text-center py-8">
                     {{ $t('views.metrics.storage_not_available') }}
                   </div>
-                  <div v-else class="grid" :class="{ 'md:grid-cols-2': stats.health }">
-                    <section class="flex flex-col gap-3" :class="{ 'md:pr-7': stats.health }">
-                      <span class="text-sm font-bold text-color">{{ $t('views.metrics.space') }}</span>
-                      <div class="flex flex-wrap items-baseline gap-x-2">
-                        <span class="text-3xl font-semibold text-color">{{ formatGB(stats.diskFreeGB) }}</span>
-                        <span class="text-sm text-secondary">
-                          {{ $t('views.metrics.free_of', { total: formatGB(stats.diskTotalGB), percent: stats.diskFreePercent.toFixed(1) }) }}
-                        </span>
-                      </div>
-                      <div class="-my-2 py-2" v-on="segmentListeners">
-                        <div ref="storageBar" class="storage-bar" role="img" :aria-label="storageBarLabel">
-                          <span
-                            v-for="segment in shownSegments"
-                            :key="segment.key"
-                            :data-segment="segment.key"
-                            :class="{ 'storage-segment-dim': activeSegment && activeSegment !== segment.key }"
-                            :style="{ flexGrow: segment.value, background: segment.color }"
-                          />
+                  <div v-else class="storage-overview">
+                    <div class="storage-sections">
+                      <section class="flex flex-col gap-3">
+                        <span class="text-sm font-bold text-color">{{ $t('views.metrics.space') }}</span>
+                        <div class="flex flex-wrap items-baseline gap-x-2">
+                          <span class="text-3xl font-semibold text-color">{{ formatGB(stats.diskFreeGB) }}</span>
+                          <span class="text-sm text-secondary">
+                            {{ $t('views.metrics.free_of', { total: formatGB(stats.diskTotalGB), percent: stats.diskFreePercent.toFixed(1) }) }}
+                          </span>
                         </div>
-                      </div>
-                      <CuiChartTooltip :anchor="segmentAnchor" :title="segmentTip?.title" :rows="segmentTip?.rows" />
-                      <dl class="storage-facts">
-                        <div v-for="fact in spaceFacts" :key="fact.label" class="storage-row">
-                          <dt class="flex items-center gap-2" :class="fact.segment && fact.segment === activeSegment ? 'text-color' : 'text-secondary'">
-                            <span v-if="fact.swatch" class="storage-swatch" :style="{ background: fact.swatch }" />
-                            {{ fact.label }}
-                          </dt>
-                          <dd class="font-medium text-color">{{ fact.value }}</dd>
-                        </div>
-                      </dl>
-                    </section>
-                    <section v-if="overallHealth" class="storage-health flex flex-col gap-3">
-                      <CuiToggleRow plain :label="$t('views.metrics.health')" :hint="overallHealth.tip">
-                        <Tag :severity="overallHealth.severity" :value="overallHealth.label" />
-                      </CuiToggleRow>
-                      <div>
-                        <div v-for="meter in healthMeters" :key="meter.label" class="storage-row flex flex-col">
-                          <div class="flex justify-between gap-3 text-sm">
-                            <span class="text-secondary">{{ meter.label }}</span>
-                            <span class="font-medium text-color">{{ meter.value }}</span>
+                        <div class="-my-2 py-2" v-on="segmentListeners">
+                          <div ref="storageBar" class="storage-bar" role="img" :aria-label="storageBarLabel">
+                            <span
+                              v-for="segment in shownSegments"
+                              :key="segment.key"
+                              :data-segment="segment.key"
+                              :class="{ 'storage-segment-dim': activeSegment && activeSegment !== segment.key }"
+                              :style="{ flexGrow: segment.width, background: segment.color }"
+                            />
                           </div>
-                          <div class="health-meter mt-2.5" :class="{ 'health-meter-over': meter.over }" role="img" :aria-label="`${meter.value}, ${meter.hint}`">
-                            <span class="health-meter-fill" :style="{ width: meter.fill }" />
-                            <span class="health-meter-mark" :style="{ left: `${meter.mark}%` }" />
-                          </div>
-                          <span class="mt-2 text-xs text-muted">{{ meter.hint }}</span>
                         </div>
+                        <CuiChartTooltip :anchor="segmentAnchor" :title="segmentTip?.title" :rows="segmentTip?.rows" />
                         <dl class="storage-facts">
-                          <div v-for="fact in healthFacts" :key="fact.label" class="storage-row">
+                          <div v-for="fact in spaceFacts" :key="fact.label" class="storage-row">
+                            <dt class="flex items-center gap-2" :class="fact.segment && fact.segment === activeSegment ? 'text-color' : 'text-secondary'">
+                              <i-tabler:corner-down-right v-if="fact.segment === 'locked'" class="w-4 h-4 -mr-0.5 text-muted" />
+                              <span v-if="fact.swatch" class="storage-swatch" :style="{ background: fact.swatch }" />
+                              {{ fact.label }}
+                            </dt>
+                            <dd class="font-medium text-color">{{ fact.value }}</dd>
+                          </div>
+                        </dl>
+                      </section>
+                      <section class="flex flex-col gap-3">
+                        <span class="text-sm font-bold text-color">{{ $t('views.metrics.retention') }}</span>
+                        <dl class="storage-facts">
+                          <div v-for="fact in retentionFacts" :key="fact.label" class="storage-row">
                             <dt class="text-secondary">{{ fact.label }}</dt>
                             <dd class="font-medium text-color">{{ fact.value }}</dd>
                           </div>
                         </dl>
-                      </div>
-                    </section>
+                      </section>
+                      <section v-if="overallHealth" class="flex flex-col gap-3">
+                        <CuiToggleRow plain :label="$t('views.metrics.health')" :hint="overallHealth.tip">
+                          <Tag :severity="overallHealth.severity" :value="overallHealth.label" />
+                        </CuiToggleRow>
+                        <div>
+                          <div v-for="meter in healthMeters" :key="meter.label" class="storage-row flex flex-col">
+                            <div class="flex justify-between gap-3 text-sm">
+                              <span class="text-secondary">{{ meter.label }}</span>
+                              <span class="font-medium text-color">{{ meter.value }}</span>
+                            </div>
+                            <div class="health-meter mt-2.5" :class="{ 'health-meter-over': meter.over }" role="img" :aria-label="`${meter.value}, ${meter.hint}`">
+                              <span class="health-meter-fill" :style="{ width: meter.fill }" />
+                              <span v-tooltip.top="meter.hint" class="health-meter-mark" :style="{ left: `${meter.mark}%` }" />
+                            </div>
+                          </div>
+                          <dl class="storage-facts">
+                            <div v-for="fact in healthFacts" :key="fact.label" class="storage-row">
+                              <dt class="text-secondary">{{ fact.label }}</dt>
+                              <dd class="font-medium text-color">{{ fact.value }}</dd>
+                            </div>
+                          </dl>
+                        </div>
+                      </section>
+                    </div>
                   </div>
                 </template>
               </Card>
@@ -303,7 +314,15 @@
                     </Column>
                     <Column field="size" sortable sort-field="usedBytes" :header="$t('views.metrics.col_size')">
                       <template #body="{ data }">
-                        {{ formatBytes(data.usedBytes) }}
+                        {{ formatStorageSize(data.usedBytes) }}
+                      </template>
+                    </Column>
+                    <Column v-if="lockedGB > 0" field="locked" sortable sort-field="lockedBytes" :header="$t('views.metrics.locked')">
+                      <template #body="{ data }">
+                        <button v-if="data.lockedBytes > 0 && !data.removed" type="button" class="locked-size" @click="showLocks(data)">
+                          {{ formatStorageSize(data.lockedBytes) }}
+                        </button>
+                        <template v-else>{{ data.lockedBytes > 0 ? formatStorageSize(data.lockedBytes) : '-' }}</template>
                       </template>
                     </Column>
                     <Column field="daysCount" sortable :header="$t('views.metrics.col_days')" />
@@ -347,12 +366,13 @@
 </template>
 
 <script setup lang="ts">
-import { useStorageStats } from '@camera.ui/nvr';
+import { useRecordingLocks, useStorageStats } from '@camera.ui/nvr';
 import { PLUGIN_STATUS, RUNTIME_STATUS } from '@shared/types';
 import RestartIcon from '~icons/ic/round-restart-alt';
 import CameraIcon from '~icons/mdi/cctv';
 import TrashIcon from '~icons/mdi/delete-outline';
 import HistoryIcon from '~icons/mdi/history';
+import LockIcon from '~icons/tabler/lock';
 
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { FrameWorkerQuery } from '@/api/routes/frameWorkers.js';
@@ -362,6 +382,7 @@ import { asyncComponent } from '@/common/asyncComponent.js';
 import { bitrateLabel } from '@/common/codecs.js';
 import { cameraPath } from '@/common/entryMenu.js';
 import { slideTab } from '@/common/tabSlide.js';
+import { formatStorageSize } from '@/common/utils.js';
 import { isHeaderChart } from '@/components/CuiChartTable/types.js';
 import { factsPreview } from '@/components/CuiEntryFacts/preview.js';
 import { DEFAULT_PROCESS_LOAD, MAX_METRICS_DATA_POINTS } from '@/composables/sockets/useMetricsSocket.js';
@@ -373,7 +394,7 @@ import type { ProcessHistoryKind, ProcessHistoryProps } from '@/components/CuiDi
 import type { EntryMenuPreview } from '@/components/CuiEntryMenu/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { PointerTooltipHit } from '@/composables/usePointerTooltip.js';
-import type { DiskHealth } from '@camera.ui/nvr';
+import type { DiskHealth, RecordingLock } from '@camera.ui/nvr';
 import type { PaginationQuery, PlacementInfo, ProcessInfo, StreamStatsRow } from '@shared/types';
 import type { ChartData } from 'chart.js';
 import type { DataTablePassThroughOptions } from 'openvue';
@@ -395,6 +416,7 @@ interface CameraStorageRow {
   id: string;
   name: string;
   usedBytes: number;
+  lockedBytes: number;
   daysCount: number;
   bandwidthMBh: number;
   recordingMode: string;
@@ -480,6 +502,9 @@ const {
   deleteCameraRecordings,
 } = useStorageStats({ interval: () => (shownTab.value === 'storage' ? STORAGE_POLL_SHOWN : STORAGE_POLL_HIDDEN) });
 const { active: activeSegment, anchor: segmentAnchor, listeners: segmentListeners } = usePointerTooltip(locateSegment, (a, b) => a === b);
+const locksCameraId = ref<string>();
+const recordingLocks = useRecordingLocks(locksCameraId, ref(false));
+const { openRecordingLocks } = useRecordingLocksDialog({ ...recordingLocks, unlock: unlockRecordings }, openLockedCamera);
 const showInference = ref(false);
 const showStreams = ref(false);
 const tablePages = ref({ frameworker: 1, plugins: 1, streams: 1 });
@@ -1051,6 +1076,7 @@ const cameraRows = computed<CameraStorageRow[]>(() => {
         id,
         name: cameraNameMap.value.get(id) || (cam.released ? t('views.metrics.removed_camera') : id),
         usedBytes: cam.usedBytes,
+        lockedBytes: cam.lockedBytes ?? 0,
         daysCount: cam.daysCount,
         bandwidthMBh: cam.bandwidthMBh,
         recordingMode: cam.recordingMode,
@@ -1067,23 +1093,29 @@ const cameraRows = computed<CameraStorageRow[]>(() => {
     .sort((a, b) => b.usedBytes - a.usedBytes || a.name.localeCompare(b.name));
 });
 
+const lockedGB = computed(() => cameraRows.value.reduce((sum, row) => sum + row.lockedBytes, 0) / 1e9);
+
 const storageSegments = computed(() => {
   const nvrUsed = stats.value?.nvrUsedGB ?? 0;
+  const otherUsed = Math.max(0, (stats.value?.diskUsedGB ?? 0) - nvrUsed);
+  const free = stats.value?.diskFreeGB ?? 0;
   return [
-    { key: 'nvr', label: t('views.metrics.nvr_usage'), value: nvrUsed, color: 'var(--p-primary-color)' },
+    { key: 'nvr', label: t('views.metrics.nvr_usage'), value: nvrUsed, width: Math.max(0, nvrUsed - lockedGB.value), color: 'var(--p-primary-color)' },
+    { key: 'locked', label: t('views.metrics.locked'), value: lockedGB.value, width: lockedGB.value, color: 'var(--timeline-lock-marker)' },
     {
       key: 'other',
       label: t('views.metrics.chart_other'),
-      value: Math.max(0, (stats.value?.diskUsedGB ?? 0) - nvrUsed),
+      value: otherUsed,
+      width: otherUsed,
       color: 'var(--text-secondary-color)',
     },
-    { key: 'free', label: t('views.metrics.chart_free'), value: stats.value?.diskFreeGB ?? 0, color: 'var(--border-color-inner)' },
+    { key: 'free', label: t('views.metrics.chart_free'), value: free, width: free, color: 'var(--border-color-inner)' },
   ];
 });
 
 const shownSegments = computed(() => storageSegments.value.filter((segment) => segment.value > 0));
 
-const storageBarLabel = computed(() => storageSegments.value.map((segment) => `${segment.label}: ${formatGB(segment.value)}`).join(', '));
+const storageBarLabel = computed(() => shownSegments.value.map((segment) => `${segment.label}: ${formatGB(segment.value)}`).join(', '));
 
 const forecastFacts = computed<StorageFact[]>(() => {
   const forecast = stats.value && storageForecast(stats.value);
@@ -1096,10 +1128,14 @@ const forecastFacts = computed<StorageFact[]>(() => {
 
 const spaceFacts = computed<StorageFact[]>(() => {
   if (!stats.value) return [];
-  const [nvr, other] = storageSegments.value;
+  return shownSegments.value
+    .filter((segment) => segment.key !== 'free')
+    .map((segment) => ({ label: segment.label, value: formatGB(segment.value), segment: segment.key, swatch: segment.color }));
+});
+
+const retentionFacts = computed<StorageFact[]>(() => {
+  if (!stats.value) return [];
   return [
-    { label: nvr.label, value: formatGB(nvr.value), segment: nvr.key, swatch: nvr.color },
-    { label: other.label, value: formatGB(other.value), segment: other.key, swatch: other.color },
     { label: t('views.metrics.quota'), value: stats.value.nvrQuotaGB > 0 ? formatGB(stats.value.nvrQuotaGB) : t('views.metrics.unlimited') },
     {
       label: t('views.metrics.retention'),
@@ -1366,7 +1402,8 @@ function storagePreview(entry: HTMLElement): EntryMenuPreview | undefined {
     row &&
     factsPreview(row.name, [
       { label: t('views.metrics.health'), value: row.health?.label ?? '' },
-      { label: t('views.metrics.col_size'), value: formatBytes(row.usedBytes) },
+      { label: t('views.metrics.col_size'), value: formatStorageSize(row.usedBytes) },
+      { label: t('views.metrics.locked'), value: row.lockedBytes > 0 ? formatStorageSize(row.lockedBytes) : '' },
       { label: t('views.metrics.col_days'), value: String(row.daysCount) },
       { label: t('views.metrics.col_rate'), value: row.bandwidthMBh > 0 ? formatRate(row.bandwidthMBh) : '' },
       { label: t('views.metrics.col_mode'), value: modeLabel(row) },
@@ -1386,6 +1423,13 @@ function storageMenuItems(entry: HTMLElement): MenuItem[] {
   return [
     { key: 'camera', label: t('components.entry_menu.open_camera'), icon: CameraIcon, hide: row.removed, to: cameraPath(row.name) },
     {
+      key: 'locks',
+      label: t('components.timeline.locked_recordings'),
+      icon: LockIcon,
+      hide: row.removed || row.lockedBytes <= 0,
+      onClick: () => showLocks(row),
+    },
+    {
       key: 'delete',
       label: t('views.metrics.delete_recordings'),
       tooltip: row.recordingEnabled ? t('views.metrics.delete_recordings_recording') : undefined,
@@ -1396,6 +1440,21 @@ function storageMenuItems(entry: HTMLElement): MenuItem[] {
       onClick: () => confirmDeleteRecordings(row),
     },
   ];
+}
+
+function showLocks(row: CameraStorageRow) {
+  locksCameraId.value = row.id;
+  openRecordingLocks();
+}
+
+function openLockedCamera(lock: RecordingLock) {
+  const name = cameraNameMap.value.get(lock.cameraId);
+  if (name) router.push({ path: cameraPath(name), query: { startTs: String(lock.startMs) } });
+}
+
+async function unlockRecordings(lockId: string): Promise<void> {
+  await recordingLocks.unlock(lockId);
+  refreshStorageStats();
 }
 
 function confirmDeleteRecordings(row: CameraStorageRow) {
@@ -1442,13 +1501,6 @@ function roughDays(days: number): string {
 function cameraLimits(retentionDays: number, maxStorageGB: number): string {
   const days = retentionDays > 0 ? t('views.metrics.days_count', { count: retentionDays }) : t('views.metrics.unlimited');
   return maxStorageGB > 0 ? `${days} · ${formatGB(maxStorageGB)}` : days;
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes >= 1e12) return `${(bytes / 1e12).toFixed(2)} TB`;
-  if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(2)} GB`;
-  if (bytes >= 1e6) return `${(bytes / 1e6).toFixed(0)} MB`;
-  return `${(bytes / 1e3).toFixed(0)} KB`;
 }
 
 function formatSeconds(sec: number): string {
@@ -1664,20 +1716,57 @@ onUnmounted(() => {
   text-align: right;
 }
 
-.storage-health {
+.storage-overview {
+  container: storage-overview / inline-size;
+}
+
+.storage-sections > section + section {
   margin-top: 1.5rem;
   padding-top: 1.5rem;
   border-top: 1px solid var(--border-color);
 }
 
-@media (min-width: 48rem) {
-  .storage-health {
+@container storage-overview (width >= 36rem) {
+  .storage-sections {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.75rem;
+  }
+
+  .storage-sections > section:nth-child(2) {
     margin-top: 0;
     padding-top: 0;
     padding-left: 1.75rem;
     border-top: 0;
     border-left: 1px solid var(--border-color);
   }
+
+  .storage-sections > section:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+}
+
+@container storage-overview (width >= 60rem) {
+  .storage-sections {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .storage-sections > section:nth-child(3) {
+    grid-column: auto;
+    margin-top: 0;
+    padding-top: 0;
+    padding-left: 1.75rem;
+    border-top: 0;
+    border-left: 1px solid var(--border-color);
+  }
+}
+
+.locked-size {
+  cursor: pointer;
+}
+
+.locked-size:hover {
+  text-decoration: underline;
 }
 
 :deep(.stream-stopped > td:not([rowspan])) {
@@ -1704,6 +1793,12 @@ onUnmounted(() => {
 
 .health-meter-over .health-meter-fill {
   background: var(--p-tag-warn-color);
+}
+
+.health-meter-mark::before {
+  content: '';
+  position: absolute;
+  inset: -8px -12px;
 }
 
 .health-meter-mark {

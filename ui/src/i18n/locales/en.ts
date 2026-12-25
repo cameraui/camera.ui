@@ -3192,6 +3192,7 @@ export default {
       inference: 'Inference',
       less_than_day: 'Less than a day',
       limits_global: 'Global',
+      locked: 'Locked',
       longest_wait: 'Longest Wait (1 h)',
       lost_high_only: '{duration}, higher quality only',
       lost_none: 'Nothing',

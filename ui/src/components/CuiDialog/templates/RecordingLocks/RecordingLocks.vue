@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-3">
-    <span v-if="!lockIds && shown.length" class="text-muted text-sm">{{ $t('components.recording_locks.total', { size: formatBytes(totalBytes) }) }}</span>
+    <span v-if="!lockIds && shown.length" class="text-muted text-sm">{{ $t('components.recording_locks.total', { size: formatStorageSize(totalBytes) }) }}</span>
 
     <div v-if="loading" class="flex flex-col gap-2">
       <Skeleton v-for="i in 3" :key="i" height="60px" border-radius="12px" />
@@ -53,7 +53,7 @@
 </template>
 
 <script setup lang="ts">
-import { extractErrorMessage, formatBytes } from '@/common/utils.js';
+import { extractErrorMessage, formatStorageSize } from '@/common/utils.js';
 import { DAY_MS, LOCK_DAYS } from '@/components/CuiTimelineLock/types.js';
 import { useLockLabels } from '@/components/CuiTimelineLock/useLockLabels.js';
 
@@ -89,7 +89,7 @@ const durationItems = computed<MenuItem[]>(() =>
 );
 
 function details(lock: RecordingLock): string {
-  const parts = [formatBytes(lock.bytes)];
+  const parts = [formatStorageSize(lock.bytes)];
   if (lock.source === 'record') parts.push(t('components.recording_locks.from_record'));
   return parts.join(' · ');
 }

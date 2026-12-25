@@ -729,6 +729,7 @@ declare module 'vue' {
     'ITabler:check': typeof import('~icons/tabler/check')['default']
     'ITabler:chevronLeft': typeof import('~icons/tabler/chevron-left')['default']
     'ITabler:clockPlay': typeof import('~icons/tabler/clock-play')['default']
+    'ITabler:cornerDownRight': typeof import('~icons/tabler/corner-down-right')['default']
     'ITabler:cut': typeof import('~icons/tabler/cut')['default']
     'ITabler:dotsVertical': typeof import('~icons/tabler/dots-vertical')['default']
     'ITabler:download': typeof import('~icons/tabler/download')['default']
