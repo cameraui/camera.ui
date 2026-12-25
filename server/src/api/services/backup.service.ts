@@ -78,6 +78,7 @@ const TEMP_FOLDER_SUFFIX = /^[A-Za-z0-9]{6}$/;
 const STALE_TEMP_FOLDER_MS = 60 * 60 * 1000;
 const PACKING_RESERVE_BYTES = 512 * 1024 * 1024;
 const PACKING_ATTEMPTS = 3;
+const BACKUP_INFO_NAME = 'camera.ui.backup.json';
 const SUMMARY_TIMEOUT_MS = 60_000;
 const SOURCE_BROWSE_MS = 2000;
 const JOB_EMIT_INTERVAL_MS = 500;
@@ -488,7 +489,7 @@ export class BackupService {
         ingress: !!this.configService.INGRESS_TRUST_IP,
         excluded: await this.measureIgnored(contents.ignored),
       };
-      const infoFile = join(backupDirectory, 'camera.ui.backup.json');
+      const infoFile = join(backupDirectory, BACKUP_INFO_NAME);
       await writeJson(infoFile, info);
 
       await this.packBackup({ file: backupFile, infoFile, include, contents, snapshots, size, timestamp, key }, progress);
@@ -522,12 +523,13 @@ export class BackupService {
             gzip: true,
             cwd: storage,
             filter: (path, entry) => {
-              if (path === infoFile || snapshotPaths.has(path)) return true;
               const absolute = resolve(storage, path);
+              if (absolute === infoFile || snapshotPaths.has(absolute)) return true;
               return !replaced.has(absolute) && include(absolute, entry as Stats);
             },
             onWriteEntry: (entry) => {
-              const absolute = entry.absolute ?? '';
+              // tar writes paths with / on Windows too
+              const absolute = resolve(entry.absolute ?? '');
               done += contents.files.get(absolute) ?? 0;
               progress('packing', done, size);
               entry.path = absolute === infoFile ? basename(infoFile) : `storage/${snapshotPaths.get(absolute) ?? entry.path}`;
@@ -695,8 +697,9 @@ export class BackupService {
         throw this.unpackError(error);
       }
 
-      const infoPath = join(stagingPath, 'camera.ui.backup.json');
+      const infoPath = join(stagingPath, BACKUP_INFO_NAME);
       const storagePath = join(stagingPath, 'storage');
+      if (!(await pathExists(infoPath)) && (await pathExists(storagePath))) await this.repairLayout(storagePath, infoPath);
       if (!(await pathExists(infoPath)) || !(await pathExists(storagePath))) {
         throw new RestoreError('The file is not a camera.ui backup archive.');
       }
@@ -732,6 +735,23 @@ export class BackupService {
       await remove(stagingPath).catch(() => {});
       throw error;
     }
+  }
+
+  private async repairLayout(storagePath: string, infoPath: string): Promise<void> {
+    const entries = await readdir(storagePath, { recursive: true });
+    const misplaced = entries.find((entry) => basename(entry) === BACKUP_INFO_NAME && basename(dirname(entry)).startsWith(TEMP_FOLDER_PREFIX));
+    if (!misplaced) return;
+
+    const packed = dirname(join(storagePath, misplaced));
+    const snapshot = join(packed, 'snapshot');
+    await move(join(storagePath, misplaced), infoPath);
+    for (const entry of await readdir(snapshot, { recursive: true, withFileTypes: true }).catch(() => [])) {
+      const file = join(entry.parentPath, entry.name);
+      if (entry.isFile()) await move(file, join(storagePath, relative(snapshot, file)), { overwrite: true });
+    }
+
+    await remove(packed);
+    for (let folder = dirname(packed); folder !== storagePath && !(await readdir(folder)).length; folder = dirname(folder)) await remove(folder);
   }
 
   private archiveKey(keyId: string, provided: string | undefined): Buffer {
