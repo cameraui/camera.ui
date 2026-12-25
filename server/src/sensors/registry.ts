@@ -1484,16 +1484,13 @@ export class SensorRegistry {
     const entries: DBSensorHistoryEntry[] = [];
 
     for (const sensorId of sensorIds) {
-      const seeded = new Set<string>();
-
       for (const { value } of this.dbs.sensorHistoryDB.getRange({ start: `${sensorId}:${stamp(from)}`, end: `${sensorId}:${stamp(to)};`, limit: 500 })) {
-        seeded.add(value.property);
         entries.push(value);
       }
 
       const before: DBSensorHistoryEntry[] = [];
       for (const { value } of this.dbs.sensorHistoryDB.getRange({ start: `${sensorId}:${stamp(from)}`, end: `${sensorId}:`, reverse: true, limit: 200 })) {
-        if (seeded.has(value.property) || before.some((entry) => entry.property === value.property)) continue;
+        if (before.some((entry) => entry.property === value.property)) continue;
         before.push(value);
       }
 
