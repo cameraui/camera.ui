@@ -92,7 +92,7 @@
     "reflect-metadata": "^0.2.2",
     "semver": "^7.8.6",
     "socket.io": "^4.8.4",
-    "systeminformation": "^6.0.2",
+    "systeminformation": "^6.0.4",
     "tar": "^8.1.9",
     "tsyringe": "^4.10.0",
     "undici": "^8.14.1",
