@@ -2,6 +2,38 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.6.8]
+
+### Added
+
+- **Metrics shows how much storage locked recordings take.** In total in the storage overview and per camera in the table, where a click on the amount opens the locks. Needs the NVR plugin 1.9.4. See [Storage & retention](https://docs.cameraui.com/recording/storage#keeping-an-eye-on-usage).
+
+### Changed
+
+- **The first setup picks NCNN on computers with an AMD GPU.** Detection then runs on the GPU instead of the CPU. See [Object detection & AI backends](https://docs.cameraui.com/detection/ai-backends).
+
+- **Cameras need less memory.** Hardware decoding takes less per camera, most of all with 4K H.265, and on Linux the memory an event needed is free again afterwards.
+
+- **Detection needs less CPU.** Checking a camera's picture for motion and preparing it for detection takes less work, most of all on Intel and AMD processors.
+
+- **FFmpeg 8.1.4.** camera.ui's video processing and the bundled FFmpeg move to FFmpeg 8.1.4 with the security fixes of the 8.1 branch.
+
+### Fixed
+
+- **The detection trace shows everything the camera reported.** When object assist found only some of the reported objects, the others were missing from the trace. Boxes from object assist are now labelled as such, no longer as camera AI. See [Events & detections](https://docs.cameraui.com/detection/events-and-detections#the-detection-trace).
+
+- **A damaged H.265 stream can no longer crash a camera's detection on Macs.** This could happen with hardware decoding when parts of the video got lost on the way.
+
+- **AI descriptions know what a door did.** When it opened or closed during an event, the model now also learns the state before. This applies to every sensor on the floor plan.
+
+- **Backups made on Windows can be restored.** Restoring one ended with the message that the file is not a camera.ui backup. Backups you already have work after the update too.
+
+- **Backups keep the known faces intact.** When a face was saved while the backup was made, the faces in it could be damaged. Make a new backup after the update if you rely on an older one.
+
+- **Smaller fixes in the interface.**
+  - The fingerprint of the server under Instances opens from a button next to the search, before it sat under the plus button
+  - Locked recordings also show on the timeline of an opened event
+
 ## [2.6.7]
 
 ### After the update
