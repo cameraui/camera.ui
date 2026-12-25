@@ -52,6 +52,7 @@
       :show-date="false"
       :md-breakpoint="mdBreakpoint"
       :only-events="findKeys"
+      :locks="recordingLocks.locks.value"
       class="flex w-full border-t-[1px] border-color"
       :class="mdBreakpoint ? 'h-full min-h-0' : 'h-[200px] shrink-0'"
       :card-class="{
@@ -60,6 +61,7 @@
       flat-card
       :locale-settings="timelineLocaleSettings"
       @scrolling="onTimelineScroll"
+      @lock-select="openRecordingLocks"
     >
       <template #find="{ layout }">
         <CuiFindObjectView :layout @open="openFindMatch" @show-all="showAllSimilar" />
@@ -69,7 +71,7 @@
 </template>
 
 <script setup lang="ts">
-import { CuiTimeline, useEventStore, useNvrPlayback, useRecordingExport } from '@camera.ui/nvr';
+import { CuiTimeline, useEventStore, useNvrPlayback, useRecordingExport, useRecordingLocks } from '@camera.ui/nvr';
 import DownloadIcon from '~icons/tabler/download';
 import TraceIcon from '~icons/tabler/list-search';
 import SparklesIcon from '~icons/tabler/sparkles';
@@ -81,7 +83,7 @@ import type CuiCameraCard from '@/components/CuiCameraCard/CuiCameraCard.vue';
 import type { SimilarSearchRequest } from '@/components/CuiSimilarPicker/types.js';
 import type { SimilarResultOpen } from '@/components/CuiSimilarResults/types.js';
 import type { DialogRefProps } from '@/composables/useCuiDialog.js';
-import type { EventDescription } from '@camera.ui/nvr';
+import type { EventDescription, RecordingLock } from '@camera.ui/nvr';
 import type { StreamingRole } from '@camera.ui/sdk';
 import type { DynamicDialogInstance } from 'openvue/dynamicdialogoptions';
 import type { Ref } from 'vue';
@@ -128,8 +130,14 @@ const nvrController = useNvrPlayback(
   { sourceRole: playbackSourceRole },
 );
 
-const isLoading = computed(() => Boolean(dialogRefProps.loading?.value));
 const isAdmin = computed(() => hasPermission(undefined, 'admin'));
+const recordingLocks = useRecordingLocks(
+  computed(() => camera.value._id),
+  isAdmin,
+);
+const { openRecordingLocks } = useRecordingLocksDialog(recordingLocks, jumpToLock);
+
+const isLoading = computed(() => Boolean(dialogRefProps.loading?.value));
 const showDescription = computed(() => headerToggles[0] ?? false);
 const currentDescription = computed<EventDescription | undefined>(() => {
   return cuiTimelineRef.value?.currentEventDescription;
@@ -178,6 +186,12 @@ function openFindMatch({ event, camera: matchCamera, timestamp }: SimilarResultO
 function showAllSimilar(requests: SimilarSearchRequest[]): void {
   dialogRef.value.close();
   openSimilarSearch(requests);
+}
+
+function jumpToLock(lock: RecordingLock): void {
+  timelineSegment.value = 'timeline';
+  nvrController.play(lock.startMs * 1000);
+  cuiTimelineRef.value?.scrollToTime(lock.startMs);
 }
 
 function onTimelineScroll(scrolling: boolean) {
