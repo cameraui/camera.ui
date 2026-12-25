@@ -2,8 +2,8 @@ import { IS_DEV, IS_ELECTRON } from '@camera.ui/common/utils';
 import { ensureDir, move, pathExists, readJson, remove, writeJson } from 'fs-extra/esm';
 import { fork } from 'node:child_process';
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
-import { createReadStream, createWriteStream, existsSync } from 'node:fs';
-import { appendFile, lstat, mkdtemp, open, readdir, stat, statfs, utimes, writeFile } from 'node:fs/promises';
+import { constants, createReadStream, createWriteStream, existsSync } from 'node:fs';
+import { appendFile, copyFile, lstat, mkdtemp, open, readdir, stat, statfs, utimes, writeFile } from 'node:fs/promises';
 import { platform, tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { pipeline } from 'node:stream/promises';
@@ -85,6 +85,9 @@ const IGNORED_MEASURE_MS = 3000;
 const SQLITE_HEADER = Buffer.from('SQLite format 3\0');
 const SQLITE_SIDE_FILES = ['-wal', '-shm', '-journal'];
 const SQLITE_BUSY_TIMEOUT_MS = 5000;
+const BOLT_MAGIC = 0xed0cdaed;
+const BOLT_META_BYTES = 80;
+const BOLT_COPY_ATTEMPTS = 20;
 
 export interface BackupOptions {
   localStorage?: Partial<UiLocalStorage>;
@@ -95,9 +98,11 @@ export interface BackupOptions {
 
 type BackupProgress = (phase: BackupJobPhase, done: number, total: number) => void;
 
+type DatabaseSnapshot = (source: string, target: string) => Promise<boolean>;
+
 interface BackupContents {
   files: Map<string, number>;
-  sqlite: string[];
+  databases: Map<string, DatabaseSnapshot>;
   ignored: string[];
   skipped?: Set<string>;
 }
@@ -465,7 +470,7 @@ export class BackupService {
         return stats.isFile();
       };
 
-      const contents: BackupContents = { files: new Map(), sqlite: [], ignored: [] };
+      const contents: BackupContents = { files: new Map(), databases: new Map(), ignored: [] };
       await this.collect(resolve(this.configService.STORAGE_PATH), include, excluded, contents);
       const snapshots = await this.takeSnapshots(join(backupDirectory, 'snapshot'), contents, progress);
       const size = [...contents.files.values()].reduce((sum, bytes) => sum + bytes, 0);
@@ -565,7 +570,9 @@ export class BackupService {
       }
 
       contents.files.set(child, stats.size);
-      if (stats.size >= SQLITE_HEADER.length && (await isSqlite(child))) contents.sqlite.push(child);
+      if (stats.size < SQLITE_HEADER.length) continue;
+      if (await isSqlite(child)) contents.databases.set(child, snapshotSqlite);
+      else if (await readBoltMeta(child)) contents.databases.set(child, snapshotBolt);
     }
   }
 
@@ -573,7 +580,7 @@ export class BackupService {
     const storage = resolve(this.configService.STORAGE_PATH);
     const snapshots = new Map<string, string>();
     const skipped = new Set<string>();
-    const total = contents.sqlite.length + 1;
+    const total = contents.databases.size + 1;
     progress('snapshot', 0, total);
 
     const database = this.configService.DATABASE_PATH && resolve(this.configService.DATABASE_PATH);
@@ -591,15 +598,16 @@ export class BackupService {
     }
     progress('snapshot', 1, total);
 
-    for (const [index, file] of contents.sqlite.entries()) {
+    let done = 1;
+    for (const [file, snapshot] of contents.databases) {
       const target = join(directory, relative(storage, file));
-      if (await snapshotSqlite(file, target)) {
+      if (await snapshot(file, target)) {
         snapshots.set(file, target);
         for (const suffix of SQLITE_SIDE_FILES) skipped.add(file + suffix);
       } else {
         this.logger.debug(`Could not take a snapshot of ${file}, copying it as it is`);
       }
-      progress('snapshot', index + 2, total);
+      progress('snapshot', ++done, total);
     }
 
     for (const [live, copy] of snapshots) {
@@ -918,6 +926,36 @@ async function snapshotSqlite(source: string, target: string): Promise<boolean> 
   } finally {
     db?.close();
   }
+}
+
+async function readBoltMeta(path: string): Promise<Buffer | null> {
+  const file = await open(path, 'r').catch(() => null);
+  if (!file) return null;
+  try {
+    const metas = Buffer.alloc(BOLT_META_BYTES * 2);
+    await file.read(metas, 0, BOLT_META_BYTES, 0);
+    if (metas.readUInt32LE(16) !== BOLT_MAGIC) return null;
+    await file.read(metas, BOLT_META_BYTES, BOLT_META_BYTES, metas.readUInt32LE(24));
+    return metas;
+  } finally {
+    await file.close();
+  }
+}
+
+async function snapshotBolt(source: string, target: string): Promise<boolean> {
+  try {
+    await ensureDir(dirname(target));
+    for (let attempt = 0; attempt < BOLT_COPY_ATTEMPTS; attempt++) {
+      const before = await readBoltMeta(source);
+      await copyFile(source, target, constants.COPYFILE_FICLONE);
+      const after = await readBoltMeta(source);
+      if (before && after?.equals(before)) return true;
+    }
+  } catch {
+    // the caller packs the live file
+  }
+  await remove(target).catch(() => {});
+  return false;
 }
 
 async function folderSize(path: string, deadline: number): Promise<number | undefined> {
