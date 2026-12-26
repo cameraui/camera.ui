@@ -111,8 +111,19 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
     handler: controller.unmute.bind(controller),
     schema: {
       tags: ['Notifications'],
-      summary: 'End the mute of the current user, or of the given cameras',
+      summary: 'End the mute of the current user or of the given cameras, or with a scope the one an automation set, for everyone and cameras only as admin',
       querystring: notificationUnmuteQuerySchema,
+    },
+  });
+
+  app.route({
+    url: '/mute',
+    method: 'GET',
+    onRequest: [validJWTNeeded],
+    handler: controller.muteState.bind(controller),
+    schema: {
+      tags: ['Notifications'],
+      summary: 'Show whether an automation muted push for everyone, the current user or single cameras',
     },
   });
 

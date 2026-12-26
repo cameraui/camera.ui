@@ -1,7 +1,7 @@
 import { createReadStream } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 
-import { DeviceForbiddenError } from '../../manager/notificationManager.js';
+import { DeviceForbiddenError, isAdminRole } from '../../manager/notificationManager.js';
 import { DeviceInputError } from '../../manager/webPushNotifier.js';
 import { NotificationsService } from '../services/notifications.service.js';
 
@@ -71,8 +71,21 @@ export class NotificationsController {
 
   public async unmute(req: FastifyRequest<AuthLoginRequest & NotificationsUnmuteRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      const settings = await this.service.unmute(req.locals.user!._id, req.query.cameraIds);
+      const { scope, cameraIds } = req.query;
+      const { _id: userId, role } = req.locals.user!;
+      if (scope && scope !== 'user' && !isAdminRole(role)) {
+        return reply.code(403).send({ statusCode: 403, message: 'Only an admin can end a mute that applies to others' });
+      }
+      const settings = scope ? await this.service.liftMute(userId, scope) : await this.service.unmute(userId, cameraIds);
       return reply.code(200).send(settings);
+    } catch (error: any) {
+      return reply.code(500).send({ statusCode: 500, message: error.message });
+    }
+  }
+
+  public async muteState(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
+    try {
+      return reply.code(200).send(this.service.muteState(req.locals.user!._id));
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
     }

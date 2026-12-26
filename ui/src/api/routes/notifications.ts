@@ -1,3 +1,5 @@
+import { isAxiosError } from 'axios';
+
 import { i18n } from '@/i18n/index.js';
 import { axiosInstance as api } from '..';
 
@@ -6,6 +8,8 @@ import type {
   DBNotificationSettings,
   MethodKeys,
   NotificationFilter,
+  NotificationMuteScope,
+  NotificationMuteState,
   NotificationPage,
   NotifierDeviceWithSource,
   ResolvedNotification,
@@ -49,9 +53,19 @@ export async function muteNotificationsFn({ minutes, cameraIds }: { minutes?: nu
   return response.data;
 }
 
-export async function unmuteNotificationsFn({ cameraIds }: { cameraIds?: string[] }): Promise<DBNotificationSettings> {
-  const response: AxiosResponse<DBNotificationSettings> = await api.delete('/notifications/mute', { params: { cameraIds: cameraIds?.join(',') } });
+export async function unmuteNotificationsFn({ cameraIds, scope }: { cameraIds?: string[]; scope?: NotificationMuteScope }): Promise<DBNotificationSettings> {
+  const response: AxiosResponse<DBNotificationSettings> = await api.delete('/notifications/mute', { params: { cameraIds: cameraIds?.join(','), scope } });
   return response.data;
+}
+
+export async function getNotificationMuteFn({ signal }: { signal: AbortSignal }): Promise<NotificationMuteState> {
+  try {
+    const response: AxiosResponse<NotificationMuteState> = await api.get('/notifications/mute', { signal });
+    return response.data;
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === 404) return { everyone: false, user: false, cameras: [] };
+    throw error;
+  }
 }
 
 export async function listNotifierDevicesFn({ signal }: { signal: AbortSignal }): Promise<NotifierDeviceWithSource[]> {
@@ -137,6 +151,7 @@ export class NotificationsQuery {
 
   private queryActivator = ref<{ name: MethodKeys<NotificationsQuery>; enabled: boolean }[]>([
     { name: 'getSettingsQuery', enabled: true },
+    { name: 'getMuteQuery', enabled: true },
     { name: 'listDevicesQuery', enabled: true },
     { name: 'listSourcesQuery', enabled: true },
     { name: 'getHistoryQuery', enabled: true },
@@ -188,9 +203,18 @@ export class NotificationsQuery {
   public unmuteQuery() {
     return useMutation({
       mutationFn: unmuteNotificationsFn,
-      onSuccess: (saved) => {
+      onSuccess: (saved, { scope }) => {
         this._queryClient.setQueryData(['notifications', 'settings'], saved);
+        if (scope) return this._queryClient.invalidateQueries({ queryKey: ['notifications', 'mute'] });
       },
+    });
+  }
+
+  public getMuteQuery() {
+    return useQueryEnhanced({
+      queryKey: ['notifications', 'mute'],
+      queryFn: ({ signal }) => getNotificationMuteFn({ signal }),
+      enabled: () => this.queryActivator.value.some((q) => q.name === 'getMuteQuery' && q.enabled),
     });
   }
 

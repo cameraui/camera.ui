@@ -1,6 +1,8 @@
 import { NotificationsQuery } from '@/api/routes/notifications.js';
 import { formatDayTime } from '@/common/utils.js';
 
+import type { NotificationMuteScope } from '@shared/types';
+
 export const MUTE_HOURS = [1, 8, 24];
 
 export function useNotificationMute() {
@@ -11,12 +13,18 @@ export function useNotificationMute() {
   const now = useNow({ scheduler: (tick) => useIntervalFn(tick, 30_000) });
 
   const { data: settings, refetch } = notificationsQuery.getSettingsQuery();
+  const { data: automationMute, refetch: refetchAutomationMute } = notificationsQuery.getMuteQuery();
   const { mutate: mute } = notificationsQuery.muteQuery();
-  const { mutate: unmute } = notificationsQuery.unmuteQuery();
+  const { mutate: unmute, isPending: unmuting } = notificationsQuery.unmuteQuery();
 
   const mutedUntil = computed(() => activeUntil(settings.value?.mutedUntil));
 
-  watch(notificationsSocket.muteRevision, () => refetch());
+  const mutedByAutomation = computed(() => Boolean(automationMute.value?.everyone || automationMute.value?.user));
+
+  watch(notificationsSocket.muteRevision, () => {
+    refetch();
+    refetchAutomationMute();
+  });
 
   function activeUntil(until: number | null | undefined): number | undefined {
     if (until === null) return Infinity;
@@ -49,5 +57,9 @@ export function useNotificationMute() {
     unmute({ cameraIds });
   }
 
-  return { mutedUntil, cameraMutedUntil, muteLabel, muteFor, unmute: unmuteNow };
+  function unmuteAutomation(scope: NotificationMuteScope): void {
+    unmute({ scope });
+  }
+
+  return { mutedUntil, automationMute, mutedByAutomation, unmuting, cameraMutedUntil, muteLabel, muteFor, unmute: unmuteNow, unmuteAutomation };
 }

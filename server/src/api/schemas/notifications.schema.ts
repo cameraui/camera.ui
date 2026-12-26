@@ -31,6 +31,7 @@ export const notificationUnmuteQuerySchema = zod.object({
     .max(100_000)
     .transform((value) => value.split(','))
     .optional(),
+  scope: zod.enum(['everyone', 'user', 'cameras']).optional(),
 });
 
 export const registerDeviceSchema = zod.object({
@@ -81,6 +82,7 @@ export const notificationClearQuerySchema = zod.object({
 export type NotificationSettingsInput = zod.output<typeof notificationSettingsSchema>;
 export type NotificationMuteInput = zod.output<typeof notificationMuteSchema>;
 export type NotificationUnmuteQueryInput = zod.output<typeof notificationUnmuteQuerySchema>;
+export type NotificationMuteScope = NonNullable<NotificationUnmuteQueryInput['scope']>;
 export type RegisterDeviceInput = zod.output<typeof registerDeviceSchema>;
 export type UpdateDeviceInput = zod.output<typeof updateDeviceSchema>;
 export type DeviceParamsInput = zod.output<typeof deviceParamsSchema>;

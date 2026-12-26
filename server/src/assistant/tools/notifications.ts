@@ -81,7 +81,8 @@ export function createNotificationTools(registry: AssistantToolRegistry): CoreTo
     });
 
     const delivered = results.filter((r) => r.ok).length;
-    return { ok: delivered > 0, devices: own.length, delivered, image: eventId ?? camera, video: Boolean(videoUrl) };
+    const notSent = [...new Set(results.flatMap((r) => r.error ?? []))];
+    return { ok: delivered > 0, devices: own.length, delivered, ...(notSent.length && { notSent }), image: eventId ?? camera, video: Boolean(videoUrl) };
   });
 
   return [sendNotification];

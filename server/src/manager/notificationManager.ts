@@ -33,8 +33,8 @@ import type { Promisify } from '@camera.ui/rpc';
 import type { Notification, NotifierDevice, NotifierInterface, PluginInterface } from '@camera.ui/sdk';
 import type { Database } from '../api/database/index.js';
 import type { DBNotificationEntry, DBNotificationSettings, DBRoles, NotificationLogBurst, StoredNotification } from '../api/database/types.js';
-import type { NotificationFilter, NotificationListQueryInput } from '../api/schemas/notifications.schema.js';
-import type { NotificationPage, NotificationSourceCount } from '../api/types/index.js';
+import type { NotificationFilter, NotificationListQueryInput, NotificationMuteScope } from '../api/schemas/notifications.schema.js';
+import type { NotificationMuteState, NotificationPage, NotificationSourceCount } from '../api/types/index.js';
 import type { InternalEventBus, InternalEventPayload, PluginEventPayload } from '../internal-bus.js';
 import type { Plugin } from '../plugins/plugin.js';
 import type { ProxyServer } from '../rpc/index.js';
@@ -338,9 +338,13 @@ export class NotificationManager {
     const eligibleUserIds: string[] = [];
     const outsideBell = new Set<string>();
     const muted = new Set<string>();
+    const held = new Map<string, string>();
     for (const userId of userIds) {
       const settings = await this.notificationsService.getSettings(userId);
-      if (!settings.enabled) continue;
+      if (!settings.enabled) {
+        held.set(userId, 'notifications are turned off for this user');
+        continue;
+      }
       if (source.kind === 'plugin' && settings.sources?.[source.id] === false) continue;
       if (source.kind === 'system' && settings.systemTypes?.[source.id] === false) continue;
       if (source.kind === 'sensor' && !sensorPushWanted(settings, source.id, resolved.data?.sensorType)) continue;
@@ -349,11 +353,16 @@ export class NotificationManager {
       recipients.push(userId);
       if (!shownInBell(resolved, settings.bell)) outsideBell.add(userId);
 
-      if (
-        resolved.severity !== Severity.Critical &&
-        (globalSuppressed || cameraSuppressed || settings.suppressed || isMutedFor(settings, cameraId, now) || this.inQuietHours(settings))
-      ) {
+      let reason: string | undefined;
+      if (globalSuppressed) reason = 'an automation muted notifications for everyone';
+      else if (cameraSuppressed) reason = 'an automation muted this camera';
+      else if (settings.suppressed) reason = 'an automation muted this user';
+      else if (isMutedFor(settings, cameraId, now)) reason = 'muted by the user';
+      else if (this.inQuietHours(settings)) reason = 'quiet hours';
+
+      if (reason && resolved.severity !== Severity.Critical) {
         muted.add(userId);
+        held.set(userId, reason);
         continue;
       }
 
@@ -378,7 +387,10 @@ export class NotificationManager {
         targets.map(async (deviceId): Promise<NotifyResult> => {
           const target = targetDevices.get(deviceId);
           if (!target) return { pluginName: '', deviceId, ok: false, error: 'device not found' };
-          if (!wanted(target.device)) return { pluginName: target.pluginName, deviceId, ok: false, error: 'device off or muted' };
+          if (!wanted(target.device)) {
+            const error = (target.device.active ? held.get(target.device.ownerUserId) : undefined) ?? 'device off or muted';
+            return { pluginName: target.pluginName, deviceId, ok: false, error };
+          }
           if (inPage(target.device, target.proxy)) return { pluginName: target.pluginName, deviceId, ok: true };
           const [result] = await this.dispatchBatch(target.pluginName, target.proxy, [deviceId], pushFor(target.device));
           return result;
@@ -413,10 +425,12 @@ export class NotificationManager {
 
   public async setGlobalSuppressed(suppressed: boolean): Promise<void> {
     await this.dbs.commit(this.dbs.settingsDB, 'settings', (current) => (current ? { ...current, notificationsSuppressed: suppressed } : undefined));
+    this.muteChangedForAll();
   }
 
   public async setUserSuppressed(userId: string, suppressed: boolean): Promise<void> {
     await this.notificationsService.patchSettings(userId, { suppressed });
+    this.muteChanged(userId);
   }
 
   public isCameraSuppressed(cameraId: string | undefined): boolean {
@@ -432,6 +446,23 @@ export class NotificationManager {
       else muted.delete(cameraId);
       return { ...current, notificationsMutedCameras: [...muted] };
     });
+    this.muteChangedForAll();
+  }
+
+  public muteState(userId: string): NotificationMuteState {
+    const muted = this.dbs.settingsDB.get('settings')?.notificationsMutedCameras ?? [];
+    return {
+      everyone: this.isGloballySuppressed(),
+      user: this.dbs.notificationsDB.get(userId)?.suppressed === true,
+      cameras: muted.flatMap((id) => this.dbs.camerasDB.get(id)?.name ?? []),
+    };
+  }
+
+  public async liftMute(userId: string, scope: NotificationMuteScope): Promise<void> {
+    if (scope === 'user') return this.setUserSuppressed(userId, false);
+    if (scope === 'everyone') return this.setGlobalSuppressed(false);
+    await this.dbs.commit(this.dbs.settingsDB, 'settings', (current) => (current ? { ...current, notificationsMutedCameras: [] } : undefined));
+    this.muteChangedForAll();
   }
 
   public async registerDevice(pluginName: string, ownerUserId: string, input: Record<string, unknown>, sessionDeviceId?: string): Promise<NotifierDevice> {
@@ -801,6 +832,10 @@ export class NotificationManager {
     return pluginId && this.pluginsService.getPluginById(pluginId)?.displayName;
   }
 
+  private muteChangedForAll(): void {
+    for (const user of this.usersService.list()) this.muteChanged(user._id);
+  }
+
   private emitToUser(userId: string, event: string, payload: unknown): void {
     try {
       const socketService = inject('socketService');
@@ -883,7 +918,7 @@ export class NotificationManager {
   }
 }
 
-function isAdminRole(role: DBRoles): boolean {
+export function isAdminRole(role: DBRoles): boolean {
   return role === 'master' || role === 'admin';
 }
 

@@ -1715,6 +1715,12 @@ export interface NotificationsUnmuteRequest {
   Querystring: NotificationUnmuteQueryInput;
 }
 
+export interface NotificationMuteState {
+  everyone: boolean;
+  user: boolean;
+  cameras: string[];
+}
+
 export interface NotificationPage {
   items: StoredNotification[];
   cursor?: string;

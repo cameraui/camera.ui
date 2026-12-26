@@ -54,7 +54,7 @@ export {
   notificationSourceId,
 } from '../../server/src/manager/types.js';
 export { NOTIFICATION_BELL_GROUPS, NOTIFICATION_FILTERS, WEB_PUSH_NOTIFIER } from '../../server/src/api/schemas/notifications.schema.js';
-export type { NotificationBellGroup, NotificationBellSettings, NotificationFilter } from '../../server/src/api/schemas/notifications.schema.js';
+export type { NotificationBellGroup, NotificationBellSettings, NotificationFilter, NotificationMuteScope } from '../../server/src/api/schemas/notifications.schema.js';
 export type * from '../../server/src/mqtt/types.js';
 export * from '../../server/src/plugins/schema.js';
 export * from '../../server/src/plugins/types.js';

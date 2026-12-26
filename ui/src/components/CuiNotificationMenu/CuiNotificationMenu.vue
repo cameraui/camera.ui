@@ -2,7 +2,7 @@
   <div>
     <Button severity="secondary" text class="cui-button p-2 text-color" @click="toggleMenu">
       <template #icon>
-        <i-solar:bell-off-bold v-if="notificationsEnabled && mutedUntil" class="w-6 h-6" />
+        <i-solar:bell-off-bold v-if="notificationsEnabled && (mutedUntil || mutedByAutomation)" class="w-6 h-6" />
         <i-solar:bell-bold v-else class="w-6 h-6" />
         <Badge v-if="notificationsEnabled && unreadCount" class="absolute min-w-[8px] w-[8px] h-[8px] right-[10px] top-[7px]"></Badge>
       </template>
@@ -147,7 +147,7 @@ const notificationsQuery = new NotificationsQuery();
 const notificationsSocket = useNotificationsSocket();
 
 const { data: settings, isLoading: settingsLoading } = notificationsQuery.getSettingsQuery();
-const { mutedUntil, muteFor, unmute } = useNotificationMute();
+const { mutedUntil, mutedByAutomation, muteFor, unmute } = useNotificationMute();
 
 const notificationsMenuRef = useTemplateRef<InstanceType<typeof CuiPopoverSheet>>('notificationsMenuRef');
 const listRef = useTemplateRef<HTMLElement>('listRef');

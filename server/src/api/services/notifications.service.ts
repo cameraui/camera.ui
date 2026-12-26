@@ -8,8 +8,8 @@ import type { NotifierDeviceWithSource, SourcesListing } from '../../manager/typ
 import type { ProxyServer } from '../../rpc/index.js';
 import type { Database } from '../database/index.js';
 import type { DBNotificationSettings, DBRoles, StoredNotification } from '../database/types.js';
-import type { NotificationListQueryInput } from '../schemas/notifications.schema.js';
-import type { NotificationPage } from '../types/index.js';
+import type { NotificationListQueryInput, NotificationMuteScope } from '../schemas/notifications.schema.js';
+import type { NotificationMuteState, NotificationPage } from '../types/index.js';
 
 export interface RegisterDeviceInput {
   pluginName: string;
@@ -66,6 +66,15 @@ export class NotificationsService {
       const mutedCameras = Object.fromEntries(Object.entries(muted).filter(([cameraId]) => !cameraIds.includes(cameraId)));
       return { ...settings, mutedCameras };
     });
+  }
+
+  public muteState(userId: string): NotificationMuteState {
+    return this.proxyServer.notificationManager.muteState(userId);
+  }
+
+  public async liftMute(userId: string, scope: NotificationMuteScope): Promise<DBNotificationSettings> {
+    await this.proxyServer.notificationManager.liftMute(userId, scope);
+    return this.getSettings(userId);
   }
 
   public async listDevices(userId: string, userRole: DBRoles): Promise<NotifierDeviceWithSource[]> {

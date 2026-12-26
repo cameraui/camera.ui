@@ -2035,6 +2035,10 @@ export default {
       warn: 'Warning',
     },
     notification_mute: {
+      automation_camera_count: 'An automation turned push off for {count} cameras',
+      automation_cameras: 'An automation turned push off for {cameras}',
+      automation_everyone: 'An automation turned push off for everyone',
+      automation_user: 'An automation turned your push off',
       camera_muted_until: 'This camera is muted until {time}',
       camera_muted_until_no_end: 'This camera is muted until you turn it back on',
       mute: 'Mute notifications',
