@@ -89,6 +89,43 @@
     </div>
 
     <div class="flex flex-col field-gap">
+      <span class="cui-label">{{ $t('views.settings.assistant_model_price_label') }}</span>
+      <div class="grid grid-cols-3 gap-2">
+        <div class="flex min-w-0 flex-col gap-1">
+          <label for="assistantModelPriceInput" class="text-xs text-muted">{{ $t('views.settings.assistant_model_price_input') }}</label>
+          <CuiNumberStepper
+            v-model="price.input"
+            input-id="assistantModelPriceInput"
+            :min="0"
+            :max="10000"
+            :max-fraction-digits="4"
+            :show-buttons="false"
+            :invalid="invalid && missingPrices.includes('input')"
+            fluid
+          />
+        </div>
+        <div class="flex min-w-0 flex-col gap-1">
+          <label for="assistantModelPriceCached" class="text-xs text-muted">{{ $t('views.settings.assistant_model_price_cached') }}</label>
+          <CuiNumberStepper v-model="price.cachedInput" input-id="assistantModelPriceCached" :min="0" :max="10000" :max-fraction-digits="4" :show-buttons="false" fluid />
+        </div>
+        <div class="flex min-w-0 flex-col gap-1">
+          <label for="assistantModelPriceOutput" class="text-xs text-muted">{{ $t('views.settings.assistant_model_price_output') }}</label>
+          <CuiNumberStepper
+            v-model="price.output"
+            input-id="assistantModelPriceOutput"
+            :min="0"
+            :max="10000"
+            :max-fraction-digits="4"
+            :show-buttons="false"
+            :invalid="invalid && missingPrices.includes('output')"
+            fluid
+          />
+        </div>
+      </div>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.assistant_model_price_info') }}</Message>
+    </div>
+
+    <div class="flex flex-col field-gap">
       <label for="assistantModelName" class="cui-label">{{ $t('views.settings.assistant_model_name_label') }}</label>
       <InputText id="assistantModelName" v-model.trim="name" :placeholder="model.trim() || $t('views.settings.assistant_model_name_placeholder')" maxlength="40" fluid />
     </div>
@@ -121,9 +158,9 @@ import { ASSISTANT_DEFAULT_BASE_URLS, ASSISTANT_KEY_PROVIDERS, ASSISTANT_PROVIDE
 import { NEW_KEY_SOURCE } from './types.js';
 
 import type { CustomDialogComponent } from '@/composables/useCuiDialog.js';
-import type { AssistantModelInput, DBAssistantProvider } from '@shared/types';
+import type { AssistantModelInput, AssistantModelView, DBAssistantProvider } from '@shared/types';
 import type { AutoCompleteCompleteEvent } from 'openvue/autocomplete';
-import type { AssistantModelFormProps } from './types.js';
+import type { AssistantModelFormProps, AssistantModelPriceForm } from './types.js';
 
 const assistantQuery = new AssistantQuery();
 
@@ -141,6 +178,7 @@ const model = ref(props.entry?.model ?? '');
 const name = ref(props.entry && props.entry.name !== props.entry.model ? props.entry.name : '');
 const sendImages = ref(props.entry?.sendImages ?? false);
 const contextTokens = ref<number | null>(props.entry?.contextTokens ?? null);
+const price = ref<AssistantModelPriceForm>(priceForm(props.entry?.price));
 const toolRouting = ref(props.entry?.toolRouting ?? ASSISTANT_ROUTING_PROVIDERS.includes(provider.value));
 const userAccess = ref(props.entry?.userAccess !== false);
 const keySource = ref<string>(NEW_KEY_SOURCE);
@@ -182,7 +220,22 @@ const keySourceOptions = computed(() => [
   ...keySources.value.map((entry) => ({ label: t('views.settings.assistant_api_key_from', { name: entry.name }), value: entry._id })),
 ]);
 
+const missingPrices = computed(() => {
+  const { input, cachedInput, output } = price.value;
+  if (input === null && cachedInput === null && output === null) return [];
+  return (['input', 'output'] as const).filter((key) => price.value[key] === null);
+});
+
 const keyMissing = computed(() => needsKey.value && keySource.value === NEW_KEY_SOURCE && !apiKey.value && !keptKey.value);
+
+function priceForm(value: AssistantModelView['price'] | undefined): AssistantModelPriceForm {
+  return { input: value?.input ?? null, cachedInput: value?.cachedInput ?? null, output: value?.output ?? null };
+}
+
+function ownPrice(): AssistantModelInput['price'] {
+  const { input, cachedInput, output } = price.value;
+  return input === null || output === null ? null : { input, cachedInput, output };
+}
 
 function defaultKeySource(): string {
   return keptKey.value ? NEW_KEY_SOURCE : (keySources.value[0]?._id ?? NEW_KEY_SOURCE);
@@ -207,12 +260,14 @@ function request(): AssistantModelInput {
     userAccess: userAccess.value,
     contextTokens: pluginProvider.value ? null : (contextTokens.value ?? null),
     toolRouting: toolRouting.value,
+    price: ownPrice(),
   };
 }
 
 function onProviderChange(): void {
   baseURL.value = '';
   model.value = '';
+  price.value = priceForm(null);
   if (props.entry?.toolRouting == null) toolRouting.value = ASSISTANT_ROUTING_PROVIDERS.includes(provider.value);
   available.value = [];
   suggestions.value = [];
@@ -248,7 +303,7 @@ onBeforeMount(() => {
 
 defineExpose<CustomDialogComponent>({
   onConfirm: async () => {
-    if (!model.value.trim() || keyMissing.value) {
+    if (!model.value.trim() || keyMissing.value || missingPrices.value.length) {
       invalid.value = true;
       return null;
     }

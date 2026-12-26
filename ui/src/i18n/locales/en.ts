@@ -5446,6 +5446,11 @@ export default {
       assistant_model_context_placeholder: 'From the general setting',
       assistant_model_context_info:
         'What this model can hold. Set it for a local or small model, then camera.ui keeps prompt, tools and history inside its window. Empty uses the context budget from the general settings.',
+      assistant_model_price_label: 'Price per 1 million tokens (USD)',
+      assistant_model_price_input: 'Input',
+      assistant_model_price_cached: 'Cached input',
+      assistant_model_price_output: 'Output',
+      assistant_model_price_info: 'For the estimated cost under an answer. Empty uses the known list price, and models without one show no cost.',
       assistant_base_url_label: 'Server URL',
       assistant_api_key_label: 'API key',
       assistant_api_key_keep_hint: 'A key is stored. Leave empty to keep it.',

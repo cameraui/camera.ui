@@ -1,4 +1,4 @@
-import type { DBAssistantProvider } from '../api/database/types.js';
+import type { DBAssistantModel, DBAssistantProvider } from '../api/database/types.js';
 
 export interface AssistantUsageTotals {
   promptTokens: number;
@@ -8,9 +8,13 @@ export interface AssistantUsageTotals {
   reasoningTokens: number;
 }
 
+type PricedModel = Pick<DBAssistantModel, 'provider' | 'model'> & Partial<Pick<DBAssistantModel, 'baseURL' | 'price'>>;
+
+type PriceSource = DBAssistantProvider | 'mistral' | 'deepseek' | 'xai' | 'groq' | 'zai' | 'qwen';
+
 type Price = [input: number, cached: number | null, output: number, cacheWrite?: number];
 
-const PRICES: Partial<Record<DBAssistantProvider, Record<string, Price>>> = {
+const PRICES: Partial<Record<PriceSource, Record<string, Price>>> = {
   anthropic: {
     'claude-mythos-5-2': [8, 0.2, 40],
     'claude-mythos-5-1': [10, 0.25, 50],
@@ -18,8 +22,10 @@ const PRICES: Partial<Record<DBAssistantProvider, Record<string, Price>>> = {
     'claude-fable-5-2': [8, 0.2, 40],
     'claude-fable-5-1': [10, 0.25, 50],
     'claude-fable-5': [10, 1, 50],
+    'claude-opus-5-6': [4, 0.2, 20],
     'claude-opus-5-5': [4, 0.2, 20],
     'claude-opus-5': [5, 0.5, 25],
+    'claude-sonnet-5-6': [2, 0.1, 10],
     'claude-sonnet-5-5': [2, 0.1, 10],
     'claude-sonnet-5': [2, 0.2, 10],
     'claude-opus-4-8': [5, 0.5, 25],
@@ -27,11 +33,11 @@ const PRICES: Partial<Record<DBAssistantProvider, Record<string, Price>>> = {
     'claude-opus-4-6': [5, 0.5, 25],
     'claude-opus-4-5': [5, 0.5, 25],
     'claude-sonnet-4-6': [3, 0.3, 15],
-    'claude-sonnet-4-5': [3, 0.3, 15],
     'claude-haiku-5-5': [0.1, 0.01, 0.5],
     'claude-haiku-4-5': [1, 0.1, 5],
   },
   openai: {
+    'gpt-6.3-astra': [8, 0.4, 40],
     'gpt-6.2-astra': [8, 0.4, 40],
     'gpt-6.2-sol': [2, 0.1, 10],
     'gpt-6.1-sol': [2, 0.1, 10],
@@ -40,8 +46,9 @@ const PRICES: Partial<Record<DBAssistantProvider, Record<string, Price>>> = {
     'gpt-6-sol': [2, 0.2, 10],
     'gpt-6-luna': [0.1, 0.01, 0.5],
     'gpt-6-rosalind': [10, 1, 50],
+    'gpt-6.2-cyber': [40, 2, 200],
     'gpt-6-cyber': [20, 2, 100],
-    'gpt-5.6-sol': [4, 0.4, 20],
+    'gpt-5.6-sol': [5, 0.5, 30],
     'gpt-5.6-terra': [2, 0.2, 12],
     'gpt-5.6-luna': [0.2, 0.02, 1.2],
     'gpt-5.6-cyber': [12.5, 1.25, 75],
@@ -56,10 +63,7 @@ const PRICES: Partial<Record<DBAssistantProvider, Record<string, Price>>> = {
     'gpt-5.2-pro': [21, null, 168],
     'gpt-5.2': [1.75, 0.175, 14],
     'gpt-5.1': [1.25, 0.125, 10],
-    'gpt-5-pro': [15, null, 120],
-    'gpt-5-mini': [0.25, 0.025, 2],
-    'gpt-5-nano': [0.05, 0.005, 0.4],
-    'gpt-5': [1.25, 0.125, 10],
+    'gpt-5-search-api': [1.25, 0.125, 10],
     'gpt-rosalind-research': [5, 0.5, 25],
     'gpt-rosalind-discovery': [5, 0.5, 25],
     'gpt-chat-latest': [5, 0.5, 30],
@@ -68,12 +72,13 @@ const PRICES: Partial<Record<DBAssistantProvider, Record<string, Price>>> = {
     'gpt-4.1': [2, 0.5, 8],
     'gpt-4o-mini': [0.15, 0.075, 0.6],
     'gpt-4o': [2.5, 1.25, 10],
-    'o3-pro': [20, null, 80],
-    o3: [2, 0.5, 8],
   },
   gemini: {
-    'gemini-4-carbon': [2, 0.1, 10],
-    'gemini-4-argon': [2, 0.1, 10],
+    'gemini-4-carbon': [4, 0.2, 20],
+    // google answers it with gemini-4-carbon
+    'gemini-4-argon': [4, 0.2, 20],
+    'gemini-4-neon': [3, 0.15, 15],
+    'gemini-helium': [1.5, 0.075, 7.5],
     'gemini-4-hydrogen': [1.5, 0.075, 7.5],
     'gemini-3.8-flash': [0.75, 0.075, 3.75],
     'gemini-3.7-flash': [0.75, 0.075, 3.75],
@@ -86,17 +91,104 @@ const PRICES: Partial<Record<DBAssistantProvider, Record<string, Price>>> = {
     'gemini-3-flash': [0.5, 0.05, 3],
     'gemini-omni-1.2-flash': [1.5, null, 9],
     'gemini-omni-1.1-flash': [1.5, null, 9],
-    'gemini-2.5-pro': [1.25, 0.125, 10],
+    // google answers it with gemini-3.8-flash
+    'gemini-2.5-pro': [0.75, 0.075, 3.75],
     'gemini-2.5-flash-lite': [0.1, 0.01, 0.4],
     'gemini-2.5-flash': [0.3, 0.03, 2.5],
   },
+  mistral: {
+    'mistral-large': [0.7, 0.07, 2.1],
+    'mistral-large-4': [0.7, 0.07, 2.1],
+    'mistral-large-4-0': [0.7, 0.07, 2.1],
+    'mistral-5-flash': [0.21, 0.025, 0.6],
+    'mistral-5-0-flash': [0.21, 0.025, 0.6],
+    'mistral-5-nano': [0.105, 0.0125, 0.3],
+    'mistral-5-0-nano': [0.105, 0.0125, 0.3],
+    'mistral-small': [0.15, null, 0.6],
+    'mistral-small-2603': [0.15, null, 0.6],
+    'ministral-14b': [0.2, null, 0.2],
+    'ministral-14b-2512': [0.2, null, 0.2],
+    'ministral-8b': [0.15, null, 0.15],
+    'ministral-8b-2512': [0.15, null, 0.15],
+    'ministral-3b': [0.1, null, 0.1],
+    'ministral-3b-2512': [0.1, null, 0.1],
+  },
+  deepseek: {
+    'deepseek-flash': [0.3, 0.006, 1.2],
+    'deepseek-v4-flash': [0.3, 0.006, 1.2],
+    'deepseek-v4-pro': [1.32, 0.044, 3.96],
+  },
+  xai: {
+    'grok-4.7': [2, 0.5, 6],
+    'grok-4.6': [2, 0.5, 6],
+    'grok-4.5': [2, 0.3, 6],
+    'grok-4.3': [1.25, 0.2, 2.5],
+    'grok-4.20-0309-reasoning': [1.25, 0.2, 2.5],
+    'grok-4.20-0309-non-reasoning': [1.25, 0.2, 2.5],
+    'grok-4.20-multi-agent-0309': [1.25, 0.2, 2.5],
+  },
+  groq: {
+    'openai/gpt-oss-120b': [0.33, null, 0.71],
+    'openai/gpt-oss-20b': [0.17, null, 0.36],
+    'qwen/qwen3.8-27b': [0.8, null, 4],
+  },
+  zai: {
+    'glm-5.4': [1.4, 0.26, 4.4],
+    'glm-5.3': [1.4, 0.26, 4.4],
+    'glm-5.3-flash': [0.15, 0.03, 0.5],
+    'glm-5.3-flashx': [0.37, 0.075, 1.25],
+    'glm-5.2': [1.4, 0.26, 4.4],
+    'glm-5.1': [1.4, 0.26, 4.4],
+    'glm-5': [1, 0.2, 3.2],
+    'glm-4.7': [0.6, 0.11, 2.2],
+    'glm-4.6': [0.6, 0.11, 2.2],
+  },
+  qwen: {
+    'qwen4-max': [1.5, 0.15, 4.5],
+    'qwen3.8-max': [2, 0.2, 6],
+    'qwen3.8-flash': [0.15, 0.015, 0.47],
+    'qwen3.7-max': [2.5, 0.25, 7.5],
+    'qwen3.7-plus': [0.4, 0.04, 1.6],
+    'qwen3.6-plus': [0.5, 0.05, 3],
+    'qwen3.6-flash': [0.25, 0.025, 1.5],
+  },
+  // cloud models only, without the cloud tag
+  ollama: {
+    beam: [0.125, 0.015, 0.4],
+    'deepseek-v4.1-flash': [0.3, 0.006, 1.2],
+    'deepseek-v4-pro': [1.32, 0.044, 3.96],
+    ergo: [1.1, 0.033, 3.3],
+    gemma4: [0.14, 0.05, 0.4],
+    'glm-5.4': [1.4, 0.26, 4.4],
+    'glm-5.3': [1.4, 0.26, 4.4],
+    'glm-5.3-flash': [0.15, 0.03, 0.5],
+    'glm-5.2': [1.4, 0.26, 4.4],
+    'gpt-oss:120b': [0.15, 0.014, 0.6],
+    'gpt-oss:20b': [0.07, 0.035, 0.3],
+    hy4: [0.834, 0.042, 2.501],
+    'inkling-2-small': [0.3, 0.03, 1],
+    'kimi-k3.1-pro': [2, 0.2, 10],
+    'kimi-k3': [3, 0.3, 15],
+    'kimi-k2.7-code': [0.95, 0.19, 4],
+    'kimi-k2.6': [0.95, 0.16, 4],
+    'mimo-v2.6-flash': [0.14, 0.0028, 0.28],
+    'mimo-v2.6-pro': [0.435, 0.0036, 0.87],
+    'minimax-m3.1-flash': [0.15, 0.015, 0.6],
+    'minimax-m3': [0.6, 0.12, 2.4],
+    'mistral-large-4': [0.7, 0.07, 2.1],
+    'muse-spark-open': [1.25, 0.15, 4.25],
+    'nemotron-3.5-super': [0.19, 0.025, 0.63],
+    'nemotron-3-super': [0.015, 0.015, 0.6],
+    'nemotron-3-ultra': [0.1, 0.1, 3],
+  },
 };
 
-const LONG_PROMPT: Partial<Record<DBAssistantProvider, Record<string, { above: number; price: Price }>>> = {
+const LONG_PROMPT: Partial<Record<PriceSource, Record<string, { above: number; price: Price }>>> = {
   anthropic: {
     'claude-haiku-5-5': { above: 100_000, price: [0.5, 0.05, 2.5] },
   },
   openai: {
+    'gpt-6.3-astra': { above: 272_000, price: [16, 0.8, 60] },
     'gpt-6.2-astra': { above: 272_000, price: [16, 0.8, 60] },
     'gpt-6.2-sol': { above: 272_000, price: [4, 0.2, 15] },
     'gpt-6.1-sol': { above: 272_000, price: [4, 0.2, 15] },
@@ -105,8 +197,9 @@ const LONG_PROMPT: Partial<Record<DBAssistantProvider, Record<string, { above: n
     'gpt-6-sol': { above: 272_000, price: [4, 0.4, 15] },
     'gpt-6-luna': { above: 272_000, price: [0.2, 0.02, 0.75] },
     'gpt-6-rosalind': { above: 272_000, price: [20, 2, 75] },
+    'gpt-6.2-cyber': { above: 272_000, price: [80, 4, 300] },
     'gpt-6-cyber': { above: 272_000, price: [40, 4, 150] },
-    'gpt-5.6-sol': { above: 272_000, price: [8, 0.8, 30] },
+    'gpt-5.6-sol': { above: 272_000, price: [10, 1, 45] },
     'gpt-5.6-terra': { above: 272_000, price: [4, 0.4, 18] },
     'gpt-5.6-luna': { above: 272_000, price: [0.4, 0.04, 1.8] },
     'gpt-5.5-pro': { above: 272_000, price: [60, null, 270] },
@@ -116,26 +209,60 @@ const LONG_PROMPT: Partial<Record<DBAssistantProvider, Record<string, { above: n
   },
   gemini: {
     'gemini-3.1-pro': { above: 200_000, price: [4, 0.4, 18] },
-    'gemini-2.5-pro': { above: 200_000, price: [2.5, 0.25, 15] },
+  },
+  xai: {
+    'grok-4.7': { above: 199_999, price: [4, 1, 12] },
+    'grok-4.6': { above: 199_999, price: [4, 1, 12] },
+    'grok-4.5': { above: 199_999, price: [4, 0.6, 12] },
+    'grok-4.3': { above: 199_999, price: [2.5, 0.4, 5] },
+    'grok-4.20-0309-reasoning': { above: 199_999, price: [2.5, 0.4, 5] },
+    'grok-4.20-0309-non-reasoning': { above: 199_999, price: [2.5, 0.4, 5] },
+    'grok-4.20-multi-agent-0309': { above: 199_999, price: [2.5, 0.4, 5] },
+  },
+  qwen: {
+    'qwen3.7-plus': { above: 256_000, price: [1.2, 0.12, 4.8] },
+    'qwen3.6-plus': { above: 256_000, price: [2, 0.2, 6] },
+    'qwen3.6-flash': { above: 256_000, price: [1, 0.1, 4] },
   },
 };
 
 // oldest step first
-const RAISED: Partial<Record<DBAssistantProvider, Record<string, { from: number; price: Price }[]>>> = {
+const RAISED: Partial<Record<PriceSource, Record<string, { from: number; price: Price }[]>>> = {
   gemini: {
-    'gemini-4-carbon': [{ from: Date.UTC(2026, 11, 1), price: [4, 0.2, 20] }],
-    'gemini-4-argon': [{ from: Date.UTC(2026, 11, 1), price: [4, 0.2, 20] }],
     'gemini-3.8-flash': [{ from: Date.UTC(2027, 0, 1), price: [1.5, 0.15, 7.5] }],
     'gemini-3.7-flash': [{ from: Date.UTC(2027, 0, 1), price: [1.5, 0.15, 7.5] }],
     'gemini-3.6-flash': [{ from: Date.UTC(2027, 0, 1), price: [1.5, 0.15, 7.5] }],
     'gemini-3.5-flash': [{ from: Date.UTC(2027, 0, 1), price: [1.5, 0.15, 7.5] }],
-    // google answers it with gemini-3.8-flash from december on
-    'gemini-2.5-pro': [
-      { from: Date.UTC(2026, 11, 1), price: [0.75, 0.075, 3.75] },
-      { from: Date.UTC(2027, 0, 1), price: [1.5, 0.15, 7.5] },
-    ],
+    'gemini-2.5-pro': [{ from: Date.UTC(2027, 0, 1), price: [1.5, 0.15, 7.5] }],
   },
 };
+
+// half price outside these utc hours and on weekends
+const PEAK_HOURS: Partial<Record<PriceSource, { models: RegExp; hours: [from: number, to: number][] }>> = {
+  deepseek: {
+    models: /^deepseek-/,
+    hours: [
+      [1, 4],
+      [6, 10],
+    ],
+  },
+  ollama: { models: /^deepseek-/, hours: [[12, 18]] },
+};
+
+const COMPATIBLE_HOSTS: [host: string, source: PriceSource][] = [
+  ['mistral.ai', 'mistral'],
+  ['deepseek.com', 'deepseek'],
+  ['x.ai', 'xai'],
+  ['groq.com', 'groq'],
+  ['z.ai', 'zai'],
+  ['dashscope-intl.aliyuncs.com', 'qwen'],
+  ['openai.com', 'openai'],
+  ['anthropic.com', 'anthropic'],
+  ['generativelanguage.googleapis.com', 'gemini'],
+  ['openrouter.ai', 'openrouter'],
+];
+
+const OLLAMA_CLOUD_TAG = /[:-]cloud$/;
 
 const ANTHROPIC_CACHE_WRITE = 1.25;
 
@@ -145,22 +272,22 @@ const OPENROUTER_TTL_MS = 6 * 60 * 60_000;
 let openrouterPrices: { at: number; prices: Record<string, Price> } | undefined;
 let openrouterLoading: Promise<void> | undefined;
 
-export function estimateCost(provider: DBAssistantProvider, model: string, calls: AssistantUsageTotals[], webSearches = 0): number | null {
-  if (!priceOf(provider, model, 0)) return null;
-  let cost = webSearches * searchPrice(provider, model) * 1_000_000;
+export function estimateCost(entry: PricedModel, calls: AssistantUsageTotals[], webSearches = 0): number | null {
+  if (!priceOf(entry, 0)) return null;
+  let cost = webSearches * searchPrice(entry.provider, entry.model) * 1_000_000;
   for (const usage of calls) {
-    const price = priceOf(provider, model, usage.promptTokens);
+    const price = priceOf(entry, usage.promptTokens);
     if (!price) return null;
     const [input, cached, output, cacheWrite] = price;
-    const written = cacheWrite ?? (provider === 'anthropic' ? input * ANTHROPIC_CACHE_WRITE : input);
+    const written = cacheWrite ?? (entry.provider === 'anthropic' ? input * ANTHROPIC_CACHE_WRITE : input);
     const uncached = Math.max(0, usage.promptTokens - usage.cachedTokens - usage.cacheWriteTokens);
     cost += uncached * input + usage.cachedTokens * (cached ?? input) + usage.cacheWriteTokens * written + usage.completionTokens * output;
   }
   return Math.round(cost) / 1_000_000;
 }
 
-export function warmPrices(provider: DBAssistantProvider): void {
-  if (provider !== 'openrouter' || openrouterLoading || (openrouterPrices && Date.now() - openrouterPrices.at < OPENROUTER_TTL_MS)) return;
+export function warmPrices(entry: PricedModel): void {
+  if (priceSource(entry) !== 'openrouter' || openrouterLoading || (openrouterPrices && Date.now() - openrouterPrices.at < OPENROUTER_TTL_MS)) return;
   openrouterLoading = fetch(OPENROUTER_MODELS_URL, { signal: AbortSignal.timeout(10_000) })
     .then(async (response) => {
       if (!response.ok) return;
@@ -182,12 +309,40 @@ export function warmPrices(provider: DBAssistantProvider): void {
     .finally(() => (openrouterLoading = undefined));
 }
 
-function priceOf(provider: DBAssistantProvider, model: string, promptTokens: number): Price | undefined {
-  if (provider === 'openrouter') return openrouterPrices?.prices[model];
-  const raised = longestPrefix(RAISED[provider], model)?.findLast((step) => Date.now() >= step.from);
-  const price = raised?.price ?? longestPrefix(PRICES[provider], model);
-  const long = longestPrefix(LONG_PROMPT[provider], model);
+function priceOf(entry: PricedModel, promptTokens: number): Price | undefined {
+  if (entry.price) return [entry.price.input, entry.price.cachedInput, entry.price.output];
+  const source = priceSource(entry);
+  if (source === 'openrouter') return openrouterPrices?.prices[entry.model];
+  const price = source === 'ollama' ? ollamaCloudPrice(entry.model) : listPrice(source, entry.model, promptTokens);
+  return price && isOffPeak(source, entry.model) ? [price[0] / 2, price[1] === null ? null : price[1] / 2, price[2] / 2] : price;
+}
+
+function priceSource({ provider, baseURL, model }: PricedModel): PriceSource {
+  if (provider !== 'openai-compatible') return provider;
+  const host = URL.parse(baseURL ?? '')?.hostname ?? '';
+  const known = COMPATIBLE_HOSTS.find(([name]) => host === name || host.endsWith(`.${name}`));
+  return known?.[1] ?? (OLLAMA_CLOUD_TAG.test(model) ? 'ollama' : provider);
+}
+
+function listPrice(source: PriceSource, model: string, promptTokens: number): Price | undefined {
+  const raised = longestPrefix(RAISED[source], model)?.findLast((step) => Date.now() >= step.from);
+  const price = raised?.price ?? longestPrefix(PRICES[source], model);
+  const long = longestPrefix(LONG_PROMPT[source], model);
   return long && price && promptTokens > long.above ? long.price : price;
+}
+
+function ollamaCloudPrice(model: string): Price | undefined {
+  if (!OLLAMA_CLOUD_TAG.test(model)) return undefined;
+  const name = model.replace(OLLAMA_CLOUD_TAG, '');
+  return PRICES.ollama?.[name] ?? PRICES.ollama?.[name.split(':')[0]];
+}
+
+function isOffPeak(source: PriceSource, model: string): boolean {
+  const peak = PEAK_HOURS[source];
+  if (!peak?.models.test(model)) return false;
+  const now = new Date();
+  const weekend = now.getUTCDay() === 0 || now.getUTCDay() === 6;
+  return weekend || !peak.hours.some(([from, to]) => now.getUTCHours() >= from && now.getUTCHours() < to);
 }
 
 function searchPrice(provider: DBAssistantProvider, model: string): number {
@@ -212,6 +367,6 @@ function longestPrefix<T>(table: Record<string, T> | undefined, model: string): 
 }
 
 function samePricing(suffix: string): boolean {
-  if (/^-(?:pro|mini|nano|lite|fast)\b/i.test(suffix)) return false;
+  if (/^-(?:pro|mini|nano|lite|fast|flash|air)/i.test(suffix)) return false;
   return suffix === '' || /^-\d{8}$/.test(suffix) || /^-\d{4}-\d{2}-\d{2}$/.test(suffix) || /^-[a-z]/i.test(suffix);
 }

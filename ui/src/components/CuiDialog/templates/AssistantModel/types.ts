@@ -7,3 +7,9 @@ export interface AssistantModelFormProps {
   models: AssistantModelView[];
   modelProviders: AssistantModelProviderInfo[];
 }
+
+export interface AssistantModelPriceForm {
+  input: number | null;
+  cachedInput: number | null;
+  output: number | null;
+}

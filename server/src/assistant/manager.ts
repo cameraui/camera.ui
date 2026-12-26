@@ -265,6 +265,7 @@ export class AssistantManager {
       baseURL: entry?.baseURL ?? null,
       apiKey: entry?.apiKey ?? null,
       model: entry?.model ?? '',
+      price: entry?.price ?? null,
       sendImages: entry ? sendsImages(entry) : false,
     };
   }
@@ -702,7 +703,7 @@ export class AssistantManager {
     await this.storeUploads(ctx, thread._id, params.messages.length - 1);
     const abortController = new AbortController();
     request.signal?.addEventListener('abort', () => abortController.abort(), { once: true });
-    warmPrices(model.provider);
+    warmPrices(model);
     const runId = params.runId ?? randomUUID();
     this.runs.set(runId, { userId: ctx.userId, threadId: thread._id, abort: abortController });
 
@@ -1087,7 +1088,7 @@ export class AssistantManager {
     return { add: strings(parsed.add).slice(0, 3), remove: strings(parsed.remove) };
   }
 
-  private recordUsage(owner: string, model: Pick<AssistantSettings, 'provider' | 'model'>, stats: AssistantRunStats): void {
+  private recordUsage(owner: string, model: Pick<AssistantSettings, 'provider' | 'baseURL' | 'model' | 'price'>, stats: AssistantRunStats): void {
     if (!stats.calls.length) return;
     this.usage.record(owner, usageEvent(model, stats)).catch((error: any) => this.logger.warn(`Assistant: could not record usage: ${error.message}`));
   }
@@ -1301,6 +1302,7 @@ export class AssistantManager {
       baseURL: entry.baseURL,
       apiKey: entry.apiKey,
       model: entry.model,
+      price: entry.price,
       sendImages: sendsImages(entry),
       contextTokens: this.window(settings, entry),
     };
@@ -1424,14 +1426,14 @@ function searchesIn(chunk: StreamChunk): number {
   return Math.max(queries?.length ?? 0, 1);
 }
 
-function usageEvent(settings: Pick<AssistantSettings, 'provider' | 'model'>, stats: AssistantRunStats): AssistantUsageEvent {
+function usageEvent(settings: Pick<AssistantSettings, 'provider' | 'baseURL' | 'model' | 'price'>, stats: AssistantRunStats): AssistantUsageEvent {
   const { startedAt, calls, ...totals } = stats;
   return {
     ...totals,
     durationMs: Date.now() - startedAt,
     provider: settings.provider,
     model: settings.model,
-    costUsd: estimateCost(settings.provider, settings.model, calls, stats.webSearches),
+    costUsd: estimateCost(settings, calls, stats.webSearches),
   };
 }
 

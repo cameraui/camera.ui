@@ -104,7 +104,7 @@ export type AssistantModelView = Omit<DBAssistantModel, 'apiKey'> & { apiKeySet:
 
 export type AssistantMaskedSettings = Omit<DBAssistant, 'mcpServers' | 'models'> & { mcpServers: AssistantMcpServerView[]; models: AssistantModelView[] };
 
-export type AssistantSettings = DBAssistant & Pick<DBAssistantModel, 'provider' | 'baseURL' | 'apiKey' | 'model' | 'sendImages'>;
+export type AssistantSettings = DBAssistant & Pick<DBAssistantModel, 'provider' | 'baseURL' | 'apiKey' | 'model' | 'price' | 'sendImages'>;
 
 export type AssistantExternalState = 'connecting' | 'connected' | 'error' | 'disabled';
 

@@ -349,6 +349,12 @@ export interface DBAssistantModelCapabilities {
   error: string | null;
 }
 
+export interface DBAssistantModelPrice {
+  input: number;
+  cachedInput: number | null;
+  output: number;
+}
+
 export interface DBAssistantModel {
   readonly _id: string;
   name: string;
@@ -361,6 +367,7 @@ export interface DBAssistantModel {
   enabled: boolean;
   contextTokens: number | null;
   toolRouting: boolean | null;
+  price: DBAssistantModelPrice | null;
   capabilities: DBAssistantModelCapabilities | null;
 }
 

@@ -208,6 +208,7 @@ export class AssistantService {
               enabled: input.enabled ?? existing?.enabled ?? true,
               contextTokens: input.contextTokens === undefined ? (existing?.contextTokens ?? null) : input.contextTokens,
               toolRouting: input.toolRouting === undefined ? (existing?.toolRouting ?? null) : input.toolRouting,
+              price: input.price === undefined ? (existing?.price ?? null) : input.price,
               capabilities: existing?.capabilities ?? null,
             };
           });

@@ -5426,6 +5426,11 @@ export default {
       assistant_model_context_placeholder: 'Aus der allgemeinen Einstellung',
       assistant_model_context_info:
         'Wie viel dieses Modell fasst. Bei einem lokalen oder kleinen Modell eintragen, dann hält camera.ui Prompt, Werkzeuge und Verlauf in seinem Fenster. Leer nimmt das Kontextbudget aus den allgemeinen Einstellungen.',
+      assistant_model_price_label: 'Preis pro 1 Million Tokens (USD)',
+      assistant_model_price_input: 'Eingabe',
+      assistant_model_price_cached: 'Aus dem Cache',
+      assistant_model_price_output: 'Ausgabe',
+      assistant_model_price_info: 'Für die geschätzten Kosten unter einer Antwort. Leer gilt der bekannte Listenpreis, ohne einen stehen dort keine Kosten.',
       assistant_base_url_label: 'Server-URL',
       assistant_api_key_label: 'API-Schlüssel',
       assistant_api_key_keep_hint: 'Ein Schlüssel ist gespeichert. Leer lassen, um ihn zu behalten.',

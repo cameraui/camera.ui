@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import * as zod from 'zod';
 
-import { assistantProviderSchema } from '../schemas/assistant.schema.js';
+import { assistantModelPriceSchema, assistantProviderSchema } from '../schemas/assistant.schema.js';
 import { activityModeSchema, pointsSchema } from '../schemas/cameras.schema.js';
 import {
   LANGUAGES,
@@ -358,6 +358,7 @@ export const dbAssistantSchema = zod.object({
         enabled: zod.boolean().default(true),
         contextTokens: zod.number().int().min(1_000).max(400_000).nullable().default(null),
         toolRouting: zod.boolean().nullable().default(null),
+        price: assistantModelPriceSchema.nullable().default(null),
         capabilities: zod
           .object({
             toolCalling: zod.boolean(),

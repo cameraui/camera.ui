@@ -7,6 +7,10 @@ export const assistantBuiltinProviderSchema = zod.enum(['openai-compatible', 'ol
 
 export const assistantProviderSchema = zod.union([assistantBuiltinProviderSchema, zod.string().regex(/^plugin:[a-zA-Z0-9@/._-]{1,200}$/)]);
 
+const usdPerMillion = zod.number().min(0).max(10_000);
+
+export const assistantModelPriceSchema = zod.object({ input: usdPerMillion, cachedInput: usdPerMillion.nullable(), output: usdPerMillion }).strict();
+
 export const assistantModelInputSchema = zod
   .object({
     id: zod.string().trim().min(1).max(64).optional(),
@@ -21,6 +25,7 @@ export const assistantModelInputSchema = zod
     enabled: zod.boolean().optional(),
     contextTokens: zod.number().int().min(1_000).max(400_000).nullable().optional(),
     toolRouting: zod.boolean().nullable().optional(),
+    price: assistantModelPriceSchema.nullable().optional(),
     retest: zod.boolean().optional(),
   })
   .strict();

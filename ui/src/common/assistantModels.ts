@@ -57,5 +57,6 @@ export function modelInput(entry: AssistantModelView): AssistantModelInput {
     enabled: entry.enabled,
     contextTokens: entry.contextTokens,
     toolRouting: entry.toolRouting,
+    price: entry.price,
   };
 }
