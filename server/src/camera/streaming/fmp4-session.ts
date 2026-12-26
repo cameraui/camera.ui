@@ -168,7 +168,7 @@ export class Fmp4Session extends SubscribedPublic implements Fmp4SessionInterfac
       fragDuration: this.#options.fragDuration,
       hardware: this.#options.hardware === 'auto' ? 'auto' : { deviceType: this.#options.hardware as FFHWDeviceType },
       supportedCodecs: [...supportedVideoCodec, ...supportedAudioCodec].join(','),
-      movFlags: 'frag_keyframe+empty_moov+default_base_moof',
+      movFlags: 'frag_keyframe+empty_moov+default_base_moof+skip_trailer',
       video: {
         width: this.#options.video?.width,
         height: this.#options.video?.height,
