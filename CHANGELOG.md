@@ -2,6 +2,39 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.6.9]
+
+### Added
+
+- **A higher player for very wide cameras.** **Player format** in the camera's settings under **Interface** shows the picture with black bars in a 16:9 or 4:3 player, on the camera page and when you open an event or episode. Zooming in fills the bars first. See [Camera settings](https://docs.cameraui.com/cameras/settings).
+
+### Fixed
+
+- **You can see when an automation has turned push off.** Push stayed off after the automation was deleted, and nothing in the app showed it. The bell at the top now shows it, and a line in the notification list turns push back on. See [Notifications](https://docs.cameraui.com/notifications/#muting).
+
+- **Playback changes quality without a break.** On Auto, the player took the better quality up to ten seconds after its recording began, sometimes not at all, and showed the loading circle at every change. See [Timeline & playback](https://docs.cameraui.com/recording/timeline-playback).
+
+- **Playback that starts in a gap no longer hangs.** When you let go of the timeline where nothing was recorded, the time stood still, then jumped, and the picture came back seconds late. It now runs on right away and shows the picture as soon as the recording resumes.
+
+- **Turning the phone in fullscreen works again.** The menu behind the dots stayed away after a turn, in landscape a tap on the video no longer brought up the controls while the timeline was on, and the timeline went off when you turned back.
+
+- **Zoom and timeline in fullscreen.** Zooming in grows the picture until it fills the screen, wide cameras no longer stay a narrow strip. The timeline always sits at the bottom of the screen, and you can zoom while it is open. The controls move to the top when the timeline covers the picture, and step aside while you are zoomed in. See [Player controls](https://docs.cameraui.com/cameras/live-view/#player-controls).
+
+- **Pages in the iPhone app no longer stop scrolling.** When the app reloaded while a camera's settings or a dialog were open, no page could be scrolled afterwards.
+
+- **The app has "Forgot password?" on its login.** Until now the link was only on the website. It mails you a link to set a new password.
+
+- **Confirming the email of a new account is more reliable.** The link could be reported as already used or expired right after signing up. It now opens a camera.ui page with a button and works until it expires.
+
+- **Recordings of a disabled camera have their controls.** Play, speed, sound and zoom were missing when you played a recording of a camera that is disabled or in privacy mode.
+
+- **Mistral's thinking models work in the assistant.** Mistral 5 Nano and Flash failed with an error when you saved or used them. Add them as an OpenAI-compatible server. See [Assistant setup](https://docs.cameraui.com/admin/assistant-setup).
+
+- **Smaller fixes in fullscreen.**
+  - The switches in the menu behind the dots are dark like the menu, also in the light theme
+  - The button for editing shortcuts sits at the left edge again
+  - The minimap shows the whole picture again instead of a thin line
+
 ## [2.6.8]
 
 ### Added
