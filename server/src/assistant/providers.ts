@@ -10,6 +10,7 @@ import { createOpenRouterText } from '@tanstack/ai-openrouter';
 import { webSearchTool as openrouterWebSearch } from '@tanstack/ai-openrouter/tools';
 
 import { dropEarlierThinking } from './history.js';
+import { isMistral, mistralFetch } from './mistral.js';
 import { wrapChatStream } from './retry.js';
 
 import type { StreamChunk, Tool } from '@tanstack/ai';
@@ -78,6 +79,7 @@ export function createAdapter(settings: Pick<DBAssistantModel, 'provider' | 'bas
           apiKey: key || 'none',
           api: 'chat-completions',
           replayReasoningAs: 'reasoning_content',
+          fetch: isMistral(baseURL!) ? mistralFetch : undefined,
         }) as unknown as AssistantAdapter,
       );
     case 'openai':
