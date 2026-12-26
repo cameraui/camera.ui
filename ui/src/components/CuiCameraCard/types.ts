@@ -32,6 +32,7 @@ export interface CuiCameraCardProps {
   cardFit?: DBCamviewCardFit;
   snapshotInterval?: number;
   resizable?: boolean;
+  playerFormat?: boolean;
   cardProps?: CardProps;
   routerLink?: string;
   cardClickAction?: 'redirect' | 'expand' | 'none';
@@ -107,6 +108,7 @@ export const CAMERA_CARD_DEFAULTS: InferDefaults<CuiCameraCardProps> = {
   flatCard: false,
   cardFit: 'aspect',
   resizable: false,
+  playerFormat: false,
   pipToggleButton: false,
   cardClickAction: 'redirect',
   viewTransition: false,

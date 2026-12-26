@@ -10,6 +10,7 @@
         :camera-info="camera.name"
         flat-card
         :resizable="mdBreakpoint"
+        player-format
         :card-props="{ pt: { root: { class: { '!rounded-lg': true } } } }"
         :camera-name-overlay="false"
         :toolbar="false"

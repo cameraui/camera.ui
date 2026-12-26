@@ -25,7 +25,9 @@
             'native-pip': nativePipMode,
             'overflow-visible': isZoomingIn,
             'overflow-hidden': !isZoomingIn,
-            'resizable-mode': resizable,
+            'resizable-mode': growsWithZoom,
+            'zoom-animated': zoomAnimating,
+            'controls-on-top': controlsOnTop && showControl,
             'min-h-0': fillsCard,
             'touch-none': swipeBackEnabled,
           }"
@@ -34,9 +36,12 @@
             {
               '--cam-ar-w': arParsed.w,
               '--cam-ar-h': arParsed.h,
+              '--cam-zoom': zoomValue,
+              '--cam-covered': `${fullscreenCovered}px`,
             },
           ]"
           @click="resumeStream"
+          @pointerup.self="onBarsTap"
         >
           <TransitionGroup name="fade">
             <div v-if="cameraDisabled && !nvrPlaybackVisible" key="disabled" class="absolute inset-0 bg-black flex items-center justify-center z-8 pointer-events-none">
@@ -97,7 +102,12 @@
 
           <Teleport :to="timelineHost" :disabled="!timelineHost">
             <Transition name="fade">
-              <div v-show="timelineVisible" :id="timelineContainerId" class="timeline-container absolute top-0 left-0 right-0 z-5" :style="timelineContainerStyle">
+              <div
+                v-show="timelineVisible"
+                :id="timelineContainerId"
+                class="timeline-container pointer-events-none *:pointer-events-auto absolute top-0 left-0 right-0 z-5"
+                :style="timelineContainerStyle"
+              >
                 <CuiTimeline
                   v-if="embeddedTimelineShown"
                   ref="embeddedTimelineRef"
@@ -115,8 +125,8 @@
                   :overlay-class="cameraStream.isFullscreen.value ? 'timeline-overlay !z-0' : undefined"
                   :locale-settings="timelineLocale"
                   :md-breakpoint="mdBreakpoint"
-                  class="absolute bottom-0 left-0 w-full h-[200px]"
-                  card-class="h-[200px]"
+                  class="absolute bottom-0 left-0 w-full h-[200px] max-h-full"
+                  card-class="h-full"
                   @scrolling="timelineScroll"
                   @update:segment="setFindSegment"
                 >
@@ -132,7 +142,7 @@
             tag="div"
             name="overlay-actions"
             class="cui-card-top-start absolute top-[10px] h-8 z-9 flex items-center gap-1 pointer-events-none"
-            :class="backButton ? 'left-16' : 'left-4'"
+            :class="besideBackButton ? 'left-16' : 'left-4'"
             @before-leave="(el: Element) => holdLeaving(el, 'left')"
           >
             <div
@@ -246,19 +256,20 @@
             ref="arBoxRef"
             :state="zoomState"
             data-native-pip-keep
-            :disabled="resizable || (expandableCard && !isExpanded) || !isHoveredZoom || timelineState || liveResting || gridSearchActive || liveBlocked"
+            :disabled="ownZoom || (expandableCard && !isExpanded) || !isHoveredZoom || liveResting || gridSearchActive || pictureBlocked"
             :enable-control-button="false"
             :dbl-click-enabled="false"
             :min-zoom="1"
             :max-zoom="effectiveMaxZoom"
-            :selector="resizable ? 'disabled' : `[data-zoomable-content='${randomId}']`"
+            :selector="ownZoom ? 'disabled' : `[data-zoomable-content='${randomId}']`"
             zoom-origin="pointer"
             class="ar-box flex items-center justify-center"
             :style="arStyle"
-            :class="{ 'zoom-constraining': isConstraining, 'touch-none': resizable }"
+            :class="{ 'zoom-constraining': isConstraining, 'touch-none': ownZoom }"
             @panned="onZoomPan"
             @zoom="onZoomPan"
             @pointerdown.capture="rememberPointer"
+            @pointerup.self="onBarsTap"
             @dblclick="onDoubleClickZoom"
             @touchstart="onContentTouchStart"
             @touchmove="onContentTouchMove"
@@ -289,7 +300,7 @@
                   "
                   v-tooltip.bottom="{ value: shortcutsEditMode ? t('components.player.finish_editing') : t('components.player.edit_shortcuts') }"
                   class="cui-card-top-start dark-mode pointer-events-auto absolute top-[10px] bg-black/20 hover:bg-black/40 active:bg-black/60"
-                  :class="backButton ? 'left-16' : 'left-4'"
+                  :class="besideBackButton ? 'left-16' : 'left-4'"
                   rounded
                   text
                   severity="contrast"
@@ -408,13 +419,13 @@
 
           <div
             v-if="(!liveResting || snapshotInterval) && (showCameraName || liveIndicatorOverlay)"
-            class="absolute top-0 w-full p-4 flex items-center gap-2 pointer-events-none"
+            class="camera-name-line absolute top-0 w-full p-4 flex items-center gap-2 pointer-events-none"
             :class="liveBlocked ? 'z-9' : 'z-6'"
           >
             <div
               v-if="liveIndicatorOverlay"
               class="w-[10px] h-[10px] rounded-full shadow-md shrink-0"
-              :class="liveBlocked ? 'bg-gray-500' : nvrPlaybackVisible ? 'bg-sky-500' : streamFinishedLoading ? 'bg-red-500' : 'bg-gray-500'"
+              :class="pictureBlocked ? 'bg-gray-500' : nvrPlaybackVisible ? 'bg-sky-500' : streamFinishedLoading ? 'bg-red-500' : 'bg-gray-500'"
             />
             <span v-if="showCameraName" class="text-sm font-semibold p-2 bg-black/60 rounded-xl text-white truncate max-w-[60%]">{{ cameraName }}</span>
           </div>
@@ -422,8 +433,8 @@
           <Transition name="fade-2">
             <div
               v-if="showControl"
-              class="absolute bottom-0 inset-x-0 z-6 dark-mode pointer-events-none"
-              :class="{ 'control-bar-tiny': isTinyPlayer, 'control-bar-docked': timelineOverVideo }"
+              class="control-bar absolute inset-x-0 z-6 dark-mode pointer-events-none"
+              :class="{ 'control-bar-tiny': isTinyPlayer, 'control-bar-top cui-top-line': controlsOnTop }"
             >
               <div class="control-bar-gradient" />
               <div class="relative flex items-center gap-1 px-3 pb-3 pt-8">
@@ -597,7 +608,7 @@
               <Popover
                 v-if="mountedOverlays.speed"
                 ref="speedPopoverRef"
-                class="more-menu-popover"
+                class="more-menu-popover dark-mode"
                 :append-to="popoverAppendTarget"
                 @show="controlBarPopoverOpen = true"
                 @hide="controlBarPopoverOpen = false"
@@ -621,7 +632,7 @@
               <Popover
                 v-if="mountedOverlays.more"
                 ref="morePopoverRef"
-                class="more-menu-popover"
+                class="more-menu-popover dark-mode"
                 :append-to="popoverAppendTarget"
                 @show="morePopoverOpen = true"
                 @hide="morePopoverOpen = false"
@@ -740,7 +751,7 @@
           </Transition>
 
           <Transition name="fade-2">
-            <div v-if="zoomedIn" class="zoom-minimap" :class="{ 'zoom-minimap-raised': showControl, 'zoom-minimap-centered': showPtz }">
+            <div v-if="zoomedIn" class="zoom-minimap" :class="{ 'zoom-minimap-raised': showControl && !controlsOnTop, 'zoom-minimap-centered': showPtz }">
               <CuiCameraMinimapViewport class="zoom-minimap-viewport" :viewport-style="zoomMinimapStyle" />
             </div>
           </Transition>
@@ -758,7 +769,7 @@
           :style="[toolbarStyle]"
         >
           <div
-            v-if="resizable"
+            v-if="growsWithZoom"
             class="absolute left-0 right-0 top-0.5 h-5 flex items-center justify-center cursor-ns-resize touch-none z-20"
             @mousedown="onResizeStart"
             @touchstart.passive="onResizeTouchStart"
@@ -770,7 +781,7 @@
             <div
               v-else
               class="w-[10px] h-[10px] rounded-full shrink-0"
-              :class="liveBlocked && !nvrPlaybackVisible ? 'bg-gray-500' : nvrPlaybackVisible ? 'bg-sky-500' : 'bg-primary-500'"
+              :class="pictureBlocked ? 'bg-gray-500' : nvrPlaybackVisible ? 'bg-sky-500' : 'bg-primary-500'"
             ></div>
             <span class="text-base font-semibold truncate">{{ cameraName }}</span>
             <i-fluent:video-off-32-filled v-if="cameraDisabled" v-tooltip.top="{ value: $t('views.camera.camera_disabled') }" class="w-4 h-4 text-red-400 shrink-0" />
@@ -945,6 +956,7 @@ import TimelineIcon from '~icons/mingcute/timeline-line';
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { castFn } from '@/api/routes/cast.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
+import { playerFrame } from '@/common/cameraOptions.js';
 import { usePrivacyActive, usePrivacyLabel, usePrivacySwitch } from '@/common/cameraPrivacy.js';
 import { hapticImpact } from '@/common/haptics.js';
 import { enterNativePip, nativePipActive, registerAutoPipCandidate, unregisterAutoPipCandidate } from '@/common/pipService.js';
@@ -980,7 +992,6 @@ import type { ControlBarItem, CuiCameraCardEmits, CuiCameraCardModels, CuiCamera
 
 const ShareForm = asyncComponent(() => import('@/components/CuiDialog/templates/ShareForm/ShareForm.vue'));
 const RecordOnRequest = asyncComponent(() => import('@/components/CuiDialog/templates/RecordOnRequest/RecordOnRequest.vue'));
-// through a module of its own, import('@camera.ui/nvr') would keep the timeline in the start bundle
 const CuiTimeline = asyncComponent(() => import('./embeddedTimeline.js'));
 const CuiFindObjectView = asyncComponent(() => import('@/components/CuiFindObjectView/CuiFindObjectView.vue'));
 
@@ -1005,7 +1016,7 @@ const toast = useCuiToast();
 const notificationsSocket = useNotificationsSocket();
 const { connect: connectStreamStatus, onSourceCodecsChange } = useStreamStatus();
 const { mdBreakpoint } = useSharedCuiBreakpoint();
-const { width: windowWidth, height: windowHeight } = useSharedWindowSize();
+const { width: windowWidth } = useSharedWindowSize();
 const { isPipSupported, isAndroid } = useSharedCuiUserAgent();
 const { t } = useI18n();
 const timelineLocale = useTimelineLocale();
@@ -1020,6 +1031,7 @@ const {
   flatCard,
   cardFit,
   resizable,
+  playerFormat,
   cardProps,
   routerLink,
   cardClickAction,
@@ -1070,10 +1082,12 @@ camerasQuery.toggleQueryActivator('getCameraQuery', false);
 const { data: cameraObj, isBusy: cameraLoading } = camerasQuery.getCameraQuery(typeof cameraInfo.value === 'string' ? cameraInfo.value : '');
 
 const UNIFIED_MAX_ZOOM = 5;
+const CONTROLS_MAX_ZOOM = 1.25;
 const PLAYER_TINY_BREAKPOINT = 200;
 const CONTROL_BAR_SLOT = 38;
 const CONTROL_BAR_INSET = 32;
 const HORIZONTAL_TIMELINE_HEIGHT = 200;
+const MIN_TIMELINE_HEIGHT = 150;
 const STREAM_WAKE_TIMEOUT_MS = 10_000;
 const EMBEDDED_TIMELINE_VIEWS: TimelineSegment[] = ['timeline'];
 const PRIVACY_REFUSAL = 'camera is in privacy mode';
@@ -1178,30 +1192,6 @@ const longPress = createLongPress({
   },
 });
 
-const {
-  zoomingIn: isZoomingIn,
-  interacting: resizableInteracting,
-  maxZoom: resizableMaxZoom,
-  containerStyle: resizableContainerStyle,
-  onTouchStart: onContentTouchStart,
-  onTouchMove: onContentTouchMove,
-  onTouchEnd: onContentTouchEnd,
-  onDoubleClick: onResizableDoubleClick,
-  onMouseDown: onContentMouseDown,
-  onWheel: onContentWheel,
-  onResizeStart,
-  onResizeTouchStart,
-} = useResizableZoom({
-  container: playerContainerRef,
-  content: arBoxRef,
-  aspectRatio: () => cameraAspectRatio.value,
-  enabled: resizable,
-  zoom: zoomValue,
-  pan: panValue,
-  canDoubleTap: () => doubleClickZoom.value && !timelineState.value && !liveResting.value && !liveBlocked.value,
-  onDoubleTap: toggleZoomAt,
-});
-
 const cameraName = computed(() => (typeof cameraInfo.value === 'string' ? cameraInfo.value : cameraInfo.value.name));
 const morphTarget = computed(() => viewTransition.value && routerStore.morphCamera === cameraName.value);
 const camera = computed<DBCamera | undefined>(() => (typeof cameraInfo.value === 'string' ? cameraObj.value : cameraInfo.value));
@@ -1275,6 +1265,7 @@ const livePrivacy = usePrivacyActive(liveCamera);
 const privacyText = usePrivacyLabel(liveCamera);
 
 const topmostFullscreen = useTopmostFullscreenElement();
+const fullscreenArea = useElementSize(topmostFullscreen);
 
 const cameraStream = useCameraStream({
   camera: cameraName,
@@ -1326,7 +1317,50 @@ const { sensor: faceSensor } = useFaceSensor(gatedCameraDevice, () => camera.val
 const { sensor: licensePlateSensor } = useLicensePlateSensor(gatedCameraDevice, () => camera.value?.assignments?.licensePlate?.sensorId);
 const { sensors: classifierSensors } = useClassifierSensors(gatedCameraDevice);
 
+const growsWithZoom = computed(() => resizable.value && !cameraStream.isFullscreen.value);
 const isExpanded = computed(() => props.expanded ?? internalExpanded.value);
+
+const frameRatio = computed(() => {
+  if (!playerFormat.value) return undefined;
+  if (cardFit.value !== 'aspect' || isExpanded.value || cameraStream.isFullscreen.value || nativePipMode.value) return undefined;
+  return playerFrame(camera.value?.interfaceSettings.playerFormat);
+});
+
+const ownZoom = computed(() => resizable.value || cameraStream.isFullscreen.value);
+
+const {
+  zoomingIn: isZoomingIn,
+  interacting: resizableInteracting,
+  animating: zoomAnimating,
+  covered: fullscreenCovered,
+  maxZoom: resizableMaxZoom,
+  baseWidth: pictureWidth,
+  baseHeight: pictureHeight,
+  containerStyle: resizableContainerStyle,
+  onTouchStart: onContentTouchStart,
+  onTouchMove: onContentTouchMove,
+  onTouchEnd: onContentTouchEnd,
+  onDoubleClick: onResizableDoubleClick,
+  onMouseDown: onContentMouseDown,
+  onWheel: onContentWheel,
+  onResizeStart,
+  onResizeTouchStart,
+} = useResizableZoom({
+  container: playerContainerRef,
+  content: arBoxRef,
+  aspectRatio: () => cameraAspectRatio.value,
+  enabled: ownZoom,
+  zoom: zoomValue,
+  pan: panValue,
+  stage: () => {
+    if (!cameraStream.isFullscreen.value) return undefined;
+    return { width: fullscreenArea.width.value, height: fullscreenArea.height.value, covered: timelineVisible.value ? fullscreenTimelineHeight.value : 0 };
+  },
+  frame: () => frameRatio.value,
+  locked: () => cameraStream.isFullscreen.value && (liveResting.value || pictureBlocked.value || gridSearchActive.value),
+  canDoubleTap: () => doubleClickZoom.value && !liveResting.value && !pictureBlocked.value,
+  onDoubleTap: toggleZoomAt,
+});
 
 const fillsCard = computed(() => cardFit.value !== 'aspect' && !isExpanded.value && !cameraStream.isFullscreen.value && zoomValue.value <= 1);
 
@@ -1343,7 +1377,11 @@ const coverStyle = computed(() => {
 });
 
 const containStyle = computed(() => {
-  if (!fillsCard.value || cardFit.value !== 'contain') return undefined;
+  if (frameRatio.value && ownZoom.value) {
+    // the box grows with the zoom, the picture in it is scaled from this size
+    return { width: `${pictureWidth.value}px`, height: `${pictureHeight.value}px`, maxWidth: 'none', maxHeight: 'none', flexShrink: 0 };
+  }
+  if (!frameRatio.value && (!fillsCard.value || cardFit.value !== 'contain')) return undefined;
 
   const cw = playerContainer.width.value;
   const ch = playerContainer.height.value;
@@ -1400,6 +1438,8 @@ const hovered = computed(() => controls.visible.value && control.value && !short
 const cameraDisabled = computed(() => camera.value?.disabled === true);
 const isPrivate = computed(() => !cameraDisabled.value && (livePrivacy.value || privacyRefused.value));
 const liveBlocked = computed(() => cameraDisabled.value || isPrivate.value);
+// a recording plays on a camera that shows no live picture
+const pictureBlocked = computed(() => liveBlocked.value && !nvrPlaybackVisible.value);
 const liveResting = computed(() => inStandby.value && !nvrPlaybackVisible.value);
 const liveStreamFailed = computed(() => !nvrPlaybackVisible.value && !liveBlocked.value && !liveResting.value && (streamStatus.value === 'error' || liveFailing.value));
 const canPickObject = computed(() => hasPermission(undefined, 'admin') && Boolean(camera.value?.assignments?.object) && !liveBlocked.value);
@@ -1414,14 +1454,14 @@ const embeddedTimelineViews = computed(() => (find ? find.views.value.filter((vi
 const liveRunning = computed(() => !nvrPlaybackVisible.value && !cameraStream.paused.value);
 const isSnoozed = computed(() => camera.value?.detectionSettings?.snooze === true);
 const isLoading = computed(() => {
-  if (liveBlocked.value) return false;
   if (nvrPlaybackVisible.value) return nvrLoading.value;
+  if (liveBlocked.value) return false;
   if (streamUnsupported.value) return false;
   return cameraDeviceLoading.value || cameraLoading.value || !streamFinishedLoading.value || reconnecting.value;
 });
 const showCenterSpinner = computed(() => {
-  if (liveBlocked.value) return false;
   if (nvrPlaybackVisible.value) return nvrLoading.value;
+  if (liveBlocked.value) return false;
   return isLoading.value || streamStalled.value;
 });
 const streamHasSound = computed(() => {
@@ -1437,7 +1477,10 @@ const streamIsLoading = computed(() => {
   return !streamFinishedLoading.value || timelineScrolling.value;
 });
 const showCameraName = computed(() => cameraNameOverlay.value && hovered.value && !mdBreakpoint.value && isFullPlayer.value && !gridSearchActive.value);
-const controlPossible = computed(() => control.value && !liveResting.value && !liveBlocked.value && playerContainer.width.value >= 150 && !gridSearchActive.value);
+const zoomHidesControls = computed(() => cameraStream.isFullscreen.value && zoomValue.value > CONTROLS_MAX_ZOOM);
+const controlPossible = computed(
+  () => control.value && !liveResting.value && !pictureBlocked.value && playerContainer.width.value >= 150 && !gridSearchActive.value && !zoomHidesControls.value,
+);
 const showControl = computed(() => controlPossible.value && (hovered.value || controlBarPopoverOpen.value || morePopoverOpen.value));
 const showPlayPauseIcon = computed(() => {
   if (nvrMode.value === 'play') return true;
@@ -1445,6 +1488,7 @@ const showPlayPauseIcon = computed(() => {
   return playing.value;
 });
 const showPtz = computed(() => ptzState.value && isFullPlayer.value && hasPtz.value);
+const besideBackButton = computed(() => backButton.value && !cameraStream.isFullscreen.value);
 const swipeBackEnabled = computed(
   () =>
     backButton.value &&
@@ -1469,21 +1513,27 @@ const shortcutsAvailable = computed(() => showShortcuts.value || (fullscreenShor
 const timelineVisible = computed(
   () => timelineState.value && !showPtz.value && !liveResting.value && !gridSearchActive.value && (!cameraStream.isFullscreen.value || fullscreenTimeline.value),
 );
-const timelineAtScreenBottom = computed(() => {
-  if (!cameraStream.isFullscreen.value) return false;
-  const videoHeight = (windowWidth.value * arParsed.value.h) / arParsed.value.w;
-  return windowHeight.value - videoHeight >= 2 * HORIZONTAL_TIMELINE_HEIGHT;
+const fullscreenFreeHeight = computed(() => {
+  const { w, h } = arParsed.value;
+  return fullscreenArea.height.value - Math.min(fullscreenArea.height.value, (fullscreenArea.width.value * h) / w);
 });
-const timelineOverVideo = computed(() => timelineVisible.value && cameraStream.isFullscreen.value && !timelineAtScreenBottom.value);
+const timelineFitsBelow = computed(() => fullscreenFreeHeight.value >= MIN_TIMELINE_HEIGHT);
+const fullscreenTimelineHeight = computed(() =>
+  timelineFitsBelow.value ? Math.min(HORIZONTAL_TIMELINE_HEIGHT, fullscreenFreeHeight.value) : HORIZONTAL_TIMELINE_HEIGHT,
+);
+const controlsOnTop = computed(() => timelineVisible.value && cameraStream.isFullscreen.value && !timelineFitsBelow.value);
+const timelineOverVideo = computed(() => timelineVisible.value && cameraStream.isFullscreen.value && fullscreenCovered.value > 0);
 const timelineDocked = computed(() => timelineVisible.value && !cameraStream.isFullscreen.value);
-const timelineHost = computed(() => {
-  if (timelineAtScreenBottom.value) return topmostFullscreen.value;
-  return cameraStream.isFullscreen.value ? undefined : timelineDockRef.value;
-});
+const timelineHost = computed(() => (cameraStream.isFullscreen.value ? topmostFullscreen.value : timelineDockRef.value));
 const timelineContainerStyle = computed(() => {
-  if (timelineAtScreenBottom.value) return { top: 'auto', bottom: 'var(--safe-area-inset-bottom, 0px)', height: `${HORIZONTAL_TIMELINE_HEIGHT}px` };
   if (!cameraStream.isFullscreen.value) return { bottom: '0px' };
-  return { bottom: showControl.value ? '48px' : '0px', transition: 'bottom 0.2s ease' };
+  return {
+    top: 'auto',
+    bottom: 'var(--safe-area-inset-bottom, 0px)',
+    left: 'var(--safe-area-inset-left, 0px)',
+    right: 'var(--safe-area-inset-right, 0px)',
+    height: `${fullscreenTimelineHeight.value}px`,
+  };
 });
 const embeddedTimelineShown = computed(() => embeddedTimeline.value && timelineVisible.value && Boolean(cameraId.value));
 const embeddedTimelineCameraIds = computed(() => (cameraId.value ? [cameraId.value] : []));
@@ -1503,11 +1553,11 @@ const arParsed = computed(() => {
   return { w: parseFloat(ratio[0]) || 16, h: parseFloat(ratio[1]) || 9 };
 });
 
-const effectiveMaxZoom = computed(() => (resizable.value ? resizableMaxZoom.value : UNIFIED_MAX_ZOOM));
+const effectiveMaxZoom = computed(() => (ownZoom.value ? resizableMaxZoom.value : UNIFIED_MAX_ZOOM));
 
 const videoContainerStyle = computed(() => {
   if (fillsCard.value) return { height: '100%' };
-  if (cameraStream.isFullscreen.value || !resizable.value) return {};
+  if (!ownZoom.value) return frameRatio.value ? { aspectRatio: frameRatio.value, minHeight: 0 } : {};
   return resizableContainerStyle.value ?? {};
 });
 
@@ -1524,7 +1574,7 @@ const videoWrapperStyle = computed(() => {
       width: '100%',
       height: '100%',
     };
-  if (!resizable.value)
+  if (!ownZoom.value)
     return {
       aspectRatio: cameraAspectRatio.value,
     };
@@ -1591,7 +1641,7 @@ const actionMenuItems = computed<MenuItem[]>(() => {
   const items: MenuItem[] = [];
   const admin = hasPermission(undefined, 'admin');
 
-  if (!liveBlocked.value && toolbarSnapshotButton.value) {
+  if (!pictureBlocked.value && toolbarSnapshotButton.value) {
     items.push({ key: 'snapshot', label: t('components.player.capture_snapshot'), onClick: () => captureScreenshot() });
   }
 
@@ -1603,7 +1653,7 @@ const actionMenuItems = computed<MenuItem[]>(() => {
     items.push({ key: 'record', label: t('components.record_on_request.title'), onClick: () => openRecordOnRequest() });
   }
 
-  if (!liveBlocked.value && props.onOpenTrace && nvrPlaybackVisible.value && admin) {
+  if (props.onOpenTrace && nvrPlaybackVisible.value && admin) {
     items.push({
       key: 'trace',
       label: t('views.recordings.open_trace'),
@@ -1805,6 +1855,10 @@ function onCardClick(event: MouseEvent) {
   revealOnTap = false;
 }
 
+function onBarsTap(event: PointerEvent) {
+  if (event.pointerType === 'touch') controls.reveal();
+}
+
 function openCamera() {
   const link = routerLink.value!;
   router.push(nvrDirect?.isActive.value ? `${link}?startTs=${Math.floor(playheadUs(nvrDirect) / 1000)}` : link);
@@ -1833,7 +1887,7 @@ function zoomMinimapStyle(): CSSProperties | null {
   const canPanY = scaledVideoHeight > containerHeight;
 
   const widthPct = canPanX ? (containerWidth / scaledVideoWidth) * 100 : 100;
-  const heightPct = canPanY ? (containerHeight / scaledVideoHeight) * 100 : 100;
+  const heightPct = canPanY ? ((containerHeight - fullscreenCovered.value) / scaledVideoHeight) * 100 : 100;
 
   const leftPct = canPanX ? ((1 - containerWidth / scaledVideoWidth) / 2) * 100 - (pan.x / scaledVideoWidth) * 100 : 0;
   const topPct = canPanY ? ((1 - containerHeight / scaledVideoHeight) / 2) * 100 - (pan.y / scaledVideoHeight) * 100 : 0;
@@ -1849,14 +1903,15 @@ function zoomMinimapStyle(): CSSProperties | null {
 function getMaxPan(zoom: number) {
   if (!playerContainerRef.value || zoom <= 1) return { x: 0, y: 0 };
 
-  const containerRect = playerContainerRef.value.getBoundingClientRect();
+  const containerWidth = playerContainer.width.value;
+  const containerHeight = playerContainer.height.value;
   const { width: videoWidth, height: videoHeight } = videoContentSize.value;
 
   // content size, not container size, so the pan never reaches the letterbox
   const scaledVideoWidth = videoWidth * zoom;
   const scaledVideoHeight = videoHeight * zoom;
-  const maxPanX = Math.max(0, (scaledVideoWidth - containerRect.width) / 2);
-  const maxPanY = Math.max(0, (scaledVideoHeight - containerRect.height) / 2);
+  const maxPanX = Math.max(0, (scaledVideoWidth - containerWidth) / 2);
+  const maxPanY = Math.max(0, (scaledVideoHeight - containerHeight) / 2);
 
   return { x: maxPanX, y: maxPanY };
 }
@@ -1936,7 +1991,7 @@ function rememberPointer(event: PointerEvent) {
 function onDoubleClickZoom(event: MouseEvent) {
   // a touch double tap already zoomed in the touch handler, the dblclick a browser adds would undo it
   if (lastPointerType === 'touch') return;
-  if (resizable.value) {
+  if (ownZoom.value) {
     onResizableDoubleClick(event);
     return;
   }
@@ -1948,7 +2003,7 @@ function onDoubleClickZoom(event: MouseEvent) {
 }
 
 function toggleZoomAt(clientX: number, clientY: number) {
-  if (!doubleClickZoom.value || timelineState.value || liveResting.value || liveBlocked.value) return;
+  if (!doubleClickZoom.value || liveResting.value || pictureBlocked.value) return;
 
   // reset first so a fast second double-click can interrupt the previous one
   isConstraining.value = true;
@@ -2449,11 +2504,24 @@ watch(classifierSensors, (sensors) => {
 });
 
 watch(mdBreakpoint, () => {
-  if (mdBreakpoint.value) timelineState.value = false;
+  if (mdBreakpoint.value && !cameraStream.isFullscreen.value) timelineState.value = false;
+});
+
+watch(windowWidth, () => {
+  speedPopoverRef.value?.hide();
+  morePopoverRef.value?.hide();
 });
 
 watch(control, (enabled) => {
   if (!enabled) controls.hide();
+});
+
+watch(controlsOnTop, () => {
+  morePopoverRef.value?.hide();
+});
+
+watch(zoomHidesControls, (hidden) => {
+  if (!hidden) controls.reveal();
 });
 
 watch(cameraStream.isFullscreen, (fullscreen) => {
@@ -2476,7 +2544,7 @@ watch(findViewOpen, (open) => {
   if (open && canFind.value && embeddedTimeline.value && cameraStream.isFullscreen.value && !timelineState.value) timelineState.value = true;
 });
 
-watch(resizable, (on) => {
+watch(ownZoom, (on) => {
   lastZoom.value = 1;
   isConstraining.value = false;
   // vue-zoomable leaves its transform on the element once its selector stops matching
@@ -2486,10 +2554,10 @@ watch(resizable, (on) => {
 });
 
 watch(
-  () => [timelineState.value, liveResting.value, liveBlocked.value],
-  ([timeline, standby, disabled]) => {
+  () => [liveResting.value, pictureBlocked.value],
+  ([standby, disabled]) => {
     if (resizableInteracting.value || isMousePressed.value) return;
-    const shouldDisable = timeline || standby || disabled;
+    const shouldDisable = standby || disabled;
     if (shouldDisable && (zoomValue.value !== 1 || panValue.value.x !== 0 || panValue.value.y !== 0)) {
       isConstraining.value = true;
       zoomValue.value = 1;
@@ -2601,7 +2669,8 @@ defineExpose({
   toggleZones,
   toggleTimeline,
   timelineState,
-  timelineOverVideo,
+  fullscreenCovered,
+  controlsOnTop,
   timelineDocked,
   timelineScroll,
   captureScreenshot,
@@ -2680,8 +2749,10 @@ defineExpose({
 #video-container[data-cui-fullscreen='fit'] {
   --cui-fs-vw: calc(100dvw - var(--safe-area-inset-left) - var(--safe-area-inset-right));
   --cui-fs-vh: calc(100dvh - var(--safe-area-inset-top) - var(--safe-area-inset-bottom));
-  width: min(var(--cui-fs-vw), calc(var(--cui-fs-vh) * var(--cam-ar-w) / var(--cam-ar-h))) !important;
-  height: min(var(--cui-fs-vh), calc(var(--cui-fs-vw) * var(--cam-ar-h) / var(--cam-ar-w))) !important;
+  --cui-fs-video-w: min(var(--cui-fs-vw), calc(var(--cui-fs-vh) * var(--cam-ar-w) / var(--cam-ar-h)));
+  --cui-fs-video-h: min(var(--cui-fs-vh), calc(var(--cui-fs-vw) * var(--cam-ar-h) / var(--cam-ar-w)));
+  width: min(var(--cui-fs-vw), calc(var(--cui-fs-video-w) * var(--cam-zoom))) !important;
+  height: min(var(--cui-fs-vh), calc(var(--cui-fs-video-h) * var(--cam-zoom))) !important;
   max-width: none !important;
   max-height: none !important;
   aspect-ratio: auto !important;
@@ -2690,11 +2761,23 @@ defineExpose({
 }
 
 #video-container[data-cui-fullscreen='fit'] .ar-box {
-  width: 100%;
-  height: 100%;
+  flex-shrink: 0;
+  width: var(--cui-fs-video-w);
+  height: var(--cui-fs-video-h);
+  overflow: visible;
   max-width: none;
   max-height: none;
   aspect-ratio: auto;
+}
+
+#video-container.zoom-animated[data-cui-fullscreen='fit'] {
+  transition-property: width, height, margin !important;
+  transition-duration: 0.2s !important;
+  transition-timing-function: ease-out !important;
+}
+
+#video-container.zoom-animated [data-zoomable-content] {
+  transition: transform 0.2s ease-out;
 }
 
 html.cui-native-pip body > * {
@@ -2749,6 +2832,10 @@ html.cui-native-pip #video-container.native-pip .ar-box {
 
 .overlay-actions-leave-active {
   position: absolute;
+}
+
+.control-bar {
+  bottom: var(--cam-covered);
 }
 
 .control-bar-gradient {
@@ -2823,8 +2910,27 @@ html.cui-native-pip #video-container.native-pip .ar-box {
   font-weight: 600;
 }
 
-.control-bar-docked .control-bar-gradient {
-  display: none;
+.control-bar-top {
+  top: 0;
+  bottom: auto;
+}
+
+.control-bar-top > .relative {
+  padding-top: 0.75rem !important;
+  padding-bottom: 2rem !important;
+}
+
+.control-bar-top .control-bar-gradient {
+  top: 0;
+  bottom: auto;
+  transform: scaleY(-1);
+}
+
+#video-container.controls-on-top > .cui-card-top-start,
+#video-container.controls-on-top > .cui-card-top-end,
+#video-container.controls-on-top > .camera-name-line,
+#video-container.controls-on-top > .ai-description-overlay {
+  top: 56px;
 }
 
 .timeline-dock {
@@ -2832,17 +2938,6 @@ html.cui-native-pip #video-container.native-pip .ar-box {
   flex-shrink: 0;
   overflow: hidden;
   transition: height 0.2s ease;
-}
-
-.timeline-container::after {
-  content: '';
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  height: 48px;
-  background: #000;
-  pointer-events: none;
 }
 
 .control-bar-tiny .control-bar-btn :deep(svg) {
@@ -2900,7 +2995,8 @@ html.cui-native-pip #video-container.native-pip .ar-box {
 }
 
 .zoom-minimap {
-  aspect-ratio: v-bind(cameraAspectRatio);
+  bottom: calc(var(--cam-covered) + 10px);
+  aspect-ratio: var(--cam-ar-w) / var(--cam-ar-h);
   z-index: 6;
   transition:
     opacity 0.1s ease,
@@ -2910,7 +3006,7 @@ html.cui-native-pip #video-container.native-pip .ar-box {
 }
 
 .zoom-minimap-raised {
-  bottom: 50px;
+  bottom: calc(var(--cam-covered) + 50px);
 }
 
 /* the ptz pad owns the bottom right corner */

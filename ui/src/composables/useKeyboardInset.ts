@@ -97,6 +97,8 @@ export function registerKeyboardInset(): void {
 
       if (Capacitor.getPlatform() !== 'ios') return;
 
+      Keyboard.setScroll({ isDisabled: false }).catch(() => undefined);
+
       parkUnderOverlays(
         () => {
           overlayPinned = true;

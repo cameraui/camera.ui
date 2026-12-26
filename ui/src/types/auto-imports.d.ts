@@ -653,7 +653,7 @@ declare global {
   export type { RecentEventTypes } from '../composables/useRecentEventTypes'
   import('../composables/useRecentEventTypes')
   // @ts-ignore
-  export type { ResizableZoomOptions } from '../composables/useResizableZoom'
+  export type { ZoomStage, ResizableZoomOptions } from '../composables/useResizableZoom'
   import('../composables/useResizableZoom')
   // @ts-ignore
   export type { SwipeActionsOptions } from '../composables/useSwipeActions'

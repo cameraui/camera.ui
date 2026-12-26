@@ -1,4 +1,4 @@
-import type { CameraActivityMode, CameraRole, CameraType, RecordingMode } from '@camera.ui/sdk';
+import type { CameraActivityMode, CameraPlayerFormat, CameraRole, CameraType, RecordingMode } from '@camera.ui/sdk';
 import type { CameraPresets } from '@shared/types';
 
 export const CAMERA_TYPE_KEYS = {
@@ -19,6 +19,12 @@ export const ACTIVITY_MODE_KEYS = {
   standby: { label: 'components.player.activity_mode_standby', hint: 'components.form.hint.activity_mode_standby' },
 } as const satisfies Record<CameraActivityMode, { label: string; hint: string }>;
 
+export const PLAYER_FORMAT_KEYS = {
+  picture: { label: 'components.form.label.player_format_picture' },
+  '16:9': { label: 'components.form.label.player_format_16_9' },
+  '4:3': { label: 'components.form.label.player_format_4_3' },
+} as const satisfies Record<CameraPlayerFormat, { label: string }>;
+
 export const SNAPSHOT_MODE_KEYS = {
   interval: { label: 'components.form.label.snapshot_mode_interval', hint: 'components.form.hint.snapshot_mode_interval' },
   onView: { label: 'components.form.label.snapshot_mode_on_view', hint: 'components.form.hint.snapshot_mode_on_view' },
@@ -33,4 +39,10 @@ export const RECORDING_MODE_KEYS = {
 
 export function labeledOptions<K extends string>(keys: Record<K, { label: string }>, t: (key: string) => string): { label: string; value: K }[] {
   return (Object.keys(keys) as K[]).map((value) => ({ label: t(keys[value].label), value }));
+}
+
+export function playerFrame(format: CameraPlayerFormat = 'picture'): number | undefined {
+  if (format === 'picture') return undefined;
+  const [w, h] = format.split(':').map(Number);
+  return w / h;
 }

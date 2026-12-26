@@ -126,6 +126,7 @@
     "WebPushSupport": true,
     "WorkersSocketState": true,
     "WritableComputedRef": true,
+    "ZoomStage": true,
     "acceptHMRUpdate": true,
     "adoptUpdateIfPending": true,
     "asyncComputed": true,

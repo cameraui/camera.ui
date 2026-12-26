@@ -353,6 +353,36 @@
               $t('components.form.hint.aspect_ratio')
             }}</Message>
           </Field>
+
+          <Field
+            v-slot="{ errors }"
+            :model-value="cameraForm.interfaceSettings.playerFormat"
+            name="interfaceSettings.playerFormat"
+            as="div"
+            class="flex flex-col field-gap"
+          >
+            <label for="interfaceSettings.playerFormat" class="cui-label">{{ $t('components.form.label.player_format') }}</label>
+            <InputGroup>
+              <Select
+                :model-value="cameraForm.interfaceSettings.playerFormat ?? 'picture'"
+                :options="playerFormatOptions"
+                option-label="label"
+                option-value="value"
+                :invalid="errors.length > 0"
+                :loading="isLoading"
+                type="text"
+                @value-change="(e) => (cameraForm.interfaceSettings.playerFormat = e)"
+              />
+            </InputGroup>
+
+            <Transition name="fade">
+              <ErrorMessage name="interfaceSettings.playerFormat" class="cui-input-error" />
+            </Transition>
+
+            <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
+              $t('components.form.hint.player_format')
+            }}</Message>
+          </Field>
         </div>
       </AccordionContent>
     </AccordionPanel>
@@ -1966,7 +1996,7 @@ import { ErrorMessage, Field } from 'vee-validate';
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { ConfigQuery } from '@/api/routes/config.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
-import { ACTIVITY_MODE_KEYS, CAMERA_TYPE_KEYS, labeledOptions, RECORDING_MODE_KEYS, SNAPSHOT_MODE_KEYS } from '@/common/cameraOptions.js';
+import { ACTIVITY_MODE_KEYS, CAMERA_TYPE_KEYS, labeledOptions, PLAYER_FORMAT_KEYS, RECORDING_MODE_KEYS, SNAPSHOT_MODE_KEYS } from '@/common/cameraOptions.js';
 import { audioLabelKey, NOTIFY_SENSOR_TYPES, sensorLabelKey } from '@/common/eventLabels.js';
 import { formatDayTime } from '@/common/utils.js';
 import { actionDurations } from '@/components/CuiHomeDashboard/actions.js';
@@ -2077,6 +2107,7 @@ const notifyAudioOptions = computed(() => audioSoundOptions.value.filter((option
 const notifySensorOptions = computed(() => NOTIFY_SENSOR_TYPES.map((type) => ({ label: t(sensorLabelKey(type)), value: type })));
 const cameraTypeOptions = computed(() => labeledOptions(CAMERA_TYPE_KEYS, t));
 const activityModeOptions = computed(() => labeledOptions(ACTIVITY_MODE_KEYS, t));
+const playerFormatOptions = computed(() => labeledOptions(PLAYER_FORMAT_KEYS, t));
 const recordingModeOptions = computed(() => labeledOptions(RECORDING_MODE_KEYS, t));
 const snapshotModeOptions = computed(() => labeledOptions(SNAPSHOT_MODE_KEYS, t));
 const snapshotModeHint = computed(() => t(SNAPSHOT_MODE_KEYS[cameraForm.value.snapshotSettings.mode].hint));

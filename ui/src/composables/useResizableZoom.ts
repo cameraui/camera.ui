@@ -5,6 +5,12 @@ const MAX_ZOOM = 5;
 const DOUBLE_TAP_DELAY = 300;
 const DOUBLE_TAP_DISTANCE = 50;
 
+export interface ZoomStage {
+  width: number;
+  height: number;
+  covered: number;
+}
+
 export interface ResizableZoomOptions {
   container: Readonly<Ref<HTMLElement | null>>;
   content: Readonly<Ref<HTMLElement | null>>;
@@ -14,15 +20,29 @@ export interface ResizableZoomOptions {
   pan?: Ref<{ x: number; y: number }>;
   canDoubleTap?: () => boolean;
   onDoubleTap?: (clientX: number, clientY: number) => void;
+  stage?: () => ZoomStage | undefined;
+  frame?: () => number | undefined;
+  locked?: () => boolean;
 }
 
 export function useResizableZoom(options: ResizableZoomOptions) {
-  const { container, content, aspectRatio, enabled, canDoubleTap = () => true, onDoubleTap } = options;
+  const {
+    container,
+    content,
+    aspectRatio,
+    enabled,
+    canDoubleTap = () => true,
+    onDoubleTap,
+    stage = () => undefined,
+    frame = () => undefined,
+    locked = () => false,
+  } = options;
   const zoom = options.zoom ?? ref(1);
   const pan = options.pan ?? ref({ x: 0, y: 0 });
   const zoomingIn = ref(false);
   const panning = ref(false);
   const resizing = ref(false);
+  const animating = ref(false);
 
   const { width: containerWidth, height: containerHeight } = useElementSize(container);
   const { width: measuredWidth, height: measuredHeight } = useElementSize(content);
@@ -37,6 +57,9 @@ export function useResizableZoom(options: ResizableZoomOptions) {
   let pinchStartDistance = 0;
   let pinchStartZoom = 1;
   let pinchStartPan = { x: 0, y: 0 };
+  let pinchStartOffset = { x: 0, y: 0 };
+  let origin = { x: 0, y: 0 };
+  let animationTimer: ReturnType<typeof setTimeout> | undefined;
   let tapTime = 0;
   let tapPos = { x: 0, y: 0 };
 
@@ -45,26 +68,36 @@ export function useResizableZoom(options: ResizableZoomOptions) {
     return { w: parseFloat(w) || 16, h: parseFloat(h) || 9 };
   });
 
-  const baseHeight = computed(() => {
-    const width = containerWidth.value;
-    if (!width) return 0;
-    return Math.min(width * (aspect.value.h / aspect.value.w), windowHeight.value * 0.5);
+  const fullscreen = computed(stage);
+
+  const frameHeight = computed(() => {
+    const ratio = frame();
+    return ratio ? Math.min(containerWidth.value / ratio, windowHeight.value * 0.5) : 0;
   });
 
-  const maxHeight = computed(() => windowHeight.value * 0.6);
+  const baseHeight = computed(() => {
+    if (fullscreen.value) return Math.min(fullscreen.value.height, fullscreen.value.width * (aspect.value.h / aspect.value.w));
+    const width = containerWidth.value;
+    if (!width) return 0;
+    const height = Math.min(width * (aspect.value.h / aspect.value.w), windowHeight.value * 0.5);
+    return frameHeight.value ? Math.min(height, frameHeight.value) : height;
+  });
+
+  const maxHeight = computed(() => fullscreen.value?.height ?? windowHeight.value * 0.6);
 
   const maxZoom = computed(() => {
-    if (!baseHeight.value) return MAX_ZOOM;
+    if (fullscreen.value || !baseHeight.value) return MAX_ZOOM;
     return Math.max(1, Math.min(MAX_ZOOM, maxHeight.value / baseHeight.value));
   });
 
-  const baseWidth = computed(() => Math.min(containerWidth.value, baseHeight.value * (aspect.value.w / aspect.value.h)));
+  const baseWidth = computed(() => Math.min(fullscreen.value?.width ?? containerWidth.value, baseHeight.value * (aspect.value.w / aspect.value.h)));
 
   const interacting = computed(() => panning.value || resizing.value);
 
   const containerStyle = computed(() => {
     if (!toValue(enabled) || !baseHeight.value) return undefined;
-    return { height: `${Math.min(baseHeight.value * zoom.value, maxHeight.value)}px` };
+    if (fullscreen.value) return { marginBottom: `${fullscreen.value.height - heightAt(zoom.value) - 2 * topAt(zoom.value)}px` };
+    return { height: `${heightAt(zoom.value)}px` };
   });
 
   const contentStyle = computed(() => {
@@ -101,18 +134,64 @@ export function useResizableZoom(options: ResizableZoomOptions) {
 
   function heightAt(level: number): number {
     // the container grows a frame later, so the height comes from the model, not the DOM
-    return Math.min(baseHeight.value * level, maxHeight.value);
+    return Math.min(Math.max(baseHeight.value * level, frameHeight.value), maxHeight.value);
+  }
+
+  function widthAt(level: number): number {
+    return fullscreen.value ? Math.min(fullscreen.value.width, baseWidth.value * level) : containerWidth.value;
+  }
+
+  function topAt(level: number): number {
+    if (!fullscreen.value) return 0;
+    const free = fullscreen.value.height - heightAt(level);
+    return Math.max(0, Math.min(free / 2, free - fullscreen.value.covered));
+  }
+
+  function coveredAt(level: number): number {
+    if (!fullscreen.value) return 0;
+    return Math.max(0, topAt(level) + heightAt(level) - (fullscreen.value.height - fullscreen.value.covered));
   }
 
   function constrain(value: { x: number; y: number }, level: number) {
-    const width = containerWidth.value;
+    const width = widthAt(level);
     if (!width || !baseHeight.value || level <= 1) return { x: 0, y: 0 };
-    const maxX = Math.max(0, (measuredWidth.value * level - width) / 2);
-    const maxY = Math.max(0, (measuredHeight.value * level - heightAt(level)) / 2);
+    const modelled = fullscreen.value || frameHeight.value;
+    const pictureWidth = modelled ? baseWidth.value : measuredWidth.value;
+    const pictureHeight = modelled ? baseHeight.value : measuredHeight.value;
+    const maxX = Math.max(0, (pictureWidth * level - width) / 2);
+    const maxY = Math.max(0, (pictureHeight * level - heightAt(level)) / 2);
+    const extraY = Math.min(coveredAt(level), pictureHeight * (level - 1));
     return {
       x: Math.max(-maxX, Math.min(maxX, value.x)),
-      y: Math.max(-maxY, Math.min(maxY, value.y)),
+      y: Math.max(-maxY - extraY, Math.min(maxY, value.y)),
     };
+  }
+
+  function measureOrigin(): void {
+    const rect = container.value?.getBoundingClientRect();
+    if (rect) origin = { x: rect.left + rect.width / 2, y: rect.top - topAt(zoom.value) };
+  }
+
+  function offsetAt(point: { x: number; y: number }, level: number) {
+    return { x: point.x - origin.x, y: point.y - origin.y - topAt(level) - heightAt(level) / 2 };
+  }
+
+  function zoomAround(point: { x: number; y: number }, level: number, from: { zoom: number; pan: { x: number; y: number }; offset: { x: number; y: number } }): void {
+    const ratio = level / from.zoom;
+    const offset = offsetAt(point, level);
+    zoom.value = level;
+    pan.value = constrain({ x: offset.x - (from.offset.x - from.pan.x) * ratio, y: offset.y - (from.offset.y - from.pan.y) * ratio }, level);
+  }
+
+  function animate(): void {
+    clearTimeout(animationTimer);
+    animating.value = true;
+    animationTimer = setTimeout(stopAnimation, 220);
+  }
+
+  function stopAnimation(): void {
+    clearTimeout(animationTimer);
+    animating.value = false;
   }
 
   function reset(): void {
@@ -130,8 +209,9 @@ export function useResizableZoom(options: ResizableZoomOptions) {
   }
 
   function onTouchStart(event: TouchEvent): void {
-    if (!toValue(enabled)) return;
+    if (!toValue(enabled) || locked()) return;
     panMoved = false;
+    stopAnimation();
 
     if (event.touches.length === 2) {
       panning.value = false;
@@ -139,6 +219,8 @@ export function useResizableZoom(options: ResizableZoomOptions) {
       pinchStartDistance = touchDistance(event.touches);
       pinchStartZoom = zoom.value;
       pinchStartPan = { ...pan.value };
+      measureOrigin();
+      pinchStartOffset = offsetAt(touchCenter(event.touches), zoom.value);
       return;
     }
 
@@ -156,18 +238,7 @@ export function useResizableZoom(options: ResizableZoomOptions) {
       event.preventDefault();
       const next = Math.max(1, Math.min(maxZoom.value, pinchStartZoom * (touchDistance(event.touches) / pinchStartDistance)));
       if (next > zoom.value) zoomingIn.value = true;
-
-      const rect = container.value?.getBoundingClientRect();
-      if (rect) {
-        const center = touchCenter(event.touches);
-        const offsetX = center.x - (rect.left + rect.width / 2);
-        const offsetY = center.y - (rect.top + heightAt(zoom.value) / 2);
-        const ratio = next / pinchStartZoom;
-        zoom.value = next;
-        pan.value = constrain({ x: pinchStartPan.x - offsetX * (ratio - 1), y: pinchStartPan.y - offsetY * (ratio - 1) }, next);
-      } else {
-        zoom.value = next;
-      }
+      zoomAround(touchCenter(event.touches), next, { zoom: pinchStartZoom, pan: pinchStartPan, offset: pinchStartOffset });
       return;
     }
 
@@ -198,7 +269,7 @@ export function useResizableZoom(options: ResizableZoomOptions) {
       const dist = Math.hypot(touch.clientX - tapPos.x, touch.clientY - tapPos.y);
       if (now - tapTime < DOUBLE_TAP_DELAY && dist < DOUBLE_TAP_DISTANCE) {
         if (!toValue(enabled)) onDoubleTap?.(touch.clientX, touch.clientY);
-        else if (canDoubleTap()) toggleAt(touch.clientX);
+        else if (canDoubleTap()) toggleAt(touch.clientX, touch.clientY);
         tapTime = 0;
         tapPos = { x: 0, y: 0 };
       } else {
@@ -217,10 +288,19 @@ export function useResizableZoom(options: ResizableZoomOptions) {
     if (!toValue(enabled) || !canDoubleTap()) return;
     event.preventDefault();
     event.stopPropagation();
-    toggleAt(event.clientX);
+    toggleAt(event.clientX, event.clientY);
   }
 
-  function toggleAt(clientX: number): void {
+  function toggleAt(clientX: number, clientY: number): void {
+    if (fullscreen.value) {
+      if (locked()) return;
+      animate();
+      measureOrigin();
+      const point = { x: clientX, y: clientY };
+      if (zoom.value > 1.01) reset();
+      else zoomAround(point, maxZoom.value, { zoom: zoom.value, pan: pan.value, offset: offsetAt(point, zoom.value) });
+      return;
+    }
     if (zoom.value > 1.01) {
       reset();
       return;
@@ -229,16 +309,15 @@ export function useResizableZoom(options: ResizableZoomOptions) {
     if (!rect) return;
 
     const level = maxZoom.value;
-    const maxPanX = Math.max(0, (rect.width * level - rect.width) / 2);
     const offsetX = (rect.width / 2 - (clientX - rect.left)) * (level - 1);
     zoomingIn.value = true;
     zoom.value = level;
-    pan.value = { x: Math.max(-maxPanX, Math.min(maxPanX, offsetX)), y: 0 };
+    pan.value = constrain({ x: offsetX, y: 0 }, level);
     setTimeout(() => (zoomingIn.value = false), 200);
   }
 
   function onMouseDown(event: MouseEvent): void {
-    if (!toValue(enabled) || zoom.value <= 1) return;
+    if (!toValue(enabled) || zoom.value <= 1 || locked()) return;
     stopMousePan();
     panning.value = true;
     panStartPos = { x: event.clientX, y: event.clientY };
@@ -259,8 +338,12 @@ export function useResizableZoom(options: ResizableZoomOptions) {
   }
 
   function onWheel(event: WheelEvent): void {
-    if (!toValue(enabled)) return;
+    if (!toValue(enabled) || locked()) return;
     event.preventDefault();
+    if (fullscreen.value) {
+      wheelAt(event);
+      return;
+    }
     let next = Math.max(1, Math.min(maxZoom.value, zoom.value - event.deltaY * 0.002));
     if (next < 1.02) next = 1;
     if (next === zoom.value) return;
@@ -276,6 +359,16 @@ export function useResizableZoom(options: ResizableZoomOptions) {
     } else {
       zoom.value = next;
     }
+  }
+
+  function wheelAt(event: WheelEvent): void {
+    // a trackpad pinch arrives as a wheel with ctrl and much smaller steps
+    const speed = event.ctrlKey ? 0.01 : 0.003;
+    const next = Math.max(1, Math.min(maxZoom.value, zoom.value * Math.exp(-event.deltaY * speed)));
+    const point = { x: event.clientX, y: event.clientY };
+    stopAnimation();
+    measureOrigin();
+    zoomAround(point, next, { zoom: zoom.value, pan: pan.value, offset: offsetAt(point, zoom.value) });
   }
 
   function onResizeStart(event: MouseEvent): void {
@@ -332,7 +425,11 @@ export function useResizableZoom(options: ResizableZoomOptions) {
     },
   );
 
-  watch([maxZoom, containerWidth, measuredWidth], ([max]) => {
+  watch(fullscreen, (now, before) => {
+    if (Boolean(now) !== Boolean(before)) reset();
+  });
+
+  watch([maxZoom, containerWidth, measuredWidth, fullscreen], ([max]) => {
     if (!toValue(enabled) || zoom.value <= 1) return;
     const level = Math.min(zoom.value, max);
     zoom.value = level;
@@ -345,6 +442,7 @@ export function useResizableZoom(options: ResizableZoomOptions) {
   });
 
   tryOnScopeDispose(() => {
+    stopAnimation();
     stopMousePan();
     stopResize();
   });
@@ -354,7 +452,11 @@ export function useResizableZoom(options: ResizableZoomOptions) {
     pan,
     zoomingIn,
     interacting,
+    animating,
     maxZoom,
+    baseWidth,
+    baseHeight,
+    covered: computed(() => coveredAt(zoom.value)),
     containerStyle,
     contentStyle,
     minimapStyle,

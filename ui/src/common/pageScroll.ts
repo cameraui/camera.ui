@@ -1,4 +1,8 @@
+import { useTopmostFullscreenElement } from '@camera.ui/browser';
+
 const ROTATION_SETTLE_MS = 1000;
+
+const fullscreen = useTopmostFullscreenElement();
 
 let shift = 0;
 let heldScroll = 0;
@@ -92,5 +96,7 @@ function watchRotation(): void {
 }
 
 function restoreHeldScroll(): void {
-  if (shift && window.scrollY !== heldScroll) window.scrollTo({ top: heldScroll, behavior: 'instant' });
+  // the fullscreen puts the page at 0, its menus are placed in page coordinates
+  const top = fullscreen.value ? 0 : heldScroll;
+  if (shift && window.scrollY !== top) window.scrollTo({ top, behavior: 'instant' });
 }

@@ -5,7 +5,7 @@
       ref="stageRef"
       class="relative w-full bg-black"
       :class="mdBreakpoint && stageZoomingIn ? 'overflow-visible' : 'overflow-hidden'"
-      :style="(mdBreakpoint && stageContainerStyle) || { aspectRatio: stageAspect }"
+      :style="(mdBreakpoint && stageContainerStyle) || { aspectRatio: stageFrame ?? stageAspect }"
     >
       <VueZoomable
         v-model:pan="panValue"
@@ -24,6 +24,7 @@
         @zoom="onZoomPan"
         @dblclick="mdBreakpoint ? onStageDoubleClick($event) : resetZoom()"
         @pointerdown="onDragStart"
+        @pointerup.self="onBarsTap"
         @touchstart="onStageTouchStart"
         @touchmove="onStageTouchMove"
         @touchend="onStageTouchEnd"
@@ -35,7 +36,7 @@
           :data-zoomable-content="zoomId"
           class="relative shrink-0"
           :class="{ 'w-full h-full': !mdBreakpoint, 'cursor-crosshair': findArmed }"
-          :style="mdBreakpoint ? stageContentStyle : undefined"
+          :style="mdBreakpoint ? stageContentStyle : framedContentStyle"
           @pointerdown="onStagePointerDown"
           @pointermove="longPress.move"
           @pointerup="longPress.up"
@@ -222,6 +223,7 @@ import VueZoomable from 'vue-zoomable';
 import DownloadIcon from '~icons/tabler/download';
 import TraceIcon from '~icons/tabler/list-search';
 
+import { playerFrame } from '@/common/cameraOptions.js';
 import { extractErrorMessage, randomLetter } from '@/common/utils.js';
 import { FindObjectKey } from '@/components/CuiFindObjectView/types.js';
 import { PLAYBACK_NOTICES } from '@/components/CuiMediaNotice/types.js';
@@ -319,6 +321,7 @@ provide(FindObjectKey, find);
 useDialogSidePanel(() => findOpen.value, SIMILAR_PANEL_WIDTH);
 
 const stageSize = useElementSize(stageRef);
+const pictureSize = useElementSize(stageContentRef);
 const controls = useControlsVisibility(stageRef);
 useTabSwipe(
   pagesRef,
@@ -332,7 +335,7 @@ const {
   zoomingIn: stageZoomingIn,
   containerStyle: stageContainerStyle,
   contentStyle: stageContentStyle,
-  minimapStyle: stageMinimapStyle,
+  minimapStyle,
   onTouchStart: onStageTouchStart,
   onTouchMove: onStageTouchMove,
   onTouchEnd: onStageTouchEnd,
@@ -345,6 +348,7 @@ const {
   container: stageRef,
   content: stageContentRef,
   aspectRatio: () => stageAspect.value,
+  frame: () => stageFrame.value,
   enabled: mdBreakpoint,
   zoom: zoomValue,
   pan: panValue,
@@ -372,24 +376,6 @@ const availableAngle = computed(() => {
   if (!block) return undefined;
   const t = playheadMs.value;
   return angleBlocks.find((angle) => angle.cameraId !== block.cameraId && angle.startMs <= t && t <= angle.endMs)?.cameraId;
-});
-
-const zoomMinimapStyle = computed(() => {
-  const zoom = zoomValue.value;
-  const width = stageSize.width.value;
-  const height = stageSize.height.value;
-  if (zoom <= 1 || !width || !height) return null;
-
-  const pan = panValue.value;
-  const scaledWidth = width * zoom;
-  const scaledHeight = height * zoom;
-
-  return {
-    width: `${(width / scaledWidth) * 100}%`,
-    height: `${(height / scaledHeight) * 100}%`,
-    left: `${((1 - width / scaledWidth) / 2) * 100 - (pan.x / scaledWidth) * 100}%`,
-    top: `${((1 - height / scaledHeight) / 2) * 100 - (pan.y / scaledHeight) * 100}%`,
-  };
 });
 
 const preloadBlock = computed(() => {
@@ -471,7 +457,14 @@ const stageAspect = computed(() => {
   return props.cameraById.get(visibleCameraId.value)?.interfaceSettings.aspectRatio.replace(':', '/') ?? '16/9';
 });
 
-const minimapStyle = computed(() => (mdBreakpoint.value ? stageMinimapStyle.value : zoomMinimapStyle.value));
+const stageFrame = computed(() => playerFrame(visibleCamera.value?.interfaceSettings.playerFormat));
+
+const framedContentStyle = computed(() => {
+  if (!stageFrame.value) return undefined;
+  const [w, h] = stageAspect.value.split('/').map(Number);
+  const share = w / h / stageFrame.value;
+  return { width: `${Math.min(share, 1) * 100}%`, height: `${Math.min(1 / share, 1) * 100}%` };
+});
 
 const activeCameraName = computed(() => cameraName(visibleCameraId.value));
 
@@ -547,8 +540,8 @@ function onDragStart(event: PointerEvent | TouchEvent): void {
 }
 
 function constrainPan(pan: { x: number; y: number }, zoom: number): { x: number; y: number } {
-  const maxX = Math.max(0, (stageSize.width.value * zoom - stageSize.width.value) / 2);
-  const maxY = Math.max(0, (stageSize.height.value * zoom - stageSize.height.value) / 2);
+  const maxX = Math.max(0, (pictureSize.width.value * zoom - stageSize.width.value) / 2);
+  const maxY = Math.max(0, (pictureSize.height.value * zoom - stageSize.height.value) / 2);
   return {
     x: Math.max(-maxX, Math.min(maxX, pan.x)),
     y: Math.max(-maxY, Math.min(maxY, pan.y)),
@@ -888,6 +881,10 @@ function onStageClick(event: MouseEvent): void {
   if (longPress.takeClick() || panMoved()) return;
   if (findArmed.value) freezeAt(event.clientX, event.clientY);
   else if (tapByTouch) controls.reveal();
+}
+
+function onBarsTap(event: PointerEvent): void {
+  if (event.pointerType === 'touch') controls.reveal();
 }
 
 function togglePlay(): void {

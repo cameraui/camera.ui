@@ -513,6 +513,8 @@ export const cameraTypeSchema = zod.union([zod.literal('camera'), zod.literal('d
 
 export const playbackSourceSchema = zod.union([zod.literal('auto'), zod.literal('high'), zod.literal('mid'), zod.literal('low')]);
 
+export const playerFormatSchema = zod.union([zod.literal('picture'), zod.literal('16:9'), zod.literal('4:3')]);
+
 export const activityModeSchema = zod.union([zod.literal('always-on'), zod.literal('activity'), zod.literal('standby')]);
 
 export const interfaceSettingsSchema = zod.object({
@@ -521,6 +523,7 @@ export const interfaceSettingsSchema = zod.object({
   playbackSource: playbackSourceSchema.default('auto'),
   activityMode: activityModeSchema.default('always-on'),
   aspectRatio: aspectRatioSchema,
+  playerFormat: playerFormatSchema.optional(),
 });
 
 const cameraInfoText = zod.preprocess((value) => (typeof value === 'number' ? String(value) : value), zod.string().trim());

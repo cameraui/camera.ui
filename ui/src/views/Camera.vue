@@ -46,6 +46,7 @@
             :camera-info="cameraName"
             :flat-card="phoneLayout"
             :resizable="smBreakpoint"
+            player-format
             :control-microphone-button="!phoneLayout"
             :toolbar-ask-button="assistantReady && !phoneLayout"
             :toolbar-timeline-button="cardTimeline"
@@ -181,11 +182,11 @@
         :initial-timestamp="startTs"
         :only-events="findKeys"
         :class="{
-          'absolute bottom-0 left-0 w-full h-[200px]': horizontalTimeline,
+          'absolute bottom-0 left-0 w-full h-[200px] max-h-full': horizontalTimeline,
           'h-full': !horizontalTimeline,
         }"
         :card-class="{
-          'h-[200px]': horizontalTimeline,
+          'h-full': horizontalTimeline,
         }"
         :transparent="horizontalTimeline"
         :dark-mode="cameraCardIsFullscreen"
