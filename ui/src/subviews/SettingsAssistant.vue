@@ -718,7 +718,7 @@ import StarIcon from '~icons/mdi/star-outline';
 import { axiosInstance } from '@/api/index.js';
 import { AssistantQuery } from '@/api/routes/assistant.js';
 import { CamerasQuery } from '@/api/routes/cameras.js';
-import { ASSISTANT_PROVIDERS, capabilityTags, defaultModel, enabledModels, modelInput } from '@/common/assistantModels.js';
+import { capabilityTags, defaultModel, enabledModels, modelInput, providerName } from '@/common/assistantModels.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
 import { NVR_PLUGIN_NAME } from '@/common/constants.js';
 import { formatCompactNumber, formatDateTime, formatNumber, formatPercent, formatTime } from '@/common/format.js';
@@ -1102,7 +1102,7 @@ function comparable(settings: AssistantMaskedSettings, field: keyof AssistantMas
 function providerLabel(provider: DBAssistantProvider): string {
   const plugin = info.value?.modelProviders.find((entry) => entry.provider === provider);
   if (plugin) return t('assistant_settings.model.provider_plugin', { name: plugin.pluginName });
-  return ASSISTANT_PROVIDERS.find((option) => option.value === provider)?.label ?? provider;
+  return providerName(provider);
 }
 
 function modelLabel(entry: AssistantModelView): string {

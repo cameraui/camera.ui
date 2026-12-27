@@ -1,5 +1,7 @@
 import axios from 'axios';
 
+import { i18n } from '@/i18n/index.js';
+
 import type { DBCamera } from '@shared/types';
 
 export function isCancellationError(err: unknown): boolean {
@@ -267,6 +269,7 @@ export async function copyToClipboard(text: string): Promise<boolean> {
 }
 
 export function extractErrorMessage(error: unknown, fallback?: string): string {
+  if (axios.isAxiosError(error) && !error.response) return i18n.global.t('servers.connection.no_answer');
   if (typeof error === 'object' && error !== null) {
     const responseData = (error as { response?: { data?: { message?: string } } }).response?.data;
     if (typeof responseData?.message === 'string') return responseData.message;

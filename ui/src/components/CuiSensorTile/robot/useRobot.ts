@@ -41,7 +41,7 @@ export function useRobot(sensor: () => ReactiveSensor<object>) {
 
   const stateText = computed(() => {
     if (!sensor().online.value) return t('common.state.offline');
-    return activity.value ? commandLabel(activity.value) : '--';
+    return activity.value ? t(`sensor_states.${type}.${activity.value}`) : '--';
   });
 
   function toggle() {

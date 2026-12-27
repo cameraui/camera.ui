@@ -1,3 +1,5 @@
+import { i18n } from '@/i18n/index.js';
+
 import type { SocketChannel } from '@/connection/index.js';
 import type { JsonSchemaWithoutCallbacks } from '@camera.ui/sdk';
 import type { DBCamera, DeviceListItem, DiscoveryManagerProxyEvents } from '@shared/types';
@@ -230,7 +232,7 @@ export function useCamerasSocket() {
   }
 
   async function forceRescan(): Promise<RescanResult> {
-    if (!channel?.ready.value) return { success: false, error: 'Not connected' };
+    if (!channel?.ready.value) return { success: false, error: i18n.global.t('servers.connection.not_connected') };
     state.devices = [];
     state.isScanning = true;
     try {
@@ -244,7 +246,7 @@ export function useCamerasSocket() {
   }
 
   async function getConnectionSchema(discoveredId: string): Promise<SchemaResult> {
-    if (!channel?.ready.value) return { success: false, error: 'Not connected' };
+    if (!channel?.ready.value) return { success: false, error: i18n.global.t('servers.connection.not_connected') };
     try {
       return await channel.request<SchemaResult>('cameras:get-schema', { discoveredId });
     } catch (err) {
@@ -253,7 +255,7 @@ export function useCamerasSocket() {
   }
 
   async function connectDevice(discoveredId: string, credentials: Record<string, unknown>): Promise<ConnectDeviceResult> {
-    if (!channel?.ready.value) return { success: false, error: 'Not connected' };
+    if (!channel?.ready.value) return { success: false, error: i18n.global.t('servers.connection.not_connected') };
     try {
       return await channel.request<ConnectDeviceResult>('cameras:connect', { discoveredId, credentials });
     } catch (err) {
@@ -262,7 +264,7 @@ export function useCamerasSocket() {
   }
 
   async function prepareDevice(discoveredId: string, credentials: Record<string, unknown>): Promise<DBCamera> {
-    if (!channel?.ready.value) throw new Error('Not connected');
+    if (!channel?.ready.value) throw new Error(i18n.global.t('servers.connection.not_connected'));
     const result = await channel.request<PrepareDeviceResult>('cameras:prepare', { discoveredId, credentials });
     if (!result.success || !result.draft) {
       throw new Error(result.error ?? 'prepare failed');
@@ -271,7 +273,7 @@ export function useCamerasSocket() {
   }
 
   async function confirmDevice(draft: DBCamera, discoveredId?: string): Promise<{ cameraId: string; cameraName: string }> {
-    if (!channel?.ready.value) throw new Error('Not connected');
+    if (!channel?.ready.value) throw new Error(i18n.global.t('servers.connection.not_connected'));
     const result = await channel.request<ConfirmDeviceResult>('cameras:confirm', { draft, discoveredId });
     if (!result.success || !result.cameraId || !result.cameraName) {
       throw new Error(result.error ?? 'confirm failed');
@@ -280,7 +282,7 @@ export function useCamerasSocket() {
   }
 
   async function hideDevice(device: DeviceListItem): Promise<HiddenDevicesResult> {
-    if (!channel?.ready.value) return { success: false, error: 'Not connected' };
+    if (!channel?.ready.value) return { success: false, error: i18n.global.t('servers.connection.not_connected') };
     const hiddenDevice: HiddenDevice = {
       id: device.discoveredId!,
       name: device.name,
@@ -296,7 +298,7 @@ export function useCamerasSocket() {
   }
 
   async function unhideDevice(deviceId: string): Promise<HiddenDevicesResult> {
-    if (!channel?.ready.value) return { success: false, error: 'Not connected' };
+    if (!channel?.ready.value) return { success: false, error: i18n.global.t('servers.connection.not_connected') };
     try {
       const result = await channel.request<HiddenDevicesResult>('cameras:unhide-device', { deviceId });
       if (result.success && result.hiddenDevices) state.hiddenDevices = result.hiddenDevices;

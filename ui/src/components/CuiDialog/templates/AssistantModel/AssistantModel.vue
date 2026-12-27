@@ -159,7 +159,7 @@
 
 <script setup lang="ts">
 import { AssistantQuery } from '@/api/routes/assistant.js';
-import { ASSISTANT_DEFAULT_BASE_URLS, ASSISTANT_KEY_PROVIDERS, ASSISTANT_PROVIDERS, ASSISTANT_ROUTING_PROVIDERS } from '@/common/assistantModels.js';
+import { ASSISTANT_DEFAULT_BASE_URLS, ASSISTANT_KEY_PROVIDERS, ASSISTANT_PROVIDERS, ASSISTANT_ROUTING_PROVIDERS, providerName } from '@/common/assistantModels.js';
 
 import { NEW_KEY_SOURCE } from './types.js';
 
@@ -193,7 +193,7 @@ const suggestions = ref<string[]>([]);
 const invalid = ref(false);
 
 const providerOptions = computed(() => [
-  ...ASSISTANT_PROVIDERS.map((entry) => ({ label: entry.label, value: entry.value as string })),
+  ...ASSISTANT_PROVIDERS.map((value) => ({ label: providerName(value), value: value as string })),
   ...props.modelProviders.map((entry) => ({ label: t('assistant_settings.model.provider_plugin', { name: entry.pluginName }), value: entry.provider })),
 ]);
 

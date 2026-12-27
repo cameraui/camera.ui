@@ -1,3 +1,5 @@
+import { i18n } from '@/i18n/index.js';
+
 import type { SocketChannel } from '@/connection/index.js';
 import type { AdoptSensorSettings, DBHiddenSensor, DiscoveredSensorListItem, SensorsNamespaceEvents } from '@shared/types';
 
@@ -163,7 +165,7 @@ export function useSensorsSocket() {
   }
 
   async function forceRescan(): Promise<RescanResult> {
-    if (!channel?.ready.value) return { success: false, error: 'Not connected' };
+    if (!channel?.ready.value) return { success: false, error: i18n.global.t('servers.connection.not_connected') };
     state.sensors = [];
     state.isScanning = true;
     try {
@@ -177,7 +179,7 @@ export function useSensorsSocket() {
   }
 
   async function adoptSensor(item: DiscoveredSensorListItem, settings?: AdoptSensorSettings): Promise<AdoptResult> {
-    if (!channel?.ready.value) return { success: false, error: 'Not connected' };
+    if (!channel?.ready.value) return { success: false, error: i18n.global.t('servers.connection.not_connected') };
     const { pluginId, pluginName: _pluginName, ...sensor } = item;
     try {
       return await channel.request<AdoptResult>('sensors:adopt', { pluginId, sensor, settings });
@@ -187,7 +189,7 @@ export function useSensorsSocket() {
   }
 
   async function updateHidden(event: 'sensors:hide' | 'sensors:unhide', items: DiscoveredSensorListItem[]): Promise<HiddenSensorsResult> {
-    if (!channel?.ready.value) return { success: false, error: 'Not connected' };
+    if (!channel?.ready.value) return { success: false, error: i18n.global.t('servers.connection.not_connected') };
     const sensors = items.map(({ pluginName, id }) => ({ pluginName, id }));
     try {
       const result = await channel.request<HiddenSensorsResult>(event, { sensors });

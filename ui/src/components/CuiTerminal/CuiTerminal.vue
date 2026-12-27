@@ -23,6 +23,7 @@ const props = withDefaults(defineProps<CuiTerminalProps>(), {
 
 const emit = defineEmits<CuiTerminalEmits>();
 
+const { t } = useI18n();
 const { isConnected, isConnecting, isClientConnected, error, connect, write, resize, setPersistent, rename, close, terminate } = useTerminal();
 
 const { options } = toRefs(props);
@@ -162,7 +163,7 @@ async function connectTerminal(): Promise<void> {
     onReplay: () => term.value?.reset(),
     onSession: (session) => emit('session', session),
     onClose: () => {
-      term.value?.write('\r\n\x1b[33mSession closed.\x1b[0m\r\n');
+      term.value?.write(`\r\n\x1b[33m${t('logs.terminal.closed')}\x1b[0m\r\n`);
     },
     onError: (err) => {
       emit('error', err);

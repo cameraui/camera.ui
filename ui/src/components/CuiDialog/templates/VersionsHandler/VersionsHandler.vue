@@ -99,10 +99,10 @@ const isUninstall = computed(() => props.action === 'uninstall' && isPluginTarge
 const logsSocket = useLogsSocket({
   target: logTarget.value,
   onStdout: (data) => consoleRef.value?.writeTerminal(data),
-  onDisconnect: () => consoleRef.value?.writeTerminal('\n\rWebsocket failed to connect! Is the server running?\r\n\r\n'),
+  onDisconnect: () => consoleRef.value?.writeTerminal(`\r\n${t('logs.console.disconnected')}\r\n\r\n`),
   onClearLog: () => consoleRef.value?.clearTerminal(),
   onReconnected: () => {
-    consoleRef.value?.writeTerminal('\r\n--- Reconnected ---\r\n\r\n');
+    consoleRef.value?.writeTerminal(`\r\n${t('logs.console.reconnected')}\r\n\r\n`);
   },
 });
 

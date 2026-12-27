@@ -1,3 +1,5 @@
+import { i18n } from '@/i18n/index.js';
+
 import type { AssistantMaskedSettings, AssistantModelInput, AssistantModelView, DBAssistantProvider } from '@shared/types';
 
 export interface AssistantCapabilityTag {
@@ -5,14 +7,14 @@ export interface AssistantCapabilityTag {
   severity: 'success' | 'warn' | 'danger' | 'secondary';
 }
 
-export const ASSISTANT_PROVIDERS: { label: string; value: DBAssistantProvider }[] = [
-  { label: 'Ollama (local)', value: 'ollama' },
-  { label: 'OpenAI-compatible server (LM Studio, vLLM, LiteLLM, …)', value: 'openai-compatible' },
-  { label: 'OpenAI', value: 'openai' },
-  { label: 'Anthropic', value: 'anthropic' },
-  { label: 'Google Gemini', value: 'gemini' },
-  { label: 'OpenRouter', value: 'openrouter' },
-];
+export const ASSISTANT_PROVIDERS: DBAssistantProvider[] = ['ollama', 'openai-compatible', 'openai', 'anthropic', 'gemini', 'openrouter'];
+
+const PROVIDER_NAMES: Partial<Record<DBAssistantProvider, string>> = {
+  openai: 'OpenAI',
+  anthropic: 'Anthropic',
+  gemini: 'Google Gemini',
+  openrouter: 'OpenRouter',
+};
 
 export const ASSISTANT_DEFAULT_BASE_URLS: Record<DBAssistantProvider, string> = {
   ollama: 'http://127.0.0.1:11434',
@@ -26,6 +28,12 @@ export const ASSISTANT_DEFAULT_BASE_URLS: Record<DBAssistantProvider, string> = 
 export const ASSISTANT_KEY_PROVIDERS: DBAssistantProvider[] = ['openai', 'anthropic', 'gemini', 'openrouter'];
 
 export const ASSISTANT_ROUTING_PROVIDERS: DBAssistantProvider[] = ['ollama'];
+
+export function providerName(provider: DBAssistantProvider): string {
+  if (provider === 'ollama') return i18n.global.t('assistant_settings.model.provider_ollama');
+  if (provider === 'openai-compatible') return i18n.global.t('assistant_settings.model.provider_openai_compatible');
+  return PROVIDER_NAMES[provider] ?? provider;
+}
 
 export function capabilityTags(entry: Pick<AssistantModelView, 'capabilities'>): AssistantCapabilityTag[] {
   const capabilities = entry.capabilities;
