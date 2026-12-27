@@ -42,7 +42,7 @@
                 <CuiToggleRow v-else-if="isCapacitor && draft.enabled && instanceStore.isHomeActive" :label="$t('views.settings.notifications.this_device')">
                   <template #hint>
                     <Message :severity="deviceSynced ? 'secondary' : 'warn'" variant="simple" size="small" class="cui-input-switch-hint">
-                      {{ deviceSynced ? $t('views.settings.notifications.this_device_synced') : $t('views.settings.notifications.this_device_unsynced') }}
+                      {{ thisDeviceText }}
                     </Message>
                   </template>
                   <Button
@@ -535,6 +535,7 @@ const saving = ref<Card | 'devices' | null>(null);
 const enabling = ref(false);
 const deviceSynced = ref(false);
 const thisDeviceId = ref<string>();
+const noticesOnly = ref(false);
 const syncing = ref(false);
 const desktopEnabled = ref(true);
 const desktopLoading = ref(false);
@@ -561,6 +562,10 @@ const webPushReady = computed(() => webPushSupport.value === 'supported' && inst
 const browserPermission = computed(() =>
   draft.value?.enabled && webPushReady.value && permissionStates.notifications !== 'granted' ? permissionStates.notifications : undefined,
 );
+const thisDeviceText = computed(() => {
+  if (!deviceSynced.value) return t('views.settings.notifications.this_device_unsynced');
+  return t(noticesOnly.value ? 'views.settings.notifications.this_device_notices' : 'views.settings.notifications.this_device_synced');
+});
 const webPushHint = computed(() => {
   if (webPushSupport.value === 'home-screen') return t('views.settings.notifications.this_device_home_screen');
   if (webPushSupport.value === 'unsupported') return t('views.settings.notifications.this_device_no_push');
@@ -720,6 +725,7 @@ async function refreshDeviceSync() {
   const state = serverId ? await getSyncState(serverId, devices.value) : { status: 'unknown' as const };
   deviceSynced.value = state.status === 'registered';
   thisDeviceId.value = state.status === 'registered' ? state.device?.id : undefined;
+  noticesOnly.value = state.device?.metadata?.noticesOnly === true;
   if (state.status === 'registered' && state.device && serverId) await restoreMarker(serverId, state.device.id);
 }
 

@@ -104,6 +104,7 @@ export class NotificationManager {
   private bus: InternalEventBus;
 
   private floods = new Map<string, FloodWindow>();
+  private sendErrors = new Map<string, string>();
   private onPluginStarted = (payload: InternalEventPayload) => this.logBursts.end((payload as PluginEventPayload).pluginId);
   private closePublishUnsub?: () => void;
   private imagesDir: string;
@@ -556,10 +557,14 @@ export class NotificationManager {
   private async dispatchBatch(pluginName: string, proxy: NotifierProxy, deviceIds: string[], n: Notification): Promise<NotifyResult[]> {
     try {
       await proxy.sendNotification(deviceIds, n);
+      this.sendErrors.delete(pluginName);
       return deviceIds.map((deviceId) => ({ pluginName, deviceId, ok: true }));
     } catch (err) {
       const message = (err as Error)?.message ?? String(err);
-      this.logger.warn(`sendNotification("${pluginName}", ${deviceIds.length} devices) failed: ${message}`);
+      if (this.sendErrors.get(pluginName) !== message) {
+        this.sendErrors.set(pluginName, message);
+        this.logger.warn(`sendNotification("${pluginName}", ${deviceIds.length} devices) failed: ${message}`);
+      }
       return deviceIds.map((deviceId) => ({ pluginName, deviceId, ok: false, error: message }));
     }
   }

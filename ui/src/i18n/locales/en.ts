@@ -5199,6 +5199,7 @@ export default {
         enable_failed: 'Could not enable notifications.',
         this_device: 'This device',
         this_device_synced: 'This device is set up to receive notifications.',
+        this_device_notices: 'Without a subscription only safety alerts arrive here, such as smoke or water, and notices about remote access.',
         this_device_unsynced: 'This device is not set up yet. Sync it to receive notifications here.',
         this_device_desktop: 'Show desktop notifications on this computer while the app is running.',
         mute_actions: 'Mute buttons',

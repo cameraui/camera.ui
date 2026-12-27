@@ -5227,6 +5227,7 @@ export default {
         enable_failed: 'Benachrichtigungen konnten nicht aktiviert werden.',
         this_device: 'Dieses Gerät',
         this_device_synced: 'Dieses Gerät ist für Benachrichtigungen eingerichtet.',
+        this_device_notices: 'Ohne Abo kommen hier nur Gefahrenmeldungen an, etwa Rauch oder Wasser, und Hinweise zum Fernzugriff.',
         this_device_unsynced: 'Dieses Gerät ist noch nicht eingerichtet. Synchronisieren, um hier Benachrichtigungen zu empfangen.',
         this_device_desktop: 'Desktop-Benachrichtigungen auf diesem Computer anzeigen, solange die App läuft.',
         mute_actions: 'Stumm-Knöpfe',
