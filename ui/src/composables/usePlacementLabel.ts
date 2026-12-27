@@ -1,4 +1,5 @@
 import { formatCardTime, formatTimeWithSeconds } from '@/common/format.js';
+import { textOr } from '@/common/textOr.js';
 
 import type { PlacementInfo } from '@shared/types';
 
@@ -47,7 +48,7 @@ export function usePlacementLabel() {
 
   function placementDetail(placement: PlacementInfo | undefined): string | undefined {
     if (!placement || placement.phase === 'local' || placement.phase === 'bound') return undefined;
-    return placement.reason;
+    return placement.code ? textOr(`workers.placement_reason.${placement.code}`, placement.reason ?? '') : placement.reason;
   }
 
   function statusWithPlacement(status: string, placement: PlacementInfo | undefined): string {

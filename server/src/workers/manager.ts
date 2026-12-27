@@ -51,7 +51,7 @@ import type { WorkersNamespace } from '../api/websocket/nsp/workers.js';
 import type { ProxyServer } from '../rpc/index.js';
 import type { SystemInfo } from '../utils/system-info.js';
 import type { HostClock } from './lifecycle/grace.js';
-import type { PlacementEvent } from './lifecycle/placement.js';
+import type { PlacementEvent, PlacementReason } from './lifecycle/placement.js';
 import type { Presence, PresenceEffect, PresenceEvent } from './lifecycle/presence.js';
 import type { PlacementDecision, PlacementOwner } from './lifecycle/remote-placement.js';
 import type { WorkerUpdateResult } from './updates.js';
@@ -127,6 +127,7 @@ interface Shutdown {
 
 interface Refusal {
   reason: string;
+  code?: PlacementReason;
   wait: boolean;
 }
 
@@ -145,6 +146,11 @@ function mono(): number {
 
 function isLive(report: WorkloadReport): boolean {
   return report.phase !== 'stopped' && report.phase !== 'failed';
+}
+
+function codeOf(state: WorkerState): PlacementReason {
+  if (state === 'outdated' || state === 'conflict') return state;
+  return state === 'offline' ? 'offline' : 'disabled';
 }
 
 function describeFallback(workerOnly: boolean | undefined): string {
@@ -847,7 +853,7 @@ export class WorkerManager {
       return { host: 'worker', agentId: target };
     }
     if (target && refusal?.wait) {
-      return { host: 'wait-worker', agentId: target, reason: refusal.reason };
+      return { host: 'wait-worker', agentId: target, reason: refusal.reason, code: refusal.code };
     }
     return { host: 'master', reason: refusal?.reason };
   }
@@ -1045,13 +1051,13 @@ export class WorkerManager {
       return { reason: `worker ${name} is unknown`, wait: false };
     }
     if (this.failures.get(workloadKey(capability, id)) === agentId) {
-      return { reason: `failed on worker ${name}`, wait: pinned };
+      return { reason: `failed on worker ${name}`, code: 'failed', wait: pinned };
     }
     if (!isPlaceable(presence.state)) {
-      return { reason: `worker ${name} is ${this.describeState(presence.state)}`, wait };
+      return { reason: `worker ${name} is ${this.describeState(presence.state)}`, code: codeOf(presence.state), wait };
     }
     if (worker.capabilities.length > 0 && !worker.capabilities.includes(capability)) {
-      return { reason: `worker ${name} does not offer ${capability}`, wait: pinned };
+      return { reason: `worker ${name} does not offer ${capability}`, code: 'capability', wait: pinned };
     }
 
     if (capability === WorkerCapability.FrameDecoding) {
@@ -1060,7 +1066,7 @@ export class WorkerManager {
           this.addressWarned = true;
           this.logger.warn('workers.address is not configured, so workers cannot reach the streams of this server. Cameras run here instead.');
         }
-        return { reason: 'workers.address is not configured', wait: pinned };
+        return { reason: 'workers.address is not configured', code: 'no_address', wait: pinned };
       }
       return undefined;
     }
@@ -1070,12 +1076,12 @@ export class WorkerManager {
       return { reason: `plugin ${id} is not installed`, wait: false };
     }
     if (worker.platform && !isPlatformCompatible(plugin.info, worker.platform)) {
-      return { reason: `needs ${describePlatformRequirement(plugin.info)}`, wait: pinned };
+      return { reason: `needs ${describePlatformRequirement(plugin.info)}`, code: 'platform', wait: pinned };
     }
     const level = plugin.info.protocolLevel;
     const range = this.pluginProtocols.get(agentId);
     if (typeof level === 'number' && range && (level < range.min || level > range.level)) {
-      return { reason: `worker ${name} does not support plugin API ${level}`, wait: pinned };
+      return { reason: `worker ${name} does not support plugin API ${level}`, code: 'plugin_api', wait: pinned };
     }
     return undefined;
   }

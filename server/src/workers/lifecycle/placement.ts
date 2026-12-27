@@ -20,6 +20,9 @@ export type RemotePhase =
 
 export type PlacementPhase = RemotePhase | 'local';
 
+export type PlacementReason =
+  'offline' | 'outdated' | 'conflict' | 'disabled' | 'failed' | 'capability' | 'no_address' | 'platform' | 'plugin_api' | 'downloading' | 'dependencies';
+
 export interface PlacementFailure {
   kind: FailureKind;
   message: string;
@@ -32,6 +35,7 @@ export interface Placement {
   agentId?: string;
   gen?: string;
   reason?: string;
+  code?: PlacementReason;
   reported?: string;
   handshake?: string;
   bound?: string;
@@ -60,7 +64,7 @@ export type PlacementEvent =
   | { type: 'failover'; now: number; reason: string }
   | { type: 'release'; now: number; seq: number; agentId?: string }
   | { type: 'released'; now: number }
-  | { type: 'wait'; now: number; agentId: string; reason: string }
+  | { type: 'wait'; now: number; agentId: string; reason: string; code?: PlacementReason }
   | { type: 'reset'; now: number }
   | { type: 'tick'; now: number };
 
@@ -155,7 +159,7 @@ export function reducePlacement(placement: Placement, event: PlacementEvent): St
     case 'released':
       return placement.phase === 'releasing' ? { state: idle(placement, event.now), effects: [{ type: 'released' }] } : stay(placement);
     case 'wait':
-      return stay({ ...idle(placement, event.now), phase: 'waiting-for-worker', agentId: event.agentId, reason: event.reason });
+      return stay({ ...idle(placement, event.now), phase: 'waiting-for-worker', agentId: event.agentId, reason: event.reason, code: event.code });
     case 'reset':
       return stay(idle(placement, event.now));
     case 'tick':
@@ -163,8 +167,8 @@ export function reducePlacement(placement: Placement, event: PlacementEvent): St
   }
 }
 
-function enter(placement: Placement, phase: RemotePhase, now: number, reason?: string): Placement {
-  return placement.phase === phase && placement.reason === reason ? placement : { ...placement, phase, since: now, reason };
+function enter(placement: Placement, phase: RemotePhase, now: number, reason?: string, code?: PlacementReason): Placement {
+  return placement.phase === phase && placement.reason === reason ? placement : { ...placement, phase, since: now, reason, code };
 }
 
 function idle(placement: Placement, now: number): Placement {
@@ -220,9 +224,7 @@ function relocate(step: Step<Placement, PlacementEffect>, report: WorkloadReport
   switch (report.phase) {
     case 'provisioning': {
       const first = placement.phase !== 'provisioning';
-      const step = report.install?.step === 'download' ? 'downloading' : report.install?.step === 'dependencies' ? 'installing dependencies' : 'installing';
-      const reason = report.failure ? `install failed, retrying: ${report.failure.message}` : step;
-      return { state: { ...enter(placement, 'provisioning', now, reason), deadline: first ? now + INSTALL_CAP_MS : placement.deadline }, effects };
+      return { state: { ...enter(placement, 'provisioning', now, ...installReason(report)), deadline: first ? now + INSTALL_CAP_MS : placement.deadline }, effects };
     }
     case 'spawning':
     case 'running': {
@@ -437,6 +439,13 @@ function expire(next: Placement, now: number): Step<Placement, PlacementEffect> 
     default:
       return stay({ ...next, deadline: undefined });
   }
+}
+
+function installReason(report: WorkloadReport): [reason?: string, code?: PlacementReason] {
+  if (report.failure) return [`install failed, retrying: ${report.failure.message}`];
+  if (report.install?.step === 'download') return ['downloading', 'downloading'];
+  if (report.install?.step === 'dependencies') return ['installing dependencies', 'dependencies'];
+  return [];
 }
 
 function exitReason(report: WorkloadReport): string {

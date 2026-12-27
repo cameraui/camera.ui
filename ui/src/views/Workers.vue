@@ -817,9 +817,9 @@ function optionLabel(worker: WorkerInfo, ...notes: string[]): string {
 }
 
 function placementTooltip(placement: PlacementInfo | undefined, version?: string): string {
-  const until = placement?.phase === 'held' ? workers.value.find((worker) => worker.agentId === placement.host)?.stateUntil : undefined;
-  const label = placementLabel(placement, { until, version }) ?? t('workers.page.not_running');
-  const detail = placementDetail(placement);
+  const holder = placement?.phase === 'held' ? workers.value.find((worker) => worker.agentId === placement.host) : undefined;
+  const label = placementLabel(placement, { until: holder?.stateUntil, version }) ?? t('workers.page.not_running');
+  const detail = holder ? stateLabel(holder) : placementDetail(placement);
   return detail ? `${label}: ${detail}` : label;
 }
 

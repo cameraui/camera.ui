@@ -6,13 +6,13 @@ import { STARTED_DEADLINE_MS, STORE_REPORT_WAIT_MS } from './timing.js';
 
 import type { Logger } from '@camera.ui/common/logger';
 import type { WorkerManager } from '../manager.js';
-import type { Placement, PlacementEffect, PlacementEvent, PlacementPhase, RemotePhase } from './placement.js';
+import type { Placement, PlacementEffect, PlacementEvent, PlacementPhase, PlacementReason, RemotePhase } from './placement.js';
 
 export type PlacementDecision =
   | { host: 'master'; reason?: string }
   | { host: 'worker'; agentId: string }
   | { host: 'wait-release'; agentId: string; seq: number }
-  | { host: 'wait-worker'; agentId: string; reason: string };
+  | { host: 'wait-worker'; agentId: string; reason: string; code?: PlacementReason };
 
 export interface PlacementOwner {
   readonly key: string;
@@ -29,6 +29,7 @@ export interface PlacementInfo {
   worker?: string;
   phase: PlacementPhase;
   reason?: string;
+  code?: PlacementReason;
   instanceId?: string;
   attempts?: number;
   since: number;
@@ -136,6 +137,7 @@ export class RemotePlacement implements PlacementOwner {
       worker: p.agentId ? this.manager()?.nameOf(p.agentId) : undefined,
       phase: p.phase,
       reason: p.reason,
+      code: p.code,
       instanceId: p.bound ?? p.handshake ?? p.reported,
       attempts: p.attempts || undefined,
       since: Math.round(Date.now() - (mono() - p.since)),
@@ -302,7 +304,7 @@ export class RemotePlacement implements PlacementOwner {
         if (this.placement.phase === 'failed' && this.placement.agentId === decision.agentId) {
           return 'waiting';
         }
-        this.reduce({ type: 'wait', now, agentId: decision.agentId, reason: decision.reason });
+        this.reduce({ type: 'wait', now, agentId: decision.agentId, reason: decision.reason, code: decision.code });
         return 'waiting';
     }
   }
