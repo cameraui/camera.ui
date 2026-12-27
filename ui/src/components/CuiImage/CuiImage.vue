@@ -29,7 +29,7 @@ import { getImageUrl } from '@/common/utils.js';
 import type { CuiImageProps } from './types.js';
 
 const props = withDefaults(defineProps<CuiImageProps>(), {
-  alt: 'Image',
+  alt: '',
   width: '100%',
   height: '100%',
 });

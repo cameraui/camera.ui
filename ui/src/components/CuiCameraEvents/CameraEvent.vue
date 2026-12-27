@@ -120,6 +120,7 @@ import PlayIcon from '~icons/mdi/play-circle-outline';
 import SparklesIcon from '~icons/tabler/sparkles';
 
 import { asyncComponent } from '@/common/asyncComponent.js';
+import { pictureCaption } from '@/common/eventLabels.js';
 import { formatTime, formatTimeWithSeconds } from '@/common/format.js';
 import { cameraAspectRatio, spanProgress } from '@/common/utils.js';
 import { eventAnchorTime, segmentLabel } from '@/utils/eventAnchor.js';
@@ -199,7 +200,7 @@ const activeImageIndex = computed(() => (carouselImages.value.length ? Math.min(
 const activeImage = computed(() => (carouselImages.value.length > 1 ? carouselImages.value[activeImageIndex.value] : undefined));
 const cropShown = computed(() => Boolean(activeImage.value?.crop));
 const displayUrl = computed(() => activeImage.value?.url ?? primary.value?.url);
-const displayLabel = computed(() => activeImage.value?.label ?? primary.value?.label);
+const displayLabel = computed(() => (activeImage.value ? pictureCaption(activeImage.value) : primary.value?.label));
 const activeType = computed(() => activeImage.value?.type ?? primary.value?.type ?? getPrimaryType(props.event));
 
 const typeIcon = computed<Component>(() => eventIcons[activeType.value] ?? genericIcon);

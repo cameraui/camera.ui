@@ -115,7 +115,7 @@
             :class="i === activeImageIndex ? 'border-primary/80' : 'border-white/20'"
             @click="onTileClick(i, $event)"
           >
-            <img :src="thumb.url" :alt="thumb.type" decoding="async" loading="lazy" class="w-full h-full object-cover" />
+            <img :src="thumb.url" :alt="thumb.alt" decoding="async" loading="lazy" class="w-full h-full object-cover" />
           </div>
           <span v-if="hiddenThumbnailCount > 0" class="text-[10px] text-white/60 font-medium">+{{ hiddenThumbnailCount }}</span>
         </div>
@@ -158,7 +158,7 @@ import FaceEditIcon from '~icons/tabler/user-edit';
 
 import { asyncComponent } from '@/common/asyncComponent.js';
 import { isSelectClick } from '@/common/entryMenu.js';
-import { eventKindKey } from '@/common/eventLabels.js';
+import { eventKindKey, pictureCaption } from '@/common/eventLabels.js';
 import { formatCardTime, formatDateTime, formatPercent, formatTimeWithSeconds } from '@/common/format.js';
 import { textOr } from '@/common/textOr.js';
 import { cameraAspectRatio, extractErrorMessage, spanProgress } from '@/common/utils.js';
@@ -287,7 +287,7 @@ const activeImageIndex = computed(() => (carouselImages.value.length ? Math.min(
 const activeImage = computed(() => (carouselActive.value ? carouselImages.value[activeImageIndex.value] : undefined));
 const cropShown = computed(() => Boolean(activeImage.value?.crop));
 const displayUrl = computed(() => activeImage.value?.url ?? thumbnailUrl.value);
-const footerLabel = computed(() => activeImage.value?.label ?? primaryLabel.value);
+const footerLabel = computed(() => (activeImage.value ? pictureCaption(activeImage.value) : primaryLabel.value));
 
 const uniqueTypes = computed(() => {
   const segment = shownSegment.value;
@@ -297,7 +297,7 @@ const uniqueTypes = computed(() => {
 
 const displayCameraName = computed(() => props.cameraName ?? props.event.cameraId);
 
-const stripThumbnails = computed<{ url: string; type: string }[]>(() => carouselImages.value.map((img) => ({ url: img.url, type: img.type })));
+const stripThumbnails = computed(() => carouselImages.value.map((img) => ({ url: img.url, alt: pictureCaption(img) ?? '' })));
 
 const displayTypes = computed(() => uniqueTypes.value.slice(0, footerLayout.value.icons));
 

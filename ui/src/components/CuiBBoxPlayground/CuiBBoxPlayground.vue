@@ -69,7 +69,9 @@
 import TimerIcon from '~icons/mdi/timer-outline';
 
 import { detectionStyle } from '@/common/detectionLabels.js';
+import { eventKindKey } from '@/common/eventLabels.js';
 import { formatDuration, formatPercent } from '@/common/format.js';
+import { textOr } from '@/common/textOr.js';
 
 import type { DetectionStyle } from '@/common/detectionLabels.js';
 import type { ClassifierDetection, FaceDetection, LicensePlateDetection, TrackedDetection } from '@camera.ui/sdk';
@@ -218,9 +220,9 @@ function getDisplayLabel(detection: AnyDetection): string {
     return detection.identity || t('events.kind.face');
   }
   if (isClassifierDetection(detection)) {
-    return detection.subAttribute || detection.label;
+    return detection.subAttribute || textOr(eventKindKey(detection.label), detection.label);
   }
-  return detection.label;
+  return textOr(eventKindKey(detection.label), detection.label);
 }
 
 function mergeDetections(): void {

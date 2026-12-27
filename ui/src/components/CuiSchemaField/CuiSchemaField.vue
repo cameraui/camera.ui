@@ -3,14 +3,14 @@
     <template v-if="isStringType(schemaField) && schemaField.format === 'qrCode' && qrCode">
       <div class="flex flex-col field-gap">
         <label :for="configKey" class="cui-label">{{ schemaField.title }}</label>
-        <CuiImage :src="qrCode" class="mb-3" image-container-class="w-full h-full" />
+        <CuiImage :src="qrCode" :alt="schemaField.title" class="mb-3" image-container-class="w-full h-full" />
       </div>
     </template>
 
     <template v-if="isStringType(schemaField) && schemaField.format === 'image'">
       <div class="flex flex-col field-gap">
         <label :for="configKey" class="cui-label">{{ schemaField.title }}</label>
-        <CuiImage :src="imageSrc" class="mb-3" image-container-class="w-full h-full" />
+        <CuiImage :src="imageSrc" :alt="schemaField.title" class="mb-3" image-container-class="w-full h-full" />
       </div>
     </template>
 

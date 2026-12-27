@@ -82,7 +82,7 @@
     >
       <span v-if="contentText && !md" class="text-wrap">{{ contentText }}</span>
       <CuiMarkdownContent v-else-if="contentText && md" :content="contentText" />
-      <CuiImage v-else-if="src" :src image-container-class="w-full h-full" />
+      <CuiImage v-else-if="src" :src :alt="dialogTitle" image-container-class="w-full h-full" />
       <component :is="templates?.content" v-else ref="componentRef" class="w-full h-full relative" v-bind="contentProps" v-on="dialogRef.options.events || {}" />
     </div>
 

@@ -105,7 +105,9 @@ import {
 } from '@shared/types';
 
 import { asyncComponent } from '@/common/asyncComponent.js';
+import { audioLabelKey } from '@/common/eventLabels.js';
 import { formatBytes, formatNumber, formatPercent } from '@/common/format.js';
+import { textOr } from '@/common/textOr.js';
 import { cropImage } from '@/utils/imageCrop.js';
 import { segmentPicture } from '@/utils/segmentPicture.js';
 
@@ -444,7 +446,7 @@ async function onFormSubmit(configData: Record<string, any>): Promise<void> {
       }
 
       if (response.detected && response.detections?.length) {
-        const labels = response.detections.map((d) => `${d.label} (${formatPercent(d.confidence)})`).join(', ');
+        const labels = response.detections.map((d) => `${textOr(audioLabelKey(d.label), d.label)} (${formatPercent(d.confidence)})`).join(', ');
         const dbInfo = response.decibels != null ? ` | ${formatNumber(response.decibels, { maximumFractionDigits: 1 })} dBFS` : '';
         toast.add({ severity: 'success', detail: `${labels}${dbInfo}`, life: 3000 });
       } else {

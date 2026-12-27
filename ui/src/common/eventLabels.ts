@@ -1,5 +1,8 @@
 import { EVENT_TRIGGER_TYPES } from '@camera.ui/sdk';
 
+import { textOr } from '@/common/textOr.js';
+import { i18n } from '@/i18n/index.js';
+
 import type { FrameObject } from '@camera.ui/nvr';
 
 // motion and audio come with the detection labels, a line crossing pushes through the alert zones
@@ -21,6 +24,12 @@ export function vehicleColorKey<T extends string>(color: T) {
 
 export function vehicleTypeKey<T extends string>(type: T) {
   return `search.vehicle.type_${type}` as const;
+}
+
+export function pictureCaption({ label, type, crop }: { label?: string; type: string; crop: boolean }): string | undefined {
+  if (crop) return type === 'face' && label === 'unknown' ? i18n.global.t('search.picture.unknown_face') : label;
+  if (label === 'scene') return undefined;
+  return label === type ? textOr(eventKindKey(type), type) : label;
 }
 
 export function frameObjectText(object: FrameObject, t: (key: string) => string): string {
