@@ -32,7 +32,7 @@ async function portCheck(): Promise<Check> {
   return {
     label,
     status: open ? 'ok' : 'error',
-    value: msg(open ? 'webrtc_port_open' : 'webrtc_port_closed', { port }),
+    value: msg(open ? 'webrtc_port_open' : 'webrtc_port_closed', { port: String(port) }),
     hint: open ? undefined : msg('webrtc_port_hint'),
   };
 }

@@ -18,7 +18,7 @@ export async function checkSystem(version: string, uptimeSeconds?: number): Prom
   const checks: Check[] = [
     { label: msg('os'), status: 'info', value: [info.os, release()] },
     { label: msg('install'), status: 'info', value: msg(`install_${installKind()}`) },
-    { label: msg('cpu'), status: 'info', value: msg('cpu_value', { name: info.cpu, cores: info.cores }) },
+    { label: msg('cpu'), status: 'info', value: msg('cpu_value', { name: info.cpu, count: info.cores }) },
     { label: msg('gpu'), status: 'info', value: info.gpu ?? msg('gpu_none') },
     {
       label: msg('memory'),

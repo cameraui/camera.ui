@@ -59,7 +59,7 @@ export function checkWorkers(): Section | undefined {
         name: worker.name,
         status: worker.online && !behind ? 'ok' : 'warning',
         value: [
-          worker.online ? msg('worker_online', { version, cameras: worker.cameras.length }) : msg('worker_offline', { version }),
+          worker.online ? msg('worker_online', { version, count: worker.cameras.length }) : msg('worker_offline', { version }),
           ...(worker.system ? [worker.system.os, worker.system.gpu ?? ''].filter(Boolean) : []),
         ],
         hint: behind ? msg('worker_version_hint') : worker.online ? undefined : msg('worker_offline_hint'),
@@ -174,7 +174,7 @@ function addDetection(camera: DBCamera, perf: FrameWorkerPerfSnapshot, value: Te
     const configured = (camera.workerAgentId ? (settings.workerDecoder ?? settings.decoder) : settings.decoder)?.hardware ?? 'auto';
     const { inUse, width } = perf.decoder;
     fellBack = configured !== 'auto' && configured !== inUse;
-    value.push(msg('detection_stream', { width }));
+    value.push(msg('detection_stream', { width: String(width) }));
     value.push(fellBack ? msg('decoder_fallback', { decoder: inUse, configured }) : msg('decoder_used', { decoder: inUse }));
   }
   return fellBack;

@@ -2,12 +2,12 @@ import { translate } from '@camera.ui/locales';
 import diagnostics from '@camera.ui/locales/diagnostics';
 
 import type { LanguageAbbreviations } from '../api/schemas/users.schema.js';
-import type { CheckStatus, DiagnosticCheck, DiagnosticReport, Report, Text } from './types.js';
+import type { CheckStatus, DiagnosticCheck, DiagnosticReport, Report, Text, Translatable } from './types.js';
 
 const MARKS: Record<CheckStatus, string> = { ok: '[ok]     ', info: '         ', warning: '[warning]', error: '[error]  ', skipped: '[skipped]' };
 
 export function localizeReport(report: Report, language: LanguageAbbreviations): DiagnosticReport {
-  const text = (value: Text) => (typeof value === 'string' ? value : translate(diagnostics, language, value.key, value.params));
+  const text = (value: Text) => (typeof value === 'string' ? value : translate(diagnostics, language, value.key, localNumbers(value.params, language)));
   const checks = report.sections.flatMap((section) => section.checks);
 
   return {
@@ -45,6 +45,13 @@ export function reportText(report: Report): string {
     for (const check of section.checks) lines.push(...checkLines(check, width));
   }
   return `${lines.join('\n')}\n`;
+}
+
+function localNumbers(params: Translatable['params'] = {}, language: string): Translatable['params'] {
+  // translate() needs count as a number for the plural
+  return Object.fromEntries(
+    Object.entries(params).map(([name, value]) => [name, typeof value === 'number' && name !== 'count' ? value.toLocaleString(language) : value]),
+  );
 }
 
 function checkLines(check: DiagnosticCheck, width: number): string[] {

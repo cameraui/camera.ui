@@ -63,7 +63,7 @@ async function localReport(): Promise<Report> {
       {
         label: msg('server_process'),
         status: running ? 'ok' : 'error',
-        value: msg(running ? 'server_answers' : 'server_silent', { port }),
+        value: msg(running ? 'server_answers' : 'server_silent', { port: String(port) }),
         hint: running ? undefined : msg('server_silent_hint'),
       },
     ],
