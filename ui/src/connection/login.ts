@@ -7,7 +7,8 @@ import { instanceOverride } from './instance.js';
 import { isTwoFactorPending } from './types.js';
 
 import type { Endpoint, RaceCandidate, Tokens } from '@camera.ui/transport';
-import type { AuthApi, CloudSessionHolder, Connection, LoginCredentials, LoginOutcome, LoginResult, Tokens as TokensType } from './types.js';
+import type { BootResult } from './bootApp.js';
+import type { AuthApi, Connection, LoginCredentials, LoginOutcome, LoginResult, Tokens as TokensType } from './types.js';
 
 interface ResolvedEndpoint {
   readonly endpoint: Endpoint;
@@ -22,12 +23,12 @@ export async function loginDirect(connection: Connection, api: AuthApi, endpoint
   return outcome;
 }
 
-export async function loginCloud(connection: Connection, api: AuthApi, cloudSession: CloudSessionHolder, credentials: LoginCredentials): Promise<LoginOutcome> {
-  const resolved = await resolveCloudEndpoint(api, cloudSession, connection);
-  const outcome = await api.loginDirect(resolved.endpoint.url, credentials);
+export async function loginCloud(boot: BootResult, credentials: LoginCredentials): Promise<LoginOutcome> {
+  const resolved = await resolveCloudEndpoint(boot);
+  const outcome = await boot.api.loginDirect(resolved.endpoint.url, credentials);
   if (isTwoFactorPending(outcome)) return outcome;
 
-  await connection.seedAndRetry({
+  await boot.connection.seedAndRetry({
     endpoint: resolved.endpoint,
     tokens: foldProxyTokens(outcome.tokens, resolved.extraTokens),
   });
@@ -36,10 +37,7 @@ export async function loginCloud(connection: Connection, api: AuthApi, cloudSess
 
 export async function login(credentials: LoginCredentials): Promise<LoginOutcome> {
   const boot = getBootResult();
-  if (usesCloudLogin(boot.mode)) {
-    if (!boot.cloudSession) throw new Error('login(): cloud mode but cloudSession missing');
-    return loginCloud(boot.connection, boot.api, boot.cloudSession, credentials);
-  }
+  if (usesCloudLogin(boot.mode)) return loginCloud(boot, credentials);
   return loginDirect(boot.connection, boot.api, await resolveDirectEndpoint(boot.api, boot.connection), credentials);
 }
 
@@ -49,8 +47,7 @@ export async function verify2FA(tempToken: string, code: string): Promise<LoginR
   let extraTokens: ResolvedEndpoint['extraTokens'];
 
   if (usesCloudLogin(boot.mode)) {
-    if (!boot.cloudSession) throw new Error('verify2FA(): cloud mode but cloudSession missing');
-    const resolved = await resolveCloudEndpoint(boot.api, boot.cloudSession, boot.connection);
+    const resolved = await resolveCloudEndpoint(boot);
     endpoint = resolved.endpoint;
     extraTokens = resolved.extraTokens;
   } else {
@@ -101,8 +98,10 @@ async function resolveDirectEndpoint(api: AuthApi, connection: Connection): Prom
   return pickReachable(api, connection, directServerPool(server));
 }
 
-async function resolveCloudEndpoint(api: AuthApi, cloudSession: CloudSessionHolder, connection: Connection): Promise<ResolvedEndpoint> {
-  const session = cloudSession.state.value;
+async function resolveCloudEndpoint({ api, cloudSession, cloudSessionLifecycle, connection }: BootResult): Promise<ResolvedEndpoint> {
+  // while the server answers at home nothing else renews the session
+  await cloudSessionLifecycle?.ensureFresh(new AbortController().signal);
+  const session = cloudSession?.state.value;
   if (!session) throw new Error('resolveCloudEndpoint(): cloud session not initialised');
 
   const addresses = await api.tunnelCheck(session.proxyUrl, session.proxyToken);

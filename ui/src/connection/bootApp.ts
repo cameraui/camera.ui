@@ -6,6 +6,7 @@ import { buildDirectMode } from './modes/direct.js';
 import { showSplashScreen } from './runtime.js';
 
 import type { Logger } from '@camera.ui/logger';
+import type { CloudSessionLifecycle } from './cloudSessionLifecycle.js';
 import type { AuthApi, CloudSessionHolder, Connection, ConnectionMode } from './types.js';
 
 export interface BootResult {
@@ -13,6 +14,7 @@ export interface BootResult {
   readonly api: AuthApi;
   readonly mode: ConnectionMode;
   readonly cloudSession?: CloudSessionHolder;
+  readonly cloudSessionLifecycle?: CloudSessionLifecycle;
   readonly serverName?: string;
 }
 
@@ -37,12 +39,12 @@ export async function bootApp(opts: BootOptions = {}): Promise<BootResult> {
       }
       throw new Error('cloud handoff incomplete — bouncing to cloud frontend');
     }
-    const { options, api, cloudSession } = buildCloudMode({
+    const { options, api, cloudSession, cloudSessionLifecycle } = buildCloudMode({
       initialSession: detected.cloudSession,
       logger: opts.logger,
     });
     const connection = bootConnectionInstance(options);
-    _bootResult = { connection, api, mode: 'cloud', cloudSession, serverName: detected.serverName };
+    _bootResult = { connection, api, mode: 'cloud', cloudSession, cloudSessionLifecycle, serverName: detected.serverName };
     return _bootResult;
   }
 
