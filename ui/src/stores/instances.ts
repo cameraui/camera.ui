@@ -12,6 +12,7 @@ import {
   toggleFavoriteFn,
   updateInstanceFn,
 } from '@/api/routes/instances.js';
+import { anySignal } from '@/common/anySignal.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
 import { createStorageAdapter } from '@/connection/adapters/storage.js';
 import { getServerKey } from '@/connection/cloudHandoff.js';
@@ -38,8 +39,7 @@ const log = useLogger('Instances');
 const slotSecrets = __CAPACITOR__ ? createStorageAdapter() : null;
 
 async function probeInstanceReachability(url: string, externalSignal?: AbortSignal): Promise<InstanceReachability> {
-  const timeout = AbortSignal.timeout(PROBE_TIMEOUT_MS);
-  const signal = externalSignal ? AbortSignal.any([timeout, externalSignal]) : timeout;
+  const signal = anySignal(AbortSignal.timeout(PROBE_TIMEOUT_MS), externalSignal);
   try {
     const response = await fetch(`${url}/api/health`, { signal });
     log.debug('[probe]', `${url} → ${response.ok ? 'OK' : `HTTP ${response.status}`}`);

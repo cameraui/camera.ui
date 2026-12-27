@@ -1,3 +1,5 @@
+import { anySignal } from '@/common/anySignal.js';
+
 import type { Tokens } from '@camera.ui/transport';
 import type { AuthApi, RefreshCoordination, RefreshFn } from '../types.js';
 
@@ -56,7 +58,7 @@ export function createRefresh(api: AuthApi): RefreshCoordinator {
     const abort = new AbortController();
     running = { endpoint, startedAt: Date.now(), abort };
     inflight = (async () => {
-      const result = await api.refreshDirect(endpoint, effectiveRefresh, signal ? AbortSignal.any([signal, abort.signal]) : abort.signal);
+      const result = await api.refreshDirect(endpoint, effectiveRefresh, anySignal(signal, abort.signal));
       const merged: Tokens = { ...base, ...result.tokens };
       cached = merged;
       cachedEndpoint = endpoint;
