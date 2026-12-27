@@ -3,6 +3,7 @@ import { Logger } from '@camera.ui/logger';
 import { usePrimeVue } from 'openvue/config';
 
 import { isHomeAssistant } from '@/common/base.js';
+import { datePickerFormat } from '@/common/format.js';
 import { componentTexts, i18n, showLanguage, supportedLanguage } from '@/i18n/index.js';
 
 import type { LanguageCode } from '@camera.ui/locales';
@@ -75,7 +76,13 @@ export const useLocaleStore = defineStore('locale', () => {
   watch(
     componentTexts,
     (texts) => {
-      primevue.config.locale = { ...primevue.config.locale, ...texts } as typeof primevue.config.locale;
+      const aria = {
+        ...primevue.config.locale?.aria,
+        ...(texts.aria as object | undefined),
+        showPassword: i18n.global.t('common.action.show_password'),
+        hidePassword: i18n.global.t('common.action.hide_password'),
+      };
+      primevue.config.locale = { ...primevue.config.locale, ...texts, ...datePickerFormat(), aria } as typeof primevue.config.locale;
     },
     { immediate: true },
   );

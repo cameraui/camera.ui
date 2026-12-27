@@ -1714,6 +1714,7 @@
                     <DatePicker
                       :model-value="ptzActiveHoursTime('from')"
                       time-only
+                      :hour-format="clockHours()"
                       fluid
                       :loading="isLoading"
                       @update:model-value="(e) => setPtzActiveHours('from', e as Date | null)"
@@ -1722,6 +1723,7 @@
                     <DatePicker
                       :model-value="ptzActiveHoursTime('to')"
                       time-only
+                      :hour-format="clockHours()"
                       fluid
                       :loading="isLoading"
                       @update:model-value="(e) => setPtzActiveHours('to', e as Date | null)"
@@ -2013,7 +2015,7 @@ import {
   SOURCE_ROLE_KEYS,
 } from '@/common/cameraOptions.js';
 import { audioLabelKey, eventKindKey, NOTIFY_SENSOR_TYPES } from '@/common/eventLabels.js';
-import { formatDayTime } from '@/common/format.js';
+import { clockHours, formatDayTime } from '@/common/format.js';
 import { actionDurations } from '@/components/CuiHomeDashboard/actions.js';
 
 import type { AspectRatioProps } from '@/components/CuiDialog/templates/AspectRatio/types.js';

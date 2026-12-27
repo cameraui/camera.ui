@@ -32,11 +32,25 @@
 
     <div class="flex flex-col field-gap">
       <label class="cui-label">{{ t('common.field.width') }}</label>
-      <InputNumber :model-value="data.resizeWidth ?? 0" :min="0" :max="7680" class="w-full" @update:model-value="update('resizeWidth', $event)" />
+      <InputNumber
+        :model-value="data.resizeWidth ?? 0"
+        :locale="currentLocale()"
+        :min="0"
+        :max="7680"
+        class="w-full"
+        @update:model-value="update('resizeWidth', $event)"
+      />
     </div>
     <div class="flex flex-col field-gap">
       <label class="cui-label">{{ t('common.field.height') }}</label>
-      <InputNumber :model-value="data.resizeHeight ?? 0" :min="0" :max="4320" class="w-full" @update:model-value="update('resizeHeight', $event)" />
+      <InputNumber
+        :model-value="data.resizeHeight ?? 0"
+        :locale="currentLocale()"
+        :min="0"
+        :max="4320"
+        class="w-full"
+        @update:model-value="update('resizeHeight', $event)"
+      />
     </div>
     <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_actions.image.resize_hint') }}</Message>
 
@@ -55,6 +69,7 @@
 </template>
 
 <script setup lang="ts">
+import { currentLocale } from '@/common/format.js';
 import VariableInput from './VariableInput.vue';
 
 import type { ConfigActionImageInputProps, ConfigNodeUpdateEmits } from '../types.js';

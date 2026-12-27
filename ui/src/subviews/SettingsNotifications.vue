@@ -92,6 +92,7 @@
                         input-id="qh-from"
                         :model-value="quietHoursFrom"
                         time-only
+                        :hour-format="clockHours()"
                         show-icon
                         icon-display="input"
                         class="w-full"
@@ -104,6 +105,7 @@
                         input-id="qh-to"
                         :model-value="quietHoursTo"
                         time-only
+                        :hour-format="clockHours()"
                         show-icon
                         icon-display="input"
                         class="w-full"
@@ -453,6 +455,7 @@ import PluginIcon from '~icons/mdi/puzzle-outline';
 
 import { NotificationsQuery } from '@/api/routes/notifications.js';
 import { cameraPath, entryRowId } from '@/common/entryMenu.js';
+import { clockHours } from '@/common/format.js';
 import { roomName } from '@/common/roomName.js';
 import { sensorTypeIcon } from '@/common/sensorDisplay.js';
 import { CUI_DATA_TABLE_PT } from '@/components/CuiDataTable/types.js';

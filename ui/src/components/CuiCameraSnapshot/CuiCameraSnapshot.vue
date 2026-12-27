@@ -55,7 +55,7 @@
 
 <script setup lang="ts">
 import { usePrivacyActive, usePrivacyLabel } from '@/common/cameraPrivacy.js';
-import { formatRelativeTime } from '@/common/format.js';
+import { formatAge } from '@/common/format.js';
 import { MEDIA_NOTICE_FULL_WIDTH } from '@/components/CuiMediaNotice/types.js';
 
 import type { HTMLAttributes } from 'vue';
@@ -131,8 +131,7 @@ const snapshotDimensions = computed(() => cuiImageRef.value?.snapshotDimensions)
 
 const snapshotAge = computed(() => {
   if (!now || !snapshotTimestamp.value) return undefined;
-  const current = now.value.getTime();
-  return formatRelativeTime(Math.min(snapshotTimestamp.value, current), current, 'narrow');
+  return formatAge(now.value.getTime() - snapshotTimestamp.value);
 });
 
 function scheduleRefresh(): void {

@@ -18,6 +18,8 @@ const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ['second', 1000],
 ];
 
+const DATE_PICKER_PARTS: Partial<Record<Intl.DateTimeFormatPartTypes, string>> = { day: 'dd', month: 'mm', year: 'yy' };
+
 const formats = new Map<string, Intl.DateTimeFormat | Intl.NumberFormat | Intl.RelativeTimeFormat | Intl.ListFormat>();
 
 export function currentLocale(): string {
@@ -28,10 +30,21 @@ export function clockHours(): '12' | '24' {
   return new Intl.Locale(currentLocale()).hourCycle?.startsWith('h1') ? '12' : '24';
 }
 
+export function datePickerFormat(): { dateFormat: string; firstDayOfWeek?: number } {
+  const language = currentLocale();
+  const parts = new Intl.DateTimeFormat(language, { day: '2-digit', month: '2-digit', year: 'numeric' }).formatToParts();
+  const dateFormat = parts.map(({ type, value }) => DATE_PICKER_PARTS[type] ?? value).join('');
+  const locale = new Intl.Locale(language) as Intl.Locale & { getWeekInfo?: () => { firstDay: number } };
+  const firstDay = locale.getWeekInfo?.().firstDay;
+  return firstDay ? { dateFormat, firstDayOfWeek: firstDay % 7 } : { dateFormat };
+}
+
 export function formatMoment(moment: Moment, options: Intl.DateTimeFormatOptions): string {
   const date = new Date(moment);
   if (Number.isNaN(date.getTime())) return '';
-  return cached('date', options, (locale) => new Intl.DateTimeFormat(locale, options)).format(date);
+  // a formatter keeps the time zone it was created in
+  const kind = `date${new Date().getTimezoneOffset()}`;
+  return cached(kind, options, (locale) => new Intl.DateTimeFormat(locale, options)).format(date);
 }
 
 export function formatDateTime(moment: Moment): string {
@@ -72,8 +85,15 @@ export function formatRelativeTime(moment: Moment, now = Date.now(), style: Intl
   const elapsed = new Date(moment).getTime() - now;
   if (Number.isNaN(elapsed)) return '';
   const [unit, length] = RELATIVE_UNITS.find(([, ms]) => Math.abs(elapsed) >= ms) ?? ['second', 1000];
-  const options: Intl.RelativeTimeFormatOptions = { numeric: 'auto', style };
+  const options: Intl.RelativeTimeFormatOptions = { numeric: unit === 'second' ? 'auto' : 'always', style };
   return cached('relative', options, (locale) => new Intl.RelativeTimeFormat(locale, options)).format(Math.trunc(elapsed / length), unit);
+}
+
+export function formatAge(ms: number): string {
+  const entry = RELATIVE_UNITS.find(([, length]) => ms >= length);
+  if (!entry) return formatRelativeTime(0, 0);
+  const [unit, length] = entry;
+  return formatUnit(Math.floor(ms / length), unit);
 }
 
 export function formatNumber(value: number, options: Intl.NumberFormatOptions = {}): string {
@@ -105,7 +125,7 @@ export function formatDuration(ms: number, unitDisplay: 'short' | 'long' | 'narr
 }
 
 export function formatBytes(bytes: number): string {
-  if (bytes < 1024) return formatUnit(bytes, 'byte');
+  if (bytes < 1024) return `${formatNumber(bytes)} B`;
   const units = ['KB', 'MB', 'GB', 'TB'];
   const step = Math.min(units.length, Math.floor(Math.log2(bytes) / 10));
   return `${formatNumber(bytes / 1024 ** step, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${units[step - 1]}`;

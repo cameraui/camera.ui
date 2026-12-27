@@ -19,6 +19,7 @@
         v-if="!edge.sun"
         :model-value="timeToDate(edge.time)"
         time-only
+        :hour-format="clockHours()"
         show-icon
         icon-display="input"
         class="w-full"
@@ -54,7 +55,7 @@
 </template>
 
 <script setup lang="ts">
-import { formatMoment } from '@/common/format.js';
+import { clockHours, formatMoment } from '@/common/format.js';
 import { useSunEventOptions } from './useSunEventOptions.js';
 
 import type { ConfigConditionTimeProps, ConfigNodeUpdateEmits } from '../types.js';

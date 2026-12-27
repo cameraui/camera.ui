@@ -159,7 +159,7 @@ import FaceEditIcon from '~icons/tabler/user-edit';
 import { asyncComponent } from '@/common/asyncComponent.js';
 import { isSelectClick } from '@/common/entryMenu.js';
 import { eventKindKey } from '@/common/eventLabels.js';
-import { formatCardTime, formatDateTime, formatPercent } from '@/common/format.js';
+import { formatCardTime, formatDateTime, formatPercent, formatTimeWithSeconds } from '@/common/format.js';
 import { textOr } from '@/common/textOr.js';
 import { cameraAspectRatio, extractErrorMessage, spanProgress } from '@/common/utils.js';
 import { eventAnchorTime, segmentLabel } from '@/utils/eventAnchor.js';
@@ -332,7 +332,7 @@ const previewIndicator = computed(() => {
   if (previewBlocked.value) return t('recordings.page.no_preview');
   if (!isPreviewActive.value) return '';
   if (preview.status.value === 'unavailable') return t('recordings.page.no_preview');
-  if (preview.status.value === 'playing' && preview.previewTimeMs.value) return formatClock(preview.previewTimeMs.value);
+  if (preview.status.value === 'playing' && preview.previewTimeMs.value) return formatTimeWithSeconds(preview.previewTimeMs.value);
   return '';
 });
 
@@ -434,11 +434,6 @@ function stopPreview(): void {
   if (!preview || !isPreviewActive.value) return;
   isPreviewActive.value = false;
   preview.onHoverEnd();
-}
-
-function formatClock(ms: number): string {
-  const d = new Date(ms);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
 }
 
 function startPreview(): void {

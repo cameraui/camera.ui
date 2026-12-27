@@ -22,12 +22,26 @@
 
     <div class="flex flex-col field-gap">
       <label class="cui-label">{{ t('common.field.latitude') }}</label>
-      <InputNumber :model-value="data.latitude" :min-fraction-digits="4" :max-fraction-digits="6" class="w-full" @update:model-value="onLatChange" />
+      <InputNumber
+        :model-value="data.latitude"
+        :locale="currentLocale()"
+        :min-fraction-digits="4"
+        :max-fraction-digits="6"
+        class="w-full"
+        @update:model-value="onLatChange"
+      />
     </div>
 
     <div class="flex flex-col field-gap">
       <label class="cui-label">{{ t('common.field.longitude') }}</label>
-      <InputNumber :model-value="data.longitude" :min-fraction-digits="4" :max-fraction-digits="6" class="w-full" @update:model-value="onLonChange" />
+      <InputNumber
+        :model-value="data.longitude"
+        :locale="currentLocale()"
+        :min-fraction-digits="4"
+        :max-fraction-digits="6"
+        class="w-full"
+        @update:model-value="onLonChange"
+      />
     </div>
 
     <div class="flex flex-col gap-3">
@@ -112,6 +126,7 @@ import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 
+import { currentLocale } from '@/common/format.js';
 import { shownValue, storedValue, unitSystem } from '@/common/units.js';
 
 import { useUserOptions } from './useUserOptions.js';

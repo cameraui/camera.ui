@@ -445,7 +445,7 @@ const intervalOptions = computed(() => (['daily', 'weekly', 'monthly'] as const)
 
 const weekdayOptions = computed(() =>
   Array.from({ length: 7 }, (_, i) => ({
-    label: formatMoment(Date.UTC(2024, 0, 7 + i, 12), { weekday: 'long' }),
+    label: formatMoment(new Date(2024, 0, 7 + i, 12), { weekday: 'long' }),
     value: i,
   })),
 );
