@@ -2,6 +2,7 @@ import { SensorType } from '@camera.ui/sdk';
 
 import { RoomsQuery } from '@/api/routes/rooms.js';
 import { SensorsQuery } from '@/api/routes/sensors.js';
+import { roomName } from '@/common/roomName.js';
 import { decimalText } from '@/common/sensorDisplay.js';
 
 import type { ReactiveSensor } from '@camera.ui/browser';
@@ -23,7 +24,7 @@ export function useHomePlaces(sensors: () => ReactiveSensor[], groupName: () => 
   const { data: catalog } = new RoomsQuery().getRoomsQuery();
 
   const devices = computed(() => new Map((sensorList.value ?? []).flatMap((sensor) => (sensor.device ? [[sensor.id, sensor.device] as const] : []))));
-  const roomNames = computed(() => new Map((catalog.value?.rooms ?? []).map((room) => [room.id, room.name])));
+  const roomNames = computed(() => new Map((catalog.value?.rooms ?? []).map((room) => [room.id, roomName(room.name)])));
 
   return computed<HomePlace[]>(() => {
     const members = sensors().filter((sensor) => sensor.type !== SensorType.Battery);

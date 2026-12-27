@@ -903,7 +903,7 @@ async function joinGroup(id: string, target: string, at: HomeCellPosition) {
     size = { w: Math.min(Math.max(shown.w, 4), columns.value), h: Math.max(shown.h, 2) };
     const members = [into.sensor, dragged.sensor];
     const roomId = members[0]!.roomId.value;
-    const name = roomId && members.every((sensor) => sensor.roomId.value === roomId) ? roomNames.value.get(roomId) : undefined;
+    const name = roomId && members.every((sensor) => sensor.roomId.value === roomId) ? rooms.value.find((room) => room.id === roomId)?.name : undefined;
     const group: DBHomeWidget = {
       id: groupId,
       kind: 'group',

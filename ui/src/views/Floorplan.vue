@@ -219,6 +219,7 @@ import { getRooms } from '@/api/routes/rooms.js';
 import { useAllSensors } from '@camera.ui/browser';
 
 import { asyncComponent } from '@/common/asyncComponent.js';
+import { roomName } from '@/common/roomName.js';
 import { extractErrorMessage, randomId } from '@/common/utils.js';
 import { passageOn, planRemovals, sharedWall, withoutRemovals } from '@/components/CuiFloorplan/utils.js';
 import { TILE_HOVER_PT } from '@/components/CuiSensorTile/hover.js';
@@ -360,7 +361,7 @@ const unplacedSensors = computed(() => {
 
 const undrawnRooms = computed(() => {
   const drawn = new Set(rooms.value.map((room) => room.roomId));
-  return catalog.value.rooms.filter((room) => !drawn.has(room.id)).map((room) => ({ id: room.id, name: room.name }));
+  return catalog.value.rooms.filter((room) => !drawn.has(room.id)).map((room) => ({ id: room.id, name: roomName(room.name) }));
 });
 
 const unplacedCameras = computed(() => {
@@ -427,7 +428,7 @@ const stairsMenuItems = computed<MenuItem[]>(() => {
     })
     .map((room) => ({
       key: room.roomId,
-      label: room.name,
+      label: roomName(room.name),
       description: levels.value.find((level) => level.id === room.levelId)?.name,
       icon: markRaw(StairsIcon),
       onClick: () => onCreateConnection({ fromRoomId: source.roomId, toRoomId: room.roomId }),

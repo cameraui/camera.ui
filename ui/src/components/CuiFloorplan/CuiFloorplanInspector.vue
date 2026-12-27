@@ -7,7 +7,7 @@
         <i-mdi:vector-square v-else class="w-4 h-4" />
       </div>
       <div class="flex-1 min-w-0">
-        <div class="text-sm font-semibold truncate text-color">{{ room?.name ?? camera?.name ?? sensor?.name ?? connectionTitle }}</div>
+        <div class="text-sm font-semibold truncate text-color">{{ (room && roomName(room.name)) ?? camera?.name ?? sensor?.name ?? connectionTitle }}</div>
         <div class="text-xs text-muted truncate">{{ subtitle }}</div>
       </div>
       <Button severity="secondary" text rounded class="shrink-0 cui-icon-sm" @click="emit('close')">
@@ -290,6 +290,7 @@
 import { useAllSensors } from '@camera.ui/browser';
 
 import { formatUnit } from '@/common/format.js';
+import { roomName } from '@/common/roomName.js';
 
 import { FLOORPLAN_CAMERA_RANGE, FLOORPLAN_CONNECTION_TYPES, FLOORPLAN_NOTE_MAX, FLOORPLAN_PASSAGE_RANGE } from './types.js';
 import { lengthLabel, sharedWall } from './utils.js';
@@ -323,7 +324,7 @@ const roomChoices = computed(() => {
   if (!part) return [];
 
   const seen = new Set<string>();
-  const options = [{ label: part.name, value: part.roomId }];
+  const options = [{ label: roomName(part.name), value: part.roomId }];
   seen.add(part.roomId);
 
   for (const other of props.rooms) {
@@ -331,7 +332,7 @@ const roomChoices = computed(() => {
     if (!sharedWall(part, other)) continue;
 
     seen.add(other.roomId);
-    options.push({ label: other.name, value: other.roomId });
+    options.push({ label: roomName(other.name), value: other.roomId });
   }
 
   return options;
@@ -341,7 +342,7 @@ const roomOptions = computed(() => {
   const seen = new Set<string>();
   return props.rooms
     .filter((item) => item.levelId === camera.value?.levelId && !seen.has(item.roomId) && seen.add(item.roomId))
-    .map((item) => ({ label: item.name, value: item.roomId }));
+    .map((item) => ({ label: roomName(item.name), value: item.roomId }));
 });
 
 const sensor = computed(() => (props.selection?.kind === 'sensor' ? props.sensors.find((item) => item.id === props.selection?.id) : undefined));
@@ -352,7 +353,7 @@ const sensorRoomOptions = computed(() => {
   const seen = new Set<string>();
   return props.rooms
     .filter((item) => item.levelId === sensor.value?.levelId && !seen.has(item.roomId) && seen.add(item.roomId))
-    .map((item) => ({ label: item.name, value: item.roomId }));
+    .map((item) => ({ label: roomName(item.name), value: item.roomId }));
 });
 
 const passageOptions = computed(() => {
@@ -362,7 +363,7 @@ const passageOptions = computed(() => {
     .filter((item) => item.fromRoomId === sensor.value?.roomId || item.toRoomId === sensor.value?.roomId)
     .map((item) => {
       const other = item.fromRoomId === sensor.value?.roomId ? item.toRoomId : item.fromRoomId;
-      return { label: props.rooms.find((room) => room.roomId === other)?.name ?? other, value: item.id };
+      return { label: nameOf(other) ?? other, value: item.id };
     });
 });
 
@@ -381,20 +382,25 @@ const connectionTypeOptions = computed(() =>
 
 const connectionTitle = computed(() => {
   if (!connection.value) return '';
-  const from = props.rooms.find((room) => room.roomId === connection.value?.fromRoomId)?.name ?? '';
-  const to = props.rooms.find((room) => room.roomId === connection.value?.toRoomId)?.name ?? '';
+  const from = nameOf(connection.value.fromRoomId) ?? '';
+  const to = nameOf(connection.value.toRoomId) ?? '';
   return `${from} · ${to}`;
 });
 
 const normalizedRotation = computed(() => (((camera.value?.rotation ?? 0) % 360) + 360) % 360);
 
 const subtitle = computed(() => {
-  if (sensor.value) return sensor.value.owner || (props.rooms.find((item) => item.roomId === sensor.value?.roomId)?.name ?? '');
+  if (sensor.value) return sensor.value.owner || (nameOf(sensor.value.roomId) ?? '');
   if (room.value) return props.levels.find((level) => level.id === room.value?.levelId)?.name ?? '';
   if (connection.value) return t(`floorplan.connection_type.${connection.value.type}`);
   if (!camera.value) return '';
-  return props.rooms.find((item) => item.roomId === camera.value?.roomId)?.name ?? t('floorplan.room.none');
+  return nameOf(camera.value.roomId) ?? t('floorplan.room.none');
 });
+
+function nameOf(roomId: string): string | undefined {
+  const found = props.rooms.find((item) => item.roomId === roomId);
+  return found && roomName(found.name);
+}
 
 function patchSensor(patch: Partial<FloorplanSensor>): void {
   if (!sensor.value) return;

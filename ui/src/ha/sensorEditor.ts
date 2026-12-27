@@ -70,7 +70,7 @@ class CameraUiSensorCardEditor extends HTMLElement {
       const data = (await res.json()) as { sensors?: ListedSensor[] };
       this.options = (data.sensors ?? [])
         .filter((sensor) => hasSensorTile(sensor.type))
-        .map((sensor) => ({ value: sensor.id, label: sensor.room ? `${sensor.displayName} (${sensor.room})` : sensor.displayName }))
+        .map((sensor) => ({ value: sensor.id, label: sensor.room && sensor.room !== 'Default' ? `${sensor.displayName} (${sensor.room})` : sensor.displayName }))
         .sort((a, b) => a.label.localeCompare(b.label));
     } catch {
       this.loadedFor = null;

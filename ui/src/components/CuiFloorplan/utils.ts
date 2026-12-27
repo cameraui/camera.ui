@@ -1,6 +1,7 @@
 import { UnitSystem } from '@camera.ui/sdk';
 
 import { formatNumber } from '@/common/format.js';
+import { roomName } from '@/common/roomName.js';
 import { unitSystem } from '@/common/units.js';
 
 import { FLOORPLAN_UNITS_PER_FOOT, FLOORPLAN_UNITS_PER_METER, ROOM_LABEL_ASPECT, ROOM_LABEL_SIZE } from './types.js';
@@ -362,7 +363,7 @@ export function roomLabel(room: FloorplanRoom, minSize: number): RoomLabel | nul
   const available = along - size;
   const perCharacter = size * ROOM_LABEL_ASPECT;
 
-  let text = room.name;
+  let text = roomName(room.name);
   if (perCharacter * text.length > available) {
     const fits = Math.floor(available / perCharacter) - 1;
     if (fits < 2) return null;
