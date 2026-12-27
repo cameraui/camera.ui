@@ -168,6 +168,7 @@ export interface AuthApi {
   verify2FA(endpoint: string, tempToken: string, code: string, signal?: AbortSignal): Promise<LoginResult>;
   refreshDirect(endpoint: string, refreshToken: string, signal?: AbortSignal): Promise<LoginResult>;
   authCheck(endpoint: string, accessToken: string, signal?: AbortSignal): Promise<void>;
+  answers(endpoint: string, signal: AbortSignal): Promise<boolean>;
   logoutDirect(endpoint: string, accessToken: string): Promise<void>;
   tunnelCheck(proxyUrl: string, proxyToken: string, signal?: AbortSignal): Promise<TunnelAddresses>;
   refreshProxy(cloudApiBase: string, proxyRefreshToken: string, signal?: AbortSignal): Promise<ProxyMintResult>;

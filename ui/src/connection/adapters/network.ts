@@ -5,6 +5,12 @@ export interface NetworkAdapters {
   readonly networkChangeSource?: EventTarget;
 }
 
+let connectionType: string | null = null;
+
+export function isOnMobileData(): boolean {
+  return connectionType === 'cellular';
+}
+
 export function createNetworkAdapters(): NetworkAdapters {
   if (__CAPACITOR__) {
     return createCapacitorNetworkAdapters();
@@ -25,8 +31,10 @@ function createCapacitorNetworkAdapters(): NetworkAdapters {
     const status = await Network.getStatus();
     lastConnected = status.connected;
     lastType = status.connectionType;
+    connectionType = status.connectionType;
 
     Network.addListener('networkStatusChange', (next) => {
+      connectionType = next.connectionType;
       const connectivityChanged = lastConnected !== next.connected;
       if (connectivityChanged) {
         lastConnected = next.connected;

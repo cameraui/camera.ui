@@ -1,6 +1,7 @@
-import { localAccessExpiry } from '@camera.ui/transport';
+import { dialWebSocket, localAccessExpiry } from '@camera.ui/transport';
 import axios from 'axios';
 
+import { isOnMobileData } from '../adapters/network.js';
 import { bearer } from '../fetchAuth.js';
 import { installNativeHttp } from '../nativeHttp.js';
 
@@ -91,11 +92,30 @@ export function createAuthApi(): AuthApi {
     };
   }
 
+  async function knock(endpoint: string, signal: AbortSignal): Promise<void> {
+    // a request to the home address over mobile data hangs in the browser's pool even after an abort and blocks that
+    // address for half a minute once home again, a websocket is gone when it is closed
+    if (!isOnMobileData() || !isLanCandidate(endpoint)) return;
+    await dialWebSocket(`${endpoint.replace(/^http/, 'ws')}/api/socket.io/?EIO=4&transport=websocket`, signal);
+  }
+
   async function authCheck(endpoint: string, accessToken: string, signal?: AbortSignal): Promise<void> {
+    if (signal) await knock(endpoint, signal);
     await httpClient.get(`${endpoint}/api/auth/check`, {
       headers: bearer(accessToken),
       signal,
     });
+  }
+
+  async function answers(endpoint: string, signal: AbortSignal): Promise<boolean> {
+    try {
+      await knock(endpoint, signal);
+      // a tunnel host outlives its tunnel and answers with an error of its own
+      await httpClient.get(`${endpoint}/api/auth/check`, { signal, validateStatus: (status) => status < 500 });
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   async function logoutDirect(endpoint: string, accessToken: string): Promise<void> {
@@ -150,6 +170,7 @@ export function createAuthApi(): AuthApi {
     verify2FA,
     refreshDirect,
     authCheck,
+    answers,
     logoutDirect,
     tunnelCheck,
     refreshProxy,

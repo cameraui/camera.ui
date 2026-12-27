@@ -13,16 +13,24 @@ import {
   createConnectionJournal,
   createConnectionSignal,
   createKernel,
+  createPathCheck,
+  DEFAULT_RACE_TIMEOUT_BY_MODE,
+  dialWebSocket,
   refusedByServer,
 } from '@camera.ui/transport';
 import axios from 'axios';
 
-import { NETWORK_PATH_EVENT } from './adapters/network.js';
+import { isOnMobileData, NETWORK_PATH_EVENT } from './adapters/network.js';
 import { UNLOCK_EVENT, WAKE_EVENT } from './adapters/wake.js';
 import { createConnectionAttemptLog } from './attempts.js';
 import { createTrailingThrottle, jitteredSchedule } from './pacing.js';
 import {
   BACKGROUND_PREFER_GRACE_MS,
+  HOME_CHECK_INTERVAL_MS,
+  LOST_PATH_LAN_TIMEOUT_MS,
+  LOST_PATH_QUICK_ROUNDS,
+  LOST_PATH_RETRY_DELAYS_MS,
+  MOBILE_PREFER_GRACE_MS,
   NETWORK_CHANGE_DEBOUNCE_MS,
   OFFLINE_RETRY_JITTER,
   OFFLINE_RETRY_SCHEDULE_MS,
@@ -35,7 +43,17 @@ import {
 } from './timing.js';
 import { createTransports } from './transports.js';
 
-import type { ConnectionPhase, ConnectionSignal, ConnectionTarget, Persistence, ReducerContext, TokenLifecycle } from '@camera.ui/transport';
+import type {
+  BackgroundProbeOutcome,
+  CheckedTransport,
+  ConnectionPhase,
+  ConnectionSignal,
+  ConnectionTarget,
+  Persistence,
+  ReducerContext,
+  TokenLifecycle,
+  TransportStatus,
+} from '@camera.ui/transport';
 import type { Connection, ConnectionOptions, RouteHint } from './types.js';
 
 const DEFAULT_API_PREFIX = '/api';
@@ -66,7 +84,10 @@ export function createConnection(options: ConnectionOptions): Connection {
       if (next === prev) journal.record('kernel', `${action.type} dropped`, `phase=${prev.kind}`);
     },
   });
-  const { http, socketio, nats, natsBulk, ws } = createTransports(apiPrefix, options.transportOptions);
+  const { http, socketio, nats, natsBulk, ws } = createTransports(apiPrefix, {
+    ...options.transportOptions,
+    http: { pathSearch: () => finding, ...options.transportOptions?.http },
+  });
 
   const phase = shallowRef<ConnectionPhase>(kernel.phase);
   const target = shallowRef<ConnectionTarget | null>(null);
@@ -78,6 +99,10 @@ export function createConnection(options: ConnectionOptions): Connection {
   const routeHint = options.routeHint ?? shallowRef<RouteHint | null>(null);
   const cleanups: Array<() => void> = [];
 
+  let finding: Promise<BackgroundProbeOutcome> | null = null;
+  let searchRound = 0;
+  let endSearchPause: (() => void) | null = null;
+
   const troubleSince = ref<number | null>(null);
   const troubleNow = ref(Date.now());
   let troubleTick: ReturnType<typeof setInterval> | undefined;
@@ -88,6 +113,7 @@ export function createConnection(options: ConnectionOptions): Connection {
   let restoredTarget: ConnectionTarget | null = null;
   let lastWakeAt = 0;
   let pendingBackoffHintMs: number | null = null;
+  let streamsRenewedAt = 0;
 
   function captureRetryAfter(err: unknown): void {
     const candidate = axios.isAxiosError(err) ? err : err instanceof Error && axios.isAxiosError(err.cause) ? err.cause : null;
@@ -103,6 +129,17 @@ export function createConnection(options: ConnectionOptions): Connection {
     cleanups.push(transport.on('up', () => journal.record(id, 'up')));
     cleanups.push(transport.on('down', ({ reason }) => journal.record(id, 'down', reason)));
     cleanups.push(transport.on('auth-error', (payload) => journal.record(id, 'auth-error', payload?.message ?? payload?.status)));
+  }
+
+  for (const transport of [socketio, nats, natsBulk]) {
+    // the server is back, the other channels need not sit out their backoff
+    cleanups.push(
+      transport.on('up', () => {
+        for (const other of [nats, natsBulk]) {
+          if (other !== transport && !other.health().up) other.ensureAlive().catch(() => {});
+        }
+      }),
+    );
   }
 
   cleanups.push(
@@ -169,6 +206,7 @@ export function createConnection(options: ConnectionOptions): Connection {
         options.callbacks.onConnectionReset?.();
       }
 
+      if (next.kind === 'online' && prev.kind === 'online' && next.target.endpoint.url !== prev.target.endpoint.url) streamsRenewedAt = Date.now();
       if (next.kind === 'online') hasBeenOnline.value = true;
       else if (next.kind === 'idle') hasBeenOnline.value = false;
 
@@ -231,7 +269,10 @@ export function createConnection(options: ConnectionOptions): Connection {
     lastWakeAt = Date.now();
     lifecycle?.wake();
     options.callbacks.onWake?.();
-    ensureTransportsAlive();
+    if (kernel.phase.kind === 'online') {
+      for (const transport of [nats, natsBulk, socketio]) transport.dialAgain();
+    }
+    checkPath();
     for (const listener of wakeListeners) {
       try {
         listener();
@@ -241,20 +282,76 @@ export function createConnection(options: ConnectionOptions): Connection {
     }
   }
 
+  function reportChecked(transport: CheckedTransport, before: TransportStatus, after: TransportStatus): void {
+    if (before.up !== after.up || !after.up) {
+      journal.record(transport.spec.id, `ensureAlive → ${after.up ? 'up' : 'down'}`, after.lastError ?? before.lastError);
+    }
+    // a probe clears a stale heartbeat without an up event
+    signalHandle.recompute();
+  }
+
   function ensureTransportsAlive(): void {
-    for (const transport of [nats, natsBulk, socketio] as const) {
+    for (const transport of [nats, natsBulk, socketio]) {
       const before = transport.health();
       transport
         .ensureAlive()
-        .then((after) => {
-          if (before.up !== after.up || !after.up) {
-            journal.record(transport.spec.id, `ensureAlive → ${after.up ? 'up' : 'down'}`, after.lastError ?? before.lastError);
-          }
-          // a probe clears a stale heartbeat without an up event
-          signalHandle.recompute();
-        })
+        .then((after) => reportChecked(transport, before, after))
         .catch(() => {});
     }
+  }
+
+  function targetUrl(): string | null {
+    return kernel.phase.kind === 'online' ? kernel.phase.target.endpoint.url : null;
+  }
+
+  function findPath(url: string): Promise<BackgroundProbeOutcome> {
+    finding ??= searchPath(url).finally(() => {
+      finding = null;
+      searchRound = 0;
+    });
+    return finding;
+  }
+
+  async function searchPath(url: string): Promise<BackgroundProbeOutcome> {
+    searchRound = 1;
+    let outcome = await backgroundProbe.run();
+    for (const delay of LOST_PATH_RETRY_DELAYS_MS) {
+      if (outcome !== 'failed' || isHidden()) break;
+      await searchPause(delay);
+      searchRound++;
+      if (targetUrl() !== url || anyChannelUp()) break;
+      outcome = await backgroundProbe.run();
+    }
+    return outcome;
+  }
+
+  function searchPause(ms: number): Promise<void> {
+    return new Promise((resolve) => {
+      const timer = setTimeout(resolve, ms);
+      endSearchPause = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+    });
+  }
+
+  function isHidden(): boolean {
+    return (options.adapters.visibilitySource as { visibilityState?: DocumentVisibilityState }).visibilityState === 'hidden';
+  }
+
+  async function checkPath(): Promise<void> {
+    // something about the network changed, the next try need not wait
+    endSearchPause?.();
+    const url = targetUrl();
+    const verdict = await pathCheck.run();
+    if (verdict !== 'alive') diag('path-check', verdict);
+    if (verdict === 'alive' || url === null || targetUrl() !== url) return;
+    if (verdict !== 'reachable') {
+      const outcome = await findPath(url);
+      if (verdict === 'down' || targetUrl() !== url || outcome === 'failed') return;
+    }
+    // the streams of this path died together with its channels
+    restartLiveStreams('channels were dead');
   }
 
   function shouldRetryOnWake(): boolean {
@@ -266,6 +363,7 @@ export function createConnection(options: ConnectionOptions): Connection {
   }
 
   function restartLiveStreams(reason: string): void {
+    streamsRenewedAt = Date.now();
     const restarted = restartConnectedStreams();
     if (restarted > 0) diag('streams', `restarted ${restarted} (${reason})`);
   }
@@ -293,11 +391,39 @@ export function createConnection(options: ConnectionOptions): Connection {
     lastTarget: () => target.value ?? restoredTarget ?? persistence.peek(),
     ready: () => persistence.ready,
     prefer: (ep) => ep.mode === 'direct-lan',
-    preferGraceMs: BACKGROUND_PREFER_GRACE_MS,
-    isCurrentHealthy: anyChannelUp,
+    preferGraceMs: () => (isOnMobileData() ? MOBILE_PREFER_GRACE_MS : BACKGROUND_PREFER_GRACE_MS),
+    timeoutByMode: (mode) =>
+      mode === 'direct-lan' && searchRound > 0 && searchRound <= LOST_PATH_QUICK_ROUNDS ? LOST_PATH_LAN_TIMEOUT_MS : DEFAULT_RACE_TIMEOUT_BY_MODE[mode],
+    isCurrentHealthy: () => pathCheck.holds() ?? anyChannelUp(),
     onResult: (outcome, detail) => diag('probe', `background ${outcome}`, detail),
   });
   cleanups.push(() => backgroundProbe.dispose());
+
+  const pathCheck = createPathCheck({
+    kernel,
+    transports: [nats, natsBulk, socketio],
+    dial: (url, signal) => dialWebSocket(`${url.replace(/^http/, 'ws').replace(/\/$/, '')}${apiPrefix}/socket.io/?EIO=4&transport=websocket`, signal),
+    onSilent: () => {
+      if (kernel.phase.kind === 'online') backgroundProbe.run();
+    },
+    onChecked: reportChecked,
+  });
+  cleanups.push(() => pathCheck.dispose());
+
+  for (const transport of [socketio, nats]) {
+    cleanups.push(
+      transport.on('down', ({ reason }) => {
+        const url = targetUrl();
+        if (reason !== 'endpoint-changed' && url !== null && !anyChannelUp()) findPath(url);
+      }),
+    );
+  }
+
+  // a network that falls silent without an event shows up at the ping timeouts only
+  const homeCheck = setInterval(() => {
+    if (!isHidden() && kernel.phase.kind === 'online' && target.value?.endpoint.mode === 'direct-lan' && anyChannelUp()) checkPath();
+  }, HOME_CHECK_INTERVAL_MS);
+  cleanups.push(() => clearInterval(homeCheck));
 
   let upgradeRetryTimer: ReturnType<typeof setTimeout> | undefined;
   let pathSettleTimer: ReturnType<typeof setTimeout> | undefined;
@@ -331,6 +457,7 @@ export function createConnection(options: ConnectionOptions): Connection {
   }
 
   function onPathChange(): void {
+    if (kernel.phase.kind === 'online') checkPath();
     if (pathSettleTimer !== undefined) clearTimeout(pathSettleTimer);
     pathSettleTimer = setTimeout(() => {
       pathSettleTimer = undefined;
@@ -351,6 +478,8 @@ export function createConnection(options: ConnectionOptions): Connection {
       ensureAll: ensureTransportsAlive,
       probe: () => backgroundProbe.run(),
       isReachable: anyChannelUp,
+      // Android cuts the network of an app in the background, going offline there would only slow down the return
+      isPaused: () => __CAPACITOR__ && isHidden(),
       onEscalate: (round) => diag('degraded-recovery', `round #${round}`),
       onOffline: (reason) => diag('degraded-recovery', reason, undefined, 'warn'),
       onHold: (reason) => diag('degraded-recovery', reason),
@@ -382,6 +511,7 @@ export function createConnection(options: ConnectionOptions): Connection {
     }),
   );
 
+  let networkChangedAt = 0;
   if (options.adapters.networkChangeSource) {
     cleanups.push(
       attachNetworkChange({
@@ -390,10 +520,12 @@ export function createConnection(options: ConnectionOptions): Connection {
         debounceMs: NETWORK_CHANGE_DEBOUNCE_MS,
         onChange: (k) => {
           diag('network-change', 'connection type changed');
+          const changedAt = networkChangedAt;
+          networkChangedAt = 0;
           wakeTokens();
           // healthy connections stay online and swap the endpoint in place if a better path opened
           if (k.phase.kind === 'online') {
-            restartLiveStreams('network change');
+            if (streamsRenewedAt < changedAt) restartLiveStreams('network change');
             runUpgradeProbe();
           } else if (k.phase.kind === 'offline') {
             diag('network-change', 're-discovering');
@@ -403,6 +535,13 @@ export function createConnection(options: ConnectionOptions): Connection {
       }),
     );
     const pathSource = options.adapters.networkChangeSource;
+    const onTypeChange = (): void => {
+      networkChangedAt ||= Date.now();
+      // the check starts now, only what follows a settled network waits for the debounce
+      if (kernel.phase.kind === 'online') checkPath();
+    };
+    pathSource.addEventListener('change', onTypeChange);
+    cleanups.push(() => pathSource.removeEventListener('change', onTypeChange));
     pathSource.addEventListener(NETWORK_PATH_EVENT, onPathChange);
     cleanups.push(() => pathSource.removeEventListener(NETWORK_PATH_EVENT, onPathChange));
   }

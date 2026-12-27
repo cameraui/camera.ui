@@ -1,3 +1,4 @@
+import { sleep } from '@camera.ui/common/utils';
 import axios from 'axios';
 
 import { trustDirectServer, trustInternalCa } from '../certTrust.js';
@@ -6,7 +7,7 @@ import { instanceOverride } from '../instance.js';
 import { isCandidateUrl, isLanCandidate } from './api.js';
 
 import type { Logger } from '@camera.ui/logger';
-import type { Endpoint, StorageAdapter } from '@camera.ui/transport';
+import type { Endpoint, EndpointMode, StorageAdapter } from '@camera.ui/transport';
 import type { ShallowRef } from 'vue';
 import type { CloudSessionLifecycle } from '../cloudSessionLifecycle.js';
 import type { AuthApi, CloudSessionHolder, DiscoverFn, RouteHint, TunnelAddresses } from '../types.js';
@@ -14,6 +15,7 @@ import type { AuthApi, CloudSessionHolder, DiscoverFn, RouteHint, TunnelAddresse
 const CACHED_POOL_TTL_MS = 24 * 60 * 60 * 1_000;
 const CACHED_POOL_KEY = 'camera.ui:connection:discoverPool';
 const CLOUD_LOOKUP_GRACE_MS = 3_000;
+const KNOWN_WAN_GRACE_MS = 1_000;
 
 function buildPool(addresses: TunnelAddresses): Endpoint[] {
   const pool: Endpoint[] = [];
@@ -128,13 +130,25 @@ export function createDiscoverCloud(options: DiscoverCloudOptions): DiscoverFn {
     return cachedPool !== null && Date.now() - cachedPoolAt < CACHED_POOL_TTL_MS;
   }
 
-  function takeCachedPool(reason: string): Promise<readonly Endpoint[]> | null {
+  function useCachedPool(reason: string): Promise<readonly Endpoint[]> | null {
     if (!cachedPool || !hasCachedPool()) return null;
-    const pool = cachedPool;
-    cachedPool = null;
-    cachedPoolAt = 0;
-    logger?.debug('discover', `${reason}, using cached pool fallback (${pool.length} endpoints, single-use)`);
-    return withTrust(pool, cachedCa);
+    logger?.debug('discover', `${reason}, using cached pool (${cachedPool.length} endpoints)`);
+    return withTrust(cachedPool, cachedCa);
+  }
+
+  async function knownPool(pool: readonly Endpoint[], signal: AbortSignal): Promise<readonly Endpoint[]> {
+    await withTrust(pool, cachedCa);
+    function firstAnswer(mode: EndpointMode): Promise<unknown> {
+      const endpoints = pool.filter((endpoint) => endpoint.mode === mode);
+      return new Promise((resolve) => {
+        for (const { url } of endpoints) api.answers(url, signal).then((answers) => answers && resolve(url));
+      });
+    }
+    // away from home the cloud may know a better address, so it gets a moment longer
+    const outside = Promise.all([firstAnswer('direct-wan'), sleep(KNOWN_WAN_GRACE_MS)]);
+    await Promise.race([firstAnswer('direct-lan'), outside]);
+    logger?.debug('discover', 'a known endpoint answers, going ahead without the cloud');
+    return pool;
   }
 
   async function lookup(signal: AbortSignal): Promise<readonly Endpoint[]> {
@@ -165,7 +179,7 @@ export function createDiscoverCloud(options: DiscoverCloudOptions): DiscoverFn {
       }
 
       if (routeHint) routeHint.value = routeHintOf(pool);
-      if (pool.length === 0) return takeCachedPool('empty pool') ?? pool;
+      if (pool.length === 0) return useCachedPool('empty pool') ?? pool;
 
       remintedThisStreak = false;
       cachedPool = pool;
@@ -186,7 +200,7 @@ export function createDiscoverCloud(options: DiscoverCloudOptions): DiscoverFn {
         throw err;
       }
 
-      const fallback = takeCachedPool(`cloud lookup failed (${stringifyDiscoverError(err)})`);
+      const fallback = useCachedPool(`cloud lookup failed (${stringifyDiscoverError(err)})`);
       if (fallback) return fallback;
       throw err;
     }
@@ -197,20 +211,23 @@ export function createDiscoverCloud(options: DiscoverCloudOptions): DiscoverFn {
     if (override) return override;
 
     await ensureHydrated();
+    const known = hasCachedPool() ? cachedPool : null;
     const result = lookup(signal);
-    if (!hasCachedPool()) return result;
+    if (!known) return result;
 
+    const settled = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const grace = new Promise<null>((resolve) => {
       timer = setTimeout(() => resolve(null), CLOUD_LOOKUP_GRACE_MS);
     });
     try {
-      const pool = await Promise.race([result, grace]);
+      const pool = await Promise.race([result, knownPool(known, settled.signal), grace]);
       if (pool) return pool;
     } finally {
       clearTimeout(timer);
+      settled.abort();
+      result.catch(() => {});
     }
-    result.catch(() => {});
-    return takeCachedPool('cloud lookup is slow') ?? result;
+    return useCachedPool('cloud lookup is slow') ?? result;
   };
 }
