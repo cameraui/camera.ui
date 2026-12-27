@@ -1,7 +1,7 @@
 <template>
   <InputGroupAddon>
     <CuiActionButton
-      :action-text="$t('components.form.tooltip.copied')"
+      :action-text="$t('common.message.copied')"
       :icon="CopyIcon"
       :button-props="{ severity: 'secondary', text: true }"
       @action="copyToClipboard(value ?? '')"

@@ -1,8 +1,8 @@
 <template>
   <CuiAssistantNotice
     :severity="enabled ? 'success' : 'warn'"
-    :title="$t(`views.assistant.setting_${setting}_title`)"
-    :text="enabled ? $t('views.assistant.setting_on') : $t(isAdmin ? `views.assistant.setting_${setting}_off` : 'views.assistant.setting_needs_admin')"
+    :title="$t(`assistant.setting.${setting}`)"
+    :text="enabled ? $t('assistant.setting.enabled_hint') : $t(isAdmin ? `assistant.setting_hint.${setting}` : 'assistant.setting.admin_hint')"
   >
     <ToggleSwitch v-if="isAdmin" :model-value="enabled" :disabled="patchMutation.isPending.value" class="shrink-0" @update:model-value="toggle" />
   </CuiAssistantNotice>

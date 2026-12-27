@@ -13,13 +13,13 @@
         <path v-for="(line, index) in lines" :key="`line-${index}`" :d="line.stroke" class="trend__line" />
       </svg>
       <span v-if="marker" class="trend__dot" :style="marker" />
-      <span v-if="loaded && lines.length === 0" class="trend__empty">{{ t('components.sensor_tile.no_history') }}</span>
+      <span v-if="loaded && lines.length === 0" class="trend__empty">{{ t('sensors.history.empty') }}</span>
     </div>
 
     <div v-if="!bare" class="trend__range">
       <template v-if="lines.length > 0">
-        <span>{{ t('components.sensor_tile.min_value', { value: format(low) }) }}</span>
-        <span>{{ t('components.sensor_tile.max_value', { value: format(high) }) }}</span>
+        <span>{{ t('sensors.history.minimum', { value: format(low) }) }}</span>
+        <span>{{ t('sensors.history.maximum', { value: format(high) }) }}</span>
       </template>
     </div>
 
@@ -40,7 +40,7 @@ import type { CuiMeasurementTrendProps, KnownPoint } from './types.js';
 
 const props = defineProps<CuiMeasurementTrendProps>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const { entries, loaded, now } = useSensorHistory(
   () => props.sensor,
   () => props.property,
@@ -85,11 +85,11 @@ const lines = computed(() => {
 
 const { active, anchor, listeners } = usePointerTooltip<KnownPoint>(locate, (a, b) => a.time === b.time);
 const marker = computed(() => active.value && scale.value && { left: `${scale.value.x(active.value.time) * 100}%`, top: `${scale.value.y(active.value.value) * 100}%` });
-const tip = computed(() => active.value && { title: shortMoment(active.value.time, now.value, locale.value), rows: [{ text: props.format(active.value.value) }] });
+const tip = computed(() => active.value && { title: shortMoment(active.value.time, now.value), rows: [{ text: props.format(active.value.value) }] });
 
 const spanLabel = computed(() => {
-  if (start.value <= now.value - DAY + MINUTE) return t('components.sensor_tile.last_day');
-  return t('components.sensor_tile.since', { time: shortMoment(start.value, now.value, locale.value) });
+  if (start.value <= now.value - DAY + MINUTE) return t('sensors.history.last_day');
+  return t('sensors.history.since', { time: shortMoment(start.value, now.value) });
 });
 
 function locate(event: PointerEvent): PointerTooltipHit<KnownPoint> | undefined {

@@ -23,12 +23,12 @@
       <Accordion multiple :value="openPanels" :class="fluid ? 'w-full' : 'w-[300px]'">
         <AccordionPanel v-if="room" value="general">
           <AccordionHeader class="px-4 rounded-none!">
-            <span class="text-color font-normal text-sm">{{ $t('views.floorplan.section_room') }}</span>
+            <span class="text-color font-normal text-sm">{{ $t('common.noun.room') }}</span>
           </AccordionHeader>
           <AccordionContent :pt="{ content: { class: fluid ? 'px-4 w-full' : 'px-4 w-[300px]' } }">
             <div class="flex flex-col gap-6">
               <div v-if="roomChoices.length > 1" class="flex flex-col field-gap">
-                <label class="cui-label">{{ $t('views.floorplan.belongs_to') }}</label>
+                <label class="cui-label">{{ $t('floorplan.room.belongs_to') }}</label>
                 <Select
                   :model-value="room.roomId"
                   :options="roomChoices"
@@ -37,19 +37,19 @@
                   :disabled="readOnly"
                   @update:model-value="(value) => value && patchRoom({ roomId: value })"
                 />
-                <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.floorplan.belongs_to_hint') }}</Message>
+                <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('floorplan.room.belongs_to_hint') }}</Message>
               </div>
 
               <div class="flex flex-col field-gap">
-                <label class="cui-label">{{ $t('views.floorplan.room_name') }}</label>
+                <label class="cui-label">{{ $t('floorplan.room.name') }}</label>
                 <InputText :model-value="room.name" :disabled="readOnly" @update:model-value="(value) => patchRoom({ name: value ?? '' })" />
                 <Message v-if="partCount > 1" severity="secondary" variant="simple" size="small" class="cui-input-hint">
-                  {{ $t('views.floorplan.room_parts', { count: partCount }) }}
+                  {{ $t('floorplan.room.part_count', { count: partCount }) }}
                 </Message>
               </div>
 
               <div class="flex flex-col field-gap">
-                <label class="cui-label">{{ $t('views.floorplan.level') }}</label>
+                <label class="cui-label">{{ $t('floorplan.level.label') }}</label>
                 <Select
                   :model-value="room.levelId"
                   :options="levelOptions"
@@ -61,7 +61,7 @@
               </div>
 
               <div class="flex flex-col field-gap">
-                <label class="cui-label">{{ $t('views.floorplan.room_kind') }}</label>
+                <label class="cui-label">{{ $t('floorplan.room.kind') }}</label>
                 <Select
                   :model-value="roomKind"
                   :options="roomKindOptions"
@@ -70,11 +70,11 @@
                   :disabled="readOnly"
                   @update:model-value="(value) => patchRoom(kindPatch(value))"
                 />
-                <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t(`views.floorplan.room_kind_${roomKind}_hint`) }}</Message>
+                <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t(`floorplan.room_kind_hint.${roomKind}`) }}</Message>
               </div>
 
               <div class="flex flex-col field-gap">
-                <label class="cui-label">{{ $t('views.floorplan.note') }}</label>
+                <label class="cui-label">{{ $t('floorplan.page.note') }}</label>
                 <Textarea
                   :model-value="room.note"
                   :disabled="readOnly"
@@ -83,11 +83,11 @@
                   auto-resize
                   @update:model-value="(value) => patchRoom({ note: value ?? '' })"
                 />
-                <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.floorplan.note_hint') }}</Message>
+                <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('floorplan.page.note_hint') }}</Message>
               </div>
 
               <div class="flex flex-col field-gap">
-                <label class="cui-label">{{ $t('views.floorplan.size') }}</label>
+                <label class="cui-label">{{ $t('floorplan.room.size') }}</label>
                 <span class="text-sm text-muted">{{ lengthLabel(room.width) }} x {{ lengthLabel(room.height) }}</span>
               </div>
             </div>
@@ -96,11 +96,11 @@
 
         <AccordionPanel v-if="connection" value="general">
           <AccordionHeader class="px-4 rounded-none!">
-            <span class="text-color font-normal text-sm">{{ $t('views.floorplan.section_connection') }}</span>
+            <span class="text-color font-normal text-sm">{{ $t('floorplan.connection.title') }}</span>
           </AccordionHeader>
           <AccordionContent :pt="{ content: { class: fluid ? 'px-4 w-full' : 'px-4 w-[300px]' } }">
             <div class="flex flex-col field-gap">
-              <label class="cui-label">{{ $t('views.floorplan.connection_type') }}</label>
+              <label class="cui-label">{{ $t('floorplan.connection.type') }}</label>
               <Select
                 v-if="!crossLevel"
                 :model-value="connection.type"
@@ -110,14 +110,14 @@
                 :disabled="readOnly"
                 @update:model-value="(value) => emit('update-connection', { id: connection!.id, patch: { type: value } })"
               />
-              <span v-else class="text-sm text-color">{{ $t('views.floorplan.connection_stairs') }}</span>
+              <span v-else class="text-sm text-color">{{ $t('floorplan.connection_type.stairs') }}</span>
               <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
-                {{ crossLevel ? $t('views.floorplan.connection_level_hint') : $t('views.floorplan.connection_type_hint') }}
+                {{ crossLevel ? $t('floorplan.connection.level_hint') : $t('floorplan.connection.type_hint') }}
               </Message>
             </div>
 
             <div v-if="!crossLevel" class="flex flex-col field-gap mt-6">
-              <label class="cui-label">{{ $t('views.floorplan.connection_width', { value: lengthLabel(connection.width) }) }}</label>
+              <label class="cui-label">{{ $t('floorplan.connection.width', { value: lengthLabel(connection.width) }) }}</label>
               <Slider
                 :model-value="connection.width"
                 :disabled="readOnly"
@@ -126,11 +126,11 @@
                 :step="5"
                 @update:model-value="(value) => emit('update-connection', { id: connection!.id, patch: { width: Number(value) } })"
               />
-              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.floorplan.connection_width_hint') }}</Message>
+              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('floorplan.connection.width_hint') }}</Message>
             </div>
 
             <div class="flex flex-col field-gap mt-6">
-              <label class="cui-label">{{ $t('views.floorplan.note') }}</label>
+              <label class="cui-label">{{ $t('floorplan.page.note') }}</label>
               <Textarea
                 :model-value="connection.note"
                 :disabled="readOnly"
@@ -139,19 +139,19 @@
                 auto-resize
                 @update:model-value="(value) => emit('update-connection', { id: connection!.id, patch: { note: value ?? '' } })"
               />
-              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.floorplan.note_hint') }}</Message>
+              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('floorplan.page.note_hint') }}</Message>
             </div>
           </AccordionContent>
         </AccordionPanel>
 
         <AccordionPanel v-if="sensor" value="general">
           <AccordionHeader class="px-4 rounded-none!">
-            <span class="text-color font-normal text-sm">{{ $t('views.floorplan.section_sensor') }}</span>
+            <span class="text-color font-normal text-sm">{{ $t('common.noun.sensor') }}</span>
           </AccordionHeader>
           <AccordionContent :pt="{ content: { class: fluid ? 'px-4 w-full' : 'px-4 w-[300px]' } }">
             <div class="flex flex-col gap-6">
               <div class="flex flex-col field-gap">
-                <label class="cui-label">{{ $t('views.floorplan.assigned_room') }}</label>
+                <label class="cui-label">{{ $t('common.noun.room') }}</label>
                 <Select
                   :model-value="sensor.roomId"
                   :options="sensorRoomOptions"
@@ -161,12 +161,12 @@
                   @update:model-value="(value) => value && patchSensor({ roomId: value })"
                 />
                 <Message v-if="followsCamera" severity="secondary" variant="simple" size="small" class="cui-input-hint">
-                  {{ $t('views.floorplan.sensor_follows_camera') }}
+                  {{ $t('floorplan.sensor.room_hint') }}
                 </Message>
               </div>
 
               <div v-if="passageOptions.length" class="flex flex-col field-gap">
-                <label class="cui-label">{{ $t('views.floorplan.sensor_passage') }}</label>
+                <label class="cui-label">{{ $t('floorplan.sensor.connection') }}</label>
                 <Select
                   :model-value="sensor.connectionId"
                   :options="passageOptions"
@@ -176,11 +176,11 @@
                   show-clear
                   @update:model-value="(value) => patchSensor({ connectionId: value ?? null })"
                 />
-                <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.floorplan.sensor_passage_hint') }}</Message>
+                <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('floorplan.sensor.connection_hint') }}</Message>
               </div>
 
               <div class="flex flex-col field-gap">
-                <label class="cui-label">{{ $t('views.floorplan.note') }}</label>
+                <label class="cui-label">{{ $t('floorplan.page.note') }}</label>
                 <Textarea
                   :model-value="sensor.note"
                   :disabled="readOnly"
@@ -189,7 +189,7 @@
                   auto-resize
                   @update:model-value="(value) => patchSensor({ note: value ?? '' })"
                 />
-                <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.floorplan.note_hint') }}</Message>
+                <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('floorplan.page.note_hint') }}</Message>
               </div>
             </div>
           </AccordionContent>
@@ -198,12 +198,12 @@
         <template v-if="camera">
           <AccordionPanel value="general">
             <AccordionHeader class="px-4 rounded-none!">
-              <span class="text-color font-normal text-sm">{{ $t('views.floorplan.section_camera') }}</span>
+              <span class="text-color font-normal text-sm">{{ $t('common.noun.camera') }}</span>
             </AccordionHeader>
             <AccordionContent :pt="{ content: { class: fluid ? 'px-4 w-full' : 'px-4 w-[300px]' } }">
               <div class="flex flex-col gap-6">
                 <div class="flex flex-col field-gap">
-                  <label class="cui-label">{{ $t('views.floorplan.assigned_room') }}</label>
+                  <label class="cui-label">{{ $t('common.noun.room') }}</label>
                   <Select
                     :model-value="camera.roomId"
                     :options="roomOptions"
@@ -212,11 +212,11 @@
                     option-value="value"
                     @update:model-value="(value) => value && patchCamera({ roomId: value })"
                   />
-                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.floorplan.assigned_room_hint') }}</Message>
+                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('floorplan.camera.room_hint') }}</Message>
                 </div>
 
                 <div class="flex flex-col field-gap">
-                  <label class="cui-label">{{ $t('views.floorplan.note') }}</label>
+                  <label class="cui-label">{{ $t('floorplan.page.note') }}</label>
                   <Textarea
                     :model-value="camera.note"
                     :disabled="readOnly"
@@ -225,7 +225,7 @@
                     auto-resize
                     @update:model-value="(value) => patchCamera({ note: value ?? '' })"
                   />
-                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.floorplan.note_hint') }}</Message>
+                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('floorplan.page.note_hint') }}</Message>
                 </div>
               </div>
             </AccordionContent>
@@ -233,12 +233,12 @@
 
           <AccordionPanel value="view">
             <AccordionHeader class="px-4 rounded-none!">
-              <span class="text-color font-normal text-sm">{{ $t('views.floorplan.section_view') }}</span>
+              <span class="text-color font-normal text-sm">{{ $t('floorplan.camera.view') }}</span>
             </AccordionHeader>
             <AccordionContent :pt="{ content: { class: fluid ? 'px-4 w-full' : 'px-4 w-[300px]' } }">
               <div class="flex flex-col gap-6">
                 <div class="flex flex-col field-gap">
-                  <label class="cui-label">{{ $t('views.floorplan.direction', { value: normalizedRotation }) }}</label>
+                  <label class="cui-label">{{ $t('floorplan.camera.direction', { angle: formatUnit(normalizedRotation, 'degree', 'long') }) }}</label>
                   <Slider
                     :model-value="normalizedRotation"
                     :disabled="readOnly"
@@ -249,12 +249,12 @@
                 </div>
 
                 <div class="flex flex-col field-gap">
-                  <label class="cui-label">{{ $t('views.floorplan.fov', { value: camera.fov }) }}</label>
+                  <label class="cui-label">{{ $t('floorplan.camera.field_of_view', { angle: formatUnit(camera.fov, 'degree', 'long') }) }}</label>
                   <Slider :model-value="camera.fov" :disabled="readOnly" :min="30" :max="180" @update:model-value="(value) => patchCamera({ fov: Number(value) })" />
                 </div>
 
                 <div class="flex flex-col field-gap">
-                  <label class="cui-label">{{ $t('views.floorplan.range', { value: lengthLabel(camera.range, 1) }) }}</label>
+                  <label class="cui-label">{{ $t('floorplan.camera.range', { value: lengthLabel(camera.range, 1) }) }}</label>
                   <Slider
                     :disabled="readOnly"
                     :model-value="camera.range"
@@ -278,13 +278,7 @@
         fluid
         class="w-full cui-button-medium"
         :label="
-          room
-            ? $t('views.floorplan.delete_room')
-            : connection
-              ? $t('views.floorplan.remove_connection')
-              : sensor
-                ? $t('views.floorplan.remove_sensor')
-                : $t('views.floorplan.remove_camera')
+          room ? $t('floorplan.room.delete') : connection ? $t('floorplan.connection.remove') : sensor ? $t('floorplan.sensor.remove') : $t('floorplan.camera.remove')
         "
         @click="onRemove"
       />
@@ -294,6 +288,8 @@
 
 <script setup lang="ts">
 import { useAllSensors } from '@camera.ui/browser';
+
+import { formatUnit } from '@/common/format.js';
 
 import { FLOORPLAN_CAMERA_RANGE, FLOORPLAN_CONNECTION_TYPES, FLOORPLAN_NOTE_MAX, FLOORPLAN_PASSAGE_RANGE } from './types.js';
 import { lengthLabel, sharedWall } from './utils.js';
@@ -318,7 +314,7 @@ const levelOptions = computed(() => props.levels.map((level) => ({ label: level.
 
 const roomKind = computed(() => (!room.value?.outdoor ? 'indoor' : room.value.publicSpace ? 'public' : 'outdoor'));
 
-const roomKindOptions = computed(() => (['indoor', 'outdoor', 'public'] as const).map((kind) => ({ label: t(`views.floorplan.room_kind_${kind}`), value: kind })));
+const roomKindOptions = computed(() => (['indoor', 'outdoor', 'public'] as const).map((kind) => ({ label: t(`floorplan.room_kind.${kind}`), value: kind })));
 
 const partCount = computed(() => (room.value ? props.rooms.filter((item) => item.roomId === room.value?.roomId).length : 0));
 
@@ -380,7 +376,7 @@ const crossLevel = computed(() => {
 });
 
 const connectionTypeOptions = computed(() =>
-  FLOORPLAN_CONNECTION_TYPES.filter((type) => type !== 'stairs').map((type) => ({ label: t(`views.floorplan.connection_${type}`), value: type })),
+  FLOORPLAN_CONNECTION_TYPES.filter((type) => type !== 'stairs').map((type) => ({ label: t(`floorplan.connection_type.${type}`), value: type })),
 );
 
 const connectionTitle = computed(() => {
@@ -395,9 +391,9 @@ const normalizedRotation = computed(() => (((camera.value?.rotation ?? 0) % 360)
 const subtitle = computed(() => {
   if (sensor.value) return sensor.value.owner || (props.rooms.find((item) => item.roomId === sensor.value?.roomId)?.name ?? '');
   if (room.value) return props.levels.find((level) => level.id === room.value?.levelId)?.name ?? '';
-  if (connection.value) return t(`views.floorplan.connection_${connection.value.type}`);
+  if (connection.value) return t(`floorplan.connection_type.${connection.value.type}`);
   if (!camera.value) return '';
-  return props.rooms.find((item) => item.roomId === camera.value?.roomId)?.name ?? t('views.floorplan.no_room');
+  return props.rooms.find((item) => item.roomId === camera.value?.roomId)?.name ?? t('floorplan.room.none');
 });
 
 function patchSensor(patch: Partial<FloorplanSensor>): void {

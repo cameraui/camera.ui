@@ -28,31 +28,31 @@ export function useEventSensor(sensor: () => ReactiveSensor<object>) {
   const color = computed(() => (last.value ? describe(last.value).color : undefined) ?? baseColor());
 
   const stateText = computed(() => {
-    if (!sensor().online.value) return t('connection.offline');
+    if (!sensor().online.value) return t('common.state.offline');
     const moment = last.value;
     if (active.value && moment) return momentText(moment);
-    if (!moment) return t(`components.sensor_state.${runnable ? 'ready' : 'idle'}`);
-    if (type === SensorType.Scene) return t('components.scene_control.ran', { time: timeAgo(moment.timestamp) });
-    if (type === SensorType.Doorbell) return t('components.sensor_tile.last_time', { time: timeAgo(moment.timestamp) });
+    if (!moment) return t(`sensor_states.${type}.${runnable ? 'ready' : 'idle'}`);
+    if (type === SensorType.Scene) return t('sensor_states.scene.ran_ago', { ago: timeAgo(moment.timestamp) });
+    if (type === SensorType.Doorbell) return t('sensors.history.last_time', { ago: timeAgo(moment.timestamp) });
     return [momentText(moment), timeAgo(moment.timestamp)].join(' · ');
   });
 
   function describe(moment: SensorMoment): TileMomentRow {
-    if (type === SensorType.Scene) return { label: t('components.sensor_tile.ran') };
-    if (type === SensorType.Doorbell) return { label: t('components.sensor_tile.rang') };
-    if (type !== SensorType.Access) return { label: t(`components.sensor_state.${String(moment.value)}`) };
+    if (type === SensorType.Scene) return { label: t('sensor_states.scene.ran') };
+    if (type === SensorType.Doorbell) return { label: t('sensor_states.doorbell.rang') };
+    if (type !== SensorType.Access) return { label: t(`sensor_states.${type}.${String(moment.value)}`) };
     const method = moment.details[AccessProperty.Method];
     const user = moment.details[AccessProperty.User];
     return {
-      label: t(`components.sensor_state.${String(moment.value)}`),
-      detail: [user, method && t(`components.automation_nodes.access_state_${String(method)}`)].filter(Boolean).join(' · ') || undefined,
+      label: t(`sensor_states.${type}.${String(moment.value)}`),
+      detail: [user, method && t(`sensor_states.access.${String(method)}`)].filter(Boolean).join(' · ') || undefined,
       color: toneColor(moment.value === AccessResult.Granted ? 'ok' : 'alarm'),
     };
   }
 
   function momentText(moment: SensorMoment): string {
-    if (type === SensorType.Scene) return t('components.sensor_state.running');
-    if (type === SensorType.Doorbell) return t('components.sensor_state.ringing');
+    if (type === SensorType.Scene) return t('sensor_states.scene.running');
+    if (type === SensorType.Doorbell) return t('sensor_states.doorbell.ringing');
     if (type !== SensorType.Access) return describe(moment).label;
     // who and how say more than the result, the color shows that already
     return describe(moment).detail ?? describe(moment).label;

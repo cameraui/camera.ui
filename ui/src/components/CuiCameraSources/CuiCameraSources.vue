@@ -5,15 +5,15 @@
 
       <div class="flex flex-col gap-6">
         <div v-if="sources.length > 1" class="flex items-center justify-between gap-4 -my-2">
-          <span class="text-sm font-semibold">{{ $t('components.dialog.components.new_camera.source_number', { number: i + 1 }) }}</span>
-          <Button v-tooltip.top="$t('components.form.button.remove_source')" type="button" severity="danger" text rounded :disabled="busy" @click="removeSource(i)">
+          <span class="text-sm font-semibold">{{ $t('cameras.source.number', { number: i + 1 }) }}</span>
+          <Button v-tooltip.top="$t('cameras.source.remove')" type="button" severity="danger" text rounded :disabled="busy" @click="removeSource(i)">
             <template #icon><i-mdi:delete-outline /></template>
           </Button>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-6">
           <Field v-slot="{ errors }" :model-value="source.role" :name="`sources[${i}].role`" as="div" class="flex flex-col field-gap">
-            <label :for="`sources[${i}].role`" class="cui-label">{{ $t('components.form.label.source_role') }}</label>
+            <label :for="`sources[${i}].role`" class="cui-label">{{ $t('cameras.source.role') }}</label>
             <InputGroup>
               <Select
                 :model-value="source.role"
@@ -28,27 +28,23 @@
             <Transition name="fade">
               <ErrorMessage :name="`sources[${i}].role`" class="cui-input-error" />
             </Transition>
-            <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-              $t('components.dialog.components.new_camera.source_role_hint')
-            }}</Message>
+            <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('cameras.add.source_role_hint') }}</Message>
           </Field>
 
           <Field v-slot="{ field, errors }" v-model.trim="source.name" :name="`sources[${i}].name`" as="div" class="flex flex-col field-gap">
-            <label :for="`sources[${i}].name`" class="cui-label">{{ $t('components.form.label.source_name') }}</label>
+            <label :for="`sources[${i}].name`" class="cui-label">{{ $t('cameras.source.name') }}</label>
             <InputGroup>
               <InputText v-bind="field" :invalid="errors.length > 0" :loading="busy" type="text" />
             </InputGroup>
             <Transition name="fade">
               <ErrorMessage :name="`sources[${i}].name`" class="cui-input-error" />
             </Transition>
-            <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-              $t('components.dialog.components.new_camera.source_name_hint')
-            }}</Message>
+            <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('cameras.source.name_hint') }}</Message>
           </Field>
         </div>
 
         <div class="flex flex-col field-gap">
-          <label :for="`sources[${i}].urls[]`" class="cui-label">{{ $t('components.form.label.url') }}</label>
+          <label :for="`sources[${i}].urls[]`" class="cui-label">{{ $t('common.field.url') }}</label>
           <div class="flex flex-col gap-3">
             <template v-for="(url, i2) in source.urls" :key="i2">
               <InputGroup v-if="isGeneratedUrl(url)">
@@ -68,7 +64,7 @@
                   />
                   <InputGroupAddon>
                     <Button
-                      v-tooltip.top="$t('components.dialog.components.new_camera.protocol_info')"
+                      v-tooltip.top="$t('cameras.source.protocol_info')"
                       type="button"
                       severity="secondary"
                       text
@@ -80,7 +76,7 @@
                   </InputGroupAddon>
                   <InputGroupAddon>
                     <Button
-                      v-tooltip.top="$t('components.dialog.components.new_camera.test_source')"
+                      v-tooltip.top="$t('cameras.source.test')"
                       type="button"
                       severity="secondary"
                       text
@@ -91,19 +87,12 @@
                     </Button>
                   </InputGroupAddon>
                   <InputGroupAddon v-if="source.urls.length > 1">
-                    <Button
-                      v-tooltip.top="$t('components.dialog.components.new_camera.remove_url')"
-                      type="button"
-                      severity="danger"
-                      text
-                      :disabled="busy"
-                      @click="deleteUrl(i, i2)"
-                    >
+                    <Button v-tooltip.top="$t('cameras.source.remove_url')" type="button" severity="danger" text :disabled="busy" @click="deleteUrl(i, i2)">
                       <template #icon><i-mdi:close /></template>
                     </Button>
                   </InputGroupAddon>
                   <InputGroupAddon v-if="i2 === source.urls.length - 1">
-                    <Button v-tooltip.top="$t('components.form.hint.source_urls')" type="button" severity="secondary" text :disabled="busy" @click="addUrl(i)">
+                    <Button v-tooltip.top="$t('cameras.source.urls_hint')" type="button" severity="secondary" text :disabled="busy" @click="addUrl(i)">
                       <template #icon><i-mdi:plus /></template>
                     </Button>
                   </InputGroupAddon>
@@ -114,21 +103,21 @@
                 </Transition>
 
                 <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                  detectProtocol(url) ? $t('components.form.hint.source_detected_protocol', { protocol: detectProtocol(url) }) : $t('components.form.hint.source_url')
+                  detectProtocol(url) ? $t('cameras.source.detected_protocol', { protocol: detectProtocol(url) }) : $t('cameras.source.url_hint')
                 }}</Message>
               </Field>
             </template>
           </div>
           <Message v-if="isManagedSource(source)" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-            $t('views.devices.managed_source_hint')
+            $t('cameras.source.managed_hint')
           }}</Message>
         </div>
 
         <div v-if="source.role !== 'snapshot'" class="flex flex-col gap-2">
           <Field v-slot="{ errors }" :model-value="source.muted" :value="true" :unchecked-value="false" type="checkbox" :name="`sources[${i}].muted`">
             <CuiToggleRow
-              :label="$t('components.form.label.source_audio')"
-              :hint="$t('components.form.hint.source_audio')"
+              :label="$t('cameras.source.audio_track')"
+              :hint="$t('cameras.source.audio_track_hint')"
               :label-for="`sources[${i}].muted`"
               :error-name="`sources[${i}].muted`"
             >
@@ -152,8 +141,8 @@
             :name="`sources[${i}].useForSnapshot`"
           >
             <CuiToggleRow
-              :label="$t('components.form.label.use_for_snapshot')"
-              :hint="$t('components.form.hint.use_for_snapshot')"
+              :label="$t('cameras.source.use_for_snapshot')"
+              :hint="$t('cameras.source.use_for_snapshot_hint')"
               :label-for="`sources[${i}].useForSnapshot`"
               :error-name="`sources[${i}].useForSnapshot`"
             >
@@ -269,7 +258,7 @@ function openProtocolHelp(url: string): void {
 
   dialog.openTextDialog({
     data: {
-      title: t('components.dialog.title.information'),
+      title: t('common.section.information'),
       hideConfirmButton: true,
       contentText: md,
       markdown: true,
@@ -286,7 +275,7 @@ async function testSource(url: string): Promise<void> {
 
     dialog.openImageDialog({
       data: {
-        title: t('components.dialog.title.preview'),
+        title: t('cameras.source.preview'),
         src: `data:image/jpeg;base64,${previewBuffer}`,
         hideConfirmButton: true,
       },

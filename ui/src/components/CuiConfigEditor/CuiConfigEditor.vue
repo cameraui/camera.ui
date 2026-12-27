@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col sm:flex-row sm:items-center gap-3">
-    <span class="text-sm flex-1">{{ $t('views.settings.advanced_info', { file }) }}</span>
-    <Button type="button" severity="secondary" class="cui-button-medium shrink-0" :label="$t('views.settings.open_editor', { file })" @click="openEditor" />
+    <span class="text-sm flex-1">{{ $t('system.config.file_description', { file }) }}</span>
+    <Button type="button" severity="secondary" class="cui-button-medium shrink-0" :label="$t('system.config.edit_file', { file })" @click="openEditor" />
   </div>
 </template>
 
@@ -24,8 +24,8 @@ function openEditor(): void {
   dialog.openComponentDialog<ConfigEditorProps>(ConfigEditorDialog, {
     data: {
       title: file.value,
-      confirmText: t('components.form.button.save'),
-      cancelText: t('components.form.button.close'),
+      confirmText: t('common.action.save'),
+      cancelText: t('common.action.close'),
       contentProps: { config: props.config },
       dialogContentClass: 'h-full md:h-[65vh]',
       mobileEdgeToEdge: true,

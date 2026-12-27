@@ -1,12 +1,12 @@
 <template>
   <div class="timeline tile-history">
-    <CuiTileHistoryHead v-if="!bare" :sensor :label="t('components.sensor_tile.last_day')" />
+    <CuiTileHistoryHead v-if="!bare" :sensor :label="t('sensors.history.last_day')" />
     <div class="timeline__track" v-on="listeners">
       <span v-for="(segment, index) in segments" :key="index" class="timeline__segment" :style="segment" />
     </div>
     <div class="timeline__axis">
-      <span>{{ shortMoment(now - DAY, now, locale) }}</span>
-      <span>{{ t('components.sensor_tile.now') }}</span>
+      <span>{{ shortMoment(now - DAY, now) }}</span>
+      <span>{{ t('sensors.history.now') }}</span>
     </div>
 
     <CuiChartTooltip :anchor :title="tip?.title" :rows="tip?.rows" />
@@ -27,7 +27,7 @@ import type { CuiTileTimelineProps } from './types.js';
 
 const props = defineProps<CuiTileTimelineProps>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 
 const history = computed(() => {
   const series = buildHistorySeries(props.entries, props.now - DAY, props.now, (property) => sensorPropertySpec(props.sensor, property), [props.property]);
@@ -48,11 +48,11 @@ const { active, anchor, listeners } = usePointerTooltip<HistorySegment>(locate, 
 const tip = computed(() => {
   const segment = active.value;
   if (!segment) return undefined;
-  const from = shortMoment(segment.start, props.now, locale.value);
-  const to = segment.end >= props.now ? t('components.sensor_tile.now') : shortMoment(segment.end, props.now, locale.value);
+  const from = shortMoment(segment.start, props.now);
+  const to = segment.end >= props.now ? t('sensors.history.now') : shortMoment(segment.end, props.now);
   return {
     title: sensorValueLabel(props.sensor.type, props.property, segment.value, sensorPropertySpec(props.sensor, props.property)),
-    rows: [{ text: t('components.sensor_tile.span', { from, to }) }],
+    rows: [{ text: t('sensors.history.span', { from, to }) }],
   };
 });
 

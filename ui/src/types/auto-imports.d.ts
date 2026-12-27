@@ -16,6 +16,7 @@ declare global {
   const MAX_WORKERS_DATA_POINTS: typeof import('../composables/sockets/useWorkersSocket').MAX_WORKERS_DATA_POINTS
   const MUTE_HOURS: typeof import('../composables/useNotificationMute').MUTE_HOURS
   const NAV_GROUPS: typeof import('../composables/useNavLayout').NAV_GROUPS
+  const NAV_GROUP_TITLES: typeof import('../composables/useNavLayout').NAV_GROUP_TITLES
   const RAIL_GAP: typeof import('../composables/useFoldable').RAIL_GAP
   const STAGE_MAX_ZOOM: typeof import('../composables/useStageZoom').STAGE_MAX_ZOOM
   const WebPushBlockedError: typeof import('../composables/useWebPush').WebPushBlockedError
@@ -92,6 +93,7 @@ declare global {
   const isShallow: typeof import('vue').isShallow
   const isSupported: typeof import('../composables/firebase-messaging-stub').isSupported
   const isTextEntryElement: typeof import('../composables/useKeyboardInset').isTextEntryElement
+  const loadStartLanguage: typeof import('../stores/locale').loadStartLanguage
   const makeDestructurable: typeof import('@vueuse/core').makeDestructurable
   const mapActions: typeof import('pinia').mapActions
   const mapGetters: typeof import('pinia').mapGetters
@@ -491,7 +493,6 @@ declare global {
   const useTimeAgo: typeof import('@vueuse/core').useTimeAgo
   const useTimeAgoIntl: typeof import('@vueuse/core').useTimeAgoIntl
   const useTimelineEntryMenu: typeof import('../composables/useTimelineEntryMenu').useTimelineEntryMenu
-  const useTimelineLocale: typeof import('../composables/useTimelineLocale').useTimelineLocale
   const useTimeout: typeof import('@vueuse/core').useTimeout
   const useTimeoutFn: typeof import('@vueuse/core').useTimeoutFn
   const useTimeoutPoll: typeof import('@vueuse/core').useTimeoutPoll
@@ -730,6 +731,7 @@ declare module 'vue' {
     readonly MAX_WORKERS_DATA_POINTS: UnwrapRef<typeof import('../composables/sockets/useWorkersSocket')['MAX_WORKERS_DATA_POINTS']>
     readonly MUTE_HOURS: UnwrapRef<typeof import('../composables/useNotificationMute')['MUTE_HOURS']>
     readonly NAV_GROUPS: UnwrapRef<typeof import('../composables/useNavLayout')['NAV_GROUPS']>
+    readonly NAV_GROUP_TITLES: UnwrapRef<typeof import('../composables/useNavLayout')['NAV_GROUP_TITLES']>
     readonly RAIL_GAP: UnwrapRef<typeof import('../composables/useFoldable')['RAIL_GAP']>
     readonly STAGE_MAX_ZOOM: UnwrapRef<typeof import('../composables/useStageZoom')['STAGE_MAX_ZOOM']>
     readonly WebPushBlockedError: UnwrapRef<typeof import('../composables/useWebPush')['WebPushBlockedError']>
@@ -804,6 +806,7 @@ declare module 'vue' {
     readonly isShallow: UnwrapRef<typeof import('vue')['isShallow']>
     readonly isSupported: UnwrapRef<typeof import('../composables/firebase-messaging-stub')['isSupported']>
     readonly isTextEntryElement: UnwrapRef<typeof import('../composables/useKeyboardInset')['isTextEntryElement']>
+    readonly loadStartLanguage: UnwrapRef<typeof import('../stores/locale')['loadStartLanguage']>
     readonly makeDestructurable: UnwrapRef<typeof import('@vueuse/core')['makeDestructurable']>
     readonly mapActions: UnwrapRef<typeof import('pinia')['mapActions']>
     readonly mapGetters: UnwrapRef<typeof import('pinia')['mapGetters']>
@@ -1199,7 +1202,6 @@ declare module 'vue' {
     readonly useTimeAgo: UnwrapRef<typeof import('@vueuse/core')['useTimeAgo']>
     readonly useTimeAgoIntl: UnwrapRef<typeof import('@vueuse/core')['useTimeAgoIntl']>
     readonly useTimelineEntryMenu: UnwrapRef<typeof import('../composables/useTimelineEntryMenu')['useTimelineEntryMenu']>
-    readonly useTimelineLocale: UnwrapRef<typeof import('../composables/useTimelineLocale')['useTimelineLocale']>
     readonly useTimeout: UnwrapRef<typeof import('@vueuse/core')['useTimeout']>
     readonly useTimeoutFn: UnwrapRef<typeof import('@vueuse/core')['useTimeoutFn']>
     readonly useTimeoutPoll: UnwrapRef<typeof import('@vueuse/core')['useTimeoutPoll']>

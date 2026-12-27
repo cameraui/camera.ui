@@ -13,7 +13,7 @@
     <div v-show="step === 'operation'" class="flex flex-col gap-6">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
         <div class="flex flex-col field-gap">
-          <label class="cui-label">{{ $t('components.dialog.components.new_camera.power') }}</label>
+          <label class="cui-label">{{ $t('cameras.add.power') }}</label>
           <SelectButton
             :model-value="form.info.power ?? 'mains'"
             :options="powerOptions"
@@ -27,7 +27,7 @@
         </div>
 
         <div class="flex flex-col field-gap">
-          <label class="cui-label">{{ $t('components.dialog.components.new_camera.connection') }}</label>
+          <label class="cui-label">{{ $t('common.section.connection') }}</label>
           <SelectButton
             :model-value="form.isCloud"
             :options="connectionOptions"
@@ -44,7 +44,7 @@
       <Divider class="my-0" />
 
       <div class="flex flex-col field-gap">
-        <label class="cui-label">{{ $t('components.form.label.activity_mode') }}</label>
+        <label class="cui-label">{{ $t('camera_settings.view.activity_mode') }}</label>
         <InputGroup>
           <Select v-model="form.activityMode" :options="activityOptions" option-label="label" option-value="value" :loading="isLoading" />
         </InputGroup>
@@ -52,7 +52,7 @@
       </div>
 
       <div class="flex flex-col field-gap">
-        <label class="cui-label">{{ $t('components.form.label.snapshot_mode') }}</label>
+        <label class="cui-label">{{ $t('camera_settings.snapshot.mode') }}</label>
         <InputGroup>
           <Select v-model="form.snapshotMode" :options="snapshotOptions" option-label="label" option-value="value" :loading="isLoading" />
         </InputGroup>
@@ -60,14 +60,14 @@
       </div>
 
       <div class="flex flex-col field-gap">
-        <label class="cui-label">{{ $t('components.form.label.recording_mode') }}</label>
+        <label class="cui-label">{{ $t('camera_settings.recording.mode') }}</label>
         <InputGroup>
           <Select v-model="form.recordingMode" :options="recordingOptions" option-label="label" option-value="value" :loading="isLoading" />
         </InputGroup>
         <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t(RECORDING_MODE_KEYS[form.recordingMode].hint) }}</Message>
       </div>
 
-      <CuiToggleRow :label="$t('components.dialog.components.new_camera.keep_ready')" :hint="$t('components.dialog.components.new_camera.keep_ready_hint')">
+      <CuiToggleRow :label="$t('cameras.add.keep_ready')" :hint="$t('cameras.add.keep_ready_hint')">
         <ToggleSwitch :model-value="keepReady" :loading="isLoading" @value-change="setKeepReady" />
       </CuiToggleRow>
     </div>
@@ -76,14 +76,7 @@
       <CuiCameraSources ref="sourcesRef" :sources="form.sources" :is-loading="isLoading" :keep-ready="keepReady" />
 
       <div class="flex justify-center">
-        <Button
-          severity="secondary"
-          outlined
-          :label="$t('components.dialog.components.new_camera.another_source')"
-          :loading="isLoading"
-          class="cui-button-medium"
-          @click="sourcesRef?.newSource()"
-        />
+        <Button severity="secondary" outlined :label="$t('cameras.add.another_source')" :loading="isLoading" class="cui-button-medium" @click="sourcesRef?.newSource()" />
       </div>
     </div>
 
@@ -139,20 +132,20 @@ const offeredPlugins = computed(() =>
 const steps = computed(() => SETUP_STEPS.filter((item) => item !== 'plugins' || offeredPlugins.value.length > 0));
 const stepIndex = computed(() => steps.value.indexOf(step.value));
 const stepHint = computed(() => {
-  if (step.value === 'camera') return t('components.dialog.components.new_camera.camera_hint');
-  if (step.value === 'operation') return t('components.dialog.components.new_camera.operation_hint');
-  if (step.value === 'plugins') return t('components.dialog.components.new_camera.plugins_hint');
-  return props.adopted ? t('components.dialog.components.new_camera.sources_hint_adopted') : t('components.dialog.components.new_camera.sources_hint');
+  if (step.value === 'camera') return t('cameras.add.camera_hint');
+  if (step.value === 'operation') return t('cameras.add.operation_hint');
+  if (step.value === 'plugins') return t('cameras.add.plugins_hint');
+  return props.adopted ? t('cameras.add.sources_adopted_hint') : t('cameras.add.sources_hint');
 });
-const confirmText = computed(() => (stepIndex.value < steps.value.length - 1 ? t('components.form.button.next') : undefined));
-const cancelText = computed(() => (stepIndex.value > 0 ? t('components.form.button.back') : undefined));
+const confirmText = computed(() => (stepIndex.value < steps.value.length - 1 ? t('common.action.next') : undefined));
+const cancelText = computed(() => (stepIndex.value > 0 ? t('common.action.back') : undefined));
 const powerOptions = computed(() => [
-  { label: t('components.dialog.components.new_camera.power_mains'), value: 'mains' },
-  { label: t('components.dialog.components.new_camera.power_battery'), value: 'battery' },
+  { label: t('cameras.add.power_mains'), value: 'mains' },
+  { label: t('cameras.add.power_battery'), value: 'battery' },
 ]);
 const connectionOptions = computed(() => [
-  { label: t('components.dialog.components.new_camera.connection_local'), value: false },
-  { label: t('components.dialog.components.new_camera.connection_cloud'), value: true },
+  { label: t('cameras.add.connection_local'), value: false },
+  { label: t('cameras.add.connection_cloud'), value: true },
 ]);
 const activityOptions = computed(() => labeledOptions(ACTIVITY_MODE_KEYS, t));
 const snapshotOptions = computed(() => labeledOptions(SNAPSHOT_MODE_KEYS, t));
@@ -167,9 +160,9 @@ function goTo(target: SetupStep): void {
 }
 
 function pluginHint(plugin: CameraUiPlugin): string {
-  if (isHub(plugin.contract)) return t('components.dialog.components.new_camera.plugin_hub_hint');
+  if (isHub(plugin.contract)) return t('cameras.add.hub_plugin_hint');
   return HINT_TYPES.filter((type) => plugin.contract.provides.includes(type))
-    .map((type) => t(`components.camera_options.sensor_type_${type}`))
+    .map((type) => t(`sensor_types.type.${type}`))
     .join(', ');
 }
 

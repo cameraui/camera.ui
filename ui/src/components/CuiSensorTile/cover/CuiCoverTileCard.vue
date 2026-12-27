@@ -4,7 +4,7 @@
     :icon
     :title="name"
     :state="stateText"
-    :value="hasPosition && isOpen ? `${position} %` : undefined"
+    :value="hasPosition && isOpen ? formatPercent(position / 100) : undefined"
     :color
     :active="isOpen || obstructed"
     :fill="obstructed ? 1 : openRatio"
@@ -22,6 +22,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatPercent } from '@/common/format.js';
 import { sensorIcon } from '@/common/sensorDisplay.js';
 
 import CuiTileCard from '../frame/CuiTileCard.vue';

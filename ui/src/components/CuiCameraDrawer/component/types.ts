@@ -1,4 +1,5 @@
 import type { ReactiveCameraDevice } from '@camera.ui/browser';
+import type { InterfaceKey } from '@camera.ui/locales/interface';
 import type { StreamingRole } from '@camera.ui/sdk';
 import type { CameraInputSettings } from '@camera.ui/sdk/internal';
 import type { DBCamera } from '@shared/types';
@@ -49,6 +50,7 @@ export interface StreamAddressesProps {
 
 export interface CameraOptionsSegment {
   name: string;
+  labelKey: InterfaceKey;
   icon: string;
 }
 

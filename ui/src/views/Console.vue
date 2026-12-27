@@ -15,20 +15,15 @@
           <InputIcon>
             <i-carbon:search class="text-sm" />
           </InputIcon>
-          <InputText ref="mobileSearchInput" v-model="filter" :placeholder="$t('components.form.placeholder.search')" class="text-xs h-8 w-full" />
+          <InputText ref="mobileSearchInput" v-model="filter" :placeholder="$t('common.field.search')" class="text-xs h-8 w-full" />
         </IconField>
       </template>
 
       <template v-if="!mobileSearchActive" #left>
-        <CuiTopNavbarItem
-          type="dropdown"
-          :label="$t(source === 'logs' ? 'views.console.source_logs' : 'views.console.source_connection')"
-          :menu-open="sourceMenuRef?.isOpen"
-          @click="(e) => sourceMenuRef?.toggleMenu(e)"
-        />
+        <CuiTopNavbarItem type="dropdown" :label="$t(SOURCE_KEYS[source])" :menu-open="sourceMenuRef?.isOpen" @click="(e) => sourceMenuRef?.toggleMenu(e)" />
         <CuiTopNavbarItem
           v-if="source === 'logs'"
-          :label="$t('views.console.levels')"
+          :label="$t('logs.console.levels')"
           :active="selectedLevels.length < logLevels.length"
           :menu-open="levelMenuRef?.isOpen"
           @click="(e) => levelMenuRef?.toggleMenu(e)"
@@ -50,7 +45,7 @@
           <InputIcon>
             <i-carbon:search class="text-sm" />
           </InputIcon>
-          <InputText v-model="filter" :placeholder="$t('components.form.placeholder.search')" class="text-xs h-8 w-40" />
+          <InputText v-model="filter" :placeholder="$t('common.field.search')" class="text-xs h-8 w-40" />
         </IconField>
       </template>
     </CuiTopNavbar>
@@ -60,8 +55,8 @@
         <CuiEmptyState
           v-if="!filtered.length"
           class="h-full font-sans"
-          :title="source === 'connection' || logging ? $t('views.console.empty') : $t('views.console.logging_off')"
-          :hint="source === 'connection' || logging ? $t('views.console.empty_hint') : $t('views.console.logging_off_hint')"
+          :title="source === 'connection' || logging ? $t('logs.console.empty') : $t('logs.console.logging_off')"
+          :hint="source === 'connection' || logging ? $t('logs.console.empty_hint') : $t('logs.console.logging_off_hint')"
         >
           <template #icon>
             <i-mdi:bug />
@@ -80,7 +75,7 @@
     <CuiFloatingButtonGroup class="dark-mode">
       <CuiSpeedDial :model="menuItems" subtle />
       <CuiFloatingButton
-        :tooltip-props="{ value: logging ? $t('views.console.stop_logging') : $t('views.console.start_logging') }"
+        :tooltip-props="{ value: logging ? $t('logs.console.stop') : $t('logs.console.start') }"
         :button-props="{ class: 'text-white' }"
         subtle
         :icon="logging ? StopIcon : RecordIcon"
@@ -112,6 +107,7 @@ import type CuiMenu from '@/components/CuiMenu/CuiMenu.vue';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { CuiSpeedDialItem } from '@/components/CuiSpeedDial/types.js';
 import type { LogEntry, LogLevel } from '@camera.ui/logger';
+import type { InterfaceKey } from '@camera.ui/locales/interface';
 import type { JournalEntry } from '@camera.ui/transport';
 
 type ConsoleSource = 'logs' | 'connection';
@@ -141,6 +137,7 @@ const { registerScrollToTop } = useCuiTopbarSlots();
 const { navbarWidth, navbarLeft } = toRefs(props);
 const navbarOffset = computed(() => navbarWidth.value + navbarLeft.value);
 
+const SOURCE_KEYS: Record<ConsoleSource, InterfaceKey> = { logs: 'logs.console.source_logs', connection: 'common.section.connection' };
 const logLevels: LogLevel[] = ['debug', 'log', 'info', 'warn', 'error'];
 
 const source = ref<ConsoleSource>('logs');
@@ -172,7 +169,7 @@ let offJournal: (() => void) | undefined;
 const sourceMenuItems = computed<MenuItem[]>(() =>
   (['logs', 'connection'] as const).map((key) => ({
     key,
-    label: t(`views.console.source_${key}`),
+    label: t(SOURCE_KEYS[key]),
     active: source.value === key,
     onClick: () => setSource(key),
   })),
@@ -181,7 +178,7 @@ const sourceMenuItems = computed<MenuItem[]>(() =>
 const levelMenuItems = computed<MenuItem[]>(() =>
   logLevels.map((level) => ({
     key: level,
-    label: t(`views.console.level.${level}`),
+    label: t(`logs.level.${level}`),
     toggle: true,
     toggleState: selectedLevels.value.includes(level),
     onClick: () => toggleLevel(level),
@@ -191,10 +188,10 @@ const levelMenuItems = computed<MenuItem[]>(() =>
 const logging = computed(() => recording.value && debugOn.value);
 
 const menuItems = computed<CuiSpeedDialItem[]>(() => [
-  { label: t('views.console.refresh'), icon: RefreshIcon, command: refresh },
-  { label: t('views.console.copy'), icon: CopyIcon, command: copy },
-  { label: t('views.console.export'), icon: DownloadIcon, command: exportEntries },
-  { label: t('views.console.clear'), icon: CleanIcon, command: clear },
+  { label: t('common.action.refresh'), icon: RefreshIcon, command: refresh },
+  { label: t('common.action.copy'), icon: CopyIcon, command: copy },
+  { label: t('logs.console.export'), icon: DownloadIcon, command: exportEntries },
+  { label: t('common.action.clear'), icon: CleanIcon, command: clear },
 ]);
 
 const filtered = computed<ConsoleRow[]>(() => {
@@ -292,9 +289,9 @@ function buildText(): string {
 async function copy(): Promise<void> {
   const ok = await copyToClipboard(buildText());
   if (ok) {
-    toast.add({ severity: 'success', summary: t('views.console.copied') });
+    toast.add({ severity: 'success', summary: t('logs.console.copied') });
   } else {
-    toast.add({ severity: 'error', summary: t('views.console.copy_failed') });
+    toast.add({ severity: 'error', summary: t('common.message.copy_failed') });
   }
 }
 
@@ -311,7 +308,7 @@ function clear(): void {
     Logger.clear();
   }
   refresh();
-  toast.add({ severity: 'success', summary: t('views.console.cleared') });
+  toast.add({ severity: 'success', summary: t('logs.console.cleared') });
 }
 
 watch(filtered, () => {

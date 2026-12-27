@@ -8,7 +8,7 @@
       :options="cameraOptions"
       option-label="label"
       option-value="value"
-      :placeholder="$t('components.automation_import.select_camera')"
+      :placeholder="$t('automations.step.select_camera')"
       class="w-full"
       @update:model-value="emit('update:modelValue', $event)"
     />
@@ -19,13 +19,13 @@
         :options="pluginOptions"
         option-label="label"
         option-value="value"
-        :placeholder="$t('components.automation_import.select_plugin')"
+        :placeholder="$t('automations.step.select_plugin')"
         class="w-full"
         :disabled="!pluginOptions.length"
         @update:model-value="emit('update:modelValue', $event)"
       />
       <Message v-if="!pluginOptions.length" severity="warn" variant="simple" size="small" class="cui-input-hint">
-        {{ $t('components.automation_import.no_plugin_for_interface', { interface: input.interface }) }}
+        {{ $t('automations.blueprint.no_plugin_for_interface', { interface: input.interface }) }}
       </Message>
     </template>
 
@@ -35,7 +35,7 @@
       :options="userOptions"
       option-label="label"
       option-value="value"
-      :placeholder="$t('components.automation_import.select_targets')"
+      :placeholder="$t('automations.blueprint.select_recipients')"
       class="w-full"
       @update:model-value="emit('update:modelValue', $event)"
     />
@@ -46,7 +46,7 @@
       :options="sensorOptions"
       option-label="label"
       option-value="value"
-      :placeholder="$t('components.automation_import.select_sensor')"
+      :placeholder="$t('automations.step.select_sensor')"
       class="w-full"
       :loading="sensorsLoading"
       filter
@@ -56,7 +56,7 @@
     <InputText
       v-else-if="input.type === 'system-target'"
       :model-value="(modelValue as string) ?? ''"
-      :placeholder="$t('components.automation_import.enter_target_id')"
+      :placeholder="$t('automations.blueprint.enter_target_id')"
       class="w-full"
       @update:model-value="emit('update:modelValue', $event ?? '')"
     />

@@ -1,5 +1,6 @@
 import { LightProperty, SensorType } from '@camera.ui/sdk';
 
+import { formatPercent } from '@/common/format.js';
 import { sensorOffers, sensorToneColor } from '@/common/sensorDisplay.js';
 import { fromRatio, sensorRange, toRatio } from '@/components/CuiSensorTile/range.js';
 
@@ -35,12 +36,12 @@ export function useLightGroup(members: () => ReactiveSensor[]) {
   const dimmed = computed(() => (preview.value === undefined ? dimmable.value.some(switchedOn) : preview.value > 0));
   const anyOn = computed(() => dimmed.value || lit.value.some((member) => !dims(member)));
   const level = computed(() => preview.value ?? averageLevel(dimmable.value.filter(switchedOn)));
-  const percent = computed(() => Math.round(level.value * 100));
+  const percent = computed(() => formatPercent(level.value));
 
   const stateText = computed(() => {
-    if (!online.value.length) return t('connection.offline');
-    if (!lit.value.length) return t('views.home_dashboard.lights_off');
-    return t('views.home_dashboard.lights_on', { on: lit.value.length, total: members().length });
+    if (!online.value.length) return t('common.state.offline');
+    if (!lit.value.length) return t('home_groups.lights.all_off');
+    return t('home_groups.lights.count_on_of', { count: lit.value.length, total: members().length });
   });
 
   function toggle() {

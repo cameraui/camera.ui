@@ -1,6 +1,7 @@
 import { CLOUD_SERVICE_URL } from '@/common/constants.js';
 import { intentFromTapData, writePendingIntent } from '@/common/pushIntent';
 import { bounceToCloudFrontend, getCurrentServerId } from '@/connection/index.js';
+import { i18n } from '@/i18n/index.js';
 
 const log = useLogger('PushHandler');
 
@@ -44,8 +45,8 @@ export function usePushHandler(): void {
 
     if (Capacitor.getPlatform() === 'android') {
       try {
-        await FirebaseMessaging.createChannel({ id: 'default', name: 'Notifications', importance: Importance.High });
-        await FirebaseMessaging.createChannel({ id: 'critical', name: 'Critical alerts', importance: Importance.Max });
+        await FirebaseMessaging.createChannel({ id: 'default', name: i18n.global.t('common.noun.notifications'), importance: Importance.High });
+        await FirebaseMessaging.createChannel({ id: 'critical', name: i18n.global.t('notification_settings.push.critical_channel'), importance: Importance.Max });
       } catch (err) {
         log.warn('failed to create notification channels:', err);
       }

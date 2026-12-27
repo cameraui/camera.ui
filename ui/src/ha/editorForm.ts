@@ -1,3 +1,4 @@
+import { haOptions } from './texts.js';
 import { cameraAttributes, cameraEntities, entryIdFromPanels } from './types.js';
 
 import type { HomeAssistant } from './types.js';
@@ -9,18 +10,9 @@ export interface HaForm extends HTMLElement {
   computeLabel?: (schema: { name: string }) => string;
 }
 
-export const APPEARANCE_FIELD = {
-  name: 'appearance',
-  selector: {
-    select: {
-      mode: 'dropdown',
-      options: [
-        { value: 'default', label: 'Standard' },
-        { value: 'glass', label: 'Glass' },
-      ],
-    },
-  },
-};
+export function appearanceField() {
+  return { name: 'appearance', selector: { select: { mode: 'dropdown', options: haOptions('appearance', ['default', 'glass']) } } };
+}
 
 export function editorEntryId(hass: HomeAssistant, config: { entry?: string } | null): string | undefined {
   if (config?.entry) return config.entry;

@@ -13,20 +13,13 @@
       class="min-w-0"
     />
     <InputGroupAddon>
-      <Button
-        v-tooltip.top="$t('components.form.button.create_room')"
-        type="button"
-        severity="secondary"
-        text
-        :disabled
-        @click="openCreateRoom((room) => (roomId = room.id))"
-      >
+      <Button v-tooltip.top="$t('cameras.room.create')" type="button" severity="secondary" text :disabled @click="openCreateRoom((room) => (roomId = room.id))">
         <template #icon><i-mdi:plus /></template>
       </Button>
     </InputGroupAddon>
     <InputGroupAddon>
       <Button
-        v-tooltip.top="$t('components.form.button.delete_room')"
+        v-tooltip.top="$t('cameras.room.delete')"
         type="button"
         severity="danger"
         text
@@ -70,8 +63,8 @@ const roomOptions = computed<RoomOption[] | RoomOptionGroup[]>(() => {
   const options = buildRoomOptions(catalog.value, t);
   const name = pendingRoom.value;
   if (!name) return options;
-  if (!grouped.value) return [{ label: t('components.form.label.room_new', { name }), value: NEW_ROOM }, ...(options as RoomOption[])];
-  return [{ label: t('components.form.label.room_new_group'), items: [{ label: name, value: NEW_ROOM }] }, ...(options as RoomOptionGroup[])];
+  if (!grouped.value) return [{ label: t('cameras.room.name_new', { name }), value: NEW_ROOM }, ...(options as RoomOption[])];
+  return [{ label: t('cameras.room.new'), items: [{ label: name, value: NEW_ROOM }] }, ...(options as RoomOptionGroup[])];
 });
 const defaultRoom = computed(() => findDefaultRoom(catalog.value));
 const deletableRoom = computed(() => catalog.value?.rooms.find((room) => room.id === roomId.value && room.id !== defaultRoom.value?.id));
@@ -81,9 +74,9 @@ function confirmDeleteRoom() {
   if (!room) return;
   dialog.openTextDialog({
     data: {
-      title: t('components.dialog.title.confirm'),
-      confirmText: t('components.form.button.remove'),
-      contentText: t('components.dialog.message.confirm_delete_room', { name: room.name }),
+      title: t('common.message.confirm'),
+      confirmText: t('common.action.remove'),
+      contentText: t('cameras.room.delete_confirm', { name: room.name }),
       confirmButtonProps: { severity: 'danger' },
     },
     onConfirm: async () => {

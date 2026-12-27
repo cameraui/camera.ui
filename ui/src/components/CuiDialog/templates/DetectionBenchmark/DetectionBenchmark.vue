@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-4">
-    <span class="text-sm text-pretty">{{ $t('views.metrics.benchmark_confirm') }}</span>
+    <span class="text-sm text-pretty">{{ $t('metrics.benchmark.description') }}</span>
 
     <div v-if="!result" class="flex flex-col">
       <div class="flex justify-end">
@@ -8,7 +8,7 @@
           severity="secondary"
           text
           class="cui-button-small"
-          :label="allSelected ? $t('views.metrics.deselect_all') : $t('views.metrics.select_all')"
+          :label="allSelected ? $t('common.action.deselect_all') : $t('common.action.select_all')"
           @click="toggleAll"
         />
       </div>
@@ -40,7 +40,7 @@
           </Button>
         </div>
 
-        <Button v-tooltip.left="$t('views.metrics.copy')" severity="secondary" text rounded class="cui-icon-md" @click="copyResult">
+        <Button v-tooltip.left="$t('common.action.copy')" severity="secondary" text rounded class="cui-icon-md" @click="copyResult">
           <template #icon>
             <i-mdi:content-copy />
           </template>
@@ -68,6 +68,7 @@
 
 <script setup lang="ts">
 import { FrameWorkerQuery } from '@/api/routes/frameWorkers.js';
+import { formatNumber, formatUnit } from '@/common/format.js';
 
 import type { CustomDialogComponent, DialogRefProps } from '@/composables/useCuiDialog.js';
 import type { BenchmarkHost, ObjectBenchmarkResult, ObjectBenchmarkRun } from '@shared/types';
@@ -101,57 +102,59 @@ const pages = computed(() => {
 
   const overview = [
     ...run.hosts.map(hostRow),
-    { label: t('views.metrics.bench_cameras'), value: String(run.total.cameras) },
-    { label: t('views.metrics.bench_calls'), value: `${run.total.iterations}${run.total.failed > 0 ? ` (+${run.total.failed} ✗)` : ''}` },
-    { label: t('views.metrics.bench_concurrency'), value: String(run.total.concurrency) },
+    { label: t('common.noun.cameras'), value: String(run.total.cameras) },
+    { label: t('metrics.benchmark.calls'), value: `${run.total.iterations}${run.total.failed > 0 ? ` (+${run.total.failed} ✗)` : ''}` },
+    { label: t('metrics.benchmark.calls_at_once'), value: String(run.total.concurrency) },
     ...effectiveRow(run.cameras.every((camera) => camera.effectiveConcurrency !== undefined) ? run.total.effectiveConcurrency : undefined),
-    { label: t('views.metrics.bench_duration'), value: `${(run.total.totalMs / 1000).toFixed(1)} s` },
-    { label: t('views.metrics.bench_rate'), value: `${run.total.perSecond}/s` },
-    ...(run.hosts.length > 1
-      ? []
-      : [{ label: t('views.metrics.bench_per_camera'), value: `${Math.round((run.total.perSecond / Math.max(1, run.total.cameras)) * 10) / 10}/s` }]),
-    { label: t('views.metrics.bench_handler'), value: `${run.total.handlerMs} ms` },
+    { label: t('common.field.duration'), value: formatUnit(run.total.totalMs / 1000, 'second') },
+    { label: t('metrics.benchmark.detections'), value: perSecond(run.total.perSecond) },
+    ...(run.hosts.length > 1 ? [] : [{ label: t('metrics.benchmark.per_camera'), value: perSecond(run.total.perSecond / Math.max(1, run.total.cameras)) }]),
+    { label: t('metrics.benchmark.time_in_plugin'), value: formatUnit(run.total.handlerMs, 'millisecond') },
   ];
 
-  return [{ title: t('views.metrics.benchmark_total'), rows: overview }, ...run.cameras.map((camera) => ({ title: camera.camera, rows: cameraRows(camera) }))];
+  return [{ title: t('cameras.page.all'), rows: overview }, ...run.cameras.map((camera) => ({ title: camera.camera, rows: cameraRows(camera) }))];
 });
 
 function hostRow(host: BenchmarkHost) {
   const system = host.system;
   const details = system
     ? [
-        `${t('views.metrics.bench_cpu')}: ${system.cpu} (${system.cores})`,
-        `${t('views.metrics.bench_gpu')}: ${system.gpu ?? '-'}`,
-        `${t('views.metrics.bench_memory')}: ${system.memoryGb} GB`,
-        `${t('views.metrics.bench_os')}: ${system.os}`,
-        `${t('views.metrics.bench_version')}: ${system.version}`,
+        `${t('common.field.cpu')}: ${system.cpu} (${system.cores})`,
+        `${t('metrics.benchmark.gpu')}: ${system.gpu ?? '-'}`,
+        `${t('common.field.memory')}: ${formatUnit(system.memoryGb, 'gigabyte')}`,
+        `${t('common.field.operating_system')}: ${system.os}`,
+        `camera.ui: ${system.version}`,
       ]
     : [];
 
-  return { label: t('views.metrics.bench_host'), value: host.worker ?? t('views.metrics.bench_host_server'), host: true, details };
+  return { label: t('metrics.benchmark.host'), value: host.worker ?? t('common.noun.server'), host: true, details };
 }
 
 function cameraRows(camera: ObjectBenchmarkResult) {
   return [
-    { label: t('views.metrics.bench_host'), value: camera.worker ?? t('views.metrics.bench_host_server'), host: true },
-    { label: t('views.metrics.col_object'), value: camera.plugin },
-    { label: t('views.metrics.bench_runtime'), value: camera.runtime ?? '-' },
+    { label: t('metrics.benchmark.host'), value: camera.worker ?? t('common.noun.server'), host: true },
+    { label: t('metrics.column.object'), value: camera.plugin },
+    { label: t('metrics.benchmark.runtime'), value: camera.runtime ?? '-' },
     ...(camera.models ?? []).map((model) => ({
-      label: model.role ? `${t('views.metrics.bench_model')} (${model.role})` : t('views.metrics.bench_model'),
+      label: model.role ? `${t('metrics.benchmark.model')} (${model.role})` : t('metrics.benchmark.model'),
       value: [model.name, model.device, model.precision].filter(Boolean).join(' · '),
     })),
-    { label: t('views.metrics.bench_input'), value: camera.input },
-    { label: t('views.metrics.bench_calls'), value: `${camera.iterations}${camera.failed > 0 ? ` (+${camera.failed} ✗)` : ''}` },
-    { label: t('views.metrics.bench_concurrency'), value: String(camera.concurrency) },
+    { label: t('metrics.benchmark.model_input'), value: camera.input },
+    { label: t('metrics.benchmark.calls'), value: `${camera.iterations}${camera.failed > 0 ? ` (+${camera.failed} ✗)` : ''}` },
+    { label: t('metrics.benchmark.calls_at_once'), value: String(camera.concurrency) },
     ...effectiveRow(camera.effectiveConcurrency),
-    { label: t('views.metrics.bench_duration'), value: `${(camera.totalMs / 1000).toFixed(1)} s` },
-    { label: t('views.metrics.bench_rate'), value: `${camera.perSecond}/s` },
-    { label: t('views.metrics.bench_handler'), value: `${camera.handlerMs} ms` },
+    { label: t('common.field.duration'), value: formatUnit(camera.totalMs / 1000, 'second') },
+    { label: t('metrics.benchmark.detections'), value: perSecond(camera.perSecond) },
+    { label: t('metrics.benchmark.time_in_plugin'), value: formatUnit(camera.handlerMs, 'millisecond') },
   ];
 }
 
 function effectiveRow(effectiveConcurrency?: number) {
-  return effectiveConcurrency === undefined ? [] : [{ label: t('views.metrics.bench_effective_concurrency'), value: String(effectiveConcurrency) }];
+  return effectiveConcurrency === undefined ? [] : [{ label: t('metrics.benchmark.in_plugin_at_once'), value: String(effectiveConcurrency) }];
+}
+
+function perSecond(value: number): string {
+  return `${formatNumber(value, { maximumFractionDigits: 1 })}/s`;
 }
 
 function toggle(camera: string) {
@@ -168,7 +171,7 @@ async function copyResult() {
   const text = page.value === 0 ? pages.value.map(asText).join('\n\n---\n\n') : asText(pages.value[page.value]);
 
   await copy(text);
-  toast.add({ severity: 'success', detail: t('views.metrics.copied'), life: 3000 });
+  toast.add({ severity: 'success', detail: t('common.message.copied'), life: 3000 });
 }
 
 async function onConfirm(): Promise<void | null> {

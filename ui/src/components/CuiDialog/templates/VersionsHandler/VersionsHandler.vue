@@ -5,38 +5,38 @@
         <i-mdi:alert-circle class="w-5 h-5 shrink-0 text-orange-400 mt-0.5" />
         <div class="flex flex-col gap-1 min-w-0">
           <span class="text-sm font-semibold text-orange-400">
-            {{ $t('components.plugin_search.incompatible_system') }}<span v-if="platformRequirement"> — {{ platformRequirement }}</span>
+            {{ $t('plugins.compatibility.not_this_system') }}<span v-if="platformRequirement"> — {{ platformRequirement }}</span>
           </span>
-          <span class="text-xs text-orange-600 dark:text-orange-300">{{ $t('components.plugin_search.incompatible_worker_hint') }}</span>
+          <span class="text-xs text-orange-600 dark:text-orange-300">{{ $t('plugins.compatibility.not_this_system_hint') }}</span>
         </div>
       </div>
 
       <div v-for="issue in compatIssues" :key="issue.engine" class="flex items-start gap-3 px-4 py-3 rounded-xl bg-orange-500/10 border border-orange-500/30 mb-3">
         <i-mdi:alert-circle class="w-5 h-5 shrink-0 text-orange-400 mt-0.5" />
         <span class="text-sm text-orange-400">
-          {{ $t('components.dialog.message.compatibility_engine', { engine: issue.engine, required: issue.required, current: issue.current }) }}
+          {{ $t('plugins.compatibility.engine', { engine: issue.engine, required: issue.required, current: issue.current }) }}
         </span>
       </div>
     </div>
 
     <div v-else-if="showReleaseNotes && changelog && !showConsole">
-      <h3 class="text-base font-semibold border-b-[1px] border-color mb-3 pb-3">{{ $t('components.form.label.changelog') }}</h3>
+      <h3 class="text-base font-semibold border-b-[1px] border-color mb-3 pb-3">{{ $t('common.section.changelog') }}</h3>
       <CuiMarkdownContent :content="changelog" />
     </div>
 
     <div v-else-if="isUninstall && !showConsole">
-      <p class="text-muted">{{ $t('components.dialog.message.confirm_uninstall_plugin') }}</p>
+      <p class="text-muted">{{ $t('plugins.uninstall.confirm') }}</p>
       <div class="flex items-center gap-4 mt-4 px-4 py-3 rounded-xl bg-orange-500/10 border border-orange-500/30">
         <div class="flex flex-col gap-1 min-w-0">
-          <span class="text-sm font-semibold text-orange-400">{{ $t('components.dialog.message.uninstall_remove_storage') }}</span>
-          <span class="text-xs text-orange-600 dark:text-orange-300">{{ $t('components.dialog.message.uninstall_remove_storage_hint') }}</span>
+          <span class="text-sm font-semibold text-orange-400">{{ $t('plugins.uninstall.remove_data') }}</span>
+          <span class="text-xs text-orange-600 dark:text-orange-300">{{ $t('plugins.uninstall.remove_data_hint') }}</span>
         </div>
         <ToggleSwitch v-model="removeStorage" class="ml-auto shrink-0" />
       </div>
     </div>
 
     <div v-else-if="!installVersion && !showConsole && !showReleaseNotes">
-      <label class="cui-label">{{ $t('components.form.label.version') }}</label>
+      <label class="cui-label">{{ $t('common.field.version') }}</label>
       <Select v-model="selectedVersion" :options="allVersions" :loading="versionsLoading" class="w-full mt-2" />
     </div>
 
@@ -248,7 +248,7 @@ async function installTarget(version: string, confirmWorkers = false): Promise<v
 
     if (showReleaseNotes.value) {
       if (dialogRefProps.confirmText) {
-        dialogRefProps.confirmText.value = t('components.form.button.continue');
+        dialogRefProps.confirmText.value = t('common.action.continue');
       }
 
       changelogReady.value = true;
@@ -262,7 +262,7 @@ async function installTarget(version: string, confirmWorkers = false): Promise<v
 
     if (showCompatWarning.value) {
       if (dialogRefProps.confirmText) {
-        dialogRefProps.confirmText.value = t('components.form.button.continue');
+        dialogRefProps.confirmText.value = t('common.action.continue');
       }
 
       compatWarningReady.value = true;
@@ -297,7 +297,7 @@ async function installTarget(version: string, confirmWorkers = false): Promise<v
     newVersionInstalled.value = true;
 
     if (dialogRefProps.confirmText) {
-      dialogRefProps.confirmText.value = t('components.form.button.finish');
+      dialogRefProps.confirmText.value = t('common.action.done');
     }
   } catch (error: any) {
     const leftBehind = workersLeftBehind(error);
@@ -335,7 +335,7 @@ async function uninstallTarget(): Promise<void> {
     leaveUninstalledPluginPage();
 
     if (dialogRefProps.confirmText) {
-      dialogRefProps.confirmText.value = t('components.form.button.finish');
+      dialogRefProps.confirmText.value = t('common.action.done');
     }
   } catch (error: any) {
     toast.add({ severity: 'error', detail: error, life: 3000 });
@@ -381,7 +381,7 @@ async function onConfirm(): Promise<void | null> {
     return null;
   } else {
     if (!selectedVersion.value) {
-      toast.add({ severity: 'error', detail: t('components.toast.no_version_selected'), life: 3000 });
+      toast.add({ severity: 'error', detail: t('plugins.message.no_version_selected'), life: 3000 });
       return null;
     }
 

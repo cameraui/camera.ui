@@ -30,7 +30,7 @@
                       type="submit"
                       :loading
                       :disabled="disableButton || !groupDirty(group)"
-                      :label="saveButtonLabel || $t('components.form.button.save')"
+                      :label="saveButtonLabel || $t('common.action.save')"
                     />
                   </div>
                 </div>
@@ -120,7 +120,7 @@
         type="submit"
         :loading
         :disabled="disableButton || (!showButton && !formDirty)"
-        :label="saveButtonLabel || $t('components.form.button.save')"
+        :label="saveButtonLabel || $t('common.action.save')"
       >
       </Button>
     </Form>
@@ -281,7 +281,7 @@ async function onSubmit(state: { key: string }): Promise<void> {
 function onInvalidSubmit({ errors }: InvalidSubmissionContext): void {
   submitFail.value = true;
   log.error('Form validation failed:', errors);
-  toast.add({ severity: 'error', detail: t('components.toast.config_invalid'), life: 5000 });
+  toast.add({ severity: 'error', detail: t('common.message.config_invalid'), life: 5000 });
 }
 
 async function onFormSubmit(): Promise<void> {

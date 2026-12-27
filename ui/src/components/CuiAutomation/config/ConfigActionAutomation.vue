@@ -1,54 +1,54 @@
 <template>
   <div class="flex flex-col gap-4">
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.automation_mode') }}</label>
+      <label class="cui-label">{{ t('automation_actions.automation.mode') }}</label>
       <Select :model-value="data.mode" :options="modes" option-label="label" option-value="value" class="w-full" @update:model-value="update('mode', $event)" />
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.automation_target') }}</label>
+      <label class="cui-label">{{ t('common.noun.automation') }}</label>
       <Select
         :model-value="data.automationId"
         :options="targetOptions"
         option-label="label"
         option-value="value"
         option-disabled="disabled"
-        :placeholder="t('components.automation_nodes.automation_target_placeholder')"
+        :placeholder="t('automation_actions.automation.target_placeholder')"
         :loading="isLoading"
         filter
         class="w-full"
         @update:model-value="update('automationId', $event)"
       />
       <Message v-if="data.mode === 'run'" severity="secondary" variant="simple" size="small" class="cui-input-hint">
-        {{ t('components.automation_nodes.automation_target_hint') }}
+        {{ t('automation_actions.automation.target_hint') }}
       </Message>
     </div>
 
     <template v-if="data.mode === 'run'">
-      <CuiToggleRow :label="t('components.automation_nodes.automation_wait')" :hint="t('components.automation_nodes.automation_wait_hint')">
+      <CuiToggleRow :label="t('automation_actions.automation.wait')" :hint="t('automation_actions.automation.wait_hint')">
         <ToggleSwitch :model-value="data.wait" @update:model-value="update('wait', $event)" />
       </CuiToggleRow>
 
       <div v-for="(entry, index) in data.inputs" :key="index" class="flex flex-col gap-2">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-muted">{{ t('components.automation_nodes.automation_input') }} #{{ index + 1 }}</span>
+          <span class="text-xs font-medium text-muted">{{ t('automation_actions.automation.input') }} #{{ index + 1 }}</span>
           <Button severity="danger" text rounded class="cui-icon-sm" @click="removeInput(index)">
             <template #icon><i-mdi:close width="100%" height="100%" /></template>
           </Button>
         </div>
         <div class="flex flex-col field-gap">
-          <label class="cui-label">{{ t('components.automation_nodes.automation_input_key') }}</label>
+          <label class="cui-label">{{ t('common.field.name') }}</label>
           <InputText :model-value="entry.key" placeholder="name" @update:model-value="updateInput(index, 'key', String($event ?? ''))" />
         </div>
         <div class="flex flex-col field-gap">
-          <label class="cui-label">{{ t('components.automation_nodes.condition_value') }}</label>
+          <label class="cui-label">{{ t('common.field.value') }}</label>
           <VariableInput :model-value="entry.value" :node-id="nodeId" placeholder="{{event.cameraName}}" @update:model-value="updateInput(index, 'value', $event)" />
         </div>
         <Divider v-if="index < data.inputs.length - 1" />
       </div>
 
-      <Button severity="secondary" outlined class="cui-button-small" :label="t('components.automation_nodes.automation_input_add')" @click="addInput" />
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('components.automation_nodes.automation_input_hint') }}</Message>
+      <Button severity="secondary" outlined class="cui-button-small" :label="t('automation_actions.automation.add_input')" @click="addInput" />
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_actions.automation.input_hint') }}</Message>
     </template>
   </div>
 </template>
@@ -69,9 +69,9 @@ const store = useAutomationsStore();
 const { data: automations, isLoading } = new AutomationsQuery().getAutomationsQuery();
 
 const modes = [
-  { label: t('components.automation_nodes.automation_mode_run'), value: 'run' },
-  { label: t('components.automation_nodes.automation_mode_enable'), value: 'enable' },
-  { label: t('components.automation_nodes.automation_mode_disable'), value: 'disable' },
+  { label: t('automation_actions.automation.mode_run'), value: 'run' },
+  { label: t('automation_actions.automation.mode_enable'), value: 'enable' },
+  { label: t('automation_actions.automation.mode_disable'), value: 'disable' },
 ];
 
 const targetOptions = computed(() =>

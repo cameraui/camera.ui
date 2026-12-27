@@ -3,7 +3,7 @@
     <div class="home-header__bar">
       <div class="home-header__start" :inert="saving">
         <div class="home-header__rooms" :style="{ '--fade-start': atStart ? '0px' : '2.5rem', '--fade-end': atEnd ? '0px' : '2.5rem' }">
-          <nav ref="pagesRef" class="home-header__pages" :aria-label="t('views.home_dashboard.pages')" @touchmove="holdScroll">
+          <nav ref="pagesRef" class="home-header__pages" :aria-label="t('home.page.tabs')" @touchmove="holdScroll">
             <div
               v-for="tab in pages"
               :key="tab.id"
@@ -25,7 +25,7 @@
                 v-if="editing && isRoomPage(tab.id)"
                 type="button"
                 class="cui-press-dim home-pill__eye"
-                :aria-label="t(tab.hidden ? 'views.home_dashboard.room_show' : 'views.home_dashboard.room_hide', { name: tab.name })"
+                :aria-label="t(tab.hidden ? 'home.room.show' : 'home.room.hide', { name: tab.name })"
                 :aria-pressed="tab.hidden"
                 @click="emit('hide', tab.id, !tab.hidden)"
               >
@@ -34,31 +34,19 @@
               </button>
             </div>
           </nav>
-          <button
-            v-if="!atStart"
-            type="button"
-            class="home-header__arrow home-header__arrow--start"
-            :aria-label="t('views.home_dashboard.rooms_back')"
-            @click="scrollPages(-1)"
-          >
+          <button v-if="!atStart" type="button" class="home-header__arrow home-header__arrow--start" :aria-label="t('home.room.earlier')" @click="scrollPages(-1)">
             <i-mdi:chevron-left />
           </button>
-          <button
-            v-if="!atEnd"
-            type="button"
-            class="home-header__arrow home-header__arrow--end"
-            :aria-label="t('views.home_dashboard.rooms_more')"
-            @click="scrollPages(1)"
-          >
+          <button v-if="!atEnd" type="button" class="home-header__arrow home-header__arrow--end" :aria-label="t('home.room.more')" @click="scrollPages(1)">
             <i-mdi:chevron-right />
           </button>
         </div>
         <button
           v-if="admin && !kiosk"
-          v-tooltip.bottom="t('components.form.button.create_room')"
+          v-tooltip.bottom="t('cameras.room.create')"
           type="button"
           class="home-header__icon"
-          :aria-label="t('components.form.button.create_room')"
+          :aria-label="t('cameras.room.create')"
           @click="openCreateRoom((room) => (page = room.id))"
         >
           <i-mdi:plus />
@@ -68,10 +56,10 @@
       <div v-if="!editing" class="home-header__actions">
         <CuiHomeProfileMenu v-if="!kiosk" v-bind="profile" />
         <button
-          v-tooltip.bottom="t(kiosk ? 'views.home_dashboard.kiosk_exit' : 'views.home_dashboard.kiosk')"
+          v-tooltip.bottom="t(kiosk ? 'home.page.exit_kiosk' : 'home.page.kiosk')"
           type="button"
           class="home-header__icon"
-          :aria-label="t(kiosk ? 'views.home_dashboard.kiosk_exit' : 'views.home_dashboard.kiosk')"
+          :aria-label="t(kiosk ? 'home.page.exit_kiosk' : 'home.page.kiosk')"
           :aria-pressed="kiosk"
           @click="kiosk = !kiosk"
         >

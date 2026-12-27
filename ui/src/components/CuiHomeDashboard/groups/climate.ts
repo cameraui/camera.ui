@@ -1,5 +1,6 @@
 import { HumidityProperty, sensorMeta, SensorType, TemperatureProperty, ThermostatAction, ThermostatMode, ThermostatProperty } from '@camera.ui/sdk';
 
+import { formatPercent } from '@/common/format.js';
 import { decimalText, sensorOffers, sensorPropertySpec } from '@/common/sensorDisplay.js';
 import { shownValue } from '@/common/units.js';
 import { modeIcon, OFF_MODE } from '@/components/CuiSensorTile/climate/modes.js';
@@ -71,9 +72,9 @@ export function useClimateGroup(sensors: () => ReactiveSensor[], name: () => str
   const hasEco = computed(() => online.value.length > 0 && online.value.every((sensor) => ecoPreset(sensor) !== undefined));
 
   const options = computed<ClimateModeOption[]>(() => [
-    { value: 'heat', label: t('components.automation_nodes.thermostat_state_heat'), icon: modeIcon(ThermostatMode.Heat) },
-    ...(hasEco.value ? [{ value: 'eco' as const, label: t('views.home_dashboard.groups.climate.eco'), icon: modeIcon(ECO) }] : []),
-    { value: 'off', label: t('components.automation_nodes.thermostat_state_off'), icon: modeIcon(ThermostatMode.Off) },
+    { value: 'heat', label: t('sensor_states.thermostat.heat'), icon: modeIcon(ThermostatMode.Heat) },
+    ...(hasEco.value ? [{ value: 'eco' as const, label: t('home_groups.climate.eco'), icon: modeIcon(ECO) }] : []),
+    { value: 'off', label: t('sensor_states.thermostat.off'), icon: modeIcon(ThermostatMode.Off) },
   ]);
 
   const reported = computed<ClimateGroupMode | undefined>(() => {
@@ -90,19 +91,19 @@ export function useClimateGroup(sensors: () => ReactiveSensor[], name: () => str
     () =>
       rangeText(
         rooms.value.flatMap((room) => (room.current === undefined ? [] : [room.current])),
-        '°',
+        (value) => `${value}°`,
       ) ?? '–',
   );
 
   const stateText = computed(() => {
-    if (offline.value) return t('connection.offline');
-    if (allOff.value) return t('components.automation_nodes.thermostat_state_off');
+    if (offline.value) return t('common.state.offline');
+    if (allOff.value) return t('sensor_states.thermostat.off');
     const state = heatingText(false);
-    return mode.value === 'eco' ? `${t('views.home_dashboard.groups.climate.eco')} · ${state}` : state;
+    return mode.value === 'eco' ? `${t('home_groups.climate.eco')} · ${state}` : state;
   });
   const summary = computed(() => {
-    if (offline.value) return t('connection.offline');
-    if (allOff.value) return t('components.automation_nodes.thermostat_state_off');
+    if (offline.value) return t('common.state.offline');
+    if (allOff.value) return t('sensor_states.thermostat.off');
     return heatingText(true);
   });
 
@@ -111,9 +112,9 @@ export function useClimateGroup(sensors: () => ReactiveSensor[], name: () => str
   function heatingText(short: boolean): string {
     const count = heatingCount.value;
     const total = thermostats.value.length;
-    if (total === 1) return t(count ? 'components.automation_nodes.thermostat_state_heating' : 'views.home_dashboard.groups.climate.settled_short');
-    if (!count) return t(short ? 'views.home_dashboard.groups.climate.settled_short' : 'views.home_dashboard.groups.climate.settled');
-    return short ? t('views.home_dashboard.groups.climate.heating_short', { count }, count) : t('views.home_dashboard.groups.climate.heating', { count, total }, count);
+    if (total === 1) return t(count ? 'sensor_states.thermostat.heating' : 'home_groups.climate.at_temperature');
+    if (!count) return t(short ? 'home_groups.climate.at_temperature' : 'home_groups.climate.all_at_temperature');
+    return short ? t('home_groups.climate.count_heating', { count }) : t('home_groups.climate.count_heating_of', { count, total });
   }
 
   function setMode(next: ClimateGroupMode) {
@@ -157,16 +158,16 @@ export function useClimateGroup(sensors: () => ReactiveSensor[], name: () => str
       detail,
       humidity: own === undefined ? undefined : humidityText(own),
       heating,
-      description: describe(label, value, heating && detail ? t('components.sensor_tile.heating_to', { value: detail }) : detail),
+      description: describe(label, value, heating && detail ? t('sensor_states.thermostat.heating_to', { value: detail }) : detail),
     };
   }
 
   function detailOf(device: ReactiveSensor, heating: boolean): string {
-    if (!device.online.value) return t('connection.offline');
-    if (isOff(device)) return t('components.automation_nodes.thermostat_state_off');
+    if (!device.online.value) return t('common.state.offline');
+    if (isOff(device)) return t('sensor_states.thermostat.off');
     const target = targetText(device);
     if (!target) return '';
-    return heating ? target : t('views.home_dashboard.groups.climate.target', { value: target });
+    return heating ? target : t('home_groups.climate.target', { value: target });
   }
 
   function describe(label: string, value: string, detail: string): string {
@@ -267,5 +268,5 @@ function degrees(value: number): string {
 }
 
 function humidityText(value: number): string {
-  return `${Math.round(value)} %`;
+  return formatPercent(value / 100);
 }

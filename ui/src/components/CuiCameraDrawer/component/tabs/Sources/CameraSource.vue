@@ -1,48 +1,48 @@
 <template>
   <div class="flex items-center justify-between">
-    <label class="cui-label">{{ $t('components.form.label.stream_status') }}</label>
+    <label class="cui-label">{{ $t('cameras.source.stream_status') }}</label>
     <Tag :severity="sourceStatusSeverity" :value="sourceStatusLabel" />
   </div>
 
   <div class="flex flex-col field-gap">
-    <label class="cui-label">{{ $t('components.form.label.connections') }}</label>
+    <label class="cui-label">{{ $t('common.field.connections') }}</label>
     <InputGroup>
       <InputText :value="connections" :loading="isLoading" readonly type="text" />
       <InputGroupAddon>
-        <Button v-tooltip.left="$t('components.form.tooltip.copy_stream_json')" severity="secondary" text :loading="isCopyingStream" @click="copyStreamJson">
+        <Button v-tooltip.left="$t('cameras.source.copy_details')" severity="secondary" text :loading="isCopyingStream" @click="copyStreamJson">
           <template #icon>
             <CopyButton class="w-4 h-4" />
           </template>
         </Button>
       </InputGroupAddon>
       <InputGroupAddon>
-        <Button v-tooltip.left="$t('components.form.button.reload')" severity="secondary" text :loading="isReprobing" :disabled="isLoading" @click="reprobe">
+        <Button v-tooltip.left="$t('common.action.reload')" severity="secondary" text :loading="isReprobing" :disabled="isLoading" @click="reprobe">
           <template #icon>
             <ReloadIcon class="w-4 h-4" />
           </template>
         </Button>
       </InputGroupAddon>
     </InputGroup>
-    <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('components.form.hint.connections') }}</Message>
+    <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('cameras.source.connections_hint') }}</Message>
   </div>
 
   <div v-for="(videoCodec, i) in videoCodecs" :key="i" class="flex flex-col field-gap">
-    <label class="cui-label">{{ $t('components.form.label.video_codec') }}</label>
+    <label class="cui-label">{{ $t('cameras.source.video_codec') }}</label>
     <InputGroup>
       <InputText :model-value="videoCodec" :loading="isLoading" readonly type="text" />
     </InputGroup>
     <Message v-if="i === videoCodecs.length - 1" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-      $t('components.form.hint.video_codec')
+      $t('cameras.source.video_codec_hint')
     }}</Message>
   </div>
 
   <div v-for="(audioCodec, i) in audioCodecs" :key="i" class="flex flex-col field-gap">
-    <label class="cui-label">{{ $t('components.form.label.audio_codec') }}</label>
+    <label class="cui-label">{{ $t('cameras.source.audio_codec') }}</label>
     <InputGroup>
       <InputText :model-value="audioCodec" :loading="isLoading" readonly type="text" />
     </InputGroup>
     <Message v-if="i === audioCodecs.length - 1" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-      $t('components.form.hint.audio_codec')
+      $t('cameras.source.audio_codec_hint')
     }}</Message>
   </div>
 </template>
@@ -98,13 +98,13 @@ const sourceStatusSeverity = computed<'success' | 'warn' | 'danger' | 'secondary
 const sourceStatusLabel = computed(() => {
   switch (sourceStatus.value) {
     case 'connected':
-      return t('components.camera_table.online');
+      return t('common.state.online');
     case 'connecting':
-      return t('components.camera_table.connecting');
+      return t('cameras.state.connecting');
     case 'error':
-      return t('components.camera_table.error');
+      return t('common.state.error');
     default:
-      return t('components.camera_table.idle');
+      return t('cameras.state.idle');
   }
 });
 
@@ -133,9 +133,9 @@ async function copyStreamJson(): Promise<void> {
   try {
     const info = await streamSourceInfoFn({ cameraname: cameraName.value, sourcename: source.value.name });
     const copied = await copy(JSON.stringify(info, null, 2));
-    toast.add({ severity: copied ? 'success' : 'error', detail: t(copied ? 'components.form.tooltip.copied' : 'components.toast.copy_failed'), life: 3000 });
+    toast.add({ severity: copied ? 'success' : 'error', detail: t(copied ? 'common.message.copied' : 'common.message.copy_failed'), life: 3000 });
   } catch {
-    toast.add({ severity: 'error', detail: t('components.toast.copy_failed'), life: 3000 });
+    toast.add({ severity: 'error', detail: t('common.message.copy_failed'), life: 3000 });
   } finally {
     isCopyingStream.value = false;
   }
@@ -153,7 +153,7 @@ async function reprobe(): Promise<void> {
     });
     queryClient.setQueryData(['cameras', cameraName.value, 'probe', source.value.name], data);
   } catch {
-    toast.add({ severity: 'error', detail: t('components.toast.probe_failed'), life: 3000 });
+    toast.add({ severity: 'error', detail: t('cameras.source.probe_failed'), life: 3000 });
   } finally {
     isReprobing.value = false;
   }

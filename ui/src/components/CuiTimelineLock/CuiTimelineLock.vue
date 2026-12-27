@@ -3,7 +3,7 @@
     v-tooltip.left="{ value: durationTooltip }"
     rounded
     severity="secondary"
-    :label="days > 0 ? `${days}d` : undefined"
+    :label="days > 0 ? formatUnit(days, 'day', 'narrow') : undefined"
     class="shadow-md pointer-events-auto !text-xs !font-semibold"
     :class="horizontal ? 'cui-button-small' : 'w-[42px] h-[42px]'"
     @click="durationMenuRef?.toggleMenu($event)"
@@ -13,7 +13,7 @@
     </template>
   </Button>
   <Button
-    v-tooltip.left="{ value: $t('components.player.lock_selection') }"
+    v-tooltip.left="{ value: $t('recordings.lock.selection') }"
     rounded
     severity="warn"
     :loading="loading"
@@ -29,6 +29,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatUnit } from '@/common/format.js';
 import { useLockLabels } from './useLockLabels.js';
 import { DAY_MS, LOCK_DAYS } from './types.js';
 
@@ -45,10 +46,7 @@ const { lockDaysLabel } = useLockLabels();
 const durationMenuRef = useTemplateRef('durationMenuRef');
 const days = ref(0);
 
-const durationTooltip = computed(() => {
-  const label = `${t('components.player.lock_duration')}: ${lockDaysLabel(days.value)}`;
-  return days.value > 0 ? `${label}. ${t('components.player.lock_duration_after')}` : label;
-});
+const durationTooltip = computed(() => (days.value > 0 ? t('recordings.lock.for_days', { count: days.value }) : t('recordings.lock.permanently')));
 
 const durationItems = computed<MenuItem[]>(() =>
   LOCK_DAYS.map((value) => ({

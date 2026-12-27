@@ -52,7 +52,7 @@ export function useTileWait(sensor: () => ReactiveSensor<object> | undefined): T
     { immediate: true },
   );
 
-  const note = computed(() => (online.value && reason.value ? t(`components.sensor_tile.write_${reason.value}`) : undefined));
+  const note = computed(() => (online.value && reason.value ? t(`sensor_controls.result.${reason.value}`) : undefined));
   const failed = computed(() => online.value && flashing.value);
 
   return { waiting, failed, note, dragging };

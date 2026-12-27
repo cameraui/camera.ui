@@ -9,7 +9,7 @@
     <Button v-else severity="secondary" text class="cui-button p-2 text-color non-draggable-region" @click="menuRef?.toggleMenu">
       <template #default>
         <i-bx:server class="w-5 h-5 shrink-0 pointer-events-none" />
-        <span class="text-sm font-medium truncate max-w-40 pointer-events-none">{{ instanceStore.activeInstance?.name ?? 'Local' }}</span>
+        <span class="text-sm font-medium truncate max-w-40 pointer-events-none">{{ instanceStore.activeInstance.name }}</span>
         <i-mdi:chevron-down v-if="!menuRef?.isOpen" class="w-4 h-4 opacity-60 shrink-0 pointer-events-none" />
         <i-mdi:chevron-up v-else-if="menuRef?.isOpen" class="w-4 h-4 opacity-60 shrink-0 pointer-events-none" />
       </template>
@@ -72,10 +72,10 @@ const items = computed<MenuItem[]>(() => {
       let badgeProps: Record<string, string> | undefined;
 
       if (isOffline) {
-        badge = t('views.instances.offline');
+        badge = t('common.state.offline');
         badgeProps = OFFLINE_BADGE_PROPS;
       } else if (instance.hasCredentials && status === 'blocked') {
-        badge = t('views.instances.blocked');
+        badge = t('servers.card.blocked');
         badgeProps = BLOCKED_BADGE_PROPS;
       }
 
@@ -92,7 +92,7 @@ const items = computed<MenuItem[]>(() => {
   const goBackItem: MenuItem[] = showGoBack
     ? [
         {
-          label: t('components.instance_switcher.go_back'),
+          label: t('servers.switch.go_back'),
           icon: GoBackIcon,
           position: 'footer',
           onClick: () => {
@@ -108,7 +108,7 @@ const items = computed<MenuItem[]>(() => {
     : [];
 
   const footerItem: MenuItem = {
-    label: t('components.instance_switcher.manage'),
+    label: t('servers.switch.manage'),
     icon: SettingsIcon,
     position: 'footer',
     to: '/instances',

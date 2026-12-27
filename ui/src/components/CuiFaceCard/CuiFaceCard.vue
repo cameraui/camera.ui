@@ -5,16 +5,16 @@
         <img v-if="thumbnail" :src="thumbnail" class="w-full h-full object-cover" />
         <ProgressSpinner v-else-if="imageCount" stroke-width="6" class="cui-spinner-delayed" />
         <img v-else :src="fallbackUrl" class="w-1/2 h-1/2 object-contain" />
-        <CuiFaceMarkBadge v-if="marked" :text="$t('views.faces.card_marked', { count: marked }, marked)" :danger="markedDanger" class="absolute top-1.5 left-1.5" />
+        <CuiFaceMarkBadge v-if="marked" :text="$t('faces.mark.harmful_count', { count: marked })" :danger="markedDanger" class="absolute top-1.5 left-1.5" />
       </div>
     </template>
     <template #content>
       <div class="font-medium truncate">{{ name }}</div>
-      <div v-if="fewPictures" v-tooltip.top="$t('views.faces.few_pictures_hint', { count: FACE_FEW_PICTURES })" class="text-xs text-amber-500 truncate">
-        {{ imageCount }} {{ $t('views.faces.images') }}
+      <div v-if="fewPictures" v-tooltip.top="$t('faces.person.few_pictures_hint', { count: FACE_FEW_PICTURES })" class="text-xs text-amber-500 truncate">
+        {{ $t('faces.person.picture_count', { count: imageCount ?? 0 }) }}
       </div>
-      <div v-else class="text-xs text-muted truncate">{{ imageCount }} {{ $t('views.faces.images') }}</div>
-      <div v-if="marked" class="text-xs truncate" :class="markedDanger ? 'text-red-500' : 'text-amber-500'">{{ $t('views.faces.to_check', { count: marked }) }}</div>
+      <div v-else class="text-xs text-muted truncate">{{ $t('faces.person.picture_count', { count: imageCount ?? 0 }) }}</div>
+      <div v-if="marked" class="text-xs truncate" :class="markedDanger ? 'text-red-500' : 'text-amber-500'">{{ $t('faces.mark.to_check_count', { count: marked }) }}</div>
     </template>
   </Card>
 
@@ -31,7 +31,7 @@
             <CuiFaceMarkBadge v-if="markText" :text="markText" :danger="!!alsoFiledUnder?.length" />
             <span class="text-xs text-white/70">{{ formattedTime }}</span>
           </span>
-          <span v-if="confidence" class="text-xs font-medium" :class="confidenceColorLight">{{ Math.round(confidence * 100) }}%</span>
+          <span v-if="confidence" class="text-xs font-medium" :class="confidenceColorLight">{{ formatPercent(confidence) }}</span>
         </div>
       </div>
 
@@ -44,10 +44,10 @@
         class="absolute bottom-0 left-0 right-0 p-1.5 bg-gradient-to-t from-black/60 to-transparent flex items-center justify-center gap-1 dark-mode"
       >
         <template v-if="variant === 'ignored'">
-          <Button v-tooltip.top="$t('views.faces.restore')" severity="secondary" rounded size="small" class="cui-icon-sm text-white" @click.stop="$emit('restore')">
+          <Button v-tooltip.top="$t('common.action.restore')" severity="secondary" rounded size="small" class="cui-icon-sm text-white" @click.stop="$emit('restore')">
             <template #icon><i-mdi:eye width="100%" height="100%" /></template>
           </Button>
-          <Button v-tooltip.top="$t('views.faces.discard')" severity="danger" rounded size="small" class="cui-icon-sm text-white" @click.stop="$emit('skip')">
+          <Button v-tooltip.top="$t('common.action.discard')" severity="danger" rounded size="small" class="cui-icon-sm text-white" @click.stop="$emit('skip')">
             <template #icon><i-mdi:delete-outline width="100%" height="100%" /></template>
           </Button>
         </template>
@@ -55,7 +55,7 @@
         <template v-else>
           <Button
             v-if="showRemove"
-            v-tooltip.top="$t('views.faces.remove_from_cluster')"
+            v-tooltip.top="$t('faces.assign.remove_from_group')"
             severity="secondary"
             rounded
             size="small"
@@ -66,7 +66,7 @@
           </Button>
           <Button
             v-else
-            v-tooltip.top="$t('views.faces.assign')"
+            v-tooltip.top="$t('faces.assign.action')"
             severity="secondary"
             rounded
             size="small"
@@ -75,10 +75,10 @@
           >
             <template #icon><i-mdi:account-plus width="100%" height="100%" /></template>
           </Button>
-          <Button v-tooltip.top="$t('views.faces.ignore')" severity="secondary" rounded size="small" class="cui-icon-sm text-white" @click.stop="$emit('ignore')">
+          <Button v-tooltip.top="$t('faces.ignore.action')" severity="secondary" rounded size="small" class="cui-icon-sm text-white" @click.stop="$emit('ignore')">
             <template #icon><i-mdi:eye-off width="100%" height="100%" /></template>
           </Button>
-          <Button v-tooltip.top="$t('views.faces.discard')" severity="danger" rounded size="small" class="cui-icon-sm text-white" @click.stop="$emit('skip')">
+          <Button v-tooltip.top="$t('common.action.discard')" severity="danger" rounded size="small" class="cui-icon-sm text-white" @click.stop="$emit('skip')">
             <template #icon><i-mdi:delete-outline width="100%" height="100%" /></template>
           </Button>
         </template>
@@ -90,6 +90,7 @@
 <script setup lang="ts">
 import { FACE_FEW_PICTURES } from '@/common/constants.js';
 import { isPartlyVisible } from '@/common/faceMarks.js';
+import { formatList, formatPercent, formatTime } from '@/common/format.js';
 import { getImageUrl } from '@/common/utils.js';
 
 import type { CuiFaceCardEmits, CuiFaceCardProps } from './types.js';
@@ -110,9 +111,9 @@ const marked = computed(() => {
 const markedDanger = computed(() => !!(props.marks?.filedUnder || props.marks?.unclear));
 const markText = computed(() => {
   const reasons: string[] = [];
-  if (props.alsoFiledUnder?.length) reasons.push(t('views.faces.assign_filed_under', { names: props.alsoFiledUnder.join(', ') }, 1));
-  if (isPartlyVisible(props.clarity)) reasons.push(t('views.faces.assign_partly_visible', 1));
-  return reasons.join(' ');
+  if (props.alsoFiledUnder?.length) reasons.push(t('faces.assign.filed_under', { names: formatList(props.alsoFiledUnder) }));
+  if (isPartlyVisible(props.clarity)) reasons.push(t('faces.assign.partly_visible'));
+  return reasons.join('\n');
 });
 
 const confidenceColorLight = computed(() => {
@@ -123,6 +124,6 @@ const confidenceColorLight = computed(() => {
 });
 const formattedTime = computed(() => {
   if (!props.timestamp) return '';
-  return new Date(props.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return formatTime(props.timestamp);
 });
 </script>

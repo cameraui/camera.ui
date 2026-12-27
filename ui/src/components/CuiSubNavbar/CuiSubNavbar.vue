@@ -14,7 +14,7 @@
         :style="{
           width: `${SUB_NAVBAR_SIZE.EXPANDED}px`,
         }"
-        >{{ $t(`views.settings.section_${section.key}`) }}</span
+        >{{ $t(NAV_GROUP_TITLES[section.key]) }}</span
       >
       <CuiSubNavItem
         v-for="route in section.routes"
@@ -22,8 +22,8 @@
         :icon="route.meta!.settingsBar!.icon!.default"
         :active-icon="route.meta!.settingsBar!.icon!.active"
         :to="route.path"
-        :label="$t(`navigation.${(route.meta?.name as string).toLowerCase()}`)"
-        :description="$t(`navigation_description.${route.meta?.description!}`)"
+        :label="$t(route.meta!.titleKey!)"
+        :description="$t(route.meta!.descriptionKey!)"
         class="cui-list-item !m-0 !p-0 shrink-0"
         :style="{
           width: `${SUB_NAVBAR_SIZE.EXPANDED}px`,

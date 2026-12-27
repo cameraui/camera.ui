@@ -176,7 +176,7 @@ export class RemoteQuery {
       mutationFn: patchRemoteInfo,
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['remote'], exact: true });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.remote_updated'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('common.message.settings_saved'), life: 3000 });
       },
     });
   }
@@ -196,7 +196,7 @@ export class RemoteQuery {
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['remote'], exact: true });
         await this._queryClient.refetchQueries({ queryKey: ['remote', 'status'], exact: true });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.remote_unregistered'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('remote_access.cloud.server_unregistered'), life: 3000 });
       },
     });
   }
@@ -216,7 +216,7 @@ export class RemoteQuery {
       mutationFn: updateServerName,
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['remote', 'status'], exact: true });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.server_name_updated'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('remote_access.cloud.server_name_saved'), life: 3000 });
       },
     });
   }
@@ -302,7 +302,7 @@ export class RemoteQuery {
       mutationFn: putWebrtc,
       onSuccess: (settings) => {
         this._queryClient.setQueryData(['remote', 'webrtc'], settings);
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.webrtc_updated'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('common.message.settings_saved'), life: 3000 });
       },
     });
   }

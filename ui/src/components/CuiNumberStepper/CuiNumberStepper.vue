@@ -1,11 +1,20 @@
 <template>
-  <InputNumber ref="inputNumber" :show-buttons :button-layout="isTouch ? 'horizontal' : 'stacked'" :min-fraction-digits :max-fraction-digits :pt="passThrough">
+  <InputNumber
+    ref="inputNumber"
+    :locale="currentLocale()"
+    :show-buttons
+    :button-layout="isTouch ? 'horizontal' : 'stacked'"
+    :min-fraction-digits
+    :max-fraction-digits
+    :pt="passThrough"
+  >
     <template v-if="isTouch" #incrementicon><i-tabler:plus class="h-4 w-4" /></template>
     <template v-if="isTouch" #decrementicon><i-tabler:minus class="h-4 w-4" /></template>
   </InputNumber>
 </template>
 
 <script setup lang="ts">
+import { currentLocale } from '@/common/format.js';
 import { CUI_NUMBER_STEPPER_DEFAULTS } from './types.js';
 
 import type { CuiNumberStepperProps, InputNumberSpinner } from './types.js';

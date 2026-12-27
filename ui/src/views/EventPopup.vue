@@ -31,7 +31,7 @@
 
         <div class="event-popup-actions">
           <Button
-            v-tooltip.bottom="{ value: pinned ? $t('views.event_popup.unpin') : $t('views.event_popup.pin') }"
+            v-tooltip.bottom="{ value: pinned ? $t('live.popup.unpin') : $t('live.popup.pin') }"
             class="dark-mode cui-icon-md hover:bg-black/40 active:bg-black/60"
             rounded
             text
@@ -45,7 +45,7 @@
           </Button>
 
           <Button
-            v-tooltip.bottom="{ value: muted ? $t('views.event_popup.unmute') : $t('views.event_popup.mute') }"
+            v-tooltip.bottom="{ value: muted ? $t('live.popup.unmute') : $t('live.popup.mute') }"
             class="dark-mode cui-icon-md hover:bg-black/40 active:bg-black/60"
             rounded
             text
@@ -59,7 +59,7 @@
           </Button>
 
           <Button
-            v-tooltip.bottom="{ value: $t('views.event_popup.open') }"
+            v-tooltip.bottom="{ value: $t('live.popup.open_in_app') }"
             class="dark-mode cui-icon-md hover:bg-black/40 active:bg-black/60"
             rounded
             text
@@ -73,7 +73,7 @@
 
           <Button
             v-if="state && (state.windows > 1 || waiting.length)"
-            v-tooltip.bottom="{ value: $t('views.event_popup.close_all') }"
+            v-tooltip.bottom="{ value: $t('live.popup.close_all') }"
             class="dark-mode cui-icon-md hover:bg-black/40 active:bg-black/60"
             rounded
             text
@@ -86,7 +86,7 @@
           </Button>
 
           <Button
-            v-tooltip.bottom="{ value: $t('views.event_popup.close') }"
+            v-tooltip.bottom="{ value: $t('common.action.close') }"
             class="dark-mode cui-icon-md hover:bg-black/40 active:bg-black/60"
             rounded
             text

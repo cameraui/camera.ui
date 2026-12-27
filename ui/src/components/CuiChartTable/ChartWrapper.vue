@@ -1,6 +1,6 @@
 <template>
   <span v-if="!dataset.length" class="text-muted">
-    {{ $t('components.charts.no_data') }}
+    {{ $t('common.message.no_data') }}
   </span>
   <div v-else class="w-fit -my-2 py-2" v-on="listeners">
     <Bar
@@ -28,6 +28,7 @@
 import { BarElement, CategoryScale, Chart as ChartJS, LinearScale } from 'chart.js';
 import { Bar } from 'vue-chartjs';
 
+import { formatPercent, formatTimeWithSeconds } from '@/common/format.js';
 import { CHART_WRAPPER_DEFAULTS } from './types.js';
 
 import type { Plugin } from 'chart.js';
@@ -67,8 +68,8 @@ const tip = computed(() => {
   const time = index === undefined ? undefined : chartData.value.labels?.[index];
   if (index === undefined || time == null) return undefined;
   return {
-    title: new Date(Number(time)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
-    rows: [{ text: `${Number(dataset.value[index]).toFixed(2)}%` }],
+    title: formatTimeWithSeconds(Number(time)),
+    rows: [{ text: formatPercent(Number(dataset.value[index]) / 100, 2) }],
   };
 });
 </script>

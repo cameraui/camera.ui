@@ -14,7 +14,7 @@
       @pointercancel="onPointerEnd"
     >
       <Line v-if="values.length" ref="lineRef" :data="chartData" :options="chartOptions" :plugins="[crosshair]" />
-      <div v-else class="flex h-full items-center justify-center text-sm text-muted">{{ $t('components.charts.no_data') }}</div>
+      <div v-else class="flex h-full items-center justify-center text-sm text-muted">{{ $t('common.message.no_data') }}</div>
     </div>
 
     <CuiChartTooltip :anchor="tip && anchor" :title="tip?.title" :rows="tip?.rows" />
@@ -25,6 +25,7 @@
 import { CategoryScale, Chart as ChartJS, Filler, LinearScale, LineElement, PointElement } from 'chart.js';
 import { Line } from 'vue-chartjs';
 
+import { formatPercent, formatTime } from '@/common/format.js';
 import { hoverActive } from '@/plugins/hover.js';
 import { PROCESS_HISTORY_AXIS, PROCESS_HISTORY_COLOR } from './types.js';
 
@@ -38,7 +39,6 @@ const props = defineProps<ProcessHistoryChartProps>();
 
 const emit = defineEmits<ProcessHistoryChartEmits>();
 
-const { locale } = useI18n();
 const { theme } = storeToRefs(useThemeStore());
 
 const lineRef = useTemplateRef<{ chart: ChartJS<'line'> | null }>('lineRef');
@@ -65,10 +65,9 @@ const crosshair: Plugin<'line'> = {
 };
 
 const headline = computed(() => (props.index !== undefined && !pointed.value ? props.values[props.index] : props.values.at(-1)));
-const clock = computed(() => new Intl.DateTimeFormat(locale.value, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }));
 
 const chartData = computed<ChartData<'line'>>(() => ({
-  labels: props.times.map((time) => clock.value.format(time)),
+  labels: props.times.map(formatTime),
   datasets: [
     {
       data: [...props.values],
@@ -108,7 +107,7 @@ const tip = computed(() => {
   const { index } = props;
   if (!pointed.value || index === undefined || props.times[index] === undefined) return undefined;
   return {
-    title: new Date(props.times[index]).toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit' }),
+    title: formatTime(props.times[index]),
     rows: [{ text: format(props.values[index]) }],
   };
 });
@@ -165,6 +164,6 @@ function onPointerEnd(event: PointerEvent): void {
 }
 
 function format(value: number): string {
-  return `${value.toLocaleString(locale.value, { maximumFractionDigits: 1 })} %`;
+  return formatPercent(value / 100, 1);
 }
 </script>

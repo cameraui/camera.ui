@@ -13,8 +13,8 @@ export function useCreateRoom() {
   function openCreateRoom(onCreated: (room: DBRoom) => void) {
     dialog.openComponentDialog<Record<string, never>>(CreateRoomDialog, {
       data: {
-        title: t('components.dialog.title.create_room'),
-        confirmText: t('components.form.button.add'),
+        title: t('cameras.room.new'),
+        confirmText: t('common.action.add'),
         contentProps: {},
       },
       onConfirm: async (name: string | null) => {

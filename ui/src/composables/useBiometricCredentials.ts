@@ -1,3 +1,5 @@
+import { i18n } from '@/i18n/index.js';
+
 const KEY_USERNAME_PREFIX = 'cui.creds.username:';
 const KEY_PASSWORD_PREFIX = 'cui.creds.password:';
 
@@ -31,7 +33,7 @@ export async function verifyBiometricIdentity(reason: string): Promise<void> {
     reason,
     description: reason,
     useFallback: true,
-    fallbackTitle: 'Use passcode',
+    fallbackTitle: i18n.global.t('login.biometric.use_passcode'),
     maxAttempts: 5,
     allowedBiometryTypes: [BiometryType.MULTIPLE, BiometryType.DEVICE_CREDENTIAL],
   });

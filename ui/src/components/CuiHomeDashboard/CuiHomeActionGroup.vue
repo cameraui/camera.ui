@@ -4,8 +4,8 @@
     :menu="menuItems"
     class="home-actions"
     :icon="HOME_ICONS.action"
-    :title="t('views.home_dashboard.actions.group')"
-    :state="calm ? `${place} · ${t('views.home_dashboard.actions.all_running')}` : summary"
+    :title="t('common.noun.cameras')"
+    :state="calm ? `${place} · ${t('quick_actions.menu.all_running')}` : summary"
     :summary
     :color="tone"
     :active="active.length > 0"
@@ -16,8 +16,8 @@
         class="home-actions__resume"
         show-label
         :icon="PlayIcon"
-        :label="t(width < SHORT_RESUME_BELOW ? 'views.home_dashboard.actions.resume' : 'views.home_dashboard.actions.resume_all')"
-        :aria-label="t('views.home_dashboard.actions.resume_all')"
+        :label="t(width < SHORT_RESUME_BELOW ? 'common.action.resume' : 'quick_actions.menu.resume_all')"
+        :aria-label="t('quick_actions.menu.resume_all')"
         :color="tone"
         @click="resumeAll"
       />
@@ -82,6 +82,7 @@
 import PlayIcon from '~icons/mdi/play';
 import SpinnerIcon from '~icons/svg-spinners/ring-resize';
 
+import { formatList } from '@/common/format.js';
 import CuiPopoverSheet from '@/components/CuiPopoverSheet/CuiPopoverSheet.vue';
 import CuiTileAction from '@/components/CuiSensorTile/frame/CuiTileAction.vue';
 import CuiTileHoldAction from '@/components/CuiSensorTile/frame/CuiTileHoldAction.vue';
@@ -103,7 +104,7 @@ import type { CuiHomeActionProps } from './types.js';
 const props = defineProps<CuiHomeActionProps>();
 
 const { t } = useI18n();
-const { say, leftText, countText, busyText, summaryOf } = useActionText();
+const { say, leftText, busyText, summaryOf } = useActionText();
 const { states, active, go, back, extend, resumeAll, pressOf } = useHomeActions(() => props);
 
 // card widths in px
@@ -137,24 +138,21 @@ const split = computed(() => width.value >= SPLIT_FROM);
 const members = computed(() => states.value.map((state) => ({ state, press: pressOf(state), look: HOME_ACTION_LOOKS[state.action], lit: isActionOn(state) })));
 const tone = computed(() => active.value[0] && HOME_ACTION_LOOKS[active.value[0].action].color);
 const menuItems = computed<MenuItem[]>(() => [
-  { key: 'resume', label: t('views.home_dashboard.actions.resume_all'), icon: PlayIcon, hide: !active.value.length, onClick: resumeAll },
+  { key: 'resume', label: t('quick_actions.menu.resume_all'), icon: PlayIcon, hide: !active.value.length, onClick: resumeAll },
 ]);
 const busy = computed(() => states.value.find((state) => state.pending));
 const calm = computed(() => !active.value.length && !busy.value && !hint.value);
 const summary = computed(() => {
-  if (hint.value) return t('views.home_dashboard.actions.recording.hold');
+  if (hint.value) return t('quick_actions.recording.hold_hint');
   if (busy.value) return busyText(busy.value);
   const [only, ...more] = active.value;
-  if (!only) return t('views.home_dashboard.actions.all_running_title');
+  if (!only) return t('quick_actions.menu.all_running_title');
   if (more.length) {
-    const names = active.value.map((state) => say(state.action, 'title')).join(', ');
-    return t('views.home_dashboard.actions.off_names', { count: active.value.length, names });
+    const names = formatList(active.value.map((state) => say(state.action, 'title')));
+    return t('quick_actions.menu.off_names', { count: active.value.length, names });
   }
-  const title = say(only.action, 'title');
-  const state = say(only.action, 'on');
-  if (only.mode === 'partial') return t('views.home_dashboard.actions.member_count', { title, state: `${countText(only)} ${state}` });
-  if (!only.until) return t('views.home_dashboard.actions.member_state', { title, state });
-  return t('views.home_dashboard.actions.member_left', { title, state, left: t('views.home_dashboard.actions.left', { time: leftText(only) }) });
+  if (only.mode === 'partial') return t(`quick_actions.${only.action}.status_partly`, { count: only.count, total: only.cameras.length });
+  return only.until ? t(`quick_actions.${only.action}.status_left`, { duration: leftText(only) }) : say(only.action, 'status');
 });
 const columns = computed(() => {
   const count = states.value.length;
@@ -169,15 +167,13 @@ const rowHeight = computed(() => {
 function chipOf(camera: DBCamera): CuiHomeChipProps {
   const marks = states.value.filter((state) => state.cameras.some((row) => row.on && row.camera._id === camera._id));
   const lead = marks[0] && HOME_ACTION_LOOKS[marks[0].action];
-  const state = marks.length
-    ? marks.map((mark) => t('views.home_dashboard.actions.member_state', { title: say(mark.action, 'title'), state: say(mark.action, 'on') })).join(', ')
-    : t('views.home_dashboard.actions.all_running');
+  const state = marks.length ? marks.map((mark) => say(mark.action, 'status')).join(', ') : t('quick_actions.menu.all_running');
   return {
     label: camera.name,
     icon: lead?.onIcon ?? HOME_ICONS.camera,
     on: !!lead,
     color: lead?.color,
-    ariaLabel: t('views.home_dashboard.actions.camera_state', { name: camera.name, state }),
+    ariaLabel: t('quick_actions.menu.camera_state', { name: camera.name, state }),
     large: true,
   };
 }

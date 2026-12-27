@@ -181,7 +181,7 @@ export class ServerQuery {
       mutationFn: patchServerInfo,
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['server'], exact: true });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.server_updated'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('system.server.updated'), life: 3000 });
       },
     });
   }
@@ -196,7 +196,7 @@ export class ServerQuery {
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['server'], exact: true });
         await this._queryClient.refetchQueries({ queryKey: ['serverLocation'], exact: true });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.server_updated'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('system.server.updated'), life: 3000 });
       },
     });
   }
@@ -212,7 +212,7 @@ export class ServerQuery {
     return useMutation({
       mutationFn: updateServerFn,
       onSuccess: async () => {
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.server_updated'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('system.server.updated'), life: 3000 });
       },
     });
   }
@@ -236,7 +236,7 @@ export class ServerQuery {
       mutationFn: (source?: string) => clearLogFn(source),
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['logs', 'server'], exact: false });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.log_cleared'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('logs.page.cleared'), life: 3000 });
       },
     });
   }
@@ -269,7 +269,7 @@ export class ServerQuery {
     return useMutation({
       mutationFn: restartGo2RtcFn,
       onSuccess: async () => {
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.go2rtc_restarted'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('system.server.go2rtc_restarted'), life: 3000 });
       },
     });
   }
@@ -278,7 +278,7 @@ export class ServerQuery {
     return useMutation({
       mutationFn: restartSystemFn,
       onSuccess: async () => {
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.server_restarted'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('system.server.restarted'), life: 3000 });
       },
       onError: (error) => {
         if (axios.isCancel(error)) {
@@ -287,7 +287,7 @@ export class ServerQuery {
         }
         const status = (error as { response?: { status?: number } })?.response?.status;
         if (status === undefined || status >= 500) {
-          this.toast.add({ severity: 'success', detail: this.t('components.toast.server_restarted'), life: 3000 });
+          this.toast.add({ severity: 'success', detail: this.t('system.server.restarted'), life: 3000 });
           return;
         }
         this.toast.add({ severity: 'error', detail: error, life: 3000 });
@@ -299,7 +299,7 @@ export class ServerQuery {
     return useMutation({
       mutationFn: resetSystemFn,
       onSuccess: async () => {
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.server_resetted'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('system.server.was_reset'), life: 3000 });
       },
     });
   }

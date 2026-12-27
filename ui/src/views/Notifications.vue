@@ -3,8 +3,8 @@
     <DefineRow v-slot="{ item, series, nested }">
       <CuiSwipeRow
         :data-notification-id="item.id"
-        :right-label="item.seenAt == null ? t('components.notification_menu.mark_read') : t('views.notifications.mark_unread')"
-        :left-label="t('components.notification_menu.delete')"
+        :right-label="item.seenAt == null ? t('notification_center.list.mark_read') : t('notification_center.list.mark_unread')"
+        :left-label="t('common.action.delete')"
       >
         <div
           class="notification-row group flex gap-3 sm:gap-4 px-2 cursor-pointer select-none"
@@ -51,7 +51,7 @@
                 class="inline-flex items-center gap-0.5 mt-1 text-xs font-medium text-primary cursor-pointer"
                 @click.stop="toggleSeries(item.id)"
               >
-                {{ t('views.notifications.series_more', { count: series.length }) }}
+                {{ t('notification_center.list.more_of_series', { count: series.length }) }}
                 <i-mdi:chevron-down class="w-4 h-4 transition-transform duration-200" :class="{ 'rotate-180': expandedIds.has(item.id) }" />
               </span>
             </template>
@@ -61,7 +61,7 @@
     </DefineRow>
 
     <h1 v-if="!phoneChrome" class="page-title">
-      {{ t('views.notifications.title') }}
+      {{ t('common.noun.notifications') }}
     </h1>
 
     <CuiTopbarSlot position="left">
@@ -74,7 +74,7 @@
           <InputIcon>
             <i-carbon:search class="w-4 h-4" />
           </InputIcon>
-          <InputText v-model="searchQuery" :placeholder="t('views.notifications.search')" class="w-full" />
+          <InputText v-model="searchQuery" :placeholder="t('notification_center.list.search')" class="w-full" />
         </IconField>
         <InputGroupAddon>
           <Button severity="secondary" text :class="activeFilter === 'all' ? 'text-color' : 'text-primary'" @click="openFilterMenu">
@@ -92,7 +92,7 @@
         </InputGroupAddon>
       </InputGroup>
       <Button
-        v-tooltip.left="{ value: t('components.notification_mute.mute') }"
+        v-tooltip.left="{ value: t('quick_actions.mute.action') }"
         severity="secondary"
         outlined
         class="cui-button cui-button-field shrink-0"
@@ -104,7 +104,7 @@
         </template>
       </Button>
       <Button
-        v-tooltip.left="{ value: t('views.notifications.settings') }"
+        v-tooltip.left="{ value: t('notification_center.list.settings') }"
         severity="secondary"
         outlined
         class="cui-button cui-button-field shrink-0"
@@ -151,8 +151,8 @@
               v-else
               key="empty"
               class="h-full"
-              :title="t('views.notifications.empty')"
-              :hint="activeFilter !== 'all' || appliedQuery ? t('views.notifications.no_matches_hint') : t('views.notifications.empty_hint')"
+              :title="t('notification_center.list.empty')"
+              :hint="activeFilter !== 'all' || appliedQuery ? t('notification_center.list.no_matches_hint') : t('notification_center.list.empty_hint')"
             >
               <template #icon>
                 <i-mdi:bell-outline />
@@ -172,7 +172,7 @@
               v-if="incoming.length"
               rounded
               class="cui-button-small shadow-md pointer-events-auto"
-              :label="t('views.notifications.new_count', { count: incoming.length })"
+              :label="t('notification_center.list.new_count', { count: incoming.length })"
               @click="showIncoming"
             >
               <template #icon>
@@ -210,14 +210,14 @@
       <CuiFabMenu
         v-model:open="selectionMode"
         :count="selectedIds.size"
-        :label="t('views.notifications.select')"
-        :close-label="t('components.form.tooltip.cancel_selection')"
+        :label="t('notification_center.list.select')"
+        :close-label="t('common.action.cancel_selection')"
         @select-all="!allSelected && toggleSelectAll()"
         @delete="selectedIds.size && deleteSelected()"
       >
         <CuiFloatingButton
           v-if="!selectedIds.size"
-          :tooltip-props="{ value: t('views.notifications.delete_all') }"
+          :tooltip-props="{ value: t('notification_center.list.delete_all') }"
           :button-props="{ severity: 'secondary' }"
           :icon="CleanIcon"
           :icon-props="{ width: '100%', height: '100%' }"
@@ -225,7 +225,7 @@
         />
         <CuiFloatingButton
           v-if="selectedIds.size"
-          :tooltip-props="{ value: t('views.notifications.delete_selected') }"
+          :tooltip-props="{ value: t('common.action.delete_selected') }"
           :button-props="{ severity: 'danger' }"
           :icon="TrashIcon"
           :icon-props="{ width: '100%', height: '100%' }"
@@ -233,14 +233,14 @@
         />
         <CuiFloatingButton
           v-if="selectedIds.size"
-          :tooltip-props="{ value: t('views.notifications.mark_read_selected') }"
+          :tooltip-props="{ value: t('notification_center.list.mark_selected_read') }"
           :button-props="{ severity: 'secondary' }"
           :icon="CheckIcon"
           :icon-props="{ width: '100%', height: '100%' }"
           @click="markSelectedRead"
         />
         <CuiFloatingButton
-          :tooltip-props="{ value: allSelected ? t('views.notifications.deselect_all') : t('views.notifications.select_all') }"
+          :tooltip-props="{ value: allSelected ? t('common.action.deselect_all') : t('common.action.select_all') }"
           :button-props="{ severity: allSelected ? 'primary' : 'secondary' }"
           :icon="SelectAllIcon"
           :icon-props="{ width: '100%', height: '100%' }"
@@ -248,7 +248,7 @@
         />
       </CuiFabMenu>
       <CuiFloatingButton
-        :tooltip-props="{ value: t('components.notification_menu.mark_all_read') }"
+        :tooltip-props="{ value: t('notification_center.list.mark_all_read') }"
         :button-props="{ class: 'text-white', disabled: !unread }"
         :icon="CheckAllIcon"
         :icon-props="{ width: '100%', height: '100%' }"
@@ -270,6 +270,7 @@ import TrashIcon from '~icons/mdi/delete-outline';
 import PluginIcon from '~icons/mdi/puzzle-outline';
 
 import { isSelectClick } from '@/common/entryMenu.js';
+import { formatTime } from '@/common/format.js';
 import CuiMenu from '@/components/CuiMenu/CuiMenu.vue';
 
 import type { EntryMenuPreview } from '@/components/CuiEntryMenu/types.js';
@@ -310,7 +311,6 @@ const {
   severityTextClass,
   tileClass,
   dayLabel,
-  formatTime,
 } = useNotificationDisplay();
 const { mutedUntil, muteLabel, muteFor, unmute } = useNotificationMute();
 const activeFilter = useLocalStorage<NotificationFilter>('cui-notifications-filter', 'all');
@@ -338,7 +338,7 @@ const filterMenuItems = computed<MenuItem[]>(() =>
     const count = counts.value[key] ?? 0;
     return {
       key,
-      label: t(`views.notifications.filter_${key}`),
+      label: t(`notification_center.filter.${key}`),
       badge: String(count),
       active: activeFilter.value === key,
       hide: key !== 'all' && key !== 'unread' && key !== activeFilter.value && !count,
@@ -355,7 +355,7 @@ const muteMenuItems = computed<MenuItem[]>(() => [
     ? [
         {
           key: 'unmute',
-          label: t('components.notification_mute.unmute'),
+          label: t('quick_actions.mute.unmute'),
           description: muteLabel('muted_until', mutedUntil.value),
           onClick: () => unmute(),
         },
@@ -363,10 +363,10 @@ const muteMenuItems = computed<MenuItem[]>(() => [
     : []),
   ...MUTE_HOURS.map((hours) => ({
     key: String(hours),
-    label: t('components.notification_mute.mute_hours', { count: hours }, hours),
+    label: t('quick_actions.mute.for_hours', { count: hours }),
     onClick: () => muteFor(hours * 60),
   })),
-  { key: 'no_end', label: t('components.notification_mute.mute_no_end'), onClick: () => muteFor() },
+  { key: 'no_end', label: t('quick_actions.mute.for_no_end'), onClick: () => muteFor() },
 ]);
 
 const sourcePicker = computed(() => (activeFilter.value === 'cameras' || activeFilter.value === 'plugins') && (sources.value.length > 1 || !!activeSource.value));
@@ -374,7 +374,7 @@ const sourcePicker = computed(() => (activeFilter.value === 'cameras' || activeF
 const sourceMenuItems = computed<MenuItem[]>(() => [
   {
     key: 'all',
-    label: t('views.notifications.filter_all'),
+    label: t('notification_center.filter.all'),
     badge: String(counts.value[activeFilter.value] ?? 0),
     active: !activeSource.value,
     onClick: () => {
@@ -494,7 +494,7 @@ function notificationMenuItems(entry: HTMLElement): MenuItem[] {
   const item = items.value.find((candidate) => candidate.id === entry.dataset.notificationId);
   if (!item) return [];
   const [seen, remove] = entryItems(item, { toggleSeen, remove: deleteItem });
-  return [seen, { key: 'select', label: t('components.form.button.select'), icon: CheckCircleIcon, onClick: () => selectItem(item) }, remove];
+  return [seen, { key: 'select', label: t('common.action.select'), icon: CheckCircleIcon, onClick: () => selectItem(item) }, remove];
 }
 
 function selectItem(item: StoredNotification) {

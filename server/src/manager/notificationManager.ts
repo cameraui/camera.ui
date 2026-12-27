@@ -670,8 +670,8 @@ export class NotificationManager {
     const name = this.sourceDisplayName(flood.source, pluginId) ?? flood.source.id;
 
     this.addListOnly({
-      title: t('notifications.flood_title', { source: name, count: flood.count }),
-      body: held === 1 ? t('notifications.flood_held_one') : t('notifications.flood_held', { count: held }),
+      title: t('flood.title', { source: name, count: flood.count }),
+      body: t('flood.held', { count: held }),
       severity: Severity.Warn,
       source: flood.source.kind === 'automation' || flood.source.kind === 'sensor' ? flood.source : { kind: 'system', id: SystemNotificationTypeId.PluginErrors },
       data: {

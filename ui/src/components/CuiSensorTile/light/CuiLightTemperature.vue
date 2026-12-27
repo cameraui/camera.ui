@@ -6,7 +6,7 @@
       :class="{ 'kelvin-strip--disabled': disabled }"
       :style="{ background: track }"
       role="slider"
-      :aria-label="t('components.sensor_tile.temperature')"
+      :aria-label="t('sensor_types.property.colorTemperature')"
       :aria-valuemin="range.min"
       :aria-valuemax="range.max"
       :aria-valuenow="kelvin"
@@ -29,7 +29,7 @@
         @click="emit('commit', preset.kelvin)"
       >
         <span class="kelvin-preset__dot" :style="{ background: kelvinColor(preset.kelvin) }" />
-        <span class="truncate">{{ t(`components.sensor_tile.${preset.name}`) }}</span>
+        <span class="truncate">{{ t(`sensor_controls.light.${preset.name}`) }}</span>
       </button>
       <span class="ml-auto text-xs text-muted tabular-nums shrink-0">{{ kelvin }} K</span>
     </div>

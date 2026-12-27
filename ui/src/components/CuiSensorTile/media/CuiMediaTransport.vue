@@ -46,7 +46,7 @@ function mainCommand(): string | undefined {
 }
 
 function button(key: string, command: string, icon: Component): TransportButton {
-  return { key, command, icon, label: t(`components.automation_nodes.mediaPlayer_state_${command}`) };
+  return { key, command, icon, label: t(`sensor_controls.mediaPlayer.${command}`) };
 }
 </script>
 

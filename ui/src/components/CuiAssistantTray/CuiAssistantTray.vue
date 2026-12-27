@@ -1,17 +1,9 @@
 <template>
   <div class="cui-assistant-tray flex w-full flex-col">
     <div class="flex shrink-0 items-center gap-2 px-4 pt-3 pb-2">
-      <span class="text-sm font-medium text-color">{{ panel === 'tools' ? $t('views.assistant.tools_title') : $t('views.assistant.memory_title') }}</span>
+      <span class="text-sm font-medium text-color">{{ panel === 'tools' ? $t('assistant.setting.title') : $t('assistant.memory.title') }}</span>
       <span v-if="panel === 'memory' && memory?.length" class="text-xs tabular-nums text-muted">{{ memory.length }}</span>
-      <Button
-        type="button"
-        severity="secondary"
-        text
-        rounded
-        class="cui-icon-md ml-auto shrink-0"
-        :aria-label="$t('components.form.button.close')"
-        @click="emit('close')"
-      >
+      <Button type="button" severity="secondary" text rounded class="cui-icon-md ml-auto shrink-0" :aria-label="$t('common.action.close')" @click="emit('close')">
         <template #icon>
           <i-mdi:close class="w-4 h-4" />
         </template>
@@ -21,19 +13,19 @@
     <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">
       <template v-if="panel === 'tools'">
         <div class="flex flex-col gap-1.5">
-          <label for="assistantInstructions" class="text-xs text-muted">{{ $t('views.assistant.instructions_label') }}</label>
+          <label for="assistantInstructions" class="text-xs text-muted">{{ $t('assistant.setting.instructions') }}</label>
           <Textarea
             id="assistantInstructions"
             v-model="instructions"
             rows="2"
             auto-resize
             class="text-sm"
-            :placeholder="$t('views.assistant.instructions_placeholder')"
+            :placeholder="$t('assistant.setting.instructions_placeholder')"
           />
         </div>
 
         <div class="flex flex-col gap-1.5">
-          <span class="text-xs text-muted">{{ $t('views.assistant.tools_label') }}</span>
+          <span class="text-xs text-muted">{{ $t('assistant.tool.title') }}</span>
           <div class="cui-assistant-options">
             <button
               v-for="group in groups"
@@ -45,13 +37,13 @@
             >
               <span class="cui-assistant-option-mark cui-assistant-option-box"><i-mdi:check class="w-3.5 h-3.5" /></span>
               <span class="min-w-0 flex-1 truncate">{{ group.label }}</span>
-              <span class="shrink-0 text-xs text-muted">{{ $t('views.assistant.tools_count', { n: group.count }) }}</span>
+              <span class="shrink-0 text-xs text-muted">{{ $t('assistant.tool.count', { count: group.count }) }}</span>
             </button>
           </div>
         </div>
 
         <div v-if="models.length > 1" class="flex flex-col gap-1.5">
-          <span class="text-xs text-muted">{{ $t('views.assistant.model_label') }}</span>
+          <span class="text-xs text-muted">{{ $t('assistant.setting.model') }}</span>
           <div class="cui-assistant-options">
             <button
               v-for="option in models"
@@ -68,7 +60,7 @@
                   v-for="tag in warningTags(option)"
                   :key="tag.key"
                   :severity="tag.severity"
-                  :value="$t(`views.settings.assistant_capability_${tag.key}`)"
+                  :value="$t(`assistant_settings.capability.${tag.key}`)"
                   class="text-[10px]"
                 />
               </span>
@@ -77,11 +69,11 @@
         </div>
 
         <div class="flex flex-col gap-1.5">
-          <span class="text-xs text-muted">{{ $t('views.assistant.profiles_label') }}</span>
+          <span class="text-xs text-muted">{{ $t('assistant.profile.title') }}</span>
           <div class="cui-assistant-options">
             <button type="button" class="cui-assistant-option" :class="{ 'cui-assistant-option-on': !profileId }" @click="profileId = null">
               <span class="cui-assistant-option-mark"><i-mdi:check class="w-3.5 h-3.5" /></span>
-              <span class="min-w-0 flex-1 truncate">{{ $t('views.assistant.profile_none') }}</span>
+              <span class="min-w-0 flex-1 truncate">{{ $t('assistant.profile.none') }}</span>
             </button>
             <button
               v-for="option in profiles ?? []"
@@ -98,7 +90,7 @@
                   v-for="tag in warningTags(profileModel(option))"
                   :key="tag.key"
                   :severity="tag.severity"
-                  :value="$t(`views.settings.assistant_capability_${tag.key}`)"
+                  :value="$t(`assistant_settings.capability.${tag.key}`)"
                   class="text-[10px]"
                 />
               </span>
@@ -111,7 +103,7 @@
               severity="secondary"
               outlined
               class="flex-1"
-              :label="profileId ? $t('views.assistant.profile_update') : $t('views.assistant.profile_save')"
+              :label="profileId ? $t('assistant.profile.update') : $t('assistant.profile.save')"
               :loading="createProfileMutation.isPending.value || patchProfileMutation.isPending.value"
               @click="profileId ? updateProfile() : saveAsProfile()"
             />
@@ -121,7 +113,7 @@
               outlined
               type="button"
               size="small"
-              :label="$t('views.assistant.profile_delete')"
+              :label="$t('assistant.profile.delete')"
               :loading="deleteProfileMutation.isPending.value"
               @click="deleteProfile"
             />
@@ -130,7 +122,7 @@
       </template>
 
       <template v-else>
-        <div v-if="!memory?.length" class="text-xs text-muted">{{ $t('views.assistant.memory_empty') }}</div>
+        <div v-if="!memory?.length" class="text-xs text-muted">{{ $t('assistant.memory.empty') }}</div>
         <div v-else ref="memoryListRef" class="cui-assistant-options">
           <div v-for="fact in memory" :key="fact._id" class="cui-assistant-option" :data-fact-id="fact._id">
             <span class="min-w-0 flex-1 leading-snug">{{ fact.text }}</span>
@@ -144,7 +136,7 @@
           type="button"
           size="small"
           class="w-full"
-          :label="$t('views.assistant.memory_forget_all')"
+          :label="$t('assistant.memory.forget_all')"
           :loading="deleteMemoryMutation.isPending.value"
           @click="deleteMemoryMutation.mutate()"
         />
@@ -206,7 +198,7 @@ function memoryMenuItems(entry: HTMLElement): MenuItem[] {
   return [
     {
       key: 'forget',
-      label: t('views.assistant.memory_forget'),
+      label: t('assistant.memory.forget'),
       icon: TrashIcon,
       disabled: forgetting(factId),
       buttonProps: { severity: 'danger' },
@@ -242,8 +234,8 @@ function saveAsProfile(): void {
   const typing = Boolean(document.activeElement?.closest('.cui-assistant-composer'));
   dialog.openComponentDialog<AssistantProfileNameProps>(AssistantProfileName, {
     data: {
-      title: t('views.assistant.profile_save'),
-      confirmText: t('components.form.button.save'),
+      title: t('assistant.profile.save'),
+      confirmText: t('common.action.save'),
       contentProps: {},
     },
     onConfirm: async (name: string | null) => {

@@ -1,12 +1,5 @@
 <template>
-  <Button
-    v-tooltip.top="t('views.home_dashboard.scope')"
-    rounded
-    size="small"
-    severity="secondary"
-    :aria-label="t('views.home_dashboard.scope')"
-    @click="menuRef?.toggleMenu($event)"
-  >
+  <Button v-tooltip.top="t('common.noun.room')" rounded size="small" severity="secondary" :aria-label="t('common.noun.room')" @click="menuRef?.toggleMenu($event)">
     <template #icon>
       <i-mdi:door-open />
     </template>
@@ -37,7 +30,7 @@ const items = computed<MenuItem[]>(() =>
     .map((tab) => ({
       key: tab.id,
       icon: tab.id === HOME_PAGE ? HomeIcon : RoomIcon,
-      label: tab.id === HOME_PAGE ? t('views.home_dashboard.scope_all') : tab.name,
+      label: tab.id === HOME_PAGE ? t('home.room.all') : tab.name,
       active: props.scope === tab.id,
       onClick: () => emit('update', { room: tab.id }),
     })),

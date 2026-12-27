@@ -13,15 +13,15 @@
           v-if="isActionOn(state)"
           class="home-action-details__resume"
           show-label
-          :label="say(state.action, 'back')"
+          :label="say(state.action, 'end')"
           :color="HOME_ACTION_LOOKS[state.action].color"
           :interactive="!state.pending"
           @click="emit('back', state.action)"
         />
       </CuiHomeStatusRow>
 
-      <p v-if="state.mode === 'na'" class="home-action-details__hint">{{ t(`views.home_dashboard.actions.na_hint.${state.reason}`) }}</p>
-      <div v-else class="home-action-details__durations" role="group" :aria-label="say(state.action, 'go_for')">
+      <p v-if="state.mode === 'na'" class="home-action-details__hint">{{ t(`quick_actions.unavailable.${state.reason!}_hint`) }}</p>
+      <div v-else class="home-action-details__durations" role="group" :aria-label="say(state.action, 'start_for_label')">
         <CuiTileHoldAction
           v-for="minutes in state.durations"
           :key="minutes"
@@ -37,7 +37,7 @@
           show-label
           :icon="PlusIcon"
           :label="durationLabel(EXTEND_MINUTES)"
-          :aria-label="t('views.home_dashboard.actions.extend')"
+          :aria-label="t('quick_actions.menu.extend')"
           :interactive="!state.pending"
           @click="emit('extend', state.action)"
         />
@@ -69,7 +69,7 @@ const props = defineProps<CuiHomeActionDetailsProps>();
 const emit = defineEmits<CuiHomeActionDetailsEmits>();
 
 const { t } = useI18n();
-const { say, goLabel, durationLabel, onText, summaryOf } = useActionText();
+const { say, goLabel, durationLabel, onText, statusText, summaryOf } = useActionText();
 
 const cameras = computed(() => {
   const all = new Map(props.states.flatMap((state) => state.cameras.map((row) => [row.camera._id, row.camera] as const)));
@@ -77,13 +77,13 @@ const cameras = computed(() => {
 });
 
 function cameraState(camera: DBCamera): string {
-  const on = props.states.flatMap((state) => {
-    const row = state.cameras.find((entry) => entry.camera._id === camera._id);
-    return row?.on ? [{ action: state.action, text: onText(state.action, row) }] : [];
+  const on = props.states.flatMap(({ action, cameras: rows }) => {
+    const row = rows.find((entry) => entry.camera._id === camera._id);
+    return row?.on ? [{ action, row }] : [];
   });
-  if (props.states.length === 1) return on[0]?.text ?? say(props.states[0]!.action, 'idle');
-  if (!on.length) return t('views.home_dashboard.actions.all_running_title');
-  return on.map(({ action, text }) => t('views.home_dashboard.actions.member_state', { title: say(action, 'title'), state: text })).join(', ');
+  if (props.states.length === 1) return on[0] ? onText(on[0].action, on[0].row) : say(props.states[0]!.action, 'idle');
+  if (!on.length) return t('quick_actions.menu.all_running_title');
+  return on.map(({ action, row }) => statusText(action, row)).join(', ');
 }
 </script>
 

@@ -5,7 +5,7 @@
     </CuiTopbarSlot>
 
     <CuiTopbarSlot position="center">
-      <span class="font-semibold text-xl truncate">{{ $t('views.plugin.title') }}</span>
+      <span class="font-semibold text-xl truncate">{{ $t('common.noun.plugin') }}</span>
     </CuiTopbarSlot>
 
     <div
@@ -27,7 +27,7 @@
       </div>
 
       <div class="lg:col-span-1 lg:row-span-3 order-2">
-        <span class="lg:!hidden card-title">{{ $t('views.plugin.settings') }}</span>
+        <span class="lg:!hidden card-title">{{ $t('common.section.settings') }}</span>
         <Card
           class="cui-card !h-auto lg:!h-full"
           :class="{
@@ -40,23 +40,23 @@
             </div>
 
             <div v-else>
-              <h3 class="hidden lg:block text-base font-semibold border-b-[1px] border-color mb-3 pb-3">{{ $t('views.plugin.settings') }}</h3>
+              <h3 class="hidden lg:block text-base font-semibold border-b-[1px] border-color mb-3 pb-3">{{ $t('common.section.settings') }}</h3>
 
               <div v-if="plugin?.disabled" class="flex items-center justify-center w-full h-full text-muted text-sm">
-                <span>{{ $t('views.plugin.disabled_info') }}</span>
+                <span>{{ $t('plugins.page.disabled') }}</span>
               </div>
 
               <div v-else-if="isPluginStarting" class="flex items-center justify-center gap-2 w-full h-full text-muted text-sm">
                 <ProgressSpinner class="w-4 h-4 m-0" stroke-width="5" />
-                <span>{{ $t('views.plugin.starting') }}</span>
+                <span>{{ $t('plugins.page.starting') }}</span>
               </div>
 
               <div v-else-if="!isPluginRunning" class="flex items-center justify-center w-full h-full text-muted text-sm">
-                <span>{{ $t('views.plugin.not_running') }}</span>
+                <span>{{ $t('plugins.page.not_running') }}</span>
               </div>
 
               <div v-else-if="!segments.length" class="flex items-center justify-center w-full h-full text-muted text-sm">
-                <span>{{ $t('views.plugin.no_settings') }}</span>
+                <span>{{ $t('plugins.page.no_settings') }}</span>
               </div>
 
               <Tabs v-else v-model:value="currentTab" scrollable>
@@ -89,12 +89,8 @@
                     <div v-if="(slotProps as any).active" :class="(slotProps as any).class" v-bind="(slotProps as any).a11yAttrs">
                       <div v-if="segment.name === 'settings'" class="w-full h-full">
                         <div v-if="isNvr" class="flex flex-col items-center justify-center w-full h-full text-muted text-sm gap-3 text-center">
-                          <span>{{ $t('views.plugin.nvr_settings_hint') }}</span>
-                          <Button
-                            class="cui-button-medium whitespace-nowrap"
-                            :label="$t('views.plugin.nvr_settings_button')"
-                            @click="$router.push('/settings/recordings')"
-                          >
+                          <span>{{ $t('plugins.page.nvr_settings_hint') }}</span>
+                          <Button class="cui-button-medium whitespace-nowrap" :label="$t('plugins.page.nvr_settings_open')" @click="$router.push('/settings/recordings')">
                             <template #icon>
                               <i-mdi:cog-outline class="w-4 h-4" />
                             </template>
@@ -112,7 +108,7 @@
                         />
 
                         <div v-else class="flex items-center justify-center w-full h-full text-muted text-sm">
-                          <span>{{ $t('views.plugin.no_settings') }}</span>
+                          <span>{{ $t('plugins.page.no_settings') }}</span>
                         </div>
                       </div>
 
@@ -131,7 +127,7 @@
 
                       <div v-else-if="segment.name === 'cameras'" class="w-full h-full">
                         <div v-if="!contract?.cameras?.length" class="flex items-center justify-center w-full h-full text-muted text-sm">
-                          <span>{{ $t('views.plugin.no_cameras') }}</span>
+                          <span>{{ $t('cameras.page.empty') }}</span>
                         </div>
 
                         <div v-for="camera in contract.cameras" v-else :key="camera.name" class="cui-list-item">
@@ -164,16 +160,16 @@
 
       <CuiMarkdownPanel
         class="lg:col-span-2 order-3"
-        :title="$t('views.plugin.readme')"
-        :placeholder="$t('views.plugin.no_readme')"
+        :title="$t('plugins.page.readme')"
+        :placeholder="$t('plugins.page.no_readme')"
         :content="readme"
         :loading="readmeLoading"
       />
 
       <CuiMarkdownPanel
         class="lg:col-span-2 order-4"
-        :title="$t('views.plugin.changelog')"
-        :placeholder="$t('views.plugin.no_changelog')"
+        :title="$t('common.section.changelog')"
+        :placeholder="$t('plugins.page.no_changelog')"
         :content="changelog"
         :loading="changelogLoading"
       />
@@ -287,7 +283,7 @@ function isCameraCreatedByPlugin(camera: PluginContractCamera, pluginName: strin
 async function onAction(state: { key: string }): Promise<void> {
   try {
     await storage.setValue(state.key, undefined);
-    toast.add({ severity: 'success', detail: t('components.toast.config_updated'), life: 3000 });
+    toast.add({ severity: 'success', detail: t('common.message.settings_saved'), life: 3000 });
   } catch (error) {
     toast.add({ severity: 'error', detail: error, life: 3000 });
   }
@@ -303,7 +299,7 @@ async function onSubmit(state: { key: string; payload: any }): Promise<void> {
     if (response?.schema?.length) {
       dialog.openComponentDialog<PluginSchemaProps>(PluginSchemaDialog, {
         data: {
-          title: t('components.dialog.title.config'),
+          title: t('common.section.configuration'),
           hideConfirmButton: true,
           contentProps: {
             schemaConfig: { schema: response.schema, config: state.payload },
@@ -321,7 +317,7 @@ async function onSubmit(state: { key: string; payload: any }): Promise<void> {
 async function onFormSubmit(configData: PluginConfig): Promise<void> {
   try {
     await saveConfig(configData);
-    toast.add({ severity: 'success', detail: t('components.toast.config_updated'), life: 3000 });
+    toast.add({ severity: 'success', detail: t('common.message.settings_saved'), life: 3000 });
   } catch (error) {
     toast.add({ severity: 'error', detail: error, life: 3000 });
   }
@@ -437,65 +433,65 @@ watch(
     let interfaceExist = false;
 
     if (showSettingsTab.value) {
-      newSegments.push({ name: 'settings', icon: SettingsIcon, isInterface: false, tooltip: t('views.plugin.settings_tab_tooltip') });
+      newSegments.push({ name: 'settings', icon: SettingsIcon, isInterface: false, tooltip: t('plugins.page.settings') });
     }
 
     if (isPluginRunning.value && pluginContract.value && hasInterface(pluginContract.value, PluginInterface.MotionDetection)) {
       interfaceExist = true;
-      newSegments.push({ name: 'motion_detection', icon: MotionIcon, isInterface: true, tooltip: t('views.plugin.motion_detection_tab_tooltip') });
+      newSegments.push({ name: 'motion_detection', icon: MotionIcon, isInterface: true, tooltip: t('detection.tab.motion_detection') });
     }
 
     if (isPluginRunning.value && pluginContract.value && hasInterface(pluginContract.value, PluginInterface.ObjectDetection)) {
       interfaceExist = true;
-      newSegments.push({ name: 'object_detection', icon: ObjectIcon, isInterface: true, tooltip: t('views.plugin.object_detection_tab_tooltip') });
+      newSegments.push({ name: 'object_detection', icon: ObjectIcon, isInterface: true, tooltip: t('detection.tab.object_detection') });
     }
 
     if (isPluginRunning.value && pluginContract.value && hasInterface(pluginContract.value, PluginInterface.Segmentation)) {
       interfaceExist = true;
-      newSegments.push({ name: 'segmentation', icon: SegmentationIcon, isInterface: true, tooltip: t('views.plugin.segmentation_tab_tooltip') });
+      newSegments.push({ name: 'segmentation', icon: SegmentationIcon, isInterface: true, tooltip: t('detection.tab.segmentation') });
     }
 
     if (isPluginRunning.value && pluginContract.value && hasInterface(pluginContract.value, PluginInterface.AudioDetection)) {
       interfaceExist = true;
-      newSegments.push({ name: 'audio_detection', icon: AudioIcon, isInterface: true, tooltip: t('views.plugin.audio_detection_tab_tooltip') });
+      newSegments.push({ name: 'audio_detection', icon: AudioIcon, isInterface: true, tooltip: t('detection.tab.audio_detection') });
     }
 
     if (isPluginRunning.value && pluginContract.value && hasInterface(pluginContract.value, PluginInterface.FaceDetection)) {
       interfaceExist = true;
-      newSegments.push({ name: 'face_detection', icon: FaceIcon, isInterface: true, tooltip: t('views.plugin.face_detection_tab_tooltip') });
+      newSegments.push({ name: 'face_detection', icon: FaceIcon, isInterface: true, tooltip: t('detection.tab.face_detection') });
     }
 
     if (isPluginRunning.value && pluginContract.value && hasInterface(pluginContract.value, PluginInterface.FaceEmbedding)) {
       interfaceExist = true;
-      newSegments.push({ name: 'face_recognition', icon: FaceRecognitionIcon, isInterface: true, tooltip: t('views.plugin.face_recognition_tab_tooltip') });
+      newSegments.push({ name: 'face_recognition', icon: FaceRecognitionIcon, isInterface: true, tooltip: t('detection.tab.face_recognition') });
     }
 
     if (isPluginRunning.value && pluginContract.value && hasInterface(pluginContract.value, PluginInterface.PersonEmbedding)) {
       interfaceExist = true;
-      newSegments.push({ name: 'person_embedding', icon: PersonEmbeddingIcon, isInterface: true, tooltip: t('views.plugin.person_embedding_tab_tooltip') });
+      newSegments.push({ name: 'person_embedding', icon: PersonEmbeddingIcon, isInterface: true, tooltip: t('detection.tab.person_embedding') });
     }
 
     if (isPluginRunning.value && pluginContract.value && hasInterface(pluginContract.value, PluginInterface.LicensePlateDetection)) {
       interfaceExist = true;
-      newSegments.push({ name: 'license_plate_detection', icon: PlateIcon, isInterface: true, tooltip: t('views.plugin.license_plate_detection_tab_tooltip') });
+      newSegments.push({ name: 'license_plate_detection', icon: PlateIcon, isInterface: true, tooltip: t('detection.tab.license_plate_detection') });
     }
 
     if (isPluginRunning.value && pluginContract.value && hasInterface(pluginContract.value, PluginInterface.ClassifierDetection)) {
       interfaceExist = true;
-      newSegments.push({ name: 'classifier_detection', icon: ClassifyIcon, isInterface: true, tooltip: t('views.plugin.classifier_detection_tab_tooltip') });
+      newSegments.push({ name: 'classifier_detection', icon: ClassifyIcon, isInterface: true, tooltip: t('detection.tab.classifier_detection') });
     }
 
     if (isPluginRunning.value && pluginContract.value && hasInterface(pluginContract.value, PluginInterface.ClipDetection)) {
       interfaceExist = true;
-      newSegments.push({ name: 'clip_detection', icon: TextAaIcon, isInterface: true, tooltip: t('views.plugin.clip_detection_tab_tooltip') });
+      newSegments.push({ name: 'clip_detection', icon: TextAaIcon, isInterface: true, tooltip: t('detection.tab.clip_detection') });
     }
 
     if (isPluginRunning.value && pluginContract.value && hasInterface(pluginContract.value, PluginInterface.Notifier)) {
       interfaceExist = true;
-      newSegments.push({ name: 'notification', icon: BellIcon, isInterface: true, tooltip: t('views.plugin.notification_tab_tooltip') });
+      newSegments.push({ name: 'notification', icon: BellIcon, isInterface: true, tooltip: t('common.noun.notifications') });
     }
     if (assignable.value) {
-      newSegments.push({ name: 'cameras', icon: CctvIcon, isInterface: false, tooltip: t('views.plugin.cameras_tab_tooltip') });
+      newSegments.push({ name: 'cameras', icon: CctvIcon, isInterface: false, tooltip: t('plugins.page.camera_assignment') });
     }
 
     if (contract.value?.cameras.length) {

@@ -1,13 +1,13 @@
 <template>
-  <CuiTilePanel fit :icon :title="name" :state="t(`components.camera_options.sensor_type_${sensor.type}`)" :color :active="wantsArmed || triggered" :offline="!online">
+  <CuiTilePanel fit :icon :title="name" :state="t(`sensor_types.type.${sensor.type}`)" :color :active="wantsArmed || triggered" :offline="!online">
     <div class="flex flex-col items-center gap-4">
       <CuiAlarmScene class="tile-art" :icon :active="triggered" :calm />
 
       <div v-if="!disabled" class="flex flex-wrap justify-center gap-4">
-        <CuiTileControl :caption="t('components.sensor_tile.disarm')">
+        <CuiTileControl :caption="t('sensor_controls.securitySystem.disarm')">
           <CuiHoldButton
             :icon="DisarmIcon"
-            :label="t('components.sensor_tile.disarm')"
+            :label="t('sensor_controls.securitySystem.disarm')"
             :active="!wantsArmed && !triggered"
             :guarded
             :interactive
@@ -20,7 +20,7 @@
         </CuiTileControl>
       </div>
       <span v-if="!disabled" class="text-xs text-muted security-large__hint" :class="{ 'security-large__hint--shown': hint }">{{
-        t('components.sensor_tile.hold_to_disarm')
+        t('sensor_controls.securitySystem.hold_to_disarm')
       }}</span>
 
       <CuiTileReading :state="stateText" :detail="sinceText ?? ''" />

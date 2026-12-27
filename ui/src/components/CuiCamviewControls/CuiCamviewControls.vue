@@ -22,11 +22,11 @@
         </div>
 
         <Button
-          v-tooltip.top="{ value: $t('components.form.tooltip.intercom') }"
+          v-tooltip.top="{ value: $t('live.player.two_way_audio') }"
           rounded
           :disabled="disabled || !micAvailable"
           :loading="micLoading"
-          :aria-label="$t('components.form.tooltip.intercom')"
+          :aria-label="$t('live.player.two_way_audio')"
           :aria-pressed="micActive"
           class="camview-mic"
           :class="{ 'camview-mic-active': micActive }"

@@ -1,9 +1,9 @@
 <template>
   <div class="flex flex-col gap-6">
-    <p class="text-muted">{{ $t('views.settings.security.setup_confirm') }}</p>
+    <p class="text-muted">{{ $t('account.two_factor.set_up_confirm') }}</p>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ $t('components.form.label.current_password') }}</label>
+      <label class="cui-label">{{ $t('account.password.current') }}</label>
       <InputGroup>
         <Password v-model="currentPassword" :feedback="false" toggle-mask />
       </InputGroup>

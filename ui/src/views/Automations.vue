@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col">
     <h1 v-if="!phoneChrome" class="page-title">
-      {{ t('views.automations.title') }}
+      {{ t('common.noun.automations') }}
     </h1>
 
     <CuiTopbarSlot position="left">
@@ -13,11 +13,11 @@
         <InputIcon>
           <i-carbon:search class="w-4 h-4" />
         </InputIcon>
-        <InputText v-model="searchQuery" :placeholder="t('views.automations.search')" class="w-full" />
+        <InputText v-model="searchQuery" :placeholder="t('automations.page.search')" class="w-full" />
       </IconField>
       <Button
         v-if="isAdmin"
-        v-tooltip.left="{ value: t('views.automations.browse_community') }"
+        v-tooltip.left="{ value: t('automations.store.browse') }"
         severity="secondary"
         outlined
         class="cui-button cui-button-field shrink-0"
@@ -28,7 +28,7 @@
         </template>
       </Button>
       <Button
-        v-tooltip="{ value: t('views.automations.import_blueprint') }"
+        v-tooltip="{ value: t('automations.blueprint.import_file') }"
         severity="secondary"
         outlined
         class="cui-button cui-button-field shrink-0"
@@ -40,7 +40,7 @@
       </Button>
       <Button
         v-if="isAdmin"
-        v-tooltip="{ value: t('views.automations.variables') }"
+        v-tooltip="{ value: t('automations.variable.title') }"
         severity="secondary"
         outlined
         class="cui-button cui-button-field shrink-0"
@@ -87,7 +87,7 @@
         />
       </div>
 
-      <CuiEmptyState v-else key="empty" :title="t('views.automations.no_automations')" :hint="t('views.automations.no_automations_hint')">
+      <CuiEmptyState v-else key="empty" :title="t('automations.page.empty')" :hint="t('automations.page.empty_hint')">
         <template #icon>
           <i-material-symbols:automation />
         </template>
@@ -99,14 +99,14 @@
         v-if="selectionMode || (isAdmin && flows.length)"
         v-model:open="selectionMode"
         :count="selectedIds.size"
-        :label="t('views.automations.select')"
-        :close-label="t('components.form.tooltip.cancel_selection')"
+        :label="t('automations.page.select')"
+        :close-label="t('common.action.cancel_selection')"
         @select-all="!allSelected && toggleSelectAll()"
         @delete="confirmBulkDelete"
       >
         <CuiFloatingButton
           v-if="selectedIds.size"
-          :tooltip-props="{ value: t('views.automations.delete_selected') }"
+          :tooltip-props="{ value: t('common.action.delete_selected') }"
           :button-props="{ severity: 'danger', disabled: bulkBusy }"
           :icon="TrashIcon"
           :icon-props="{ width: '100%', height: '100%' }"
@@ -114,14 +114,14 @@
         />
         <CuiFloatingButton
           v-if="selectedIds.size"
-          :tooltip-props="{ value: allSelectedDisabled ? t('views.automations.enable_selected') : t('views.automations.disable_selected') }"
+          :tooltip-props="{ value: allSelectedDisabled ? t('common.action.enable_selected') : t('common.action.disable_selected') }"
           :button-props="{ severity: 'secondary', disabled: bulkBusy }"
           :icon="allSelectedDisabled ? PlayIcon : PauseIcon"
           :icon-props="{ width: '100%', height: '100%' }"
           @click="bulkToggleEnabled"
         />
         <CuiFloatingButton
-          :tooltip-props="{ value: allSelected ? t('views.automations.deselect_all') : t('views.automations.select_all') }"
+          :tooltip-props="{ value: allSelected ? t('common.action.deselect_all') : t('common.action.select_all') }"
           :button-props="{ severity: allSelected ? 'primary' : 'secondary' }"
           :icon="SelectAllIcon"
           :icon-props="{ width: '100%', height: '100%' }"
@@ -129,7 +129,7 @@
         />
       </CuiFabMenu>
       <CuiFloatingButton
-        :tooltip-props="{ value: t('views.automations.create') }"
+        :tooltip-props="{ value: t('automations.page.create') }"
         :button-props="{ class: 'text-white' }"
         :icon="PlusIcon"
         :icon-props="{ width: '30px', height: '30px' }"
@@ -217,10 +217,10 @@ function flowMenuItems(entry: HTMLElement): MenuItem[] {
   const id = entry.dataset.flowId;
   if (!id) return [];
   return [
-    { key: 'edit', label: t('components.form.button.edit'), icon: EditIcon, onClick: () => openFlow(id) },
-    { key: 'history', label: t('views.automations.run_history'), icon: HistoryIcon, onClick: () => openRunHistory(id) },
-    { key: 'select', label: t('components.form.button.select'), icon: CheckCircleIcon, onClick: () => selectFlow(id) },
-    { key: 'delete', label: t('views.automations.delete'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => confirmDelete([id]) },
+    { key: 'edit', label: t('common.action.edit'), icon: EditIcon, onClick: () => openFlow(id) },
+    { key: 'history', label: t('common.section.history'), icon: HistoryIcon, onClick: () => openRunHistory(id) },
+    { key: 'select', label: t('common.action.select'), icon: CheckCircleIcon, onClick: () => selectFlow(id) },
+    { key: 'delete', label: t('automations.delete.action'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => confirmDelete([id]) },
   ];
 }
 
@@ -262,9 +262,9 @@ function confirmBulkDelete() {
 function confirmDelete(ids: string[]) {
   dialog.openTextDialog({
     data: {
-      title: t('views.automations.delete'),
-      contentText: t('views.automations.delete_selected_confirm', { count: ids.length }),
-      confirmText: t('views.automations.delete'),
+      title: t('automations.delete.action'),
+      contentText: t('automations.delete.confirm_selected', { count: ids.length }),
+      confirmText: t('automations.delete.action'),
       confirmButtonProps: { severity: 'danger' },
       loading: isDeleting,
     },
@@ -273,7 +273,7 @@ function confirmDelete(ids: string[]) {
       try {
         const { failed } = await bulkRemoveFlows({ ids });
         if (failed.length) {
-          toast.add({ severity: 'error', detail: t('views.automations.delete_selected_failed', { count: failed.length }), life: 5000 });
+          toast.add({ severity: 'error', detail: t('automations.delete.failed', { count: failed.length }), life: 5000 });
         }
         exitSelectionMode();
       } finally {
@@ -294,7 +294,7 @@ function createNewFlow() {
 function openStore() {
   dialog.openComponentDialog(AutomationStoreDialog, {
     data: {
-      title: t('views.automations.browse_community'),
+      title: t('automations.store.browse'),
       contentProps: {},
       hideConfirmButton: true,
       fullscreen: true,
@@ -306,8 +306,8 @@ function openImportWizard(blueprint: AutomationStoreBlueprint) {
   // loose generic, DeepMaybeRef over the vue flow node type is too deep to instantiate
   dialog.openComponentDialog<Record<string, unknown>>(AutomationImportDialog, {
     data: {
-      title: t('components.automation_import.title'),
-      confirmText: t('components.automation_import.import'),
+      title: t('automations.blueprint.title'),
+      confirmText: t('automations.blueprint.import'),
       contentProps: { blueprint },
     },
   });
@@ -316,7 +316,7 @@ function openImportWizard(blueprint: AutomationStoreBlueprint) {
 function openRunHistory(flowId: string) {
   dialog.openComponentDialog<CuiAutomationRunsDialogProps>(CuiAutomationRunsDialog, {
     data: {
-      title: t('views.automations.run_history'),
+      title: t('common.section.history'),
       contentProps: { flowId },
       hideConfirmButton: true,
     },
@@ -326,7 +326,7 @@ function openRunHistory(flowId: string) {
 function openVariables() {
   dialog.openComponentDialog(CuiAutomationVariablesDialog, {
     data: {
-      title: t('views.automations.variables'),
+      title: t('automations.variable.title'),
       contentProps: {},
       hideConfirmButton: true,
     },
@@ -346,13 +346,13 @@ async function onFileSelected(event: Event) {
     const blueprint = JSON.parse(text) as AutomationStoreBlueprint;
 
     if (!blueprint.version || !blueprint.nodes || !blueprint.edges) {
-      toast.add({ severity: 'error', detail: t('views.automations.import_invalid'), life: 3000 });
+      toast.add({ severity: 'error', detail: t('automations.blueprint.invalid_file'), life: 3000 });
       return;
     }
 
     openImportWizard(blueprint);
   } catch {
-    toast.add({ severity: 'error', detail: t('views.automations.import_invalid'), life: 3000 });
+    toast.add({ severity: 'error', detail: t('automations.blueprint.invalid_file'), life: 3000 });
   }
 
   if (fileInputRef.value) fileInputRef.value.value = '';

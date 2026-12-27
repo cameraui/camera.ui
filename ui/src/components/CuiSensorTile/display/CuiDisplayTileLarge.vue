@@ -1,11 +1,11 @@
 <template>
-  <CuiTilePanel fit :icon :title="name" :state="t(`components.camera_options.sensor_type_${sensor.type}`)" :color :active="!!shown" :offline="!online">
+  <CuiTilePanel fit :icon :title="name" :state="t(`sensor_types.type.${sensor.type}`)" :color :active="!!shown" :offline="!online">
     <div class="flex flex-col items-center gap-4">
-      <CuiDisplayScreen :text="shown" :empty="t('components.sensor_state.empty')" />
+      <CuiDisplayScreen :text="shown" :empty="t('sensor_states.display.empty')" />
 
       <form v-if="!disabled" class="flex gap-2 w-full" @submit.prevent="submit">
-        <InputText v-model="draft" :maxlength="maxLength" :placeholder="t('components.sensor_tile.message')" size="small" fluid :disabled="!interactive" />
-        <Button type="submit" size="small" :label="t('components.sensor_tile.show')" :disabled="!interactive || !draft.trim()" />
+        <InputText v-model="draft" :maxlength="maxLength" :placeholder="t('sensor_controls.display.message')" size="small" fluid :disabled="!interactive" />
+        <Button type="submit" size="small" :label="t('sensor_controls.display.show')" :disabled="!interactive || !draft.trim()" />
       </form>
 
       <CuiTileChips
@@ -33,15 +33,7 @@
         <span v-else class="text-sm font-semibold tabular-nums">{{ durationLabel(duration.value.value) }}</span>
       </div>
 
-      <Button
-        v-if="shown && !disabled"
-        text
-        severity="secondary"
-        size="small"
-        :label="t('components.sensor_tile.clear_display')"
-        :disabled="!interactive"
-        @click="clear"
-      />
+      <Button v-if="shown && !disabled" text severity="secondary" size="small" :label="t('sensor_controls.display.clear')" :disabled="!interactive" @click="clear" />
     </div>
   </CuiTilePanel>
 </template>
@@ -49,6 +41,7 @@
 <script setup lang="ts">
 import { DisplayProperty } from '@camera.ui/sdk';
 
+import { formatUnit } from '@/common/format.js';
 import { sensorIcon } from '@/common/sensorDisplay.js';
 
 import CuiTileChips from '../frame/CuiTileChips.vue';
@@ -85,8 +78,8 @@ function submit() {
 }
 
 function durationLabel(seconds: number): string {
-  if (seconds === 0) return t('components.sensor_tile.until_cleared');
-  if (seconds < 60) return t('components.sensor_tile.seconds', { count: seconds });
-  return t('components.sensor_tile.minutes', { count: Math.round(seconds / 60) });
+  if (seconds === 0) return t('sensor_controls.display.until_cleared');
+  if (seconds < 60) return formatUnit(seconds, 'second');
+  return formatUnit(Math.round(seconds / 60), 'minute');
 }
 </script>

@@ -82,7 +82,7 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
   const items = computed<MenuItem[]>(() => {
     const menuItems: MenuItem[] = [
       {
-        label: t('components.plugin_card.update'),
+        label: t('common.action.update'),
         icon: UpdateIcon,
         hide: !pluginUpdate.value?.updateAvailable,
         buttonProps: {
@@ -100,17 +100,17 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
         },
       },
       {
-        label: t('components.plugin_card.settings'),
+        label: t('common.section.settings'),
         icon: SettingsIcon,
         to: `/plugins/${plugin.value.pluginName}`,
       },
       {
-        label: t('components.form.tooltip.console'),
+        label: t('navigation.page.console'),
         icon: ConsoleIcon,
         onClick: () => openDialog('console'),
       },
       {
-        label: t('components.plugin_card.select_version'),
+        label: t('plugins.card.select_version'),
         icon: VersionsIcon,
         hide: plugin.value.private,
         buttonProps: {
@@ -121,7 +121,7 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
         },
       },
       {
-        label: isPluginStopped.value ? t('components.plugin_card.start') : t('components.plugin_card.stop'),
+        label: isPluginStopped.value ? t('plugins.card.start') : t('common.action.stop'),
         icon: isPluginStopped.value ? PlayIcon : StopIcon,
         hide: plugin.value.disabled,
         buttonProps: {
@@ -136,7 +136,7 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
         },
       },
       {
-        label: t('components.plugin_card.restart'),
+        label: t('common.action.restart'),
         icon: RestartIcon,
         hide: isPluginStopped.value,
         buttonProps: {
@@ -147,13 +147,13 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
         },
       },
       {
-        label: t('components.form.button.select'),
+        label: t('common.action.select'),
         icon: SelectIcon,
         hide: !onSelect,
         onClick: () => onSelect?.(),
       },
       {
-        label: t('components.plugin_card.uninstall'),
+        label: t('common.action.uninstall'),
         icon: TrashIcon,
         iconProps: {
           class: 'text-red-500',
@@ -208,7 +208,7 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
   function openUpdateProgress() {
     dialog.openComponentDialog<PluginUpdateProgressProps>(PluginUpdateProgressDialog, {
       data: {
-        title: t('components.plugin_card.update_progress_title', { name: plugin.value.displayName }),
+        title: t('plugins.card.updating', { name: plugin.value.displayName }),
         hideConfirmButton: true,
         contentProps: {
           pluginName: plugin.value.pluginName,
@@ -252,8 +252,8 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
       case 'console':
         dialog.openComponentDialog<PluginConsoleProps>(PluginConsoleDialog, {
           data: {
-            title: t('components.dialog.title.log'),
-            confirmText: t('components.form.button.download'),
+            title: t('common.section.log'),
+            confirmText: t('common.action.download'),
             loading: isLoading,
             stayActive: true,
             contentProps: {
@@ -268,8 +268,8 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
       case 'install':
         dialog.openComponentDialog<VersionsHandlerProps>(VersionsHandlerDialog, {
           data: {
-            title: t('components.dialog.title.install_version'),
-            confirmText: type === 'install' ? t('components.form.button.restart') : t('components.form.button.install'),
+            title: t('plugins.install.version_title'),
+            confirmText: type === 'install' ? t('common.action.restart') : t('common.action.install'),
             loading: isLoading,
             contentProps: {
               target: unref(plugin),
@@ -281,9 +281,9 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
       case 'restart':
         dialog.openTextDialog({
           data: {
-            title: t('components.dialog.title.confirm'),
-            contentText: t('components.dialog.message.confirm_restart_plugin'),
-            confirmText: t('components.form.button.restart'),
+            title: t('common.message.confirm'),
+            contentText: t('plugins.card.restart_confirm'),
+            confirmText: t('common.action.restart'),
           },
           onConfirm: () => {
             restartPlugin({ pluginName: plugin.value.pluginName });
@@ -293,8 +293,8 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
       case 'uninstall':
         dialog.openComponentDialog<VersionsHandlerProps>(VersionsHandlerDialog, {
           data: {
-            title: t('components.dialog.title.confirm'),
-            confirmText: t('components.form.button.uninstall'),
+            title: t('common.message.confirm'),
+            confirmText: t('common.action.uninstall'),
             confirmButtonProps: {
               severity: 'danger',
             },

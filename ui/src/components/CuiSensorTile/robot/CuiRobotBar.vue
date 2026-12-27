@@ -36,7 +36,7 @@ const { t } = useI18n();
 const main = computed(() => mainCommand(props.commands, props.busy));
 
 function label(command: string): string {
-  return t(`components.automation_nodes.${props.type}_state_${command}`);
+  return t(`sensor_controls.${props.type}.${command}`);
 }
 </script>
 

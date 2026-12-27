@@ -16,118 +16,11 @@ export function isNoTargetError(err: unknown): boolean {
   return axios.isCancel(err) && err.message === 'http-transport: no target';
 }
 
-export interface FormattedTimestamp {
-  timestamp: number;
-  formattedTime: string;
-}
-
-export function formatDate(date: number | Date, type = 'ddd., D. MMM. YY'): string {
-  if (typeof date === 'number') {
-    date = new Date(date);
-  }
-
-  return useDateFormat(date, type).value;
-}
-
-export function formatTimestamp(timestamp: number, hideSeconds?: boolean): FormattedTimestamp {
-  let formattedTime = useDateFormat(timestamp, 'HH:mm:ss').value;
-
-  if (hideSeconds) {
-    formattedTime = useDateFormat(timestamp, 'HH:mm').value;
-  }
-
-  return {
-    timestamp,
-    formattedTime,
-  };
-}
-
 export function formatCountdown(ms: number): string {
   const totalSec = Math.max(0, Math.floor(ms / 1000));
   const minutes = Math.floor(totalSec / 60);
   const seconds = totalSec % 60;
   return `${minutes}:${seconds.toString().padStart(2, '0')}`;
-}
-
-export function formatCardTime(ms: number): string {
-  return withCardDate(ms, formatClock(ms));
-}
-
-export function formatCardTimeRange(startMs: number, endMs: number): string {
-  return withCardDate(startMs, formatTimeRange(startMs, endMs));
-}
-
-export function formatDayTime(ms: number, locale: string): string {
-  const sameDay = new Date(ms).toDateString() === new Date().toDateString();
-  return new Intl.DateTimeFormat(locale, { weekday: sameDay ? undefined : 'short', hour: '2-digit', minute: '2-digit' }).format(ms);
-}
-
-export function formatTimeRange(startMs: number, endMs: number): string {
-  const start = formatClock(startMs);
-  const end = formatClock(endMs);
-  return start === end ? start : `${start}–${end}`;
-}
-
-function formatClock(ms: number): string {
-  return new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-}
-
-function withCardDate(ms: number, time: string): string {
-  const date = new Date(ms);
-  if (date.toDateString() === new Date().toDateString()) return time;
-  return `${date.toLocaleDateString([], { month: 'short', day: 'numeric' })} ${time}`;
-}
-
-export function formatRelativeTime(value: string | number | Date, now = Date.now()): string {
-  const date = value instanceof Date ? value : new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return '';
-  }
-
-  const seconds = Math.round((date.getTime() - now) / 1000);
-  const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
-
-  const divisions: [Intl.RelativeTimeFormatUnit, number][] = [
-    ['year', 60 * 60 * 24 * 365],
-    ['month', 60 * 60 * 24 * 30],
-    ['week', 60 * 60 * 24 * 7],
-    ['day', 60 * 60 * 24],
-    ['hour', 60 * 60],
-    ['minute', 60],
-    ['second', 1],
-  ];
-
-  for (const [unit, secondsInUnit] of divisions) {
-    if (Math.abs(seconds) >= secondsInUnit || unit === 'second') {
-      return rtf.format(Math.round(seconds / secondsInUnit), unit);
-    }
-  }
-
-  return rtf.format(0, 'second');
-}
-
-export function formatCompactNumber(value: number): string {
-  return new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 }).format(value);
-}
-
-export function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  const units = ['KB', 'MB', 'GB', 'TB'];
-  let value = bytes;
-  let unit = -1;
-  do {
-    value /= 1024;
-    unit++;
-  } while (value >= 1024 && unit < units.length - 1);
-  return `${value.toFixed(1)} ${units[unit]}`;
-}
-
-export function formatStorageSize(bytes: number): string {
-  if (bytes >= 1e12) return `${(bytes / 1e12).toFixed(2)} TB`;
-  if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(2)} GB`;
-  if (bytes >= 1e6) return `${(bytes / 1e6).toFixed(0)} MB`;
-  return `${(bytes / 1e3).toFixed(0)} KB`;
 }
 
 export function notificationImageUrl(imageUrl?: string): string | undefined {

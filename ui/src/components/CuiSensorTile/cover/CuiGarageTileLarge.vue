@@ -57,7 +57,7 @@ const icon = computed(() => sensorIcon(props.sensor.type, props.sensor));
 
 const { progress, holding, hint, onKey } = useGaragePress(dialEl, cover, () => interactive.value);
 
-const caption = computed(() => t(`components.sensor_tile.${wantsOpen.value ? 'tap_to_close' : 'hold_to_open'}`));
+const caption = computed(() => t(`sensor_controls.cover.${wantsOpen.value ? 'tap_to_close' : 'hold_to_open'}`));
 </script>
 
 <style scoped>

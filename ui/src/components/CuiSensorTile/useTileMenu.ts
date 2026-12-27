@@ -11,10 +11,7 @@ export function useTileMenu(root: MaybeElementRef, opener: () => HTMLElement | n
     enabled: () => !!menu() && !!opener(),
     items: () => {
       const extra = menu();
-      return [
-        { key: 'details', label: t('components.sensor_tile.details'), icon: DetailsIcon, onClick: () => opener()?.click() },
-        ...(Array.isArray(extra) ? extra : []),
-      ];
+      return [{ key: 'details', label: t('common.section.details'), icon: DetailsIcon, onClick: () => opener()?.click() }, ...(Array.isArray(extra) ? extra : [])];
     },
   });
 }

@@ -6,30 +6,30 @@
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <CuiToggleRow :label="$t('views.settings.beta_updates')" :hint="$t('views.settings.beta_updates_info')" label-for="betaChannel">
+              <CuiToggleRow :label="$t('updates.app.beta')" :hint="$t('updates.app.beta_hint')" label-for="betaChannel">
                 <ToggleSwitch input-id="betaChannel" :model-value="isBeta" @update:model-value="onBetaToggle" />
               </CuiToggleRow>
 
-              <CuiToggleRow v-if="isElectronApp" plain :label="$t('views.settings.app')" :hint="$t('views.settings.app_info')">
+              <CuiToggleRow v-if="isElectronApp" plain :label="$t('common.noun.app')" :hint="$t('updates.app.version_hint')">
                 <ProgressSpinner v-if="isLoading" class="w-[15px] h-[15px] m-0" stroke-width="5" />
                 <span v-else class="text-sm font-bold">v{{ currentElectronVersion }}</span>
               </CuiToggleRow>
 
-              <CuiToggleRow v-if="isCapacitor && appVersion" plain :label="$t('views.settings.app')" :hint="$t('views.settings.app_info')">
+              <CuiToggleRow v-if="isCapacitor && appVersion" plain :label="$t('common.noun.app')" :hint="$t('updates.app.version_hint')">
                 <span class="text-sm font-bold">
                   v{{ appVersion }}<span v-if="nativeVersion && nativeVersion !== appVersion" class="text-muted font-normal"> ({{ nativeVersion }})</span>
                 </span>
               </CuiToggleRow>
 
-              <CuiToggleRow plain :label="$t('views.settings.server')" :hint="$t('views.settings.server_version_info')">
+              <CuiToggleRow plain :label="$t('common.noun.server')" :hint="$t('updates.app.server_version_hint')">
                 <ProgressSpinner v-if="isLoading" class="w-[15px] h-[15px] m-0" stroke-width="5" />
                 <span v-else class="text-sm font-bold">
                   v{{ currentVersion }}<template v-if="restartRequired"> &rarr; v{{ installedVersion }}</template>
                 </span>
               </CuiToggleRow>
 
-              <CuiToggleRow v-if="lastBackupAt !== undefined" plain :label="$t('views.settings.backup_last')" :hint="$t('views.settings.backup_last_info')">
-                <span class="text-sm font-bold">{{ lastBackupAt ? formatRelativeTime(lastBackupAt) : $t('views.settings.backup_last_never') }}</span>
+              <CuiToggleRow v-if="lastBackupAt !== undefined" plain :label="$t('backup.create.last_backup')" :hint="$t('backup.create.last_backup_hint')">
+                <span class="text-sm font-bold">{{ lastBackupAt ? formatRelativeTime(lastBackupAt) : $t('backup.create.no_backup') }}</span>
               </CuiToggleRow>
 
               <div v-if="!isElectronBuild" class="flex w-full items-center gap-2">
@@ -40,17 +40,11 @@
                   :loading="isLoading"
                   :disabled="actionsDisabled"
                   class="cui-button-medium"
-                  :label="`${$t('components.form.button.restart')} (v${installedVersion})`"
+                  :label="$t('system.server.restart_to_version', { version: installedVersion })"
                   @click="openDialog('restart')"
                 />
 
-                <Button
-                  :loading="isLoading"
-                  :disabled="actionsDisabled"
-                  class="cui-button-medium"
-                  :label="$t('components.form.button.manage')"
-                  @click="openDialog('versions')"
-                />
+                <Button :loading="isLoading" :disabled="actionsDisabled" class="cui-button-medium" :label="$t('common.action.manage')" @click="openDialog('versions')" />
               </div>
             </div>
           </template>
@@ -58,15 +52,15 @@
       </div>
 
       <div>
-        <span class="card-title">{{ $t('views.settings.system.instance') }}</span>
+        <span class="card-title">{{ $t('system.instance.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.system.instance_info') }}</span>
+              <span class="text-sm">{{ $t('system.instance.description') }}</span>
 
               <div class="flex flex-col sm:flex-row gap-6">
                 <div class="flex flex-col field-gap flex-1 min-w-0">
-                  <label for="instanceLanguage" class="cui-label">{{ $t('views.settings.system.language') }}</label>
+                  <label for="instanceLanguage" class="cui-label">{{ $t('system.instance.language') }}</label>
                   <Select
                     v-model="instanceLanguage"
                     input-id="instanceLanguage"
@@ -77,24 +71,24 @@
                     filter
                     fluid
                   />
-                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.system.language_hint') }}</Message>
+                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('system.instance.language_hint') }}</Message>
                 </div>
 
                 <div class="flex flex-col field-gap flex-1 min-w-0">
-                  <label for="instanceUnits" class="cui-label">{{ $t('views.settings.system.units') }}</label>
+                  <label for="instanceUnits" class="cui-label">{{ $t('system.instance.units') }}</label>
                   <Select v-model="instanceUnits" input-id="instanceUnits" :options="unitSystemOptions" option-label="label" option-value="value" fluid />
-                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.system.units_hint') }}</Message>
+                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('system.instance.units_hint') }}</Message>
                 </div>
               </div>
 
               <div class="flex flex-col field-gap">
                 <div class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] sm:items-end gap-2">
                   <div class="flex flex-col field-gap min-w-0">
-                    <label for="instanceLatitude" class="cui-label">{{ $t('views.settings.system.latitude') }}</label>
+                    <label for="instanceLatitude" class="cui-label">{{ $t('common.field.latitude') }}</label>
                     <CuiNumberStepper v-model="instanceLatitude" input-id="instanceLatitude" :min="-90" :max="90" :max-fraction-digits="4" :show-buttons="false" fluid />
                   </div>
                   <div class="flex flex-col field-gap min-w-0">
-                    <label for="instanceLongitude" class="cui-label">{{ $t('views.settings.system.longitude') }}</label>
+                    <label for="instanceLongitude" class="cui-label">{{ $t('common.field.longitude') }}</label>
                     <CuiNumberStepper
                       v-model="instanceLongitude"
                       input-id="instanceLongitude"
@@ -109,19 +103,19 @@
                     type="button"
                     severity="secondary"
                     class="cui-button-medium shrink-0"
-                    :label="$t('views.settings.system.location_device')"
+                    :label="$t('system.instance.location_from_device')"
                     :loading="locating"
                     @click="useDeviceLocation"
                   />
                 </div>
-                <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.system.location_hint') }}</Message>
+                <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('system.instance.location_hint') }}</Message>
               </div>
 
               <div class="flex">
                 <Button
                   type="button"
                   class="cui-button-medium ml-auto"
-                  :label="$t('components.form.button.save')"
+                  :label="$t('common.action.save')"
                   :loading="instanceSaving"
                   :disabled="!instanceDirty || instanceSaving"
                   @click="saveInstance"
@@ -133,15 +127,15 @@
       </div>
 
       <div v-if="serverForm">
-        <span class="card-title">{{ $t('views.settings.server') }}</span>
+        <span class="card-title">{{ $t('common.noun.server') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.system.server_info') }}</span>
+              <span class="text-sm">{{ $t('system.network.description') }}</span>
 
               <div class="flex flex-col sm:flex-row gap-6">
                 <div class="flex flex-col field-gap flex-1 min-w-0">
-                  <label for="serverPort" class="cui-label">{{ $t('views.settings.system.port') }}</label>
+                  <label for="serverPort" class="cui-label">{{ $t('system.network.https_port') }}</label>
                   <InputNumber
                     v-model="serverForm.port"
                     input-id="serverPort"
@@ -154,12 +148,12 @@
                   />
                   <span v-if="serverErrors.port" class="cui-input-error">{{ serverErrors.port }}</span>
                   <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                    serverHint('port', 'views.settings.system.port_hint')
+                    serverHint('port', 'system.network.https_port_hint')
                   }}</Message>
                 </div>
 
                 <div class="flex flex-col field-gap flex-1 min-w-0">
-                  <label for="insecurePort" class="cui-label">{{ $t('views.settings.system.insecure_port') }}</label>
+                  <label for="insecurePort" class="cui-label">{{ $t('system.network.http_port') }}</label>
                   <InputNumber
                     v-model="serverForm.insecurePort"
                     input-id="insecurePort"
@@ -172,13 +166,13 @@
                   />
                   <span v-if="serverErrors.insecurePort" class="cui-input-error">{{ serverErrors.insecurePort }}</span>
                   <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                    serverHint('insecurePort', 'views.settings.system.insecure_port_hint')
+                    serverHint('insecurePort', 'system.network.http_port_hint')
                   }}</Message>
                 </div>
               </div>
 
               <div class="flex flex-col field-gap">
-                <label for="serverHost" class="cui-label">{{ $t('views.settings.system.host') }}</label>
+                <label for="serverHost" class="cui-label">{{ $t('common.field.address') }}</label>
                 <Select
                   v-model="serverForm.host"
                   input-id="serverHost"
@@ -189,10 +183,10 @@
                   fluid
                 />
                 <span v-if="serverErrors.host" class="cui-input-error">{{ serverErrors.host }}</span>
-                <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.system.host_hint') }}</Message>
+                <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('system.network.address_hint') }}</Message>
               </div>
 
-              <CuiToggleRow :label="$t('views.settings.system.mdns')" :hint="$t('views.settings.system.mdns_hint')" label-for="serverMdns">
+              <CuiToggleRow :label="$t('system.network.discovery')" :hint="$t('system.network.discovery_hint')" label-for="serverMdns">
                 <ToggleSwitch v-model="serverForm.mdns" input-id="serverMdns" />
               </CuiToggleRow>
 
@@ -200,7 +194,7 @@
                 <Button
                   type="button"
                   class="cui-button-medium ml-auto"
-                  :label="$t('components.form.button.save')"
+                  :label="$t('common.action.save')"
                   :loading="serverSaving === 'server'"
                   :disabled="!serverDirty.server || !!serverSaving"
                   @click="confirmServerSave"
@@ -212,17 +206,17 @@
       </div>
 
       <div v-if="loggingForm">
-        <span class="card-title">{{ $t('views.settings.system.logging') }}</span>
+        <span class="card-title">{{ $t('system.logging.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.system.logging_info') }}</span>
+              <span class="text-sm">{{ $t('system.logging.description') }}</span>
 
               <div class="flex flex-col sm:flex-row gap-6">
                 <div class="flex flex-col field-gap flex-1 min-w-0">
                   <label for="logLevel" class="cui-label">camera.ui</label>
                   <Select v-model="loggingForm.level" input-id="logLevel" :options="logLevelOptions" option-label="label" option-value="value" fluid />
-                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.system.log_level_hint') }}</Message>
+                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('system.logging.server_hint') }}</Message>
                 </div>
 
                 <div class="flex flex-col field-gap flex-1 min-w-0">
@@ -235,7 +229,7 @@
                     option-value="value"
                     fluid
                   />
-                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.system.streaming_log_level_hint') }}</Message>
+                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('system.logging.go2rtc_hint') }}</Message>
                 </div>
               </div>
 
@@ -243,7 +237,7 @@
                 <Button
                   type="button"
                   class="cui-button-medium ml-auto"
-                  :label="$t('components.form.button.save')"
+                  :label="$t('common.action.save')"
                   :loading="loggingSaving === 'logging'"
                   :disabled="!loggingDirty.logging || !!loggingSaving"
                   @click="confirmLoggingSave"
@@ -255,38 +249,38 @@
       </div>
 
       <div v-if="!isElectronApp">
-        <span class="card-title">{{ $t('views.settings.certificate') }}</span>
+        <span class="card-title">{{ $t('system.certificate.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.certificate_info') }}</span>
+              <span class="text-sm">{{ $t('system.certificate.description') }}</span>
 
               <div v-if="canManageCertificate" class="flex flex-col gap-2">
-                <span class="cui-label">{{ $t('views.settings.custom_certificate') }}</span>
+                <span class="cui-label">{{ $t('system.certificate.own') }}</span>
 
                 <Message v-if="certificateState?.problem" severity="error" :closable="false">
-                  {{ $t(`views.settings.certificate_problem_${certificateState.problem.code.replace('-', '_')}`) }}
+                  {{ $t(`system.certificate_problem.${certificateState.problem.code}`) }}
                 </Message>
 
                 <template v-else-if="certificateState?.info">
                   <div class="flex justify-between gap-4 text-sm">
-                    <span class="text-muted shrink-0">{{ $t('views.settings.certificate_names') }}</span>
+                    <span class="text-muted shrink-0">{{ $t('system.certificate.names') }}</span>
                     <span class="text-right break-all">{{ certificateState.info.names.join(', ') }}</span>
                   </div>
                   <div class="flex justify-between gap-4 text-sm">
-                    <span class="text-muted shrink-0">{{ $t('views.settings.certificate_issuer') }}</span>
+                    <span class="text-muted shrink-0">{{ $t('system.certificate.issuer') }}</span>
                     <span class="text-right break-all">{{ certificateState.info.issuer }}</span>
                   </div>
                   <div class="flex justify-between gap-4 text-sm">
-                    <span class="text-muted shrink-0">{{ $t('views.settings.certificate_valid_to') }}</span>
+                    <span class="text-muted shrink-0">{{ $t('system.certificate.valid_until') }}</span>
                     <span class="text-right">{{ certificateState.info.validTo }}</span>
                   </div>
                   <Message v-if="chainMissing" severity="warn" class="mt-2" :closable="false">
-                    {{ $t('views.settings.certificate_chain_missing') }}
+                    {{ $t('system.certificate.chain_missing') }}
                   </Message>
                 </template>
 
-                <span v-else class="text-sm text-muted">{{ $t('views.settings.certificate_none') }}</span>
+                <span v-else class="text-sm text-muted">{{ $t('system.certificate.empty') }}</span>
               </div>
 
               <div class="flex flex-wrap gap-2 ml-auto">
@@ -296,7 +290,7 @@
                   outlined
                   :loading="certificateBusy"
                   class="cui-button-medium"
-                  :label="$t('components.form.button.remove')"
+                  :label="$t('common.action.remove')"
                   @click="confirmDropCertificate"
                 />
                 <Button
@@ -304,14 +298,14 @@
                   :loading="loadingCert || isLoading"
                   :disabled="actionsDisabled"
                   class="cui-button-medium"
-                  :label="$t('components.form.button.download')"
+                  :label="$t('common.action.download')"
                   @click="downloadCert"
                 />
                 <Button
                   v-if="canManageCertificate"
                   :loading="certificateBusy"
                   class="cui-button-medium"
-                  :label="$t('components.form.button.upload')"
+                  :label="$t('common.action.upload')"
                   @click="openCertificateUpload"
                 />
               </div>
@@ -321,19 +315,19 @@
       </div>
 
       <div>
-        <span class="card-title">{{ $t('components.diagnostics.title') }}</span>
+        <span class="card-title">{{ $t('diagnostics.test.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('components.diagnostics.info') }}</span>
-              <Button :disabled="actionsDisabled" class="cui-button-medium ml-auto" :label="$t('components.diagnostics.start')" @click="openDiagnostics" />
+              <span class="text-sm">{{ $t('diagnostics.test.description') }}</span>
+              <Button :disabled="actionsDisabled" class="cui-button-medium ml-auto" :label="$t('diagnostics.test.start')" @click="openDiagnostics" />
             </div>
           </template>
         </Card>
       </div>
 
       <div>
-        <span class="card-title">{{ $t('views.settings.advanced') }}</span>
+        <span class="card-title">{{ $t('common.section.advanced') }}</span>
         <Card class="cui-card">
           <template #content>
             <CuiConfigEditor config="camera.ui" />
@@ -342,16 +336,16 @@
       </div>
 
       <div>
-        <span class="card-title">{{ $t('views.settings.restart_server') }}</span>
+        <span class="card-title">{{ $t('system.server.restart') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.restart_server_info') }}</span>
+              <span class="text-sm">{{ $t('system.server.restart_description') }}</span>
               <Button
                 :loading="isLoading"
                 :disabled="actionsDisabled"
                 class="cui-button-medium ml-auto"
-                :label="$t('components.form.button.restart')"
+                :label="$t('common.action.restart')"
                 @click="openDialog('restart')"
               />
             </div>
@@ -360,18 +354,18 @@
       </div>
 
       <div v-if="hasPermission(undefined, 'master')">
-        <span class="card-title">{{ $t('views.settings.reset_server') }}</span>
+        <span class="card-title">{{ $t('system.server.reset') }}</span>
         <Card class="cui-card !border-red-900">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.reset_server_info') }}</span>
+              <span class="text-sm">{{ $t('system.server.reset_description') }}</span>
               <Button
                 severity="danger"
                 outlined
                 :loading="isLoading"
                 :disabled="actionsDisabled"
                 class="cui-button-medium ml-auto"
-                :label="$t('components.form.button.reset')"
+                :label="$t('common.action.reset')"
                 @click="openDialog('reset')"
               />
             </div>
@@ -392,7 +386,7 @@ import { downloadCertFn, getCertificate, removeCertificate, restartGo2RtcFn, Ser
 import { asyncComponent } from '@/common/asyncComponent.js';
 import { languageOptions } from '@/common/languageOptions.js';
 import { unitSystem } from '@/common/units.js';
-import { formatRelativeTime } from '@/common/utils.js';
+import { formatRelativeTime } from '@/common/format.js';
 
 import type { CertificateUploadResult } from '@/components/CuiDialog/templates/CertificateUpload/types.js';
 import type { VersionsHandlerProps } from '@/components/CuiDialog/templates/VersionsHandler/types.js';
@@ -450,8 +444,8 @@ const STREAMING_LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace'
 const ANY_HOSTS = ['0.0.0.0', '::'];
 const LOCAL_HOST = '127.0.0.1';
 
-const currentVersion = ref(t('views.settings.unknown'));
-const currentElectronVersion = ref(t('views.settings.unknown'));
+const currentVersion = ref(t('common.state.unknown'));
+const currentElectronVersion = ref(t('common.state.unknown'));
 const loadingCert = ref(false);
 const certificateState = shallowRef<CustomCertificateState | null>(null);
 const certificateBusy = ref(false);
@@ -488,8 +482,8 @@ const hostOptions = computed(() => {
   const addresses = isElectronBuild.value ? [] : (serverInfo.value?.availableAddresses ?? []).map(({ address }) => address);
   const saved = settings.value?.server.host ?? '';
   const options = [
-    { value: ANY_HOSTS.includes(saved) ? saved : ANY_HOSTS[0], label: t('views.settings.system.host_all') },
-    { value: LOCAL_HOST, label: t('views.settings.system.host_local') },
+    { value: ANY_HOSTS.includes(saved) ? saved : ANY_HOSTS[0], label: t('system.network.address_all') },
+    { value: LOCAL_HOST, label: t('system.network.address_local') },
     ...addresses.map((address) => ({ value: address, label: address })),
   ];
   if (saved && !options.some(({ value }) => value === saved)) options.push({ value: saved, label: saved });
@@ -505,13 +499,13 @@ const locationDirty = computed(
 const instanceDirty = computed(() => instanceLanguage.value !== serverInfo.value?.language || instanceUnits.value !== unitSystem.value || locationDirty.value);
 
 const instanceLanguageOptions = computed(() => languageOptions(locale.value));
-const unitSystemOptions = computed(() => Object.values(UnitSystem).map((value) => ({ value, label: t(`views.settings.system.units_${value}`) })));
+const unitSystemOptions = computed(() => Object.values(UnitSystem).map((value) => ({ value, label: t(`system.instance.units_${value}`) })));
 
 const logLevelOptions = computed(() => levelOptions(LOG_LEVELS));
 const streamingLogLevelOptions = computed(() => levelOptions(STREAMING_LOG_LEVELS));
 
 function levelOptions(levels: string[]): { value: string; label: string }[] {
-  return levels.map((level) => ({ value: level, label: t(`views.settings.system.level_${level}`) }));
+  return levels.map((level) => ({ value: level, label: t(`logs.level.${level}`) }));
 }
 
 function saveInstance(): void {
@@ -524,7 +518,7 @@ function saveInstance(): void {
 
 function useDeviceLocation(): void {
   if (!navigator.geolocation) {
-    toast.add({ severity: 'warn', detail: t('views.settings.system.location_unavailable'), life: 4000 });
+    toast.add({ severity: 'warn', detail: t('system.instance.location_unavailable'), life: 4000 });
     return;
   }
   locating.value = true;
@@ -536,7 +530,7 @@ function useDeviceLocation(): void {
     },
     () => {
       locating.value = false;
-      toast.add({ severity: 'warn', detail: t('views.settings.system.location_unavailable'), life: 4000 });
+      toast.add({ severity: 'warn', detail: t('system.instance.location_unavailable'), life: 4000 });
     },
     { timeout: 15_000 },
   );
@@ -550,13 +544,13 @@ function confirmServerSave(): void {
   }
 
   const target = movedPageUrl(patch.port);
-  const notes = [t('views.settings.system.restart_confirm'), target && t('views.settings.system.new_address_confirm', { url: target })];
+  const notes = [t('system.network.restart_confirm'), target && t('system.network.new_address', { url: target })];
   dialog.openTextDialog({
     data: {
-      title: t('components.dialog.title.confirm'),
+      title: t('common.message.confirm'),
       contentText: notes.filter(Boolean).join('\n\n'),
       markdown: true,
-      confirmText: t('components.form.button.save_and_restart'),
+      confirmText: t('common.action.save_and_restart'),
       loading: serverPending,
     },
     onConfirm: () => saveAndRestart(patch, target),
@@ -599,9 +593,9 @@ function confirmLoggingSave(): void {
 
   dialog.openTextDialog({
     data: {
-      title: t('components.dialog.title.confirm'),
-      contentText: t('views.settings.go2rtc_restart_confirm'),
-      confirmText: t('components.form.button.save_and_restart'),
+      title: t('common.message.confirm'),
+      contentText: t('system.config.go2rtc_restart_confirm'),
+      confirmText: t('common.action.save_and_restart'),
       loading: loggingPending,
     },
     onConfirm: () => saveLogging('logging', patch),
@@ -640,9 +634,9 @@ function openDialog(type: 'restart' | 'reset' | 'versions') {
     case 'restart':
       dialog.openTextDialog({
         data: {
-          title: t('components.dialog.title.restart'),
-          confirmText: t('components.form.button.restart'),
-          contentText: t('components.dialog.message.confirm_restart_server'),
+          title: t('system.server.restart'),
+          confirmText: t('common.action.restart'),
+          contentText: t('system.server.restart_confirm'),
           loading: isLoading,
         },
         onConfirm: beginRestart,
@@ -651,10 +645,10 @@ function openDialog(type: 'restart' | 'reset' | 'versions') {
     case 'reset':
       dialog.openTextDialog({
         data: {
-          title: t('components.dialog.title.reset_server'),
-          confirmText: t('components.form.button.reset'),
+          title: t('system.server.reset'),
+          confirmText: t('common.action.reset'),
           confirmButtonProps: { severity: 'danger' },
-          contentText: t('components.dialog.message.confirm_reset_server'),
+          contentText: t('system.server.reset_confirm'),
           loading: isLoading,
         },
         onConfirm: async () => {
@@ -670,8 +664,8 @@ function openDialog(type: 'restart' | 'reset' | 'versions') {
     case 'versions':
       dialog.openComponentDialog<VersionsHandlerProps>(VersionsHandlerDialog, {
         data: {
-          title: t('components.dialog.title.install_version'),
-          confirmText: t('components.form.button.install'),
+          title: t('plugins.install.version_title'),
+          confirmText: t('common.action.install'),
           loading: isLoading,
           contentProps: {
             target: { type: 'server' },
@@ -688,7 +682,7 @@ async function checkElectronVersion() {
   }
 
   try {
-    currentElectronVersion.value = (await electron!.invoke('get-app-version')) ?? t('views.settings.unknown');
+    currentElectronVersion.value = (await electron!.invoke('get-app-version')) ?? t('common.state.unknown');
   } catch (error) {
     log.error('Error getting electron app version:', error);
   }
@@ -713,14 +707,14 @@ async function refreshAfterReconnect(): Promise<void> {
 function askGo2RtcRestart(): void {
   dialog.openTextDialog({
     data: {
-      title: t('views.settings.certificate_restart_title'),
-      confirmText: t('components.form.button.restart'),
-      contentText: t('views.settings.certificate_restart_info'),
+      title: t('system.certificate.streaming_restart_title'),
+      confirmText: t('common.action.restart'),
+      contentText: t('system.certificate.streaming_restart_confirm'),
     },
     onConfirm: async () => {
       try {
         await restartGo2RtcFn();
-        toast.add({ severity: 'success', detail: t('views.settings.certificate_restart_done'), life: 5000 });
+        toast.add({ severity: 'success', detail: t('system.certificate.streaming_restarted'), life: 5000 });
       } catch (error: any) {
         toast.add({ severity: 'error', detail: error?.response?.data?.message ?? error?.message, life: 5000 });
       }
@@ -747,9 +741,9 @@ async function loadCertificateState(): Promise<void> {
 function openDiagnostics(): void {
   dialog.openComponentDialog(DiagnosticsDialog, {
     data: {
-      title: t('components.diagnostics.title'),
-      confirmText: t('components.diagnostics.copy'),
-      cancelText: t('components.form.button.close'),
+      title: t('diagnostics.test.title'),
+      confirmText: t('diagnostics.test.copy_report'),
+      cancelText: t('common.action.close'),
       contentProps: {},
     },
   });
@@ -758,8 +752,8 @@ function openDiagnostics(): void {
 function openCertificateUpload(): void {
   dialog.openComponentDialog(CertificateUploadDialog, {
     data: {
-      title: t('views.settings.certificate_upload_title'),
-      confirmText: t('components.form.button.upload'),
+      title: t('system.certificate_upload.title'),
+      confirmText: t('common.action.upload'),
       contentProps: { hasCertificate: certificateState.value?.present === true },
     },
     onConfirm: (files: CertificateUploadResult) => sendCertificate(files),
@@ -770,7 +764,7 @@ async function sendCertificate(files: CertificateUploadResult): Promise<void> {
   certificateBusy.value = true;
   try {
     certificateState.value = await uploadCertificate(files);
-    toast.add({ severity: 'success', detail: t('views.settings.certificate_stored'), life: 5000 });
+    toast.add({ severity: 'success', detail: t('system.certificate.stored'), life: 5000 });
     askGo2RtcRestart();
   } catch (error: any) {
     toast.add({ severity: 'error', detail: error?.response?.data?.message ?? error?.message, life: 5000 });
@@ -782,10 +776,10 @@ async function sendCertificate(files: CertificateUploadResult): Promise<void> {
 function confirmDropCertificate(): void {
   dialog.openTextDialog({
     data: {
-      title: t('views.settings.certificate_remove_title'),
-      confirmText: t('components.form.button.remove'),
+      title: t('system.certificate.remove_title'),
+      confirmText: t('common.action.remove'),
       confirmButtonProps: { severity: 'danger' },
-      contentText: t('views.settings.certificate_remove_confirm'),
+      contentText: t('system.certificate.remove_confirm'),
       loading: certificateBusy,
     },
     onConfirm: dropCertificate,
@@ -796,7 +790,7 @@ async function dropCertificate(): Promise<void> {
   certificateBusy.value = true;
   try {
     certificateState.value = await removeCertificate();
-    toast.add({ severity: 'success', detail: t('views.settings.certificate_removed'), life: 5000 });
+    toast.add({ severity: 'success', detail: t('system.certificate.removed'), life: 5000 });
     askGo2RtcRestart();
   } catch (error: any) {
     toast.add({ severity: 'error', detail: error?.response?.data?.message ?? error?.message, life: 5000 });
@@ -829,7 +823,7 @@ watch(
 watch(
   apiInfo,
   () => {
-    currentVersion.value = apiInfo.value?.version || t('views.settings.unknown');
+    currentVersion.value = apiInfo.value?.version || t('common.state.unknown');
   },
   { deep: true, immediate: true },
 );

@@ -6,7 +6,7 @@ export function useSettingsSections() {
   const { t, locale } = useI18n();
 
   function label(route: RouteRecordRaw): string {
-    return t(`navigation.${(route.meta!.name as string).toLowerCase()}`);
+    return t(route.meta!.titleKey!);
   }
 
   return computed(() => {

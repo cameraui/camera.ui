@@ -3,7 +3,7 @@
     ref="cardRef"
     :icon
     :title="name"
-    :state="hint || holding ? t('components.sensor_tile.hold_to_unlock') : stateText"
+    :state="hint || holding ? t('sensor_controls.lock.hold_to_unlock') : stateText"
     :color
     :active="jammed || wantsLocked"
     :fill="holding ? 1 - progress : undefined"

@@ -1,3 +1,4 @@
+import type { InterfaceKey } from '@camera.ui/locales/interface';
 import type { _RouterClassic } from 'vue-router';
 
 interface RouteMetaAuth {
@@ -64,7 +65,8 @@ declare module 'vue-router' {
   interface RouteMeta {
     name: string;
     path?: string;
-    description?: string;
+    titleKey?: InterfaceKey;
+    descriptionKey?: InterfaceKey;
     auth?: RouteMetaAuth;
     ui?: RouteMetaUi;
     navbar?: RouteMetaNavbar;

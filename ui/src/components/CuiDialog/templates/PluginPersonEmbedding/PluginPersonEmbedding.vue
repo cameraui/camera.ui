@@ -1,15 +1,15 @@
 <template>
   <div>
     <div class="relative mb-4 rounded-xl overflow-hidden w-fit mx-auto">
-      <img :src="src" alt="Person re-ID test image" class="block max-w-full max-h-[50vh] w-auto object-contain" />
+      <img :src="src" :alt="$t('detection.test.picture_alt')" class="block max-w-full max-h-[50vh] w-auto object-contain" />
     </div>
 
     <div class="text-sm text-muted mb-4">
-      {{ dimensions }}-dim
+      {{ $t('detection.test.dimensions', { count: dimensions }) }}
       <span v-if="embeddingModel" class="ml-1">({{ embeddingModel }})</span>
     </div>
 
-    <Button v-if="onSearch" class="cui-button-medium w-full" :label="$t('components.person_embedding_interface.search')" @click="search" />
+    <Button v-if="onSearch" class="cui-button-medium w-full" :label="$t('detection.test.find_similar')" @click="search" />
   </div>
 </template>
 

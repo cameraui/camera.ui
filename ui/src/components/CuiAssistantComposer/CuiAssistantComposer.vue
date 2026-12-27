@@ -28,7 +28,7 @@
     />
 
     <div v-if="visionMissing && attachments.some((item) => item.kind === 'image')" class="px-3 pb-2">
-      <CuiAssistantNotice :title="$t('views.assistant.notice_vision_title', { model: visionMissing })" :text="$t('views.assistant.notice_vision_attach')" />
+      <CuiAssistantNotice :title="$t('assistant.notice.vision', { model: visionMissing })" :text="$t('assistant.notice.vision_attachment_hint')" />
     </div>
 
     <div v-if="attachments.length" class="flex flex-wrap gap-2 px-3 pb-1">
@@ -38,10 +38,10 @@
           <i-mdi:music-note v-if="item.kind === 'audio'" class="w-4 h-4 text-muted" />
           <i-mdi:video-outline v-else class="w-4 h-4 text-muted" />
           <span class="max-w-40 truncate">{{ item.name }}</span>
-          <span class="text-muted">{{ formatSize(item.size) }}</span>
+          <span class="text-muted">{{ formatBytes(item.size) }}</span>
         </span>
         <Button
-          v-tooltip.top="{ value: $t('views.assistant.attach_remove') }"
+          v-tooltip.top="{ value: $t('common.action.remove') }"
           type="button"
           severity="secondary"
           rounded
@@ -59,7 +59,7 @@
     <div class="flex items-center px-2 pb-2 pl-3" :class="compact ? 'gap-0.5' : 'gap-2'">
       <slot name="tools" />
       <Button
-        v-tooltip.top="{ value: $t('views.assistant.attach') }"
+        v-tooltip.top="{ value: $t('assistant.composer.attach') }"
         type="button"
         severity="secondary"
         text
@@ -75,7 +75,7 @@
       <input ref="fileInput" type="file" class="hidden" multiple :accept="ATTACHMENT_ACCEPT" @change="onFilesPicked" />
       <Button
         v-if="voiceAvailable"
-        v-tooltip.top="{ value: listening ? $t('views.assistant.voice_stop') : $t('views.assistant.voice_start') }"
+        v-tooltip.top="{ value: listening ? $t('assistant.composer.voice_stop') : $t('assistant.composer.voice_start') }"
         type="button"
         severity="secondary"
         text
@@ -91,13 +91,14 @@
       </Button>
 
       <span v-if="!smBreakpoint && !compact" class="ml-auto flex items-center gap-1.5 text-[11.5px] text-muted">
-        <kbd class="cui-assistant-kbd">↵</kbd> {{ $t('views.assistant.hint_send') }} · <kbd class="cui-assistant-kbd">⇧↵</kbd> {{ $t('views.assistant.hint_newline') }}
+        <kbd class="cui-assistant-kbd">↵</kbd> {{ $t('assistant.composer.enter_hint') }} · <kbd class="cui-assistant-kbd">⇧↵</kbd>
+        {{ $t('assistant.composer.shift_enter_hint') }}
       </span>
       <span v-else class="ml-auto" />
 
       <Button
         v-if="busy"
-        v-tooltip.top="{ value: $t('views.assistant.stop') }"
+        v-tooltip.top="{ value: $t('common.action.stop') }"
         type="button"
         severity="secondary"
         outlined
@@ -118,6 +119,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatBytes } from '@/common/format.js';
 import { hapticImpact } from '@/common/haptics.js';
 import { randomId } from '@/common/utils.js';
 import { ATTACHMENT_ACCEPT, ATTACHMENT_LIMITS, MAX_ATTACHMENTS, SPEECH_LOCALES } from './types.js';
@@ -204,10 +206,6 @@ function kindOf(file: File): ComposerAttachmentKind | undefined {
   return prefix === 'image' || prefix === 'audio' || prefix === 'video' ? prefix : undefined;
 }
 
-function formatSize(bytes: number): string {
-  return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
-}
-
 function readAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -221,15 +219,15 @@ async function addFiles(files: Iterable<File>): Promise<void> {
   for (const file of files) {
     const kind = kindOf(file);
     if (!kind) {
-      showNotice(t('views.assistant.attach_unsupported'));
+      showNotice(t('assistant.composer.attach_unsupported'));
       continue;
     }
     if (file.size > ATTACHMENT_LIMITS[kind]) {
-      showNotice(t('views.assistant.attach_too_large', { max: Math.round(ATTACHMENT_LIMITS[kind] / 1024 / 1024) }));
+      showNotice(t('assistant.composer.attach_too_large', { max: Math.round(ATTACHMENT_LIMITS[kind] / 1024 / 1024) }));
       continue;
     }
     if (attachments.value.length >= MAX_ATTACHMENTS) {
-      showNotice(t('views.assistant.attach_too_many', { max: MAX_ATTACHMENTS }));
+      showNotice(t('assistant.composer.attach_too_many', { count: MAX_ATTACHMENTS }));
       break;
     }
     const dataUrl = await readAsDataUrl(file);
@@ -291,8 +289,8 @@ function toggleVoice(): void {
     if (event.error === 'no-speech' || event.error === 'aborted') return;
     showNotice(
       event.error === 'not-allowed' || event.error === 'service-not-allowed'
-        ? t('views.assistant.voice_denied')
-        : t('views.assistant.voice_failed', { error: event.error }),
+        ? t('assistant.composer.voice_denied')
+        : t('assistant.composer.voice_failed', { error: event.error }),
     );
   };
   recognition = session;

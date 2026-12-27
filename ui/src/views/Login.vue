@@ -4,13 +4,13 @@
       <div v-if="showConnecting" key="connecting" class="flex flex-col items-center gap-4 pb-12">
         <ProgressSpinner stroke-width="4" class="w-12! h-12!" />
         <p class="text-muted text-sm text-center">{{ connectingText }}</p>
-        <p v-if="troubleHint" class="text-muted text-xs text-center max-w-xs">{{ $t(`connection.${troubleHint}`) }}</p>
-        <Button v-if="inTrouble" size="small" severity="secondary" :label="$t('connection.retry')" @click="onRetry" />
+        <p v-if="troubleHint" class="text-muted text-xs text-center max-w-xs">{{ $t(`servers.trouble.${troubleHint}`) }}</p>
+        <Button v-if="inTrouble" size="small" severity="secondary" :label="$t('common.action.retry')" @click="onRetry" />
       </div>
 
       <Form v-else-if="!requires2FA" id="login-form" key="login" ref="formRef" :validation-schema="authValidationSchema" class="flex flex-col gap-6" @submit="onLogin">
-        <Message v-if="movedAway" severity="warn" size="small">{{ $t('restore.moved_away') }}</Message>
-        <Message v-if="homeAssistant" severity="secondary" size="small">{{ $t('views.login.home_assistant_hint') }}</Message>
+        <Message v-if="movedAway" severity="warn" size="small">{{ $t('backup.move.moved_away') }}</Message>
+        <Message v-if="homeAssistant" severity="secondary" size="small">{{ $t('login.sign_in.home_assistant_hint') }}</Message>
         <Message v-if="restoreNotice" :severity="restoreNoticeSeverity" size="small">
           <div class="flex flex-col gap-1">
             <span>{{ restoreNoticeText }}</span>
@@ -19,7 +19,7 @@
         </Message>
 
         <Field v-slot="{ field, errors }" v-model.trim="username" name="username" as="div" class="flex flex-col field-gap" :validate-on-blur="false">
-          <label for="username" class="cui-label">{{ $t('components.form.label.username') }}</label>
+          <label for="username" class="cui-label">{{ $t('common.field.username') }}</label>
           <InputGroup>
             <InputText :invalid="errors.length > 0" type="text" size="large" :loading="loginLoading" v-bind="field" />
           </InputGroup>
@@ -29,7 +29,7 @@
         </Field>
 
         <Field v-slot="{ field, errors }" v-model="password" name="password" as="div" class="flex flex-col field-gap" :validate-on-blur="false">
-          <label for="password" class="cui-label">{{ $t('components.form.label.password') }}</label>
+          <label for="password" class="cui-label">{{ $t('common.field.password') }}</label>
           <InputGroup>
             <Password :invalid="errors.length > 0" size="large" :loading="loginLoading" :feedback="false" toggle-mask v-bind="field" />
           </InputGroup>
@@ -59,7 +59,7 @@
               :loading="loginLoading"
               @value-change="rememberMe = $event"
             />
-            <label for="rememberMe" class="cui-label-checkbox">{{ $t('components.form.label.remember_me') }}</label>
+            <label for="rememberMe" class="cui-label-checkbox">{{ $t('login.sign_in.remember_me') }}</label>
           </div>
           <Transition name="fade">
             <ErrorMessage name="rememberMe" class="cui-input-checkbox-error" />
@@ -69,8 +69,8 @@
 
       <div v-else key="2fa" v-focustrap class="flex flex-col items-center text-center gap-6">
         <div class="flex flex-col items-center">
-          <h2 class="text-lg font-semibold mb-2">{{ $t('views.login.2fa_title') }}</h2>
-          <p class="text-muted text-sm">{{ useBackupCode ? $t('views.login.2fa_backup_description') : $t('views.login.2fa_description') }}</p>
+          <h2 class="text-lg font-semibold mb-2">{{ $t('account.two_factor.title') }}</h2>
+          <p class="text-muted text-sm">{{ useBackupCode ? $t('login.two_factor.backup_description') : $t('login.two_factor.description') }}</p>
         </div>
 
         <div class="flex flex-col items-center">
@@ -83,7 +83,7 @@
             autocomplete="off"
             spellcheck="false"
             :maxlength="BACKUP_CODE_LENGTH"
-            :placeholder="$t('views.login.2fa_backup_placeholder')"
+            :placeholder="$t('login.two_factor.backup_code')"
             class="text-center font-mono tracking-[0.3em] uppercase"
             @keyup.enter="onVerify2FA"
           />
@@ -92,7 +92,7 @@
             text
             size="small"
             class="mt-4 text-xs"
-            :label="useBackupCode ? $t('views.login.2fa_use_app') : $t('views.login.2fa_backup_hint')"
+            :label="useBackupCode ? $t('login.two_factor.use_app') : $t('login.two_factor.use_backup_code')"
             @click="onToggle2FAMode"
           />
         </div>
@@ -101,14 +101,7 @@
 
     <template v-if="!showConnecting" #footer>
       <template v-if="!requires2FA">
-        <Button
-          type="submit"
-          form="login-form"
-          class="text-white font-semibold cui-button-large"
-          :loading="loginLoading"
-          :label="$t('components.form.button.login')"
-          fluid
-        />
+        <Button type="submit" form="login-form" class="text-white font-semibold cui-button-large" :loading="loginLoading" :label="$t('login.sign_in.submit')" fluid />
 
         <Button
           v-if="biometricButtonVisible"
@@ -117,7 +110,7 @@
           class="cui-button-large"
           text
           :loading="biometricLoading"
-          :label="$t('components.form.button.biometric_login')"
+          :label="$t('login.biometric.sign_in')"
           fluid
           @click="onBiometricLogin"
         >
@@ -132,11 +125,11 @@
           class="text-white font-semibold cui-button-large"
           :loading="loginLoading"
           :disabled="!canVerify2FA"
-          :label="$t('views.login.2fa_verify')"
+          :label="$t('login.two_factor.verify')"
           fluid
           @click="onVerify2FA"
         />
-        <Button severity="secondary" class="cui-button-large" text :label="$t('components.form.button.cancel')" fluid @click="onCancel2FA" />
+        <Button severity="secondary" class="cui-button-large" text :label="$t('common.action.cancel')" fluid @click="onCancel2FA" />
       </template>
     </template>
   </CuiScreen>
@@ -198,9 +191,9 @@ const isDirectServer = getDirectServer() !== null;
 const showCloudButton = computed(() => (mode === 'cloud' || isDirectServer) && instanceStore.isHomeActive);
 const showConnecting = computed(() => !isOnline.value && !isNeedsAuth.value && !loginLoading.value && !requires2FA.value);
 const connectingText = computed(() => {
-  if (inTrouble.value) return t('connection.unreachable');
+  if (inTrouble.value) return t('servers.connection.unreachable');
   const name = getServerName();
-  return name ? t('connection.connecting_to', { name }) : t('connection.connecting_remote');
+  return name ? t('servers.connection.connecting_to', { name }) : t('servers.connection.connecting');
 });
 
 // a remote instance logs in under its own name, the saved one belongs to the home server
@@ -224,14 +217,14 @@ const restoreNoticeText = computed(() => {
   switch (restoreNotice.value?.state) {
     case 'confirmed':
     case 'applied':
-      return t('views.login.restore_running');
+      return t('login.sign_in.restore_running');
     case 'done':
     case 'done-with-problems':
-      return restoreNotice.value.kind === 'undo' ? t('restore.result_undone') : t('views.login.restore_done');
+      return restoreNotice.value.kind === 'undo' ? t('backup.result.undone') : t('login.sign_in.restore_done');
     case 'failed':
-      return t('restore.result_failed');
+      return t('backup.result.failed');
     default:
-      return t('restore.result_rolled_back');
+      return t('backup.result.rolled_back');
   }
 });
 
@@ -289,7 +282,7 @@ async function onBiometricLogin(): Promise<void> {
   if (!serverId) return;
   biometricLoading.value = true;
   try {
-    const creds = await unlockCredentials(serverId, t('views.login.biometric_reason'));
+    const creds = await unlockCredentials(serverId, t('login.biometric.reason'));
     if (!creds) return;
     username.value = creds.username;
     password.value = creds.password;
@@ -323,10 +316,10 @@ async function maybePromptSaveCredentials(creds: { username: string; password: s
 
   dialog.openTextDialog({
     data: {
-      title: t('views.login.biometric_save_title'),
-      contentText: t('views.login.biometric_save_description'),
-      confirmText: t('views.login.biometric_save_confirm'),
-      cancelText: t('views.login.biometric_save_decline'),
+      title: t('login.biometric.save_title'),
+      contentText: t('login.biometric.save_description'),
+      confirmText: t('common.action.enable'),
+      cancelText: t('login.biometric.not_now'),
     },
     onConfirm: async () => {
       try {
@@ -376,7 +369,7 @@ async function onVerify2FA(): Promise<void> {
   try {
     await authStore.verify2FA(useBackupCode.value ? backupCode.value.trim() : otpCode.value);
   } catch (error: unknown) {
-    toast.add({ severity: 'error', detail: extractErrorMessage(error) ?? t('views.login.2fa_invalid_code'), life: 3000 });
+    toast.add({ severity: 'error', detail: extractErrorMessage(error) ?? t('login.two_factor.invalid_code'), life: 3000 });
     otpCode.value = '';
     backupCode.value = '';
   }

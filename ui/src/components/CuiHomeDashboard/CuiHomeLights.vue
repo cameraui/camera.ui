@@ -6,7 +6,7 @@
     :icon="HOME_ICONS.lights"
     :title="name"
     :state="line"
-    :value="dimmed ? `${percent} %` : undefined"
+    :value="dimmed ? percent : undefined"
     :caption="line"
     :color
     :active="anyOn"
@@ -35,7 +35,7 @@
     @open="listRef?.toggle($event)"
   >
     <template v-if="!switchInBody && !disabled" #actions>
-      <ToggleSwitch :model-value="anyOn" :disabled="!interactive" :aria-label="t('views.home_dashboard.lights_switch')" @update:model-value="toggle" />
+      <ToggleSwitch :model-value="anyOn" :disabled="!interactive" :aria-label="t('home_groups.lights.switch_all')" @update:model-value="toggle" />
     </template>
 
     <template #extra>
@@ -52,19 +52,13 @@
         v-if="hasBrightness"
         class="home-lights__level"
         :value="level"
-        :label="t('components.sensor_tile.brightness')"
+        :label="t('sensor_types.property.brightness')"
         :color
         :disabled="!interactive"
         @input="inputLevel"
         @commit="commitLevel"
       />
-      <ToggleSwitch
-        v-if="switchInBody"
-        :model-value="anyOn"
-        :disabled="!interactive"
-        :aria-label="t('views.home_dashboard.lights_switch')"
-        @update:model-value="toggle"
-      />
+      <ToggleSwitch v-if="switchInBody" :model-value="anyOn" :disabled="!interactive" :aria-label="t('home_groups.lights.switch_all')" @update:model-value="toggle" />
     </div>
   </CuiTileWidget>
 
@@ -125,8 +119,8 @@ const cardEl = computed(() => cardRef.value?.$el as HTMLElement | undefined);
 const offline = computed(() => members.value.every((member) => !member.online.value));
 const interactive = computed(() => !props.disabled && !offline.value);
 const line = computed(() => (props.room ? `${props.room} · ${stateText.value}` : stateText.value));
-const hero = computed(() => (dimmed.value ? `${percent.value} %` : t(`components.sensor_state.${anyOn.value ? 'on' : 'off'}`)));
-const summary = computed(() => (props.disabled && dimmed.value ? `${stateText.value} · ${percent.value} %` : stateText.value));
+const hero = computed(() => (dimmed.value ? percent.value : t(`sensor_states.light.${anyOn.value ? 'on' : 'off'}`)));
+const summary = computed(() => (props.disabled && dimmed.value ? `${stateText.value} · ${percent.value}` : stateText.value));
 const switchInBody = computed(() => widgetRef.value?.form === 'compact' && widgetRef.value.narrow);
 
 const { dragging, onKey } = useCardLevel(cardEl, {

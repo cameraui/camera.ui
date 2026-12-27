@@ -19,7 +19,7 @@ import { ServerService } from './server.service.js';
 
 import type { LoggerService } from '../../services/logger/index.js';
 import type { WorkerProtocolRange } from '../../workers/lifecycle/update.js';
-import type { WorkerInfo } from '../../workers/types.js';
+import type { UpdateFailure, WorkerInfo } from '../../workers/types.js';
 import type { WorkerUpdateResult } from '../../workers/updates.js';
 import type { EngineIssue } from '../types/index.js';
 import type { ServerNamespace } from '../websocket/nsp/server.js';
@@ -39,6 +39,7 @@ export interface UpdatesActivityItem {
   installedVersion?: string;
   targetVersion?: string;
   error?: string;
+  failure?: UpdateFailure;
 }
 
 export interface UpdatesRunState {
@@ -227,7 +228,7 @@ export class UpdatesService {
     if (!result.ok && !this.runItem(id)) {
       this.notifyFailed([name], id);
     }
-    this.notifyActivity('worker', id, name, result.ok ? 'success' : 'error', { error: result.reason });
+    this.notifyActivity('worker', id, name, result.ok ? 'success' : 'error', { error: result.reason, failure: result.failure });
     if (!this.isRunActive()) {
       this.refreshUpdateStates();
     }
@@ -442,6 +443,7 @@ export class UpdatesService {
           } else if (blockers.length > 0) {
             item.status = 'error';
             item.error = `Skipped: ${blockers.map((worker) => worker.name).join(', ')} would no longer connect after the update`;
+            item.failure = { code: 'workers_left_behind', params: { workers: blockers.map((worker) => worker.name).join(', ') } };
             this.logger.warn(`Update run: server skipped, ${item.error.slice('Skipped: '.length)}`);
           } else {
             await this.runServerItem(item, run);
@@ -473,7 +475,10 @@ export class UpdatesService {
     await manager.updateWorker(agentId, targetVersion);
 
     const result = await manager.waitWorkerUpdate(agentId);
-    if (!result.ok) throw new Error(result.reason);
+    if (!result.ok) {
+      item.failure = result.failure;
+      throw new Error(result.reason);
+    }
     item.status = 'success';
     item.installedVersion = result.version;
   }
@@ -575,7 +580,7 @@ export class UpdatesService {
     id: string,
     name: string,
     phase: 'start' | 'success' | 'error' | 'restarting',
-    detail?: { version?: string; error?: string; source?: 'run' | 'manual'; install?: boolean },
+    detail?: { version?: string; error?: string; source?: 'run' | 'manual'; install?: boolean; failure?: UpdateFailure },
     displayName?: string,
   ): void {
     // run items are driven by the orchestrator itself
@@ -597,6 +602,7 @@ export class UpdatesService {
       const item = this.manual.get(id) ?? { id, kind, name, displayName, install: detail?.install, status: 'updating', source: 'manual' as const };
       item.status = phase === 'restarting' ? 'restarting' : phase;
       item.error = detail?.error;
+      item.failure = detail?.failure;
       this.manual.set(id, item);
       this.manualCleanupTimers.set(
         id,
@@ -716,6 +722,7 @@ export class UpdatesService {
       if (serverItem) {
         serverItem.status = updated ? 'success' : 'error';
         serverItem.error = updated ? undefined : 'The server restarted without the update applied';
+        serverItem.failure = updated ? undefined : { code: 'server_not_applied' };
         serverItem.installedVersion = ConfigService.VERSION;
       }
       // the notifier plugins are not up yet, the master reports these once they are

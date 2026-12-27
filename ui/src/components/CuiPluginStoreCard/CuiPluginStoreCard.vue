@@ -10,13 +10,13 @@
     <div class="plugin-store-card-body">
       <div class="flex items-start gap-3 min-w-0">
         <div class="plugin-store-icon flex-shrink-0">
-          <CuiImage :src="plugin.logo" alt="Plugin logo" class="block w-full h-full" image-container-class="w-full h-full" image-class="object-contain" />
+          <CuiImage :src="plugin.logo" :alt="$t('plugins.card.icon')" class="block w-full h-full" image-container-class="w-full h-full" image-class="object-contain" />
         </div>
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2 min-w-0">
             <h4 class="font-medium text-base truncate">{{ plugin.displayName }}</h4>
             <CuiPluginTrustBadge :trust="plugin.trust" :show-label="false" class="flex-shrink-0" />
-            <i-mdi:star v-if="plugin.featured" v-tooltip.top="{ value: $t('components.plugin_search.featured') }" class="w-4 h-4 flex-shrink-0 text-primary" />
+            <i-mdi:star v-if="plugin.featured" v-tooltip.top="{ value: $t('plugins.store.featured') }" class="w-4 h-4 flex-shrink-0 text-primary" />
           </div>
           <div class="text-sm text-muted truncate">{{ plugin.pluginName }}</div>
         </div>
@@ -26,15 +26,15 @@
       <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-auto pt-2">
         <Tag
           v-if="plugin.compatible === false"
-          v-tooltip.top="{ value: $t('components.plugin_search.incompatible_system') }"
+          v-tooltip.top="{ value: $t('plugins.compatibility.not_this_system') }"
           severity="warn"
-          :value="$t('components.plugin_search.incompatible')"
+          :value="$t('plugins.compatibility.incompatible')"
         />
         <Tag
           v-if="plugin.protocolCompat === 'serverTooOld'"
-          v-tooltip.top="{ value: $t('components.plugin_search.requires_newer_server_hint') }"
+          v-tooltip.top="{ value: $t('plugins.compatibility.newer_server_hint') }"
           severity="warn"
-          :value="$t('components.plugin_search.requires_newer_server')"
+          :value="$t('plugins.compatibility.newer_server')"
         />
         <CuiPluginCategoryChip :category="plugin.category" />
         <span v-if="weeklyDownloads" class="plugin-store-meta">
@@ -43,7 +43,7 @@
         </span>
         <span v-if="relativeUpdated" class="plugin-store-meta">
           <i-mdi:clock-outline class="plugin-store-meta-icon" />
-          {{ $t('components.plugin_search.updated_ago', { time: relativeUpdated }) }}
+          {{ $t('plugins.store.updated_ago', { ago: relativeUpdated }) }}
         </span>
       </div>
     </div>
@@ -52,7 +52,7 @@
       <div class="flex gap-1">
         <Button
           v-if="plugin.links?.repository || plugin.links?.homepage"
-          v-tooltip.top="{ value: 'Github' }"
+          v-tooltip.top="{ value: 'GitHub' }"
           text
           rounded
           severity="secondary"
@@ -78,23 +78,23 @@
         </Button>
       </div>
 
-      <Tag v-if="plugin.installPath" class="ml-auto" severity="success" :value="$t('components.plugin_card.installed')" />
+      <Tag v-if="plugin.installPath" class="ml-auto" severity="success" :value="$t('plugins.card.installed')" />
       <Button
         v-else-if="selectable"
         class="cui-button-medium ml-auto"
         outlined
         :severity="selected ? undefined : 'secondary'"
-        :label="selected ? $t('components.plugin_search.selected') : $t('components.form.button.select')"
+        :label="selected ? $t('plugins.store.selected') : $t('common.action.select')"
         :disabled="inProgress || plugin.protocolCompat === 'serverTooOld'"
         @click="emit('select', plugin)"
       />
-      <Button v-else class="cui-button-medium ml-auto" :label="$t('components.form.button.install')" :disabled="inProgress" @click="emit('install', plugin)" />
+      <Button v-else class="cui-button-medium ml-auto" :label="$t('common.action.install')" :disabled="inProgress" @click="emit('install', plugin)" />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { formatCompactNumber, formatRelativeTime } from '@/common/utils.js';
+import { formatCompactNumber, formatRelativeTime } from '@/common/format.js';
 
 import type { CameraUiPlugin } from '@shared/types';
 import type { CuiPluginStoreCardEmits, CuiPluginStoreCardProps } from './types.js';
@@ -108,7 +108,7 @@ const plugin = computed<CameraUiPlugin>(() => props.plugin);
 
 const weeklyDownloads = computed(() => {
   const weekly = plugin.value.downloads?.weekly;
-  return typeof weekly === 'number' ? t('components.plugin_search.downloads_per_week', { count: formatCompactNumber(weekly) }) : undefined;
+  return typeof weekly === 'number' ? t('plugins.store.downloads_per_week', { count: formatCompactNumber(weekly) }) : undefined;
 });
 
 const relativeUpdated = computed(() => (plugin.value.lastUpdated ? formatRelativeTime(plugin.value.lastUpdated) : undefined));

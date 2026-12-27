@@ -6,7 +6,7 @@
 
     <div v-else-if="!runs.length" class="flex flex-col items-center gap-2 py-10">
       <i-mdi:history class="w-8 h-8 text-muted" />
-      <span class="text-sm text-muted">{{ t('views.automations.no_runs') }}</span>
+      <span class="text-sm text-muted">{{ t('automations.run.empty') }}</span>
     </div>
 
     <template v-else>
@@ -15,10 +15,10 @@
           <Tag :severity="runSeverity(run.status)" :value="runStatusLabel(run.status)" class="shrink-0" />
 
           <div class="flex flex-col flex-1 min-w-0">
-            <span v-tooltip="{ value: new Date(run.startedAt).toLocaleString() }" class="text-sm text-color truncate">
-              {{ formatTimeAgo(new Date(run.startedAt)) }}
+            <span v-tooltip="{ value: formatMoment(run.startedAt, { dateStyle: 'medium', timeStyle: 'medium' }) }" class="text-sm text-color truncate">
+              {{ formatRelativeTime(run.startedAt) }}
             </span>
-            <span class="text-xs text-muted truncate">{{ nodeLabel(run.triggerType) }} · {{ formatDuration((run.finishedAt ?? now) - run.startedAt) }}</span>
+            <span class="text-xs text-muted truncate">{{ nodeLabel(run.triggerType) }} · {{ formatDuration(Math.max(0, (run.finishedAt ?? now) - run.startedAt)) }}</span>
           </div>
 
           <Tag v-if="run.warnings.length" severity="warn" class="shrink-0">
@@ -45,11 +45,11 @@
           </div>
 
           <div v-if="run.warnings.length" class="flex flex-col gap-1 mt-1">
-            <span class="text-xs font-medium text-color">{{ t('views.automations.run_warnings') }}</span>
+            <span class="text-xs font-medium text-color">{{ t('automations.run.warnings') }}</span>
             <span v-for="warning in run.warnings" :key="warning" class="text-xs text-muted break-words">{{ warning }}</span>
           </div>
 
-          <Button severity="secondary" class="cui-button-small self-start mt-1" :label="t('views.automations.run_show_path')" @click="showOnCanvas(run)" />
+          <Button severity="secondary" class="cui-button-small self-start mt-1" :label="t('automations.run.show_in_editor')" @click="showOnCanvas(run)" />
         </div>
       </div>
     </template>
@@ -57,9 +57,8 @@
 </template>
 
 <script setup lang="ts">
-import { formatTimeAgo } from '@vueuse/core';
-
 import { AutomationsQuery } from '@/api/routes/automations.js';
+import { formatDuration, formatMoment, formatRelativeTime } from '@/common/format.js';
 import { getNodeDefinition } from './nodeDefinitions.js';
 
 import type { AutomationRun, RunTraceEntry } from '@shared/types';
@@ -126,28 +125,28 @@ function runSeverity(status: AutomationRun['status']): string {
 function runStatusLabel(status: AutomationRun['status']): string {
   switch (status) {
     case 'success':
-      return t('views.automations.run_success');
+      return t('automations.run.success');
     case 'restarted':
-      return t('views.automations.run_restarted');
+      return t('automations.run.restarted');
     case 'running':
-      return t('views.automations.run_running');
+      return t('automations.run.running');
     default:
-      return t('views.automations.run_error');
+      return t('common.state.error');
   }
 }
 
 function entryStatusLabel(status: RunTraceEntry['status']): string {
   switch (status) {
     case 'completed':
-      return t('views.automations.run_completed');
+      return t('automations.run.completed');
     case 'skipped':
-      return t('views.automations.run_skipped');
+      return t('automations.run.skipped');
     case 'stopped':
-      return t('views.automations.run_stopped');
+      return t('automations.run.stopped');
     case 'running':
-      return t('views.automations.run_running');
+      return t('automations.run.running');
     default:
-      return t('views.automations.run_error');
+      return t('common.state.error');
   }
 }
 
@@ -162,11 +161,5 @@ function entryDotClass(status: RunTraceEntry['status']): string {
     default:
       return 'bg-surface-400';
   }
-}
-
-function formatDuration(ms: number): string {
-  if (ms < 1000) return `${Math.max(0, Math.round(ms))} ms`;
-  if (ms < 60_000) return `${(ms / 1000).toFixed(1)} s`;
-  return `${Math.floor(ms / 60_000)} min ${Math.round((ms % 60_000) / 1000)} s`;
 }
 </script>

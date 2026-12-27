@@ -8,11 +8,11 @@
 
     <div v-else-if="topNote" class="absolute top-2 left-0 right-0 z-11 flex justify-center pointer-events-none">
       <ProgressSpinner v-if="history.loadingOlder.value" stroke-width="5" class="w-6 h-6" />
-      <span v-else class="text-xs text-muted bg-black/50 rounded-full px-3 py-1">{{ $t('views.logs.beginning') }}</span>
+      <span v-else class="text-xs text-muted bg-black/50 rounded-full px-3 py-1">{{ $t('logs.page.beginning') }}</span>
     </div>
 
     <div v-if="history.notFound.value" class="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
-      <span class="text-sm text-muted">{{ $t('views.logs.not_found') }}</span>
+      <span class="text-sm text-muted">{{ $t('logs.page.not_found') }}</span>
     </div>
 
     <Transition name="fade-2">
@@ -20,7 +20,7 @@
         v-if="history.newLines.value > 0 && !consoleRef?.atBottom"
         rounded
         class="cui-button-small absolute bottom-3 left-1/2 -translate-x-1/2 z-11 shadow-md"
-        :label="$t('views.logs.new_lines', { count: history.newLines.value }, history.newLines.value)"
+        :label="$t('logs.page.new_lines', { count: history.newLines.value })"
         @click="history.jumpToEnd"
       >
         <template #icon>
@@ -32,6 +32,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatMoment } from '@/common/format.js';
 import { CUI_LOG_CONSOLE_DEFAULTS } from './types.js';
 
 import type CuiConsole from '@/components/CuiConsole/CuiConsole.vue';
@@ -41,7 +42,7 @@ const props = withDefaults(defineProps<CuiLogConsoleProps>(), CUI_LOG_CONSOLE_DE
 
 const emit = defineEmits<CuiLogConsoleEmits>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const toast = useCuiToast();
 
 const consoleRef = useTemplateRef<InstanceType<typeof CuiConsole>>('consoleRef');
@@ -52,9 +53,7 @@ const atBottom = computed(() => consoleRef.value?.atBottom ?? true);
 
 const goneText = computed(() => {
   const firstAt = history.gone.value?.firstAt;
-  return firstAt
-    ? t('views.logs.gone_since', { time: new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'medium' }).format(firstAt) })
-    : t('views.logs.gone');
+  return firstAt ? t('logs.page.gone_since', { time: formatMoment(firstAt, { dateStyle: 'medium', timeStyle: 'medium' }) }) : t('logs.page.gone');
 });
 
 const topNote = computed(() => history.loadingOlder.value || (history.atBeginning.value && consoleRef.value?.atTop && !consoleRef.value?.atBottom));
@@ -75,7 +74,7 @@ watch(
 
 watch(history.failed, (failed) => {
   if (!failed) return;
-  toast.add({ severity: 'error', detail: t('views.logs.load_failed'), life: 3000 });
+  toast.add({ severity: 'error', detail: t('logs.page.load_failed'), life: 3000 });
   history.failed.value = false;
 });
 

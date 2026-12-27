@@ -1,6 +1,7 @@
 import { SensorType, SirenProperty } from '@camera.ui/sdk';
 
 import { CamerasQuery } from '@/api/routes/cameras.js';
+import { formatList } from '@/common/format.js';
 import { sensorToneColor, toneColor } from '@/common/sensorDisplay.js';
 import { BINARY_GROUPS } from '@/components/CuiSensorTile/binary/groups.js';
 
@@ -50,12 +51,10 @@ export function useSafetyGroup(sensors: () => ReactiveSensor[]) {
     }
     return undefined;
   });
-  const alarmText = computed(() =>
-    alarms.value.map((alarm) => t('views.home_dashboard.groups.safety.alarm_line', { what: alarmWord(alarm.type), where: names(alarm.sensors) })).join(' · '),
-  );
+  const alarmText = computed(() => alarms.value.map((alarm) => t('home_groups.member.state', { name: alarmWord(alarm.type), state: names(alarm.sensors) })).join(' · '));
 
   function alarmWord(type: string): string {
-    return t(`views.home_dashboard.groups.safety.alarm.${type}`);
+    return t(`home_groups.alert.${type}`);
   }
 
   function silence() {
@@ -66,7 +65,7 @@ export function useSafetyGroup(sensors: () => ReactiveSensor[]) {
 }
 
 export function names(sensors: ReactiveSensor[]): string {
-  return sensors.map((sensor) => sensor.displayName.value).join(', ');
+  return formatList(sensors.map((sensor) => sensor.displayName.value));
 }
 
 export function detectorColor(sensor: ReactiveSensor): string {

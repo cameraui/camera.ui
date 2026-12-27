@@ -2,8 +2,8 @@
   <CuiTileWidget
     :icon
     :title="name"
-    :state="hint ? t('components.sensor_tile.hold_to_unlock') : sinceText"
-    :summary="hint ? t('components.sensor_tile.hold_to_unlock') : stateText"
+    :state="hint ? t('sensor_controls.lock.hold_to_unlock') : sinceText"
+    :summary="hint ? t('sensor_controls.lock.hold_to_unlock') : stateText"
     :color
     :active="jammed || wantsLocked"
     :offline="!online"
@@ -14,12 +14,12 @@
       <CuiTileTimeline v-if="form === 'tall'" bare :sensor :property="LockProperty.CurrentState" :entries :now :color-of="timelineColor" />
 
       <template v-if="!disabled">
-        <CuiTileAction v-if="jammed" show-label :icon="RetryIcon" :label="t('components.sensor_tile.retry')" :color :interactive @click="retry" />
+        <CuiTileAction v-if="jammed" show-label :icon="RetryIcon" :label="t('common.action.retry')" :color :interactive @click="retry" />
         <CuiTileHoldAction
           v-else
           show-label
           :icon="wantsLocked ? UnlockIcon : LockIcon"
-          :label="t(`components.sensor_tile.${wantsLocked ? 'unlock' : 'lock'}`)"
+          :label="t(`sensor_controls.lock.${wantsLocked ? 'unlock' : 'lock'}`)"
           :guarded="wantsLocked"
           :interactive
           @press="wantsLocked ? unlock() : lock()"

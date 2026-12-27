@@ -3,13 +3,13 @@
     <section class="flex flex-col items-center py-8">
       <RouterLink to="/settings/account" class="flex flex-col items-center justify-center">
         <CuiAvatar src="avatar" :size="80" :style="{ width: '80px', height: '80px' }" />
-        <div class="mt-3 text-lg font-semibold">{{ user?.username ?? 'Unknown' }}</div>
-        <div class="text-sm text-muted">{{ user?.role ?? 'user' }}</div>
+        <div class="mt-3 text-lg font-semibold">{{ user?.username ?? $t('common.state.unknown') }}</div>
+        <div class="text-sm text-muted">{{ $t(`account.role.${user?.role ?? 'user'}`) }}</div>
       </RouterLink>
     </section>
 
     <section v-for="section in sections" :key="section.key" class="px-4 mb-4">
-      <span class="card-title">{{ $t(`navigation.group_${section.key}`) }}</span>
+      <span class="card-title">{{ $t(NAV_GROUP_TITLES[section.key]) }}</span>
       <CuiList dividers>
         <CuiListItem v-for="item in section.items" :key="item.to" :to="item.to">
           <template #prepend>
@@ -24,13 +24,13 @@
     </section>
 
     <section class="px-4">
-      <span class="card-title">{{ $t('views.menu.section_actions') }}</span>
+      <span class="card-title">{{ $t('common.section.actions') }}</span>
       <CuiList dividers>
         <CuiListItem to="/about">
           <template #prepend>
             <i-mdi:information-outline class="w-5 h-5 text-muted" />
           </template>
-          {{ $t('navigation.about') }}
+          {{ $t('navigation.page.about') }}
           <template #append>
             <i-mdi:chevron-right class="w-5 h-5 text-muted" />
           </template>
@@ -39,19 +39,19 @@
           <template #prepend>
             <i-iconoir:reload-window class="w-5 h-5 text-muted" />
           </template>
-          {{ $t('views.menu.reload') }}
+          {{ $t('common.action.reload') }}
         </CuiListItem>
         <CuiListItem v-if="isCapacitor" @click="handleSwitchServer">
           <template #prepend>
             <i-iconoir:data-transfer-both class="w-5 h-5 text-muted" />
           </template>
-          {{ $t('views.menu.switch_server') }}
+          {{ $t('navigation.menu.switch_server') }}
         </CuiListItem>
         <CuiListItem v-if="signOut" @click="() => authStore.logout()">
           <template #prepend>
             <i-tabler:power class="w-5 h-5 text-primary" />
           </template>
-          <span class="text-primary">{{ $t('views.menu.logout') }}</span>
+          <span class="text-primary">{{ $t('common.action.logout') }}</span>
         </CuiListItem>
       </CuiList>
     </section>
@@ -104,7 +104,7 @@ function toItems(routesList: RouteRecordRaw[]): MenuItemDef[] {
     .filter((r) => r.meta?.menu)
     .map((r) => ({
       to: r.path,
-      label: t(`navigation.${(r.name as string).toLowerCase()}`),
+      label: t(r.meta!.titleKey!),
       icon: r.meta!.menu!.icon.default,
     }));
 }

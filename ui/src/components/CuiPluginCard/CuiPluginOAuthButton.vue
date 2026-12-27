@@ -29,10 +29,10 @@ const { isPairing } = useServerPairing();
 
 const authorizing = computed(() => isPairing.value || state.value.status === 'awaiting_user' || state.value.status === 'polling');
 const tooltip = computed(() => {
-  if (state.value.status === 'connected') return t('components.oauth.tooltip_connected', { email: state.value.userEmail || '—' });
-  if (authorizing.value) return t('components.oauth.tooltip_authorizing');
-  if (state.value.status === 'error') return t('components.oauth.tooltip_error');
-  return t('components.oauth.tooltip_connect');
+  if (state.value.status === 'connected') return t('plugins.sign_in.connected_as', { email: state.value.userEmail || '—' });
+  if (authorizing.value) return t('plugins.sign_in.in_progress');
+  if (state.value.status === 'error') return t('plugins.sign_in.last_failed');
+  return t('plugins.sign_in.title');
 });
 
 function openOAuthDialog() {
@@ -43,11 +43,11 @@ function openOAuthDialog() {
 
   dialog.openComponentDialog<OAuthDeviceFlowProps>(OAuthDeviceFlowDialog, {
     data: {
-      title: t('components.oauth.dialog_title'),
+      title: t('plugins.sign_in.title'),
       stayActive: true,
       hideConfirmButton: authorizing,
-      confirmText: computed(() => (state.value.status === 'connected' ? t('components.oauth.disconnect') : t('components.oauth.connect'))),
-      cancelText: computed(() => (state.value.status === 'connected' ? t('components.form.button.close') : t('components.form.button.cancel'))),
+      confirmText: computed(() => (state.value.status === 'connected' ? t('common.action.disconnect') : t('common.action.connect'))),
+      cancelText: computed(() => (state.value.status === 'connected' ? t('common.action.close') : t('common.action.cancel'))),
       contentProps: {
         pluginName: props.pluginName,
       },

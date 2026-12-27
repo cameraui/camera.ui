@@ -1,5 +1,6 @@
 import { ValveKind, ValveProperty, ValveState } from '@camera.ui/sdk';
 
+import { formatUnit } from '@/common/format.js';
 import { sensorOffers, sensorPropertySpec, sensorStatus, toneColor } from '@/common/sensorDisplay.js';
 
 import { useGuardedPress } from '../useGuardedPress.js';
@@ -48,12 +49,12 @@ export function useValve(sensor: () => ReactiveSensor<object>) {
     const max = sensorPropertySpec(sensor(), ValveProperty.Duration)?.max ?? Infinity;
     const seconds = new Set(DURATION_MINUTES.map((minutes) => minutes * 60).filter((value) => value <= max));
     if (duration.value.value > 0) seconds.add(duration.value.value);
-    return [...seconds].sort((a, b) => a - b).map((value) => ({ value, label: t('components.sensor_tile.minutes', { count: Math.round(value / 60) }) }));
+    return [...seconds].sort((a, b) => a - b).map((value) => ({ value, label: formatUnit(Math.round(value / 60), 'minute') }));
   });
 
   const stateText = computed(() => {
-    if (!sensor().online.value) return t('connection.offline');
-    if (remaining.value !== undefined && !moving.value) return t('components.sensor_tile.closes_in', { time: clock(remaining.value) });
+    if (!sensor().online.value) return t('common.state.offline');
+    if (remaining.value !== undefined && !moving.value) return t('sensor_states.valve.closes_in', { duration: clock(remaining.value) });
     return sensorStatus(sensor().type, sensor(), t);
   });
 

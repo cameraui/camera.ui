@@ -7,6 +7,7 @@ import { RoomsQuery } from '@/api/routes/rooms.js';
 import { SensorsQuery } from '@/api/routes/sensors.js';
 
 import { buildHomeRooms, hasHomeTile, runsByHand, showsOnHome } from './home.js';
+import { roomName } from '@/common/roomName.js';
 
 import type { HomeDevice, HomeLevel, HomePageContent } from './types.js';
 
@@ -59,7 +60,7 @@ export function useHomeData() {
     batteries: batteries.value,
   }));
   const rooms = computed(() => buildHomeRooms(catalog.value, everything.value));
-  const roomNames = computed(() => new Map((catalog.value?.rooms ?? []).map((room) => [room.id, room.name])));
+  const roomNames = computed(() => new Map((catalog.value?.rooms ?? []).map((room) => [room.id, roomName(room.name)])));
   const scenes = computed(() => (automations.value ?? []).filter(runsByHand));
   const levels = computed<HomeLevel[]>(() =>
     [...(catalog.value?.levels ?? [])]

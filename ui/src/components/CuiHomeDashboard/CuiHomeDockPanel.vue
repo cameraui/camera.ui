@@ -5,7 +5,7 @@
         <h2 class="home-dock-panel__title">{{ item.label }}</h2>
         <span class="home-dock-panel__state">{{ item.state }}</span>
       </div>
-      <Button text rounded severity="secondary" class="cui-icon-xl shrink-0" :aria-label="t('components.form.button.close')" @click="emit('close')">
+      <Button text rounded severity="secondary" class="cui-icon-xl shrink-0" :aria-label="t('common.action.close')" @click="emit('close')">
         <template #icon>
           <i-mdi:close />
         </template>
@@ -19,7 +19,7 @@
       </RouterLink>
     </div>
 
-    <p v-if="item.key === 'cameras' ? !cameras.length : !groups.length" class="home-dock-panel__empty">{{ t('views.home_dashboard.dock_empty') }}</p>
+    <p v-if="item.key === 'cameras' ? !cameras.length : !groups.length" class="home-dock-panel__empty">{{ t('home.dock.empty') }}</p>
 
     <section v-for="group in groups" :key="group.id" class="flex flex-col gap-2">
       <span class="home-dock-panel__group">{{ group.name }}</span>
@@ -55,7 +55,7 @@ const groups = computed(() => {
 
   const named = (id: string) => props.roomNames.has(id);
   return [...byRoom]
-    .map(([id, sensors]) => ({ id, name: props.roomNames.get(id) ?? t('views.home_dashboard.no_room'), sensors: sensors.sort(compareSensors) }))
+    .map(([id, sensors]) => ({ id, name: props.roomNames.get(id) ?? t('home.room.none'), sensors: sensors.sort(compareSensors) }))
     .sort((a, b) => Number(!named(a.id)) - Number(!named(b.id)) || a.name.localeCompare(b.name));
 });
 </script>

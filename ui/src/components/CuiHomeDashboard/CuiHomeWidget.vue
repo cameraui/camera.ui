@@ -16,14 +16,7 @@
     />
     <CuiSensorTile v-else-if="entry.kind === 'sensor'" ref="sensorTileRef" :sensor="entry.sensor" :size="tileSizeFor(size)" :disabled />
     <CuiHomeNotes v-else-if="entry.kind === 'notes'" :tiles="entry.content.tiles" :batteries="entry.content.batteries" :room="entry.room" />
-    <CuiHomeLights
-      v-else-if="entry.kind === 'lights'"
-      :name="t('views.home_dashboard.lights')"
-      :sensors="entry.lights"
-      :room="entry.room"
-      :row="size.h === 1"
-      :disabled
-    />
+    <CuiHomeLights v-else-if="entry.kind === 'lights'" :name="t('home_groups.lights.title')" :sensors="entry.lights" :room="entry.room" :row="size.h === 1" :disabled />
     <CuiHomeScene v-else-if="entry.kind === 'automation'" :automation="entry.automation" :row="size.h === 1" />
     <CuiHomeFloorplan v-else-if="entry.kind === 'floorplan'" :level="entry.level" :hidden-rooms="entry.hiddenRooms" />
     <component :is="entry.design.component" v-else-if="entry.kind === 'group' && entry.design" :name="entry.name" :sensors="entry.sensors" :disabled />
@@ -59,7 +52,7 @@
 
     <template v-if="editing">
       <div class="home-widget__shield" />
-      <Button rounded severity="secondary" class="home-widget__remove cui-icon-lg" :aria-label="t('views.home_dashboard.remove_widget')" @click="emit('remove')">
+      <Button rounded severity="secondary" class="home-widget__remove cui-icon-lg" :aria-label="t('home.edit.remove_widget')" @click="emit('remove')">
         <template #icon>
           <i-mdi:minus />
         </template>
@@ -96,12 +89,12 @@
         />
         <Button
           v-if="entry.kind === 'group' && entry.own"
-          v-tooltip.top="t('views.home_dashboard.group_dissolve')"
+          v-tooltip.top="t('home.group.dissolve')"
           rounded
           size="small"
           severity="secondary"
           class="home-widget__dissolve"
-          :aria-label="t('views.home_dashboard.group_dissolve')"
+          :aria-label="t('home.group.dissolve')"
           @click="emit('dissolve')"
         >
           <template #icon>
@@ -110,12 +103,12 @@
         </Button>
         <Button
           v-if="sizes.length > 1"
-          v-tooltip.top="t('views.home_dashboard.change_size')"
+          v-tooltip.top="t('home.edit.change_size')"
           rounded
           size="small"
           severity="secondary"
           class="home-widget__size"
-          :label="`${t(`views.home_dashboard.size_${current.label}`)} ${size.w}×${size.h}`"
+          :label="`${t(`home.size.${current.label}`)} ${size.w}×${size.h}`"
           @click="emit('resize', next.size)"
         />
       </div>
@@ -176,12 +169,12 @@ function sensorMenuItems(entry: HTMLElement): MenuItem[] {
   return [
     {
       key: 'details',
-      label: t('components.sensor_tile.details'),
+      label: t('common.section.details'),
       icon: DetailsIcon,
       hide: tileSizeFor(props.size) === 'large',
       onClick: () => sensorTileRef.value?.expand(new MouseEvent('click'), entry),
     },
-    { key: 'history', label: t('views.sensors.history'), icon: HistoryIcon, onClick: () => openSensorHistory(liveHistoryTarget(sensor)) },
+    { key: 'history', label: t('common.section.history'), icon: HistoryIcon, onClick: () => openSensorHistory(liveHistoryTarget(sensor)) },
   ];
 }
 </script>

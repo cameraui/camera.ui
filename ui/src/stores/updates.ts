@@ -2,6 +2,7 @@ import { installPluginFn } from '@/api/routes/plugins.js';
 import { restartSystemFn, updateServerFn } from '@/api/routes/server.js';
 import { cancelUpdates, checkUpdates, getUpdatesStatus, runUpdates, workersLeftBehind } from '@/api/routes/updates.js';
 import { updateWorker } from '@/api/routes/workers.js';
+import { updateErrorText } from '@/common/updateError.js';
 import { i18n } from '@/i18n/index.js';
 
 import type { WorkersLeftBehind } from '@/api/routes/updates.js';
@@ -127,7 +128,7 @@ export const useUpdatesStore = defineStore('updates', () => {
     if (active.status === 'success' && row.status === 'uptodate') return row;
     // success only bridges the stale-pending window of its own version, a newer update must show
     if (active.status === 'success' && row.status === 'pending' && row.latestVersion !== active.targetVersion) return row;
-    return { ...row, status: active.status as UpdateItemStatus, error: active.error, latestVersion: active.targetVersion ?? row.latestVersion };
+    return { ...row, status: active.status as UpdateItemStatus, error: updateErrorText(active), latestVersion: active.targetVersion ?? row.latestVersion };
   }
 
   async function fetchStatus(): Promise<void> {
@@ -214,17 +215,17 @@ export const useUpdatesStore = defineStore('updates', () => {
   }
 
   function confirmLeftBehind({ workers, target }: WorkersLeftBehind, onConfirm: () => void): void {
-    const lines = workers.map((worker) => `- ${worker.name}${worker.version ? ` (v${worker.version})` : ''}: ${t(`views.updates.left_behind_${worker.reason}`)}`);
+    const lines = workers.map((worker) => `- ${worker.name}${worker.version ? ` (v${worker.version})` : ''}: ${t(`updates.left_behind.${worker.reason}`)}`);
     const intro = target.protocolKnown
-      ? t('views.updates.left_behind_message', { version: target.version })
-      : t('views.updates.left_behind_unknown', { version: target.version });
+      ? t('updates.confirm.workers_description', { version: target.version })
+      : t('updates.confirm.workers_unknown', { version: target.version });
 
     dialog.openTextDialog({
       data: {
-        title: t('views.updates.left_behind_title'),
+        title: t('updates.confirm.workers_title'),
         contentText: [intro, '', ...lines].join('\n'),
         markdown: true,
-        confirmText: t('views.updates.update_anyway'),
+        confirmText: t('updates.page.update_anyway'),
         confirmButtonProps: { severity: 'danger' },
       },
       dialogSize: { desktop: { width: 'auto', maxWidth: '560px', maxHeight: '90vh' } },

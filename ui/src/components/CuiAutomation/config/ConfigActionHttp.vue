@@ -1,39 +1,29 @@
 <template>
   <div class="flex flex-col gap-4">
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.http_url') }}</label>
+      <label class="cui-label">{{ t('common.field.url') }}</label>
       <VariableInput :model-value="data.url" :node-id="nodeId" placeholder="https://example.com/webhook" @update:model-value="update('url', $event)" />
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.http_method') }}</label>
+      <label class="cui-label">{{ t('automation_actions.http.method') }}</label>
       <Select :model-value="data.method" :options="methods" class="w-full" @update:model-value="update('method', $event)" />
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.http_headers') }}</label>
+      <label class="cui-label">{{ t('automation_actions.http.headers') }}</label>
       <div v-for="(row, index) in headerRows" :key="index" class="flex items-center gap-2">
-        <InputText
-          :model-value="row.name"
-          :placeholder="t('components.automation_nodes.http_header_name')"
-          class="flex-1 min-w-0"
-          @update:model-value="setHeader(index, 'name', $event ?? '')"
-        />
-        <InputText
-          :model-value="row.value"
-          :placeholder="t('components.automation_nodes.http_header_value')"
-          class="flex-1 min-w-0"
-          @update:model-value="setHeader(index, 'value', $event ?? '')"
-        />
+        <InputText :model-value="row.name" :placeholder="t('common.field.name')" class="flex-1 min-w-0" @update:model-value="setHeader(index, 'name', $event ?? '')" />
+        <InputText :model-value="row.value" :placeholder="t('common.field.value')" class="flex-1 min-w-0" @update:model-value="setHeader(index, 'value', $event ?? '')" />
         <Button text severity="danger" size="small" @click="removeHeader(index)">
           <i-mdi:delete-outline class="w-4 h-4" />
         </Button>
       </div>
-      <Button severity="secondary" outlined size="small" class="self-start" :label="t('components.automation_nodes.http_add_header')" @click="addHeader" />
+      <Button severity="secondary" outlined size="small" class="self-start" :label="t('automation_actions.http.add_header')" @click="addHeader" />
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.http_body') }}</label>
+      <label class="cui-label">{{ t('automation_actions.http.body') }}</label>
       <Textarea :model-value="data.body" placeholder='{"key": "value"}' rows="4" class="w-full font-mono text-xs" @update:model-value="update('body', $event)" />
       <VariableSuggestions :variables="availableVars" @select="insertVariable($event)" />
     </div>

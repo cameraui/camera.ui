@@ -1,8 +1,8 @@
 <template>
   <div class="flex flex-col gap-2 w-full">
-    <label for="apiTokenName" class="cui-label">{{ $t('views.settings.api_tokens.name_label') }}</label>
-    <InputText id="apiTokenName" v-model="name" class="w-full" :placeholder="$t('views.settings.api_tokens.name_placeholder')" autofocus :invalid="isDuplicate" />
-    <span v-if="isDuplicate" class="text-xs text-red-500">{{ $t('views.settings.api_tokens.name_exists') }}</span>
+    <label for="apiTokenName" class="cui-label">{{ $t('common.field.name') }}</label>
+    <InputText id="apiTokenName" v-model="name" class="w-full" :placeholder="$t('account.token.name_placeholder')" autofocus :invalid="isDuplicate" />
+    <span v-if="isDuplicate" class="text-xs text-red-500">{{ $t('account.token.name_taken') }}</span>
   </div>
 </template>
 

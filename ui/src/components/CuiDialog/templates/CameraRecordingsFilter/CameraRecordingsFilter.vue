@@ -1,22 +1,22 @@
 <template>
   <div class="flex flex-col gap-5 w-full">
     <div class="flex items-center justify-between gap-3">
-      <span class="text-sm text-muted">{{ $t('views.camera.recordings_filter_hint') }}</span>
-      <Button v-if="filtered" severity="secondary" text :label="$t('components.form.button.reset')" size="small" class="shrink-0" @click="reset" />
+      <span class="text-sm text-muted">{{ $t('cameras.page.recordings_filter_hint') }}</span>
+      <Button v-if="filtered" severity="secondary" text :label="$t('common.action.reset')" size="small" class="shrink-0" @click="reset" />
     </div>
 
     <div class="flex flex-col field-gap">
-      <label for="camera-recordings-search" class="cui-label">{{ $t('views.recordings.search') }}</label>
+      <label for="camera-recordings-search" class="cui-label">{{ $t('search.text.title') }}</label>
       <IconField>
         <InputIcon>
           <i-tabler:search class="w-3.5 h-3.5" />
         </InputIcon>
-        <InputText id="camera-recordings-search" v-model="draft.search" :placeholder="$t('views.recordings.search_placeholder')" fluid />
+        <InputText id="camera-recordings-search" v-model="draft.search" :placeholder="$t('search.text.placeholder')" fluid />
       </IconField>
     </div>
 
     <div class="flex flex-col field-gap">
-      <label for="camera-recordings-day" class="cui-label">{{ $t('views.recordings.date') }}</label>
+      <label for="camera-recordings-day" class="cui-label">{{ $t('recordings.filter.date') }}</label>
       <DatePicker
         :model-value="draft.day"
         input-id="camera-recordings-day"
@@ -29,14 +29,14 @@
     </div>
 
     <div class="flex flex-col field-gap">
-      <label for="camera-recordings-labels" class="cui-label">{{ $t('views.recordings.event_type') }}</label>
+      <label for="camera-recordings-labels" class="cui-label">{{ $t('recordings.filter.labels') }}</label>
       <MultiSelect
         v-model="draft.types"
         input-id="camera-recordings-labels"
         :options="typeOptions"
         option-label="label"
         option-value="value"
-        :placeholder="$t('views.recordings.all_labels')"
+        :placeholder="$t('recordings.filter.all_labels')"
         :max-selected-labels="2"
         :show-toggle-all="false"
         show-clear
@@ -50,7 +50,7 @@
     </div>
 
     <div v-if="sensorOptions.length" class="flex flex-col field-gap">
-      <label for="camera-recordings-triggers" class="cui-label">{{ $t('views.recordings.sensor_events') }}</label>
+      <label for="camera-recordings-triggers" class="cui-label">{{ $t('recordings.filter.triggers') }}</label>
       <MultiSelect
         v-model="triggers"
         input-id="camera-recordings-triggers"
@@ -59,7 +59,7 @@
         option-value="value"
         :option-group-label="hasAudio ? 'label' : undefined"
         :option-group-children="hasAudio ? 'items' : undefined"
-        :placeholder="$t('views.recordings.all_triggers')"
+        :placeholder="$t('recordings.filter.all_triggers')"
         :max-selected-labels="2"
         :show-toggle-all="false"
         show-clear
@@ -73,7 +73,7 @@
     </div>
 
     <div v-if="camera?.assignments?.object" class="flex flex-col field-gap">
-      <label for="camera-recordings-vehicles" class="cui-label">{{ $t('views.recordings.vehicles') }}</label>
+      <label for="camera-recordings-vehicles" class="cui-label">{{ $t('search.vehicle.title') }}</label>
       <InputGroup>
         <MultiSelect
           v-model="draft.vehicleTypes"
@@ -81,7 +81,7 @@
           :options="vehicleTypeOptions"
           option-label="label"
           option-value="value"
-          :placeholder="$t('views.recordings.all_vehicles')"
+          :placeholder="$t('recordings.filter.all_vehicles')"
           :max-selected-labels="2"
           :show-toggle-all="false"
           show-clear
@@ -89,11 +89,11 @@
         />
         <InputGroupAddon>
           <Button
-            v-tooltip.top="$t('views.recordings.vehicle_color')"
+            v-tooltip.top="$t('search.vehicle.color')"
             type="button"
             severity="secondary"
             text
-            :aria-label="$t('views.recordings.vehicle_color')"
+            :aria-label="$t('search.vehicle.color')"
             @click="colorPopover?.toggle($event)"
           >
             <span v-if="draft.vehicleColors.length" class="flex -space-x-1.5">
@@ -103,14 +103,14 @@
           </Button>
         </InputGroupAddon>
       </InputGroup>
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.recordings.vehicle_filter_hint') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('search.vehicle.hint') }}</Message>
       <CuiPopoverSheet ref="colorPopover" width="24rem" shrink>
         <RecordingsColorSwatches v-model="draft.vehicleColors" />
       </CuiPopoverSheet>
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ $t('views.recordings.confidence') }}</label>
+      <label class="cui-label">{{ $t('recordings.filter.confidence') }}</label>
       <div class="flex items-center gap-3">
         <Slider
           :model-value="draft.minConfidence"
@@ -120,7 +120,7 @@
           class="flex-1"
           @update:model-value="(value) => (draft.minConfidence = value as number)"
         />
-        <span class="text-xs font-mono w-8 text-right shrink-0">{{ Math.round(draft.minConfidence * 100) }}%</span>
+        <span class="text-xs font-mono w-10 text-right shrink-0">{{ formatPercent(draft.minConfidence) }}</span>
       </div>
     </div>
   </div>
@@ -131,7 +131,8 @@ import { useCameraById, useSensors } from '@camera.ui/browser';
 import { EVENT_TYPE_OTHER, VEHICLE_TYPES } from '@camera.ui/nvr';
 import { DETECTION_ATTRIBUTES, EVENT_TRIGGER_TYPES, OBJECT_DETECTION_LABELS } from '@camera.ui/sdk';
 
-import { vehicleTypeKey } from '@/common/eventLabels.js';
+import { eventKindKey, vehicleTypeKey } from '@/common/eventLabels.js';
+import { formatPercent } from '@/common/format.js';
 import { cameraFilterSet } from '@/components/CuiCameraRecordings/filter.js';
 import { CAMERA_RECORDINGS_FILTER_DEFAULTS } from '@/components/CuiCameraRecordings/types.js';
 import CuiPopoverSheet from '@/components/CuiPopoverSheet/CuiPopoverSheet.vue';
@@ -158,9 +159,9 @@ const SENSOR_TRIGGERS: Record<string, string> = { securitySystem: 'security_syst
 const SOUND_PREFIX = 'sound:';
 
 const typeOptions = [
-  ...OBJECT_DETECTION_LABELS.map((label) => ({ value: label as string, label: t(`views.recordings.type_${label}`), icon: icons[label] ?? generic })),
-  ...DETECTION_ATTRIBUTES.map((attribute) => ({ value: attribute as string, label: t(`views.recordings.attr_${attribute}`), icon: icons[attribute] ?? generic })),
-  { value: EVENT_TYPE_OTHER as string, label: t('views.recordings.type_other'), icon: icons['other'] ?? generic },
+  ...OBJECT_DETECTION_LABELS.map((label) => ({ value: label as string, label: t(eventKindKey(label)), icon: icons[label] ?? generic })),
+  ...DETECTION_ATTRIBUTES.map((attribute) => ({ value: attribute as string, label: t(eventKindKey(attribute)), icon: icons[attribute] ?? generic })),
+  { value: EVENT_TYPE_OTHER as string, label: t('events.kind.other'), icon: icons['other'] ?? generic },
 ];
 
 const vehicleTypeOptions = VEHICLE_TYPES.map((type) => ({ value: type as string, label: t(vehicleTypeKey(type)) }));
@@ -182,8 +183,8 @@ const hasAudio = computed(() => sensorTypes.value.includes('audio'));
 const triggerOptions = computed(() => {
   if (!hasAudio.value) return sensorOptions.value;
   return [
-    { label: t('views.recordings.trigger_sensors'), items: sensorOptions.value },
-    { label: t('views.recordings.trigger_sounds'), items: soundOptions.value.map((sound) => ({ ...sound, value: SOUND_PREFIX + sound.value })) },
+    { label: t('common.noun.sensors'), items: sensorOptions.value },
+    { label: t('recordings.filter.sounds'), items: soundOptions.value.map((sound) => ({ ...sound, value: SOUND_PREFIX + sound.value })) },
   ];
 });
 

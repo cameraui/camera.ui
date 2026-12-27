@@ -14,7 +14,7 @@
     @open="emit('expand', $event)"
   >
     <template v-if="!disabled" #actions>
-      <ToggleSwitch :model-value="on" :disabled="!interactive" :aria-label="t('components.sensor_tile.power')" @update:model-value="toggle" />
+      <ToggleSwitch :model-value="on" :disabled="!interactive" :aria-label="t('sensor_controls.tile.toggle')" @update:model-value="toggle" />
     </template>
 
     <template v-if="!disabled" #default="{ form }">
@@ -36,7 +36,7 @@
             v-if="hasOscillation"
             show-label
             :icon="OscillateIcon"
-            :label="t('components.sensor_tile.oscillating')"
+            :label="t('sensor_states.fan.oscillating')"
             :active="oscillating"
             :interactive
             @click="setOscillating(!oscillating)"
@@ -61,6 +61,7 @@ import LockIcon from '~icons/mdi/lock';
 import ReverseIcon from '~icons/mdi/rotate-left';
 import ForwardIcon from '~icons/mdi/rotate-right';
 
+import { formatPercent } from '@/common/format.js';
 import { sensorIcon } from '@/common/sensorDisplay.js';
 
 import CuiLevelBar from '../frame/CuiLevelBar.vue';
@@ -106,7 +107,7 @@ const {
 } = useFan(() => props.sensor);
 
 const icon = computed(() => sensorIcon(props.sensor.type, props.sensor));
-const speedHero = computed(() => (steps.value > 0 ? `${step.value}/${steps.value}` : `${Math.round(ratio.value * 100)} %`));
+const speedHero = computed(() => (steps.value > 0 ? `${step.value}/${steps.value}` : formatPercent(ratio.value)));
 const summary = computed(() => (props.disabled && lit.value && speedText.value ? `${stateText.value} · ${speedText.value}` : undefined));
 </script>
 

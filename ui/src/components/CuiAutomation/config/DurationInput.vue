@@ -6,9 +6,9 @@
 </template>
 
 <script setup lang="ts">
-import type { DurationInputEmits, DurationInputProps, DurationUnit } from '../types.js';
+import { UNIT_MS } from '../types.js';
 
-const UNIT_MS: Record<DurationUnit, number> = { seconds: 1000, minutes: 60_000, hours: 3_600_000 };
+import type { DurationInputEmits, DurationInputProps, DurationUnit } from '../types.js';
 
 const props = defineProps<DurationInputProps>();
 
@@ -20,7 +20,7 @@ const unit = ref(unitOf(props.modelValue));
 
 const amount = computed(() => (props.modelValue ? props.modelValue / UNIT_MS[unit.value] : null));
 
-const unitOptions = computed(() => (['seconds', 'minutes', 'hours'] as const).map((value) => ({ value, label: t(`components.automation_nodes.unit_${value}`) })));
+const unitOptions = computed(() => (['seconds', 'minutes', 'hours'] as const).map((value) => ({ value, label: t(`common.duration.unit_${value}`) })));
 
 function unitOf(ms: number | undefined): DurationUnit {
   if (!ms) return props.defaultUnit ?? 'minutes';

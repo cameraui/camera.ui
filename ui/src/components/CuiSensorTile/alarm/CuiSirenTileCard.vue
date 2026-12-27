@@ -3,7 +3,7 @@
     ref="cardRef"
     :icon
     :title="name"
-    :state="hint || holding ? t('components.sensor_tile.hold_to_sound') : stateText"
+    :state="hint || holding ? t('sensor_controls.siren.hold_to_sound') : stateText"
     :color
     :active
     :fill="holding ? progress : active ? 1 : 0"

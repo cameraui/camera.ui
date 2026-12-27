@@ -10,7 +10,7 @@
       aria-valuemin="0"
       aria-valuemax="100"
       :aria-valuenow="percent"
-      :aria-valuetext="percent ? t('views.home_dashboard.groups.covers.percent_open', { percent }) : t('components.sensor_state.closed')"
+      :aria-valuetext="percent ? t('home_groups.covers.percent_open', { percent: formatPercent(percent / 100) }) : t('sensor_states.cover.closed')"
       :aria-disabled="!interactive"
       @keydown="onKey"
       @touchstart.passive="touchAt"
@@ -32,7 +32,7 @@
     <button v-if="labeled" type="button" class="cui-press-dim home-cover-window__label" aria-haspopup="dialog" @click="emit('open', $event)">
       <span class="home-cover-window__name">{{ name }}</span>
       <span class="home-cover-window__value" :class="{ 'home-cover-window__value--note': note }">
-        {{ note ?? (percent ? `${percent} %` : t('views.home_dashboard.groups.covers.closed')) }}
+        {{ note ?? (percent ? formatPercent(percent / 100) : t('home_groups.covers.closed')) }}
       </span>
     </button>
   </div>
@@ -41,6 +41,7 @@
 <script setup lang="ts">
 import { CoverKind } from '@camera.ui/sdk';
 
+import { formatPercent } from '@/common/format.js';
 import CuiCoverScene from '@/components/CuiSensorTile/cover/CuiCoverScene.vue';
 import { useCover } from '@/components/CuiSensorTile/cover/useCover.js';
 import { onToggleKey } from '@/components/CuiSensorTile/keys.js';

@@ -5,7 +5,7 @@
     class="home-locks"
     :icon="LockIcon"
     :title="name"
-    :state="hint ? t('components.sensor_tile.hold_to_unlock') : stateText"
+    :state="hint ? t('sensor_controls.lock.hold_to_unlock') : stateText"
     :note="keyNote"
     :summary="summary"
     :color
@@ -18,7 +18,7 @@
     @open="listRef?.toggle($event)"
   >
     <template v-if="canLockAll && !narrow" #actions>
-      <CuiTileAction class="home-locks__pill" show-label :icon="LockIcon" :label="t('views.home_dashboard.groups.locks.lock_all')" :interactive @click="lockAll" />
+      <CuiTileAction class="home-locks__pill" show-label :icon="LockIcon" :label="t('home_groups.locks.lock_all')" :interactive @click="lockAll" />
     </template>
 
     <template #extra>
@@ -41,7 +41,7 @@
           type="button"
           class="cui-press-dim home-locks__more"
           :class="{ 'home-locks__more--compact': form === 'compact' }"
-          :aria-label="t('components.sensor_tile.more_count', { count: hiddenKeys })"
+          :aria-label="t('sensor_controls.lock.more_locks', { count: hiddenKeys })"
           @click="listRef?.toggle($event)"
         >
           +{{ hiddenKeys }}
@@ -124,17 +124,17 @@ const offline = computed(() => members.value.every((member) => !member.online.va
 const interactive = computed(() => !props.disabled && locks.value.some((lock) => lock.online.value));
 const canLockAll = computed(() => !props.disabled && unlocked.value.length > 0);
 const summary = computed(() => {
-  if (hint.value) return t('views.home_dashboard.groups.locks.hold');
-  return allLocked.value ? t('components.sensor_state.locked') : stateText.value;
+  if (hint.value) return t('home_groups.locks.hold');
+  return allLocked.value ? t('sensor_states.lock.secured') : stateText.value;
 });
 const hero = computed(() => {
-  if (allLocked.value) return t('components.sensor_state.locked');
+  if (allLocked.value) return t('sensor_states.lock.secured');
   if (unlocked.value.length === 1) return unlocked.value[0].displayName.value;
-  if (unlocked.value.length) return t('views.home_dashboard.groups.locks.open', { count: unlocked.value.length });
+  if (unlocked.value.length) return t('home_groups.locks.count_open', { count: unlocked.value.length });
   return stateText.value;
 });
 const keyNote = computed(() => [...keyNotes.values()].at(-1));
-const heroNote = computed(() => (unlocked.value.length === 1 && !narrow.value ? t('views.home_dashboard.groups.locks.note_unlocked') : undefined));
+const heroNote = computed(() => (unlocked.value.length === 1 && !narrow.value ? t('home_groups.locks.unlocked_after_name') : undefined));
 const stackFits = computed(() => compactSpace.value >= 2 * COMPACT_KEY + KEY_GAP);
 const showsKeys = computed(() => !canLockAll.value || (form.value === 'compact' && stackFits.value));
 const keyCapacity = computed(() => Math.max(1, Math.floor((keysWidth.value + KEY_GAP) / ((form.value === 'compact' ? COMPACT_KEY : KEY) + KEY_GAP))));
@@ -153,7 +153,7 @@ const contactLooks = computed(
           sensor: contact,
           icon: sensorIcon(contact.type, contact),
           name: contact.displayName.value,
-          state: online ? sensorStatus(contact.type, contact, t) : t('connection.offline'),
+          state: online ? sensorStatus(contact.type, contact, t) : t('common.state.offline'),
           on: online && contact.getProperty(ContactProperty.Detected) === true,
           color: toneColor('warn'),
           offline: !online,
@@ -166,8 +166,8 @@ const lockAllButton = computed(() => ({
   class: 'home-locks__all',
   showLabel: true,
   icon: LockIcon,
-  label: t('components.sensor_tile.lock'),
-  'aria-label': t('views.home_dashboard.groups.locks.lock_all'),
+  label: t('sensor_controls.lock.lock'),
+  'aria-label': t('home_groups.locks.lock_all'),
   interactive: interactive.value,
 }));
 
@@ -178,7 +178,7 @@ function setKeyNote(id: string, note: string | undefined) {
 
 function contactChip(contact: ReactiveSensor) {
   const { name, state, ...look } = contactLooks.value.get(contact.id)!;
-  return { ...look, label: name, ariaLabel: `${name}: ${state}`, large: true };
+  return { ...look, label: name, ariaLabel: t('home_groups.member.state', { name, state }), large: true };
 }
 </script>
 

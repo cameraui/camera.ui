@@ -1,3 +1,5 @@
+import { formatNumber } from '@/common/format.js';
+
 import type { Go2RTCOfferCodec } from '@shared/types';
 
 const CODEC_NAMES: Record<string, string> = {
@@ -27,12 +29,12 @@ export function codecLabel(codec: Go2RTCOfferCodec): string {
 
   if (codec.profile) parts.push(codec.profile);
   if (codec.level) parts.push(String(codec.level / 10));
-  if (codec.rate && codec.rate !== VIDEO_CLOCK_RATE) parts.push(`${codec.rate / 1000} kHz`);
+  if (codec.rate && codec.rate !== VIDEO_CLOCK_RATE) parts.push(`${formatNumber(codec.rate / 1000)} kHz`);
 
   return parts.join(' · ');
 }
 
 export function bitrateLabel(bitsPerSecond: number): string {
-  if (bitsPerSecond >= 1_000_000) return `${(bitsPerSecond / 1_000_000).toFixed(1)} Mbit/s`;
+  if (bitsPerSecond >= 1_000_000) return `${formatNumber(bitsPerSecond / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mbit/s`;
   return `${Math.round(bitsPerSecond / 1_000)} kbit/s`;
 }

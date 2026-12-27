@@ -2,35 +2,35 @@
   <div class="flex flex-col gap-4">
     <div v-if="sourceLabel" class="cui-banner cui-banner-info">
       <i-mdi:information-outline class="w-5 h-5 shrink-0" />
-      <span>{{ t('components.automation_nodes.condition_source_info', { source: sourceLabel }) }}</span>
+      <span>{{ t('automations.step.connected_to', { source: sourceLabel }) }}</span>
     </div>
     <div v-else class="cui-banner cui-banner-warn">
       <i-mdi:alert-outline class="w-5 h-5 shrink-0" />
-      <span>{{ t('components.automation_nodes.condition_no_source') }}</span>
+      <span>{{ t('automations.step.not_connected') }}</span>
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.condition_variable') }}</label>
+      <label class="cui-label">{{ t('automations.step.variable') }}</label>
       <VariableInput
         :model-value="data.variable"
         :node-id="nodeId"
-        :placeholder="t('components.automation_nodes.condition_variable_placeholder')"
+        :placeholder="t('automations.step.variable_placeholder')"
         @update:model-value="update('variable', $event)"
       />
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.switch_cases') }}</label>
+      <label class="cui-label">{{ t('automation_conditions.switch.cases') }}</label>
       <AutoComplete
         :model-value="data.cases"
         multiple
         :typeahead="false"
-        :placeholder="t('components.automation_nodes.switch_cases_placeholder')"
+        :placeholder="t('automation_conditions.switch.cases_placeholder')"
         @update:model-value="updateCases($event)"
       />
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('components.automation_nodes.switch_cases_hint') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_conditions.switch.cases_hint') }}</Message>
       <div v-if="suggestedCases.length" class="flex flex-col gap-2 mt-1">
-        <span class="text-muted text-xs">{{ t('components.automation_nodes.switch_cases_suggested') }}</span>
+        <span class="text-muted text-xs">{{ t('automations.step.suggested_values') }}</span>
         <div class="flex flex-wrap gap-2">
           <Button v-for="option in suggestedCases" :key="option.value" severity="secondary" outlined size="small" :label="option.label" @click="addCase(option.value)" />
         </div>

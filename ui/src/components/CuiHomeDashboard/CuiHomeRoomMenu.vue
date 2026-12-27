@@ -6,7 +6,7 @@
     class="home-room-menu"
     :class="inBar ? 'home-room-menu--bar text-color' : 'shadow-lg m-1'"
     aria-haspopup="menu"
-    :aria-label="t('views.home_dashboard.room_switch', { name: current })"
+    :aria-label="t('home.room.current', { name: current })"
     @click="menuRef?.toggleMenu($event)"
   >
     <span class="truncate">{{ current }}</span>
@@ -14,9 +14,9 @@
   </Button>
   <CuiMenu ref="menuRef" :items max-height="60vh" />
 
-  <CuiBottomSheet v-if="editing" v-model="arranging" :title="t('views.home_dashboard.tab_rooms')">
+  <CuiBottomSheet v-if="editing" v-model="arranging" :title="t('common.noun.rooms')">
     <div class="flex flex-col gap-3">
-      <span class="text-xs text-muted px-2">{{ t('views.home_dashboard.rooms_hint') }}</span>
+      <span class="text-xs text-muted px-2">{{ t('home.room.arrange_hint') }}</span>
       <CuiHomeRoomList :pages="rooms" @reorder="emit('reorder', $event)" @hide="(id, hidden) => emit('hide', id, hidden)" />
     </div>
   </CuiBottomSheet>
@@ -49,13 +49,11 @@ const items = computed<MenuItem[]>(() => [
   ...props.pages.map((tab) => ({
     key: tab.id,
     label: tab.name,
-    description: tab.hidden ? t('views.home_dashboard.room_hidden') : undefined,
+    description: tab.hidden ? t('home.room.hidden') : undefined,
     active: tab.id === page.value,
     onClick: () => (page.value = tab.id),
   })),
-  ...(props.editing
-    ? [{ key: 'arrange', label: t('views.home_dashboard.rooms_arrange'), icon: PencilIcon, position: 'footer' as const, onClick: () => (arranging.value = true) }]
-    : []),
+  ...(props.editing ? [{ key: 'arrange', label: t('home.room.arrange'), icon: PencilIcon, position: 'footer' as const, onClick: () => (arranging.value = true) }] : []),
 ]);
 </script>
 

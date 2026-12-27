@@ -22,17 +22,13 @@
                   <CuiJavascriptIcon v-else class="w-[24px]" />
                 </template>
               </Badge>
-              <CuiImage :src="pluginLogo" alt="Plugin icon" class="block rounded-full overflow-hidden w-full h-full" image-container-class="w-full h-full" />
+              <CuiImage :src="pluginLogo" :alt="$t('plugins.card.icon')" class="block rounded-full overflow-hidden w-full h-full" image-container-class="w-full h-full" />
             </div>
 
             <RouterLink :to="`/plugins/${plugin.pluginName}`" class="flex flex-col items-start justify-center min-w-0 flex-grow">
               <div class="flex gap-1 items-center min-w-0 w-full">
-                <h3 class="text-xl font-semibold truncate">{{ plugin.displayName || 'Plugin Name' }}</h3>
-                <i-icon-park-solid:up-c
-                  v-if="pluginUpdate?.updateAvailable"
-                  v-tooltip="{ value: $t('components.form.tooltip.update_available') }"
-                  class="text-green-500 flex-shrink-0"
-                />
+                <h3 class="text-xl font-semibold truncate">{{ plugin.displayName || plugin.pluginName }}</h3>
+                <i-icon-park-solid:up-c v-if="pluginUpdate?.updateAvailable" v-tooltip="{ value: $t('updates.app.available') }" class="text-green-500 flex-shrink-0" />
                 <i-ic:round-warning v-if="compatWarnings.length" v-tooltip="{ value: compatWarnings.join(' · ') }" class="text-yellow-500 flex-shrink-0" />
               </div>
               <span class="text-xs text-muted truncate max-w-full">{{ plugin.pluginName }}</span>
@@ -54,17 +50,11 @@
             <i-gg:external class="mb-[1px] ml-1" />
           </Button>
 
-          <Tag
-            v-if="plugin.local"
-            v-tooltip.top="{ value: $t('components.plugin_card.local_hint') }"
-            severity="secondary"
-            :value="$t('components.plugin_card.local')"
-            class="text-xs"
-          />
+          <Tag v-if="plugin.local" v-tooltip.top="{ value: $t('plugins.card.local_hint') }" severity="secondary" :value="$t('plugins.card.local')" class="text-xs" />
 
           <Button
             v-if="plugin.restartRequired"
-            v-tooltip.top="{ value: $t('components.plugin_card.restart_required') }"
+            v-tooltip.top="{ value: $t('plugins.card.restart_required') }"
             severity="warn"
             text
             rounded
@@ -81,8 +71,8 @@
             v-if="pluginUpdate?.updateAvailable || updating"
             v-tooltip.top="{
               value: updating
-                ? $t(queued ? 'components.plugin_card.update_queued' : 'components.plugin_card.update_running')
-                : $t('components.plugin_card.update_now', { version: pluginUpdate?.latestVersion }),
+                ? $t(queued ? 'plugins.card.update_queued' : 'plugins.card.update_running')
+                : $t('plugins.card.update_to', { version: pluginUpdate?.latestVersion }),
             }"
             text
             rounded
@@ -105,7 +95,7 @@
             }"
           ></Badge>
 
-          <Button v-tooltip.top="{ value: $t('components.form.tooltip.console') }" severity="secondary" text rounded class="cui-icon-md" @click="openDialog('console')">
+          <Button v-tooltip.top="{ value: $t('navigation.page.console') }" severity="secondary" text rounded class="cui-icon-md" @click="openDialog('console')">
             <template #icon>
               <i-icon-park-outline:terminal width="100%" height="100%" />
             </template>
@@ -115,7 +105,7 @@
 
           <Button
             v-if="isNvr"
-            v-tooltip.top="{ value: $t('components.form.tooltip.nvr_settings') }"
+            v-tooltip.top="{ value: $t('plugins.card.nvr_settings') }"
             severity="secondary"
             text
             rounded
@@ -182,24 +172,24 @@ const compatWarnings = computed<string[]>(() => {
     if (plugin.value.os?.length) parts.push(`os ${plugin.value.os.join('/')}`);
     if (plugin.value.cpu?.length) parts.push(`cpu ${plugin.value.cpu.join('/')}`);
     if (plugin.value.libc?.length) parts.push(`libc ${plugin.value.libc.join('/')}`);
-    warnings.push(t('components.plugin_card.compat_platform', { requirement: parts.join(', ') }));
+    warnings.push(t('plugins.compatibility.platform', { requirement: parts.join(', ') }));
   }
 
   for (const issue of plugin.value.engineIssues ?? []) {
     const engine = issue.engine === 'node' ? 'Node.js' : 'camera.ui';
-    warnings.push(t('components.plugin_card.compat_engine', { engine, required: issue.required, current: issue.current }));
+    warnings.push(t('plugins.compatibility.engine', { engine, required: issue.required, current: issue.current }));
   }
 
   if (plugin.value.protocolCompat === 'pluginTooOld') {
-    warnings.push(t('components.plugin_card.compat_protocol_plugin'));
+    warnings.push(t('plugins.compatibility.plugin_too_old'));
   } else if (plugin.value.protocolCompat === 'serverTooOld') {
-    warnings.push(t('components.plugin_card.compat_protocol_server'));
+    warnings.push(t('plugins.compatibility.server_too_old'));
   }
 
   return warnings;
 });
 
-const statusTooltip = computed(() => statusWithPlacement(t(`components.plugin_card.status_${pluginsSocket.status.value}`), pluginsSocket.placement.value));
+const statusTooltip = computed(() => statusWithPlacement(t(`plugins.status.${pluginsSocket.status.value}`), pluginsSocket.placement.value));
 
 function onSelectClick(event: MouseEvent): void {
   if (props.selectionMode || !isSelectClick(event)) return;

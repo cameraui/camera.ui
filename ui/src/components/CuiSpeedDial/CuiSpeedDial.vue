@@ -1,5 +1,5 @@
 <template>
-  <CuiFabMenu v-model:open="open" :label="t('components.form.tooltip.more')" :loading :subtle dismissable>
+  <CuiFabMenu v-model:open="open" :label="t('common.action.more')" :loading :subtle dismissable>
     <CuiFloatingButton
       v-for="item in [...model].reverse()"
       :key="item.label"

@@ -7,7 +7,7 @@
     }"
   >
     <Button
-      v-tooltip.left="{ value: $t('components.form.button.copy'), disabled: !hasSelection }"
+      v-tooltip.left="{ value: $t('common.action.copy'), disabled: !hasSelection }"
       type="button"
       severity="secondary"
       rounded
@@ -294,9 +294,9 @@ async function copyText(text: string): Promise<boolean> {
 
   const ok = await copyToClipboard(text);
   if (ok) {
-    toast.add({ severity: 'success', detail: t('components.toast.copied'), life: 1500 });
+    toast.add({ severity: 'success', detail: t('common.message.copied'), life: 1500 });
   } else {
-    toast.add({ severity: 'error', detail: t('components.toast.copy_failed'), life: 3000 });
+    toast.add({ severity: 'error', detail: t('common.message.copy_failed'), life: 3000 });
   }
   return ok;
 }
@@ -336,7 +336,7 @@ function handleContextMenu(event: MouseEvent): void {
 
   if (copyToClipboardSync(selection)) {
     event.preventDefault();
-    toast.add({ severity: 'success', detail: t('components.toast.copied'), life: 1500 });
+    toast.add({ severity: 'success', detail: t('common.message.copied'), life: 1500 });
     return;
   }
 
@@ -368,7 +368,7 @@ function mirrorSelectionForNativeCopy(text: string, event: MouseEvent): void {
   ta.addEventListener(
     'copy',
     () => {
-      toast.add({ severity: 'success', detail: t('components.toast.copied'), life: 1500 });
+      toast.add({ severity: 'success', detail: t('common.message.copied'), life: 1500 });
       setTimeout(cleanup, 0);
     },
     { once: true },

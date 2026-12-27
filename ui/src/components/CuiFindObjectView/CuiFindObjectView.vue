@@ -7,7 +7,7 @@
     >
       <template v-if="find.pickable.value">
         <i-tabler:zoom-scan :class="layout === 'strip' ? 'w-8 h-8' : 'w-12 h-12'" />
-        <span>{{ t('components.similar.find_hint') }}</span>
+        <span>{{ t('search.picture.select_in_picture_hint') }}</span>
       </template>
     </div>
 
@@ -18,7 +18,7 @@
             <span v-for="pick in picks" :key="pick.id" class="find-chip">
               <img v-if="pick.request.crop" :src="pick.request.crop" alt="" class="find-chip-crop" />
               <span class="truncate">{{ pickLabel(pick) }}</span>
-              <button type="button" class="find-chip-remove" :aria-label="t('components.similar.remove_pick')" @click="find.remove(pick.id)">
+              <button type="button" class="find-chip-remove" :aria-label="t('common.action.remove')" @click="find.remove(pick.id)">
                 <i-tabler:x class="w-3 h-3" />
               </button>
             </span>
@@ -27,12 +27,12 @@
           <i-svg-spinners:ring-resize v-if="searching" class="w-4 h-4 shrink-0 self-center text-muted" />
 
           <Button
-            v-tooltip.bottom="{ value: t('views.recordings.similar_clear') }"
+            v-tooltip.bottom="{ value: t('search.similar.end') }"
             severity="secondary"
             text
             rounded
             class="shrink-0"
-            :aria-label="t('views.recordings.similar_clear')"
+            :aria-label="t('search.similar.end')"
             @click="find.endSearch()"
           >
             <template #icon>
@@ -51,7 +51,7 @@
       </SimilarResultsGrid>
 
       <div class="p-3 shrink-0">
-        <Button :label="t('components.similar.show_all')" severity="secondary" size="small" class="w-full" @click="showAll" />
+        <Button :label="t('search.similar.show_all')" severity="secondary" size="small" class="w-full" @click="showAll" />
       </div>
     </template>
 
@@ -59,7 +59,7 @@
       <span v-for="pick in picks" :key="pick.id" class="find-bar-pick">
         <img v-if="pick.request.crop" :src="pick.request.crop" alt="" class="w-full h-full object-cover rounded-full" />
         <i-tabler:zoom-scan v-else class="w-4 h-4" />
-        <button type="button" class="cui-press-dim find-bar-pick-remove" :aria-label="t('components.similar.remove_pick')" @click="find.remove(pick.id)">
+        <button type="button" class="cui-press-dim find-bar-pick-remove" :aria-label="t('common.action.remove')" @click="find.remove(pick.id)">
           <i-tabler:x class="w-2.5 h-2.5" />
         </button>
       </span>
@@ -67,17 +67,11 @@
       <span v-if="subtitle" class="find-bar-count text-xs truncate min-w-0">{{ subtitle }}</span>
 
       <div class="flex items-center gap-3 ml-auto shrink-0">
-        <Slider v-if="scaled" v-model="breadth" :min="0" :max="100" :aria-label="t('components.similar.more_broad')" class="find-bar-breadth" />
+        <Slider v-if="scaled" v-model="breadth" :min="0" :max="100" :aria-label="t('search.similar.broader')" class="find-bar-breadth" />
         <button type="button" class="cui-press-dim find-bar-all" @click="showAll">
-          {{ t('components.similar.show_all') }}
+          {{ t('search.similar.show_all') }}
         </button>
-        <button
-          v-tooltip.bottom="{ value: t('views.recordings.similar_clear') }"
-          type="button"
-          class="find-bar-end"
-          :aria-label="t('views.recordings.similar_clear')"
-          @click="find.endSearch()"
-        >
+        <button v-tooltip.bottom="{ value: t('search.similar.end') }" type="button" class="find-bar-end" :aria-label="t('search.similar.end')" @click="find.endSearch()">
           <i-tabler:x class="w-4 h-4" />
         </button>
       </div>
@@ -127,12 +121,12 @@ const searching = computed(() => picks.value.some((pick) => pick.searching));
 const searched = computed(() => picks.value.some((pick) => pick.result));
 const scaled = computed(() => picks.value.some((pick) => hasScoreRange(pick.result)));
 const subtitle = computed(() => {
-  if (find?.licenseRequired.value) return t('views.recordings.similar_license');
+  if (find?.licenseRequired.value) return t('search.similar.license_required');
   if (!searched.value) return '';
-  const count = t('views.recordings.similar_count', items.value.length);
+  const count = items.value.length ? t('search.similar.count', { count: items.value.length }) : t('common.message.no_matches');
   const kinds = new Set(items.value.map((item) => item.kind));
-  if (kinds.size > 1) return `${count} · ${t('views.recordings.similar_surest_first')}`;
-  return kinds.has('person') || kinds.has('appearance') ? `${count} · ${t('views.recordings.similar_best_first')}` : count;
+  if (kinds.size > 1) return `${count} · ${t('search.similar.surest_first')}`;
+  return kinds.has('person') || kinds.has('appearance') ? `${count} · ${t('search.similar.best_first')}` : count;
 });
 
 function showAll(): void {

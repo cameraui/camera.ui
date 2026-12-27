@@ -1,7 +1,7 @@
 <template>
   <CuiTilePanel fit :icon :title="name" :state="stateText" :color :active="lit" :offline="!online">
     <template v-if="hasSpeed" #actions>
-      <CuiTileButton :icon="PowerIcon" :label="t('components.sensor_tile.power')" :color :active="lit" :interactive @click="toggle" />
+      <CuiTileButton :icon="PowerIcon" :label="t('sensor_controls.tile.toggle')" :color :active="lit" :interactive @click="toggle" />
     </template>
 
     <div class="flex flex-col items-center gap-4">
@@ -35,7 +35,7 @@
           @commit="commitLevel"
         />
       </template>
-      <CuiTileButton v-else hero :icon="PowerIcon" :label="t('components.sensor_tile.power')" :color :active="lit" :interactive @click="toggle" />
+      <CuiTileButton v-else hero :icon="PowerIcon" :label="t('sensor_controls.tile.toggle')" :color :active="lit" :interactive @click="toggle" />
 
       <div v-if="controls.length > 0" class="flex flex-wrap justify-center gap-4">
         <CuiTileControl v-for="control in controls" :key="control.key" :caption="control.caption">
@@ -60,7 +60,7 @@
       <div v-if="filterLife !== undefined" class="flex flex-col gap-1.5 w-full">
         <div class="flex items-center justify-between text-xs font-medium">
           <span class="text-muted">{{ propertyLabel(AirPurifierProperty.FilterLife) }}</span>
-          <span :style="{ color: filterColor }">{{ changeFilter ? t('components.sensor_state.change_filter') : `${filterLife} %` }}</span>
+          <span :style="{ color: filterColor }">{{ changeFilter ? t('sensor_states.airPurifier.change_filter') : formatPercent(filterLife / 100) }}</span>
         </div>
         <div class="fan-large__meter">
           <div class="fan-large__meter-fill" :style="{ width: `${Math.min(Math.max(filterLife, 0), 100)}%`, background: filterColor }" />
@@ -82,6 +82,7 @@ import UnlockIcon from '~icons/mdi/lock-open-variant';
 import ReverseIcon from '~icons/mdi/rotate-left';
 import ForwardIcon from '~icons/mdi/rotate-right';
 
+import { formatPercent } from '@/common/format.js';
 import { sensorIcon } from '@/common/sensorDisplay.js';
 
 import CuiLevelBar from '../frame/CuiLevelBar.vue';
@@ -151,7 +152,7 @@ const controls = computed(() => {
       key: 'direction',
       icon: reverse.value ? ReverseIcon : ForwardIcon,
       label: propertyLabel(FanProperty.Direction),
-      caption: t(`components.automation_nodes.${props.sensor.type}_state_${reverse.value ? FanDirection.Reverse : FanDirection.Forward}`),
+      caption: t(`sensor_states.${props.sensor.type}.${reverse.value ? FanDirection.Reverse : FanDirection.Forward}`),
       active: reverse.value,
       press: () => setDirection(next),
     });

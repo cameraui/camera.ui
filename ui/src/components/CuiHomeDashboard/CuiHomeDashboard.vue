@@ -33,28 +33,28 @@
           :shown-types="eventTypes.shown"
           :pending="!eventTypesReady"
         />
-        <CuiEmptyState v-if="noCameras" :title="t('views.cameras.no_cameras')" :hint="t('views.cameras.no_cameras_hint')">
+        <CuiEmptyState v-if="noCameras" :title="t('cameras.page.empty')" :hint="t('cameras.page.empty_hint')">
           <template #icon>
             <i-bxs:cctv />
           </template>
-          <Button v-if="admin" class="cui-button-medium" :label="t('views.cameras.get_started')" @click="router.push('/cameras')">
+          <Button v-if="admin" class="cui-button-medium" :label="t('cameras.page.get_started')" @click="router.push('/cameras')">
             <template #icon>
               <i-tabler:plus class="w-4 h-4" />
             </template>
           </Button>
         </CuiEmptyState>
-        <CuiEmptyState v-else-if="pageEmpty" :title="t('views.home_dashboard.cameras_empty')" :hint="t('views.home_dashboard.cameras_empty_hint')">
+        <CuiEmptyState v-else-if="pageEmpty" :title="t('home.camera.empty')" :hint="t('home.camera.empty_hint')">
           <template #icon>
             <i-bxs:cctv />
           </template>
-          <Button v-if="!kiosk" class="cui-button-medium" severity="secondary" :label="t('views.home_dashboard.edit')" @click="startEdit">
+          <Button v-if="!kiosk" class="cui-button-medium" severity="secondary" :label="t('home.page.edit')" @click="startEdit">
             <template #icon>
               <i-mdi:pencil-outline class="w-4 h-4" />
             </template>
           </Button>
         </CuiEmptyState>
         <section v-else>
-          <h1 class="page-title">{{ t('views.cameras.title') }}</h1>
+          <h1 class="page-title">{{ t('common.noun.cameras') }}</h1>
           <CuiHomeCameraFlow
             ref="flowRef"
             class="home__grid"
@@ -90,14 +90,14 @@
       <div v-else class="home__page cui-tab-slide" :class="{ 'home__page--empty': pageEmpty }" :style="{ gap: `${gap}px` }">
         <CuiEmptyState
           v-if="pageEmpty"
-          :title="t(pageId === HOME_PAGE ? 'views.home_dashboard.home_empty' : 'views.home_dashboard.room_empty')"
-          :hint="t(pageId === HOME_PAGE ? 'views.home_dashboard.home_empty_hint' : 'views.home_dashboard.room_empty_hint')"
+          :title="t(pageId === HOME_PAGE ? 'home.page.empty' : 'home.room.empty')"
+          :hint="t(pageId === HOME_PAGE ? 'home.page.empty_hint' : 'home.room.empty_hint')"
         >
           <template #icon>
             <i-mdi:home-outline v-if="pageId === HOME_PAGE" />
             <i-mdi:door-open v-else />
           </template>
-          <Button v-if="!kiosk" class="cui-button-medium" severity="secondary" :label="t('views.home_dashboard.edit')" @click="startEdit">
+          <Button v-if="!kiosk" class="cui-button-medium" severity="secondary" :label="t('home.page.edit')" @click="startEdit">
             <template #icon>
               <i-mdi:pencil-outline class="w-4 h-4" />
             </template>
@@ -170,7 +170,7 @@
       @reset="resetPage"
     >
       <template v-if="pageId === CAMERAS_PAGE" #page>
-        <CuiHomeEventsFilter :cameras :label="t('components.camera_events.filter')" />
+        <CuiHomeEventsFilter :cameras :label="t('cameras.event.filter')" />
       </template>
     </CuiHomeEditPanel>
 
@@ -270,7 +270,7 @@ const pluginsQuery = new PluginsQuery();
 
 const route = useRoute();
 const router = useRouter();
-const { t, te } = useI18n();
+const { t } = useI18n();
 const toast = useCuiToast();
 const dialog = useCuiDialog();
 
@@ -329,8 +329,8 @@ const profileItems = computed<MenuItem[]>(() => [
     key: 'auto',
     position: 'header',
     icon: AutoIcon,
-    label: t('views.home_dashboard.profile_auto'),
-    description: t('views.home_dashboard.profile_auto_shows', { name: profileLabel(automatic.value) }),
+    label: t('home.profile.automatic'),
+    description: t('home.profile.automatic_shows', { name: profileLabel(automatic.value) }),
     active: !pinned.value,
     onClick: () => choose(undefined),
   },
@@ -338,15 +338,15 @@ const profileItems = computed<MenuItem[]>(() => [
     key: entry.id,
     icon: PinIcon,
     label: profileLabel(entry),
-    description: index ? (ruleLabel(entry.rule) ?? t('views.home_dashboard.profile_manual')) : t('views.home_dashboard.profile_default_hint'),
+    description: index ? (ruleLabel(entry.rule) ?? t('home.profile.no_rule')) : t('home.profile.default_hint'),
     active: pinned.value?.id === entry.id,
     actions: [
-      { label: t('views.home_dashboard.profile_edit'), icon: PencilIcon, onClick: () => editProfile(entry) },
-      ...(index ? [{ label: t('views.home_dashboard.profile_remove'), icon: DeleteIcon, onClick: () => confirmRemove(entry) }] : []),
+      { label: t('home.profile.edit'), icon: PencilIcon, onClick: () => editProfile(entry) },
+      ...(index ? [{ label: t('home.profile.delete'), icon: DeleteIcon, onClick: () => confirmRemove(entry) }] : []),
     ],
     onClick: () => choose(entry.id),
   })),
-  { key: 'new', position: 'footer', icon: PlusIcon, label: t('views.home_dashboard.profile_new'), onClick: createProfile },
+  { key: 'new', position: 'footer', icon: PlusIcon, label: t('home.profile.new'), onClick: createProfile },
 ]);
 const panelRight = computed(() => windowWidth.value - innerRight.value);
 
@@ -363,7 +363,7 @@ const tabs = computed<HomePageTab[]>(() => {
     .map(({ id, name }) => ({ id, name, hidden: hiddenRooms.value.includes(id) }))
     .filter((tab) => editing.value || !tab.hidden)
     .sort((a, b) => rank(a.id) - rank(b.id));
-  return [{ id: CAMERAS_PAGE, name: t('views.home_dashboard.cameras') }, { id: HOME_PAGE, name: t('views.home_dashboard.home') }, ...sorted];
+  return [{ id: CAMERAS_PAGE, name: t('common.noun.cameras') }, { id: HOME_PAGE, name: t('home.page.house') }, ...sorted];
 });
 const startPage = computed(() => (opens(startChoice.value) ? startChoice.value : CAMERAS_PAGE));
 const pageId = computed({
@@ -437,27 +437,21 @@ const sections = computed<HomeLibrarySection[]>(() => {
 
   const cameraSection: HomeLibrarySection = {
     key: 'cameras',
-    label: t('views.home_dashboard.section_cameras'),
+    label: t('common.noun.cameras'),
     items: content.value.cameras.map((camera) => item(homeWidget('camera', camera._id), HOME_SPECS.camera, HOME_ICONS.camera, camera.name, where(camera.roomId))),
   };
   if (pageId.value === CAMERAS_PAGE) return cameraSection.items.length ? [cameraSection] : [];
 
   const lightCount = (roomId?: string) => lightsOf(roomId).length;
   const lightItem = (roomId: string | undefined, label: string) =>
-    item(
-      homeWidget('lights', roomId),
-      HOME_SPECS.lights,
-      HOME_ICONS.lights,
-      label,
-      t('views.home_dashboard.lights_count', { count: lightCount(roomId) }, lightCount(roomId)),
-    );
+    item(homeWidget('lights', roomId), HOME_SPECS.lights, HOME_ICONS.lights, label, t('home_groups.lights.count', { count: lightCount(roomId) }));
   const lightItems = room.value
     ? lightCount(room.value.id)
-      ? [lightItem(room.value.id, t('views.home_dashboard.lights'))]
+      ? [lightItem(room.value.id, t('home_groups.lights.title'))]
       : []
     : lightCount()
       ? [
-          lightItem(undefined, t('views.home_dashboard.lights_all')),
+          lightItem(undefined, t('home_groups.lights.all')),
           ...rooms.value.filter((entry) => lightCount(entry.id) && !hiddenRooms.value.includes(entry.id)).map((entry) => lightItem(entry.id, entry.name)),
         ]
       : [];
@@ -471,25 +465,25 @@ const sections = computed<HomeLibrarySection[]>(() => {
   const all: HomeLibrarySection[] = [
     {
       key: 'overview',
-      label: t('views.home_dashboard.section_overview'),
+      label: t('common.section.overview'),
       items: [
-        item(homeWidget('notes'), HOME_SPECS.notes, HOME_ICONS.notes, t('views.home_dashboard.notes')),
-        item(homeWidget('events'), HOME_SPECS.events, HOME_ICONS.events, t('views.home_dashboard.events')),
-        item(homeWidget('clock', freshIds.value.clock), HOME_SPECS.clock, HOME_ICONS.clock, t('views.home_dashboard.clock')),
+        item(homeWidget('notes'), HOME_SPECS.notes, HOME_ICONS.notes, t('home.note.title')),
+        item(homeWidget('events'), HOME_SPECS.events, HOME_ICONS.events, t('common.noun.events')),
+        item(homeWidget('clock', freshIds.value.clock), HOME_SPECS.clock, HOME_ICONS.clock, t('home.clock.title')),
       ],
     },
     cameraSection,
     {
       key: 'actions',
-      label: t('views.home_dashboard.section_actions'),
+      label: t('common.section.actions'),
       items: [
         ...offeredActions.map((action) =>
           item(
             actionWidget(freshIds.value[action], [action]),
             HOME_SPECS.action,
             HOME_ACTION_LOOKS[action].icon,
-            t(`views.home_dashboard.actions.${action}.label`),
-            room.value?.name ?? t('views.home_dashboard.actions.scope_all'),
+            t(`quick_actions.${action}.label`),
+            room.value?.name ?? t('quick_actions.menu.all_cameras'),
           ),
         ),
         ...(offeredActions.length > 1
@@ -498,8 +492,8 @@ const sections = computed<HomeLibrarySection[]>(() => {
                 actionWidget(freshIds.value.group, offeredActions),
                 HOME_SPECS.actionGroup,
                 HOME_ICONS.action,
-                t('views.home_dashboard.actions.group'),
-                offeredActions.map((action) => t(`views.home_dashboard.actions.${action}.title`)).join(', '),
+                t('common.noun.cameras'),
+                offeredActions.map((action) => t(`quick_actions.${action}.title`)).join(', '),
               ),
             ]
           : []),
@@ -507,37 +501,29 @@ const sections = computed<HomeLibrarySection[]>(() => {
     },
     {
       key: 'floorplan',
-      label: t('views.home_dashboard.section_floorplan'),
+      label: t('navigation.page.floorplan'),
       items: room.value
         ? []
-        : levels.value.map((level) =>
-            item(homeWidget('floorplan', level.id), HOME_SPECS.floorplan, HOME_ICONS.floorplan, level.name, t('views.home_dashboard.floorplan')),
-          ),
+        : levels.value.map((level) => item(homeWidget('floorplan', level.id), HOME_SPECS.floorplan, HOME_ICONS.floorplan, level.name, t('navigation.page.floorplan'))),
     },
     {
       key: 'groups',
-      label: t('views.home_dashboard.section_groups'),
+      label: t('home.library.groups'),
       items: [
         ...devices.value
           .filter((device) => device.sensors.some((sensor) => belongsHere(sensor.roomId.value)))
           .map((device) =>
-            item(
-              homeWidget('group', `device:${device.id}`),
-              HOME_SPECS.group,
-              HOME_ICONS.group,
-              device.name,
-              t('views.home_dashboard.group_device', { count: device.sensors.length }, device.sensors.length),
-            ),
+            item(homeWidget('group', `device:${device.id}`), HOME_SPECS.group, HOME_ICONS.group, device.name, t('home.group.device', { count: device.sensors.length })),
           ),
         ...lightItems,
       ],
     },
     {
       key: 'scenes',
-      label: t('views.home_dashboard.section_scenes'),
+      label: t('home.library.scenes'),
       items: [
         ...scenes.value.map((automation) =>
-          item(homeWidget('automation', automation._id), HOME_SPECS.automation, HOME_ICONS.automation, automation.name, t('views.home_dashboard.scene_automation')),
+          item(homeWidget('automation', automation._id), HOME_SPECS.automation, HOME_ICONS.automation, automation.name, t('common.noun.automation')),
         ),
         ...sceneSensors.map((sensor) =>
           item(homeWidget('sensor', sensor.id), tileSpec(sensor.type), sensorIcon(sensor.type, sensor), sensor.displayName.value, where(sensor.roomId.value)),
@@ -546,7 +532,7 @@ const sections = computed<HomeLibrarySection[]>(() => {
     },
     {
       key: 'devices',
-      label: t('views.home_dashboard.section_devices'),
+      label: t('common.noun.devices'),
       items: deviceTiles.map((sensor) =>
         item(homeWidget('sensor', sensor.id), tileSpec(sensor.type), sensorIcon(sensor.type, sensor), sensor.displayName.value, where(sensor.roomId.value)),
       ),
@@ -615,7 +601,7 @@ function entryOf(widget: DBHomeWidget): HomeEntry | undefined {
         actions,
         cameras: area?.cameras ?? cameras.value,
         scope,
-        place: area?.name ?? t('views.home_dashboard.actions.scope_all'),
+        place: area?.name ?? t('quick_actions.menu.all_cameras'),
         all: !area,
       };
     }
@@ -669,10 +655,9 @@ function designOf(sensors: ReactiveSensor[]): HomeGroupDesign | undefined {
 }
 
 function designName(design: HomeGroupDesign | undefined, sensors: ReactiveSensor[]): string {
-  if (!design) return t('views.home_dashboard.group');
+  if (!design) return t('home.group.default_name');
   const types = new Set(sensors.flatMap((sensor) => (sensor.type === SensorType.Battery ? [] : [sensor.type])));
-  const ofType = `views.home_dashboard.groups.${design.key}.of_type.${[...types][0]}`;
-  return types.size === 1 && te(ofType) ? t(ofType) : t(`views.home_dashboard.groups.${design.key}.title`);
+  return design.key === 'switches' && types.size === 1 ? t(`home_groups.switch_type.${[...types][0]}`) : t(`home_groups.${design.key}.title`);
 }
 
 function lightsOf(roomId?: string): ReactiveSensor[] {
@@ -776,8 +761,8 @@ function editProfile(entry: DBHomeProfile) {
 function openProfileDialog(props: HomeProfileProps, done: (result: HomeProfileResult) => Promise<void>) {
   dialog.openComponentDialog<HomeProfileProps>(HomeProfileDialog, {
     data: {
-      title: t(props.copyOf === undefined ? 'views.home_dashboard.profile_edit' : 'views.home_dashboard.profile_new'),
-      confirmText: t(props.copyOf === undefined ? 'components.form.button.save' : 'components.form.button.add'),
+      title: t(props.copyOf === undefined ? 'home.profile.edit' : 'home.profile.new'),
+      confirmText: t(props.copyOf === undefined ? 'common.action.save' : 'common.action.add'),
       contentProps: props,
     },
     onConfirm: done,
@@ -787,9 +772,9 @@ function openProfileDialog(props: HomeProfileProps, done: (result: HomeProfileRe
 function confirmRemove(entry: DBHomeProfile) {
   dialog.openTextDialog({
     data: {
-      title: t('components.dialog.title.confirm'),
-      contentText: t('views.home_dashboard.profile_remove_confirm', { name: profileLabel(entry) }),
-      confirmText: t('components.form.button.remove'),
+      title: t('common.message.confirm'),
+      contentText: t('home.profile.delete_confirm', { name: profileLabel(entry) }),
+      confirmText: t('common.action.remove'),
       confirmButtonProps: { severity: 'danger' },
     },
     onConfirm: async () => {
@@ -801,13 +786,13 @@ function confirmRemove(entry: DBHomeProfile) {
 function profileLabel(entry: DBHomeProfile): string {
   if (entry.name) return entry.name;
   const index = profiles.value.findIndex((other) => other.id === entry.id);
-  return index > 0 ? t('views.home_dashboard.profile_numbered', { number: index + 1 }) : t('views.home_dashboard.profile_default');
+  return index > 0 ? t('home.profile.numbered', { number: index + 1 }) : t('home.profile.default');
 }
 
 function freshName(): string {
   const taken = new Set(profiles.value.map(profileLabel));
   for (let number = profiles.value.length + 1; ; number++) {
-    const name = t('views.home_dashboard.profile_numbered', { number });
+    const name = t('home.profile.numbered', { number });
     if (!taken.has(name)) return name;
   }
 }
@@ -815,7 +800,7 @@ function freshName(): string {
 function ruleLabel(rule: DBHomeProfileRule | undefined): string | undefined {
   if (!rule) return undefined;
   const parts = [
-    rule.orientation && t(`views.home_dashboard.profile_${rule.orientation}`),
+    rule.orientation && t(`home.profile.orientation_${rule.orientation}`),
     rangeLabel('width', rule.minWidth, rule.maxWidth),
     rangeLabel('height', rule.minHeight, rule.maxHeight),
   ].filter(Boolean);
@@ -823,9 +808,9 @@ function ruleLabel(rule: DBHomeProfileRule | undefined): string | undefined {
 }
 
 function rangeLabel(side: 'width' | 'height', min: number | undefined, max: number | undefined): string | undefined {
-  if (min !== undefined && max !== undefined) return t(`views.home_dashboard.rule_${side}_range`, { min, max });
-  if (min !== undefined) return t(`views.home_dashboard.rule_${side}_from`, { min });
-  return max === undefined ? undefined : t(`views.home_dashboard.rule_${side}_to`, { max });
+  if (min !== undefined && max !== undefined) return t(`home.profile.rule_${side}_range`, { min, max });
+  if (min !== undefined) return t(`home.profile.rule_${side}_from`, { min });
+  return max === undefined ? undefined : t(`home.profile.rule_${side}_to`, { max });
 }
 
 function onLayout(positions: Record<string, DBHomeWidgetPosition>) {
@@ -867,17 +852,15 @@ function groupAction(id: string, target: string): string | undefined {
   if (id === target) return undefined;
   if (dragged?.kind === 'action') {
     if (!joinedActions(id, target)) return undefined;
-    return (into?.widget.actions?.length ?? 0) > 1
-      ? t('views.home_dashboard.group_join', { name: t('views.home_dashboard.actions.group') })
-      : t('views.home_dashboard.group_create');
+    return (into?.widget.actions?.length ?? 0) > 1 ? t('home.group.join_actions') : t('home.group.create');
   }
   if (dragged?.kind !== 'sensor') return undefined;
   if (into?.kind === 'sensor') {
     const members = [into.sensor, dragged.sensor];
     const design = designOf(members);
-    return design ? t('views.home_dashboard.group_create_as', { name: designName(design, members) }) : t('views.home_dashboard.group_create');
+    return design ? t('home.group.create_as', { name: designName(design, members) }) : t('home.group.create');
   }
-  if (into?.kind === 'group' && into.own) return t('views.home_dashboard.group_join', { name: into.name });
+  if (into?.kind === 'group' && into.own) return t('home.group.join', { name: into.name });
   return undefined;
 }
 

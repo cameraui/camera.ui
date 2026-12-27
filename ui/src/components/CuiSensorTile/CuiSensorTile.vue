@@ -1,7 +1,7 @@
 <template>
   <div v-if="tiles" class="sensor-tile" :class="{ 'sensor-tile--in-place': expandInPlace, 'sensor-tile--open': expandInPlace && expanded }">
     <div v-if="expandInPlace && expanded" class="sensor-tile__surface">
-      <Button text size="small" severity="secondary" class="self-start" :label="t('components.sensor_tile.back')" @click="expanded = false">
+      <Button text size="small" severity="secondary" class="self-start" :label="t('common.action.back')" @click="expanded = false">
         <template #icon>
           <i-mdi:arrow-left />
         </template>

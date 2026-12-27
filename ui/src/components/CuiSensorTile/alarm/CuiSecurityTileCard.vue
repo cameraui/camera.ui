@@ -3,7 +3,7 @@
     ref="cardRef"
     :icon
     :title="name"
-    :state="hint || holding ? t('components.sensor_tile.hold_to_disarm') : stateText"
+    :state="hint || holding ? t('sensor_controls.securitySystem.hold_to_disarm') : stateText"
     :color
     :active="wantsArmed || triggered"
     :fill="holding ? 1 - progress : triggered ? 1 : 0"

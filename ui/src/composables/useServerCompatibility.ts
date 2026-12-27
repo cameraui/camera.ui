@@ -24,7 +24,7 @@ export function useServerCompatibility(): void {
   let generation = 0;
 
   function describe(outdated: OutdatedComponent): string {
-    const key = outdated.component === 'server' ? 'connection.server_outdated' : 'connection.nvr_outdated';
+    const key = outdated.component === 'server' ? 'servers.version.server' : 'servers.version.nvr';
     return t(key, { found: outdated.found, required: outdated.required });
   }
 
@@ -73,10 +73,10 @@ export function useServerCompatibility(): void {
     toast.add({
       id: HINT_ID,
       severity: 'warn',
-      summary: t('connection.outdated_title'),
-      detail: [...outdated.map(describe), t('connection.outdated_hint')].join(' '),
+      summary: t('servers.version.title'),
+      detail: [...outdated.map(describe), t('servers.version.hint')].join(' '),
       persistent: true,
-      action: { label: t('connection.outdated_dismiss'), onClick: () => remember(signature) },
+      action: { label: t('servers.version.dismiss'), onClick: () => remember(signature) },
     });
   }
 

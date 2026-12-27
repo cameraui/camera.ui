@@ -50,7 +50,7 @@ const note = computed(() => (props.offline ? undefined : wait?.note.value));
 const shownState = computed(() => {
   if (note.value) return note.value;
   if (props.offline || !wait?.waiting.value) return props.state;
-  return [props.state, t('components.sensor_tile.waiting')].filter(Boolean).join(' · ');
+  return [props.state, t('sensor_controls.result.waiting')].filter(Boolean).join(' · ');
 });
 const fullText = computed(() => [props.title, shownState.value].filter(Boolean).join(' · '));
 

@@ -6,13 +6,13 @@
 
     <div v-else class="flex flex-col w-full gap-6">
       <div>
-        <span class="card-title">{{ $t('views.settings.status') }}</span>
+        <span class="card-title">{{ $t('common.field.status') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex items-center gap-4">
               <div class="flex flex-col field-switch-gap min-w-0">
-                <span class="text-sm font-bold text-color">{{ $t('views.settings.assistant_title') }}</span>
-                <Message severity="secondary" variant="simple" size="small" class="cui-input-switch-hint truncate">{{ statusHint }}</Message>
+                <span class="text-sm font-bold text-color">{{ $t('common.noun.assistant') }}</span>
+                <Message severity="secondary" variant="simple" size="small" class="cui-input-switch-hint">{{ statusHint }}</Message>
               </div>
               <Tag class="ml-auto shrink-0" :severity="statusSeverity" :value="statusLabel" />
             </div>
@@ -21,13 +21,13 @@
       </div>
 
       <div>
-        <span class="card-title">{{ $t('views.settings.assistant_model') }}</span>
+        <span class="card-title">{{ $t('assistant_settings.model.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.assistant_models_info') }}</span>
+              <span class="text-sm">{{ $t('assistant_settings.model.description') }}</span>
 
-              <CuiToggleRow :label="$t('components.form.label.enabled')" :hint="$t('views.settings.assistant_enabled_info')" label-for="enabled">
+              <CuiToggleRow :label="$t('common.field.enabled')" :hint="$t('assistant_settings.page.enabled_hint')" label-for="enabled">
                 <ToggleSwitch
                   :model-value="info?.settings.enabled ?? false"
                   input-id="enabled"
@@ -41,34 +41,29 @@
                   <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1" :class="{ 'opacity-60': !entry.enabled }">
                     <span class="max-w-full basis-full truncate font-medium text-color md:basis-auto">{{ entry.name }}</span>
                     <div class="order-3 mt-1 flex flex-wrap items-center gap-1.5 md:order-2 md:mt-0">
-                      <Tag v-if="entry._id === defaultEntry?._id" severity="info" :value="$t('views.settings.assistant_model_default')" class="text-[10px]" />
-                      <Tag v-if="!entry.enabled" severity="secondary" :value="$t('views.settings.assistant_model_off')" class="text-[10px]" />
-                      <Tag v-if="entry.userAccess === false" severity="secondary" :value="$t('views.settings.assistant_model_admins_only')" class="text-[10px]" />
-                      <Tag
-                        v-if="unavailableModels?.includes(entry._id)"
-                        severity="danger"
-                        :value="$t('views.settings.assistant_model_unavailable')"
-                        class="text-[10px]"
-                      />
+                      <Tag v-if="entry._id === defaultEntry?._id" severity="info" :value="$t('assistant_settings.model.default')" class="text-[10px]" />
+                      <Tag v-if="!entry.enabled" severity="secondary" :value="$t('assistant_settings.model.off')" class="text-[10px]" />
+                      <Tag v-if="entry.userAccess === false" severity="secondary" :value="$t('assistant_settings.model.admins_only')" class="text-[10px]" />
+                      <Tag v-if="unavailableModels?.includes(entry._id)" severity="danger" :value="$t('assistant_settings.model.unavailable')" class="text-[10px]" />
                       <Tag
                         v-for="tag in capabilityTags(entry)"
                         :key="tag.key"
                         :severity="tag.severity"
-                        :value="$t(`views.settings.assistant_capability_${tag.key}`)"
+                        :value="$t(`assistant_settings.capability.${tag.key}`)"
                         class="text-[10px]"
                       />
                     </div>
                     <div class="order-2 basis-full truncate text-muted md:order-3">{{ providerLabel(entry.provider) }} · {{ modelLabel(entry) }}</div>
                     <div v-if="entry.capabilities?.error" class="order-4 basis-full text-xs text-danger line-clamp-2">{{ entry.capabilities.error }}</div>
                     <div v-if="unavailableModels?.includes(entry._id)" class="order-4 basis-full text-xs text-danger line-clamp-2">
-                      {{ $t('views.settings.assistant_model_unavailable_info') }}
+                      {{ $t('assistant_settings.model.unavailable_hint') }}
                     </div>
                     <div v-if="providerStatus(entry.provider)" class="order-4 basis-full text-xs text-muted line-clamp-2">{{ providerStatus(entry.provider) }}</div>
                   </div>
                   <CuiEntryMore @click="rowMenu.openFrom" />
                 </div>
               </div>
-              <div v-else class="text-sm text-muted">{{ $t('views.settings.assistant_models_empty') }}</div>
+              <div v-else class="text-sm text-muted">{{ $t('assistant_settings.model.empty') }}</div>
 
               <div class="flex">
                 <Button
@@ -76,7 +71,7 @@
                   severity="secondary"
                   outlined
                   class="cui-button-medium ml-auto"
-                  :label="$t('views.settings.assistant_model_add')"
+                  :label="$t('assistant_settings.model.add')"
                   :disabled="models.length >= 20"
                   @click="openModelDialog()"
                 >
@@ -91,11 +86,11 @@
       </div>
 
       <div>
-        <span class="card-title">{{ $t('views.settings.assistant_plugins') }}</span>
+        <span class="card-title">{{ $t('assistant_settings.plugin.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.assistant_plugins_info') }}</span>
+              <span class="text-sm">{{ $t('assistant_settings.plugin.description') }}</span>
 
               <template v-if="info?.plugins.length">
                 <div v-for="plugin in info.plugins" :key="plugin.id" class="flex flex-col field-gap">
@@ -104,7 +99,7 @@
                     <Tag
                       v-if="pluginModel(plugin.id)?.capabilities?.vision === false"
                       severity="warn"
-                      :value="$t('views.settings.assistant_capability_no_vision')"
+                      :value="$t('assistant_settings.capability.no_vision')"
                       class="shrink-0 text-[10px]"
                     />
                   </div>
@@ -120,7 +115,7 @@
                   />
                 </div>
               </template>
-              <div v-else class="text-sm text-muted">{{ $t('views.settings.assistant_plugins_empty') }}</div>
+              <div v-else class="text-sm text-muted">{{ $t('assistant_settings.plugin.empty') }}</div>
 
               <div class="flex">
                 <Button
@@ -128,7 +123,7 @@
                   :loading="patchMutation.isPending.value"
                   :disabled="!dirty.plugins"
                   class="cui-button-medium ml-auto"
-                  :label="$t('components.form.button.save')"
+                  :label="$t('common.action.save')"
                   @click="onSave"
                 />
               </div>
@@ -138,78 +133,88 @@
       </div>
 
       <div>
-        <span class="card-title">{{ $t('views.settings.assistant_behavior') }}</span>
+        <span class="card-title">{{ $t('assistant_settings.behavior.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.assistant_behavior_info') }}</span>
+              <span class="text-sm">{{ $t('assistant_settings.behavior.description') }}</span>
 
               <div class="flex flex-col gap-2">
-                <CuiToggleRow :label="$t('views.settings.assistant_memory')" :hint="$t('views.settings.assistant_memory_info')" label-for="memoryEnabled">
+                <CuiToggleRow :label="$t('assistant_settings.behavior.memory')" :hint="$t('assistant_settings.behavior.memory_hint')" label-for="memoryEnabled">
                   <ToggleSwitch v-model="form.memoryEnabled" input-id="memoryEnabled" />
                 </CuiToggleRow>
 
-                <CuiToggleRow :label="$t('views.settings.assistant_terminal')" :hint="$t('views.settings.assistant_terminal_info')" label-for="terminalEnabled">
+                <CuiToggleRow
+                  :label="$t('assistant_settings.behavior.shell_commands')"
+                  :hint="$t('assistant_settings.behavior.shell_commands_hint')"
+                  label-for="terminalEnabled"
+                >
                   <ToggleSwitch v-model="form.terminalEnabled" input-id="terminalEnabled" />
                 </CuiToggleRow>
 
-                <CuiToggleRow :label="$t('views.settings.assistant_web_search')" :hint="$t('views.settings.assistant_web_search_info')" label-for="webSearchEnabled">
+                <CuiToggleRow
+                  :label="$t('assistant_settings.behavior.web_search')"
+                  :hint="$t('assistant_settings.behavior.web_search_hint')"
+                  label-for="webSearchEnabled"
+                >
                   <ToggleSwitch v-model="form.webSearchEnabled" input-id="webSearchEnabled" />
                 </CuiToggleRow>
               </div>
 
               <div class="flex flex-col field-gap">
-                <label for="language" class="cui-label">{{ $t('views.settings.assistant_language_label') }}</label>
+                <label for="language" class="cui-label">{{ $t('assistant_settings.behavior.language') }}</label>
                 <Select v-model="assistantLanguage" input-id="language" :options="assistantLanguageOptions" option-label="label" option-value="value" filter fluid />
-                <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.assistant_language_info') }}</Message>
+                <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('assistant_settings.behavior.language_hint') }}</Message>
               </div>
 
               <div class="flex flex-col field-gap">
-                <label for="reasoning" class="cui-label">{{ $t('views.settings.assistant_reasoning_label') }}</label>
+                <label for="reasoning" class="cui-label">{{ $t('assistant_settings.behavior.reasoning') }}</label>
                 <Select v-model="form.reasoning" input-id="reasoning" :options="reasoningOptions" option-label="label" option-value="value" fluid />
-                <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.assistant_reasoning_info') }}</Message>
+                <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('assistant_settings.behavior.reasoning_hint') }}</Message>
               </div>
 
               <div class="flex flex-col md:flex-row gap-6">
                 <div class="flex flex-col field-gap flex-1">
-                  <label for="maxIterations" class="cui-label">{{ $t('views.settings.assistant_max_iterations_label') }}</label>
+                  <label for="maxIterations" class="cui-label">{{ $t('assistant_settings.behavior.max_turns') }}</label>
                   <CuiNumberStepper v-model="form.maxIterations" :min="1" :max="30" :use-grouping="false" fluid />
-                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.assistant_max_iterations_info') }}</Message>
+                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('assistant_settings.behavior.max_turns_hint') }}</Message>
                 </div>
                 <div class="flex flex-col field-gap flex-1">
-                  <label for="maxToolCalls" class="cui-label">{{ $t('views.settings.assistant_max_tool_calls_label') }}</label>
+                  <label for="maxToolCalls" class="cui-label">{{ $t('assistant_settings.behavior.max_tool_calls') }}</label>
                   <CuiNumberStepper v-model="form.maxToolCalls" :min="1" :max="100" :use-grouping="false" fluid />
-                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.assistant_max_tool_calls_info') }}</Message>
+                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('assistant_settings.behavior.max_tool_calls_hint') }}</Message>
                 </div>
               </div>
 
               <div class="flex flex-col field-gap">
-                <label for="contextTokens" class="cui-label">{{ $t('views.settings.assistant_context_tokens_label') }}</label>
+                <label for="contextTokens" class="cui-label">{{ $t('assistant_settings.behavior.context_budget') }}</label>
                 <InputNumber id="contextTokens" v-model="form.contextTokens" :min="8000" :max="400000" :step="1000" :use-grouping="false" fluid />
-                <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.assistant_context_tokens_info') }}</Message>
+                <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('assistant_settings.behavior.context_budget_hint') }}</Message>
               </div>
 
               <div class="flex flex-col md:flex-row gap-4">
                 <div class="flex flex-col field-gap flex-1">
-                  <label for="historyThreads" class="cui-label">{{ $t('views.settings.assistant_history_threads_label') }}</label>
+                  <label for="historyThreads" class="cui-label">{{ $t('assistant_settings.behavior.max_conversations') }}</label>
                   <CuiNumberStepper id="historyThreads" v-model="form.historyThreads" :min="5" :max="500" :use-grouping="false" fluid />
-                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.assistant_history_threads_info') }}</Message>
+                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
+                    $t('assistant_settings.behavior.max_conversations_hint')
+                  }}</Message>
                 </div>
                 <div class="flex flex-col field-gap flex-1">
-                  <label for="historyImages" class="cui-label">{{ $t('views.settings.assistant_history_images_label') }}</label>
+                  <label for="historyImages" class="cui-label">{{ $t('assistant_settings.behavior.max_pictures') }}</label>
                   <CuiNumberStepper id="historyImages" v-model="form.historyImages" :min="0" :max="200" :use-grouping="false" fluid />
-                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.assistant_history_images_info') }}</Message>
+                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('assistant_settings.behavior.max_pictures_hint') }}</Message>
                 </div>
               </div>
 
               <div class="flex flex-col field-gap">
-                <label for="systemPromptExtra" class="cui-label">{{ $t('views.settings.assistant_extra_prompt_label') }}</label>
-                <Textarea v-model="form.systemPromptExtra" rows="3" auto-resize :placeholder="$t('views.settings.assistant_extra_prompt_placeholder')" />
-                <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.assistant_extra_prompt_info') }}</Message>
+                <label for="systemPromptExtra" class="cui-label">{{ $t('assistant_settings.behavior.instructions') }}</label>
+                <Textarea v-model="form.systemPromptExtra" rows="3" auto-resize :placeholder="$t('assistant_settings.behavior.instructions_placeholder')" />
+                <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('assistant_settings.behavior.instructions_hint') }}</Message>
               </div>
 
               <div class="flex items-center gap-2">
-                <Button severity="secondary" type="button" class="cui-button-medium ml-auto" :label="$t('components.form.button.reset_defaults')" @click="resetBehavior">
+                <Button severity="secondary" type="button" class="cui-button-medium ml-auto" :label="$t('common.action.reset_defaults')" @click="resetBehavior">
                   <template #icon>
                     <i-mdi:restore class="w-4 h-4" />
                   </template>
@@ -219,7 +224,7 @@
                   :loading="patchMutation.isPending.value"
                   :disabled="!dirty.behavior"
                   class="cui-button-medium"
-                  :label="$t('components.form.button.save')"
+                  :label="$t('common.action.save')"
                   @click="onSave"
                 />
               </div>
@@ -229,42 +234,42 @@
       </div>
 
       <div>
-        <span class="card-title">{{ $t('views.settings.assistant_mcp') }}</span>
+        <span class="card-title">{{ $t('assistant_settings.mcp.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.assistant_mcp_info') }}</span>
+              <span class="text-sm">{{ $t('assistant_settings.mcp.description') }}</span>
 
               <div class="flex flex-col gap-2">
-                <CuiToggleRow :label="$t('views.settings.assistant_mcp_enabled_label')" :hint="$t('views.settings.assistant_mcp_enabled_info')">
+                <CuiToggleRow :label="$t('assistant_settings.mcp.enabled')" :hint="$t('assistant_settings.mcp.enabled_hint')">
                   <ToggleSwitch v-model="form.mcpEnabled" />
                 </CuiToggleRow>
-                <CuiToggleRow :label="$t('views.settings.assistant_mcp_writes_label')" :hint="$t('views.settings.assistant_mcp_writes_info')">
+                <CuiToggleRow :label="$t('assistant_settings.mcp.allow_changes')" :hint="$t('assistant_settings.mcp.allow_changes_hint')">
                   <ToggleSwitch v-model="form.mcpWrites" :disabled="!form.mcpEnabled" />
                 </CuiToggleRow>
               </div>
 
               <div v-if="form.mcpEnabled" class="flex flex-col gap-6">
                 <div class="flex flex-col field-gap">
-                  <label for="mcpEndpoint" class="cui-label">{{ $t('views.settings.assistant_mcp_endpoint_label') }}</label>
+                  <label for="mcpEndpoint" class="cui-label">{{ $t('assistant_settings.mcp.endpoint') }}</label>
                   <InputGroup>
                     <InputText id="mcpEndpoint" :model-value="mcpEndpoint" readonly class="font-mono text-sm" />
                     <CuiCopyAddon :value="mcpEndpoint" />
                   </InputGroup>
                   <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
-                    {{ $t('views.settings.assistant_mcp_token_info') }}
-                    <RouterLink :to="{ name: 'SettingsAccount' }" class="underline">{{ $t('views.settings.assistant_mcp_token_link') }}</RouterLink>
+                    {{ $t('assistant_settings.mcp.endpoint_hint') }}
+                    <RouterLink :to="{ name: 'SettingsAccount' }" class="underline">{{ $t('assistant_settings.mcp.create_token') }}</RouterLink>
                   </Message>
                 </div>
 
                 <div class="flex flex-col field-gap">
-                  <label for="mcpClient" class="cui-label">{{ $t('views.settings.assistant_mcp_client_label') }}</label>
+                  <label for="mcpClient" class="cui-label">{{ $t('assistant_settings.mcp.client') }}</label>
                   <Select v-model="mcpClient" input-id="mcpClient" :options="mcpClientOptions" option-label="label" option-value="value" class="w-full" />
                   <InputGroup>
                     <Textarea id="mcpSnippet" :model-value="mcpSnippet" readonly auto-resize rows="3" class="font-mono text-xs" />
                     <CuiCopyAddon :value="mcpSnippet" />
                   </InputGroup>
-                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.assistant_mcp_snippet_info') }}</Message>
+                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('assistant_settings.mcp.client_hint') }}</Message>
                 </div>
               </div>
 
@@ -274,7 +279,7 @@
                   :loading="patchMutation.isPending.value"
                   :disabled="!dirty.mcp"
                   class="cui-button-medium ml-auto"
-                  :label="$t('components.form.button.save')"
+                  :label="$t('common.action.save')"
                   @click="onSave"
                 />
               </div>
@@ -284,11 +289,11 @@
       </div>
 
       <div>
-        <span class="card-title">{{ $t('views.settings.assistant_external') }}</span>
+        <span class="card-title">{{ $t('assistant_settings.external.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.assistant_external_info') }}</span>
+              <span class="text-sm">{{ $t('assistant_settings.external.description') }}</span>
 
               <div v-for="server in form.mcpServers" :key="server.id" class="cui-assistant-server overflow-hidden rounded-xl">
                 <button
@@ -298,7 +303,7 @@
                   @click="toggleServer(server.id)"
                 >
                   <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span class="truncate text-sm font-medium text-color">{{ server.name || $t('views.settings.assistant_external_new') }}</span>
+                    <span class="truncate text-sm font-medium text-color">{{ server.name || $t('assistant_settings.external.new') }}</span>
                     <span v-if="externalStateLabel(server.id)" class="truncate text-xs" :class="externalStateClass(server.id)">{{ externalStateLabel(server.id) }}</span>
                   </div>
                   <i-mdi:chevron-down class="h-5 w-5 shrink-0 text-muted transition-transform duration-200" :class="{ 'rotate-180': openServers.includes(server.id) }" />
@@ -306,25 +311,21 @@
                 <div class="cui-assistant-server-body grid" :class="{ 'cui-assistant-server-open': openServers.includes(server.id) }">
                   <div class="min-h-0 overflow-hidden" :inert="!openServers.includes(server.id)">
                     <div class="flex flex-col gap-4 px-4 pb-4">
-                      <CuiToggleRow
-                        :label="$t('components.form.label.enabled')"
-                        :hint="$t('views.settings.assistant_external_enabled_info')"
-                        :label-for="`server-enabled-${server.id}`"
-                      >
+                      <CuiToggleRow :label="$t('common.field.enabled')" :hint="$t('assistant_settings.external.enabled_hint')" :label-for="`server-enabled-${server.id}`">
                         <ToggleSwitch v-model="server.enabled" :input-id="`server-enabled-${server.id}`" />
                       </CuiToggleRow>
                       <div class="flex flex-col md:flex-row gap-4">
                         <div class="flex flex-col field-gap md:w-56">
-                          <label :for="`server-name-${server.id}`" class="cui-label">{{ $t('views.settings.assistant_external_name') }}</label>
+                          <label :for="`server-name-${server.id}`" class="cui-label">{{ $t('common.field.name') }}</label>
                           <InputText :id="`server-name-${server.id}`" v-model="server.name" fluid placeholder="Home Assistant" />
                         </div>
                         <div class="flex flex-col field-gap flex-1">
-                          <label :for="`server-url-${server.id}`" class="cui-label">{{ $t('views.settings.assistant_external_url') }}</label>
+                          <label :for="`server-url-${server.id}`" class="cui-label">{{ $t('common.field.server_url') }}</label>
                           <InputText :id="`server-url-${server.id}`" v-model="server.url" fluid placeholder="http://homeassistant.local:8123/api/mcp" />
                         </div>
                       </div>
                       <div class="flex flex-col field-gap">
-                        <label :for="`server-token-${server.id}`" class="cui-label">{{ $t('views.settings.assistant_external_token') }}</label>
+                        <label :for="`server-token-${server.id}`" class="cui-label">{{ $t('assistant_settings.external.access_token') }}</label>
                         <Password
                           :id="`server-token-${server.id}`"
                           v-model="serverTokens[server.id]"
@@ -335,20 +336,20 @@
                           :placeholder="server.tokenSet ? '••••••••' : ''"
                         />
                         <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                          server.tokenSet ? $t('views.settings.assistant_external_token_set') : $t('views.settings.assistant_external_token_info')
+                          server.tokenSet ? $t('assistant_settings.external.access_token_stored_hint') : $t('assistant_settings.external.access_token_hint')
                         }}</Message>
                       </div>
                       <div class="flex flex-col gap-2">
                         <CuiToggleRow
-                          :label="$t('views.settings.assistant_external_insecure')"
-                          :hint="$t('views.settings.assistant_external_insecure_info')"
+                          :label="$t('assistant_settings.external.self_signed')"
+                          :hint="$t('assistant_settings.external.self_signed_hint')"
                           :label-for="`server-insecure-${server.id}`"
                         >
                           <ToggleSwitch :input-id="`server-insecure-${server.id}`" v-model="server.insecure" />
                         </CuiToggleRow>
                         <CuiToggleRow
-                          :label="$t('views.settings.assistant_external_users')"
-                          :hint="$t('views.settings.assistant_external_users_info')"
+                          :label="$t('assistant_settings.external.available_to_users')"
+                          :hint="$t('assistant_settings.external.available_to_users_hint')"
                           :label-for="`server-users-${server.id}`"
                         >
                           <ToggleSwitch :input-id="`server-users-${server.id}`" v-model="server.userAccess" />
@@ -360,7 +361,7 @@
                           severity="danger"
                           outlined
                           class="cui-button-medium ml-auto"
-                          :label="$t('views.settings.assistant_external_remove')"
+                          :label="$t('assistant_settings.external.remove')"
                           @click="removeServer(server.id)"
                         >
                           <template #icon>
@@ -379,7 +380,7 @@
                   severity="secondary"
                   outlined
                   class="cui-button-medium"
-                  :label="$t('views.settings.assistant_external_add')"
+                  :label="$t('assistant_settings.external.add')"
                   :disabled="form.mcpServers.length >= 10"
                   @click="addServer"
                 >
@@ -392,7 +393,7 @@
                   :loading="patchMutation.isPending.value"
                   :disabled="!dirty.external"
                   class="cui-button-medium ml-auto"
-                  :label="$t('components.form.button.save')"
+                  :label="$t('common.action.save')"
                   @click="onSave"
                 />
               </div>
@@ -402,11 +403,11 @@
       </div>
 
       <div>
-        <span class="card-title">{{ $t('views.settings.assistant_schedules') }}</span>
+        <span class="card-title">{{ $t('assistant_settings.schedule.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.assistant_schedules_info') }}</span>
+              <span class="text-sm">{{ $t('assistant_settings.schedule.description') }}</span>
 
               <div v-if="schedules?.length" class="flex flex-col divide-y divide-(--border-color)">
                 <div v-for="schedule in schedules" :key="schedule._id" class="flex items-start gap-3 py-3 text-sm" :data-schedule-id="schedule._id">
@@ -414,15 +415,11 @@
                     <span class="max-w-full basis-full truncate font-medium text-color md:basis-auto">{{ schedule.title }}</span>
                     <div class="flex flex-wrap items-center gap-1.5">
                       <Tag severity="secondary" :value="scheduleLabel(schedule.cron)" class="text-[10px]" />
-                      <Tag
-                        :severity="deliverySeverity(schedule.deliver)"
-                        :value="$t(`views.settings.assistant_schedule_deliver_${schedule.deliver}`)"
-                        class="text-[10px]"
-                      />
+                      <Tag :severity="deliverySeverity(schedule.deliver)" :value="$t(`assistant_settings.schedule.deliver_${schedule.deliver}`)" class="text-[10px]" />
                       <Tag
                         v-if="schedule.profileId"
                         :severity="profileName(schedule.profileId) ? 'secondary' : 'warn'"
-                        :value="profileName(schedule.profileId) ?? $t('views.settings.assistant_schedule_profile_missing')"
+                        :value="profileName(schedule.profileId) ?? $t('assistant_settings.schedule.profile_deleted')"
                         class="text-[10px]"
                       />
                       <Tag v-if="modelChoice(schedule.modelId)" severity="secondary" :value="modelName(modelChoice(schedule.modelId))" class="text-[10px]" />
@@ -430,11 +427,11 @@
                     <div class="basis-full text-muted line-clamp-2">{{ schedule.prompt }}</div>
                     <div class="basis-full text-xs text-muted">
                       <span v-if="schedule.enabled && schedule.nextRun">{{
-                        $t('views.settings.assistant_schedule_next', { time: formatDateTime(schedule.nextRun) })
+                        $t('assistant_settings.schedule.next_run', { time: formatDateTime(schedule.nextRun) })
                       }}</span>
-                      <span v-else-if="!schedule.enabled">{{ $t('views.settings.assistant_schedule_paused') }}</span>
+                      <span v-else-if="!schedule.enabled">{{ $t('assistant_settings.schedule.paused') }}</span>
                       <span v-if="schedule.lastRun" :class="{ 'text-danger': schedule.lastRun.status === 'error' }">
-                        · {{ $t(`views.settings.assistant_schedule_last_${schedule.lastRun.status}`, { time: formatDateTime(schedule.lastRun.at) }) }}
+                        · {{ $t(`assistant_settings.schedule.last_${schedule.lastRun.status}`, { time: formatDateTime(schedule.lastRun.at) }) }}
                       </span>
                     </div>
                     <div v-if="schedule.lastRun?.status === 'error' && schedule.lastRun.message" class="basis-full text-xs text-danger line-clamp-2">
@@ -448,23 +445,23 @@
               <div class="flex flex-col gap-6" :class="{ 'cui-assistant-schedule-form': schedules?.length }">
                 <div class="flex flex-col md:flex-row gap-6">
                   <div class="flex flex-col field-gap flex-1">
-                    <label for="scheduleTitle" class="cui-label">{{ $t('views.settings.assistant_schedule_title_label') }}</label>
-                    <InputText v-model.trim="scheduleForm.title" type="text" :placeholder="$t('views.settings.assistant_schedule_title_placeholder')" class="w-full" />
+                    <label for="scheduleTitle" class="cui-label">{{ $t('common.field.title') }}</label>
+                    <InputText v-model.trim="scheduleForm.title" type="text" :placeholder="$t('assistant_settings.schedule.title_placeholder')" class="w-full" />
                   </div>
                   <div class="flex flex-col field-gap w-full md:w-52 shrink-0">
-                    <label for="scheduleDeliver" class="cui-label">{{ $t('views.settings.assistant_schedule_deliver_label') }}</label>
+                    <label for="scheduleDeliver" class="cui-label">{{ $t('automation_actions.assistant.deliver') }}</label>
                     <Select v-model="scheduleForm.deliver" :options="deliverOptions" option-label="label" option-value="value" fluid />
                   </div>
                 </div>
 
                 <div class="flex flex-col field-gap">
-                  <label for="schedulePrompt" class="cui-label">{{ $t('views.settings.assistant_schedule_prompt_label') }}</label>
-                  <Textarea v-model="scheduleForm.prompt" rows="2" auto-resize :placeholder="$t('views.settings.assistant_schedule_prompt_placeholder')" />
+                  <label for="schedulePrompt" class="cui-label">{{ $t('assistant_settings.schedule.prompt') }}</label>
+                  <Textarea v-model="scheduleForm.prompt" rows="2" auto-resize :placeholder="$t('assistant_settings.schedule.prompt_placeholder')" />
                 </div>
 
                 <div class="flex flex-col md:flex-row gap-6">
                   <div v-if="profiles?.length" class="flex flex-col field-gap flex-1">
-                    <label for="scheduleProfile" class="cui-label">{{ $t('views.settings.assistant_schedule_profile_label') }}</label>
+                    <label for="scheduleProfile" class="cui-label">{{ $t('assistant.profile.title') }}</label>
                     <Select
                       v-model="scheduleForm.profileId"
                       input-id="scheduleProfile"
@@ -473,11 +470,11 @@
                       option-value="_id"
                       show-clear
                       fluid
-                      :placeholder="$t('views.settings.assistant_schedule_profile_none')"
+                      :placeholder="$t('assistant.profile.none')"
                     />
                   </div>
                   <div class="flex flex-col field-gap flex-1">
-                    <label for="scheduleModel" class="cui-label">{{ $t('views.settings.assistant_schedule_model_label') }}</label>
+                    <label for="scheduleModel" class="cui-label">{{ $t('assistant_settings.model.label') }}</label>
                     <Select
                       v-model="scheduleForm.modelId"
                       input-id="scheduleModel"
@@ -493,15 +490,15 @@
 
                 <div class="flex flex-col md:flex-row gap-6">
                   <div class="flex flex-col field-gap flex-1">
-                    <label for="schedulePreset" class="cui-label">{{ $t('views.settings.assistant_schedule_when_label') }}</label>
+                    <label for="schedulePreset" class="cui-label">{{ $t('assistant_settings.schedule.repeat') }}</label>
                     <Select v-model="scheduleForm.preset" :options="presetOptions" option-label="label" option-value="value" fluid />
                   </div>
                   <div v-if="scheduleForm.preset !== 'hourly' && scheduleForm.preset !== 'custom'" class="flex flex-col field-gap w-full md:w-40 shrink-0">
-                    <label for="scheduleTime" class="cui-label">{{ $t('views.settings.assistant_schedule_time_label') }}</label>
+                    <label for="scheduleTime" class="cui-label">{{ $t('common.field.time_of_day') }}</label>
                     <InputText v-model="scheduleForm.time" type="time" class="cui-time-input w-full" />
                   </div>
                   <div v-if="scheduleForm.preset === 'custom'" class="flex flex-col field-gap flex-1">
-                    <label for="scheduleCron" class="cui-label">{{ $t('views.settings.assistant_schedule_cron_label') }}</label>
+                    <label for="scheduleCron" class="cui-label">{{ $t('automation_triggers.schedule.cron_expression') }}</label>
                     <InputText v-model.trim="scheduleForm.cron" type="text" placeholder="0 20 * * *" class="w-full font-mono text-sm" />
                   </div>
                 </div>
@@ -512,7 +509,7 @@
                     :loading="createScheduleMutation.isPending.value"
                     :disabled="!scheduleForm.title || !scheduleForm.prompt || !scheduleCron"
                     class="cui-button-medium ml-auto"
-                    :label="$t('views.settings.assistant_schedule_add')"
+                    :label="$t('assistant_settings.schedule.add')"
                     @click="onAddSchedule"
                   />
                 </div>
@@ -523,11 +520,11 @@
       </div>
 
       <div v-if="textAlerts">
-        <span class="card-title">{{ $t('views.settings.assistant_text_alerts') }}</span>
+        <span class="card-title">{{ $t('assistant_settings.alert.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.assistant_text_alerts_info') }}</span>
+              <span class="text-sm">{{ $t('assistant_settings.alert.description') }}</span>
 
               <div v-if="textAlerts.length" class="flex flex-col divide-y divide-(--border-color)">
                 <div v-for="alert in textAlerts" :key="alert.id" class="flex items-start gap-3 py-3 text-sm" :data-alert-id="alert.id">
@@ -538,45 +535,45 @@
                       <Tag
                         v-if="alert.expiresAt"
                         severity="info"
-                        :value="$t('views.settings.assistant_text_alert_until', { time: formatDateTime(alert.expiresAt) })"
+                        :value="$t('assistant_settings.alert.active_until', { time: formatDateTime(alert.expiresAt) })"
                         class="text-[10px]"
                       />
                       <Tag v-if="textAlertModelLabel(alert)" :severity="nvrModelAccess ? 'secondary' : 'warn'" :value="textAlertModelLabel(alert)" class="text-[10px]" />
                     </div>
                     <div class="basis-full text-muted line-clamp-2">{{ alert.text }}</div>
-                    <div v-if="!alert.enabled" class="basis-full text-xs text-muted">{{ $t('views.settings.assistant_schedule_paused') }}</div>
+                    <div v-if="!alert.enabled" class="basis-full text-xs text-muted">{{ $t('assistant_settings.alert.paused') }}</div>
                   </div>
                   <CuiEntryMore @click="rowMenu.openFrom" />
                 </div>
               </div>
 
-              <span v-else class="text-sm text-muted">{{ $t('views.settings.assistant_text_alerts_empty') }}</span>
+              <span v-else class="text-sm text-muted">{{ $t('assistant_settings.alert.empty') }}</span>
             </div>
           </template>
         </Card>
       </div>
 
       <div>
-        <span class="card-title">{{ $t('views.settings.assistant_usage') }}</span>
+        <span class="card-title">{{ $t('assistant_settings.usage.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.assistant_usage_info') }}</span>
+              <span class="text-sm">{{ $t('assistant_settings.usage.description') }}</span>
 
               <CuiDataTable :value="usage ?? []" data-key="key" :loading="usageLoading" :pt="CUI_DATA_TABLE_PT" striped-rows scrollable>
                 <template #loading>
                   <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
                 </template>
                 <template #empty>
-                  <span class="text-sm text-muted">{{ $t('views.settings.assistant_usage_empty') }}</span>
+                  <span class="text-sm text-muted">{{ $t('assistant_settings.usage.empty') }}</span>
                 </template>
-                <Column field="month" sortable :header="$t('views.settings.assistant_usage_month')" header-class="p-2" class="p-2 tabular-nums" />
-                <Column field="userLabel" sortable :header="$t('views.settings.assistant_usage_user')" header-class="p-2" class="p-2">
+                <Column field="month" sortable :header="$t('assistant_settings.usage.month')" header-class="p-2" class="p-2 tabular-nums" />
+                <Column field="userLabel" sortable :header="$t('common.field.user')" header-class="p-2" class="p-2">
                   <template #body="{ data }">
                     <span class="truncate">{{ data.userLabel }}</span>
                   </template>
                 </Column>
-                <Column field="modelLabel" sortable :header="$t('views.settings.assistant_usage_model')" header-class="p-2" class="p-2">
+                <Column field="modelLabel" sortable :header="$t('assistant_settings.model.label')" header-class="p-2" class="p-2">
                   <template #body="{ data }">
                     <span class="truncate">{{ data.modelLabel }}</span>
                   </template>
@@ -584,7 +581,7 @@
                 <Column
                   field="runs"
                   sortable
-                  :header="$t('views.settings.assistant_usage_runs')"
+                  :header="$t('assistant_settings.usage.runs')"
                   header-class="p-2"
                   class="p-2 text-right tabular-nums"
                   :pt="NUMERIC_COLUMN_PT"
@@ -592,32 +589,32 @@
                 <Column
                   field="promptTokens"
                   sortable
-                  :header="$t('views.settings.assistant_usage_in')"
+                  :header="$t('assistant_settings.usage.tokens_in')"
                   header-class="p-2"
                   class="p-2 text-right tabular-nums"
                   :pt="NUMERIC_COLUMN_PT"
                 >
-                  <template #body="{ data }">{{ formatTokens(data.promptTokens) }}</template>
+                  <template #body="{ data }">{{ formatCompactNumber(data.promptTokens) }}</template>
                 </Column>
                 <Column
                   field="completionTokens"
                   sortable
-                  :header="$t('views.settings.assistant_usage_out')"
+                  :header="$t('assistant_settings.usage.tokens_out')"
                   header-class="p-2"
                   class="p-2 text-right tabular-nums"
                   :pt="NUMERIC_COLUMN_PT"
                 >
-                  <template #body="{ data }">{{ formatTokens(data.completionTokens) }}</template>
+                  <template #body="{ data }">{{ formatCompactNumber(data.completionTokens) }}</template>
                 </Column>
                 <Column
                   field="costUsd"
                   sortable
-                  :header="$t('views.settings.assistant_usage_cost')"
+                  :header="$t('assistant_settings.usage.cost')"
                   header-class="p-2"
                   class="p-2 text-right tabular-nums"
                   :pt="NUMERIC_COLUMN_PT"
                 >
-                  <template #body="{ data }">{{ data.costUsd ? `$${data.costUsd.toFixed(data.costUsd < 1 ? 3 : 2)}` : '–' }}</template>
+                  <template #body="{ data }">{{ data.costUsd ? formatCost(data.costUsd) : '–' }}</template>
                 </Column>
               </CuiDataTable>
 
@@ -626,7 +623,7 @@
                   severity="secondary"
                   type="button"
                   class="cui-button-medium ml-auto"
-                  :label="$t('components.form.button.reset')"
+                  :label="$t('common.action.reset')"
                   :disabled="!usage?.length"
                   @click="confirmClearUsage"
                 >
@@ -641,13 +638,13 @@
       </div>
 
       <div>
-        <span class="card-title">{{ $t('views.settings.assistant_tools') }}</span>
+        <span class="card-title">{{ $t('assistant_settings.tool.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.assistant_tools_info') }}</span>
+              <span class="text-sm">{{ $t('assistant_settings.tool.description') }}</span>
 
-              <div v-if="!toolSources.length" class="text-sm text-muted">{{ $t('views.settings.assistant_tools_empty') }}</div>
+              <div v-if="!toolSources.length" class="text-sm text-muted">{{ $t('assistant_settings.tool.empty') }}</div>
               <Tabs v-else v-model:value="toolSource" scrollable>
                 <TabList class="mb-3">
                   <Tab v-for="source in toolSources" :key="source.key" :value="source.key" class="text-sm">{{ source.label }} ({{ source.tools.length }})</Tab>
@@ -655,7 +652,7 @@
                 <TabPanels class="!p-0 !bg-transparent">
                   <TabPanel v-for="source in toolSources" :key="source.key" :value="source.key">
                     <div v-if="source.serverId" class="mb-4 flex flex-col field-gap">
-                      <label :for="`trusted-${source.key}`" class="cui-label">{{ $t('views.settings.assistant_tools_trusted_label') }}</label>
+                      <label :for="`trusted-${source.key}`" class="cui-label">{{ $t('assistant_settings.tool.trusted') }}</label>
                       <MultiSelect
                         :model-value="trustedTools(source)"
                         :input-id="`trusted-${source.key}`"
@@ -663,13 +660,13 @@
                         option-label="label"
                         option-value="value"
                         :max-selected-labels="3"
-                        :selected-items-label="$t('views.settings.assistant_tools_trusted_selected', { n: trustedTools(source).length })"
-                        :placeholder="$t('views.settings.assistant_tools_trusted_none')"
+                        :selected-items-label="$t('assistant_settings.tool.trusted_count', { count: trustedTools(source).length })"
+                        :placeholder="$t('assistant_settings.tool.trusted_none')"
                         filter
                         fluid
                         @update:model-value="(names) => setTrustedTools(source, names)"
                       />
-                      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.assistant_tools_trusted_info') }}</Message>
+                      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('assistant_settings.tool.trusted_hint') }}</Message>
                     </div>
                     <div class="flex max-h-96 flex-col divide-y divide-(--border-color) overflow-y-auto pr-2">
                       <div v-for="tool in source.tools" :key="tool.name" class="flex items-start gap-3 py-2 text-sm">
@@ -677,8 +674,8 @@
                         <div class="min-w-0 flex-1">
                           <div class="flex flex-wrap items-center gap-2">
                             <span class="font-medium text-color">{{ toolDisplayName(tool.name) }}</span>
-                            <Tag v-if="toolAsks(tool)" severity="warn" :value="$t('views.settings.assistant_tool_approval')" class="text-[10px]" />
-                            <Tag v-if="tool.adminOnly" severity="info" :value="$t('views.settings.assistant_tool_admin')" class="text-[10px]" />
+                            <Tag v-if="toolAsks(tool)" severity="warn" :value="$t('assistant_settings.tool.asks_first')" class="text-[10px]" />
+                            <Tag v-if="tool.adminOnly" severity="info" :value="$t('assistant_settings.tool.admin_only')" class="text-[10px]" />
                           </div>
                           <div class="text-muted">{{ toolDescription(tool.description) }}</div>
                         </div>
@@ -694,7 +691,7 @@
                   :loading="patchMutation.isPending.value"
                   :disabled="!dirty.external"
                   class="cui-button-medium ml-auto"
-                  :label="$t('components.form.button.save')"
+                  :label="$t('common.action.save')"
                   @click="onSave"
                 />
               </div>
@@ -724,6 +721,7 @@ import { CamerasQuery } from '@/api/routes/cameras.js';
 import { ASSISTANT_PROVIDERS, capabilityTags, defaultModel, enabledModels, modelInput } from '@/common/assistantModels.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
 import { NVR_PLUGIN_NAME } from '@/common/constants.js';
+import { formatCompactNumber, formatDateTime, formatNumber, formatPercent, formatTime } from '@/common/format.js';
 import { languageOptions } from '@/common/languageOptions.js';
 import { deepToRaw, randomId } from '@/common/utils.js';
 import { toolDisplayName } from '@/components/CuiAssistantToolCall/types.js';
@@ -849,9 +847,9 @@ const nvrModelAccess = computed(() => {
 });
 const nvrModel = computed(() => activeModels.value.find((model) => model._id === nvrModelAccess.value?.modelId) ?? defaultEntry.value);
 const pluginOptions = computed(() => [
-  { label: t('views.settings.assistant_plugin_no_access'), value: NO_PLUGIN_ACCESS, disabled: false },
+  { label: t('assistant_settings.plugin.no_access'), value: NO_PLUGIN_ACCESS, disabled: false },
   ...models.value.map((model) => ({
-    label: model.enabled ? model.name : t('views.settings.assistant_model_option_off', { name: model.name }),
+    label: model.enabled ? model.name : t('assistant_settings.model.option_off', { name: model.name }),
     value: model._id,
     disabled: !model.enabled,
   })),
@@ -891,7 +889,7 @@ const dirty = computed(() => {
   };
 });
 
-const assistantLanguageOptions = computed(() => [{ label: t('views.settings.assistant_language_instance'), value: INSTANCE_LANGUAGE }, ...languageOptions(locale.value)]);
+const assistantLanguageOptions = computed(() => [{ label: t('system.instance.language'), value: INSTANCE_LANGUAGE }, ...languageOptions(locale.value)]);
 const assistantLanguage = computed({
   get: () => form.value?.language ?? INSTANCE_LANGUAGE,
   set: (value) => {
@@ -899,9 +897,7 @@ const assistantLanguage = computed({
   },
 });
 
-const reasoningOptions = computed(() =>
-  (['default', 'off', 'low', 'high'] as const).map((value) => ({ label: t(`views.settings.assistant_reasoning_${value}`), value })),
-);
+const reasoningOptions = computed(() => (['default', 'off', 'low', 'high'] as const).map((value) => ({ label: t(`assistant_settings.reasoning.${value}`), value })));
 
 const mcpEndpoint = computed(() => new URL(`${axiosInstance.defaults.baseURL ?? '/api'}/assistant/mcp`.replace(/\/{2,}/g, '/'), window.location.origin).toString());
 
@@ -921,12 +917,12 @@ const mcpSnippet = computed(() => {
 });
 
 const deliverOptions = computed(() =>
-  (['push', 'thread', 'both'] as DBAssistantScheduleDelivery[]).map((value) => ({ label: t(`views.settings.assistant_schedule_deliver_${value}`), value })),
+  (['push', 'thread', 'both'] as DBAssistantScheduleDelivery[]).map((value) => ({ label: t(`assistant_settings.schedule.deliver_${value}`), value })),
 );
 
 const presetOptions = computed(() =>
   (['daily', 'weekdays', 'weekends', 'weekly', 'hourly', 'custom'] as SchedulePreset[]).map((value) => ({
-    label: t(`views.settings.assistant_schedule_preset_${value}`),
+    label: t(`assistant_settings.schedule_preset.${value}`),
     value,
   })),
 );
@@ -952,30 +948,26 @@ const statusSeverity = computed(() => {
   }
 });
 
-const statusLabel = computed(() => t(`views.settings.assistant_state_${status.value?.state ?? 'disabled'}`));
+const statusLabel = computed(() => t(`assistant_settings.page.state_${status.value?.state ?? 'disabled'}`));
 
 const statusHint = computed(() => {
   if (!status.value) return '';
   if (status.value.state === 'ready') {
-    return t('views.settings.assistant_status_ready', { model: status.value.model });
+    return t('assistant_settings.page.model_in_use', { model: status.value.model });
   }
-  return t('views.settings.assistant_status_info');
+  return t('assistant_settings.page.setup_hint');
 });
 
 function scheduleLabel(cron: string): string {
   const match = /^(\d+) (\d+) \* \* (\*|1-5|0,6|0)$/.exec(cron);
   if (!match) return cron;
-  const time = `${match[2].padStart(2, '0')}:${match[1].padStart(2, '0')}`;
+  const time = formatTime(new Date(2000, 0, 1, Number(match[2]), Number(match[1])));
   const preset = match[3] === '*' ? 'daily' : match[3] === '1-5' ? 'weekdays' : match[3] === '0' ? 'weekly' : 'weekends';
-  return `${t(`views.settings.assistant_schedule_preset_${preset}`)} ${time}`;
+  return t(`assistant_settings.schedule_time.${preset}`, { time });
 }
 
 function deliverySeverity(deliver: DBAssistantScheduleDelivery): 'info' | 'secondary' | 'success' {
   return deliver === 'push' ? 'info' : deliver === 'thread' ? 'secondary' : 'success';
-}
-
-function formatDateTime(timestamp: number): string {
-  return new Date(timestamp).toLocaleString(locale.value, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 
 async function onAddSchedule(): Promise<void> {
@@ -1016,10 +1008,9 @@ function setTrustedTools(source: ToolSource, names: string[]): void {
   server.toolApproval = Object.fromEntries(toolOptions(source).map((option) => [option.value, !names.includes(option.value)]));
 }
 
-function formatTokens(value: number): string {
-  if (value < 1000) return String(value);
-  if (value < 1_000_000) return `${(value / 1000).toFixed(value < 10_000 ? 1 : 0)}k`;
-  return `${(value / 1_000_000).toFixed(2)}M`;
+function formatCost(usd: number): string {
+  const digits = usd < 1 ? 3 : 2;
+  return formatNumber(usd, { style: 'currency', currency: 'USD', minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
 function externalStatus(id: string) {
@@ -1029,9 +1020,9 @@ function externalStatus(id: string) {
 function externalStateLabel(id: string): string {
   const status = externalStatus(id);
   if (!status) return '';
-  if (status.state === 'connected') return t('views.settings.assistant_external_state_connected', { n: status.toolCount });
-  if (status.state === 'error') return t('views.settings.assistant_external_state_error', { message: status.error ?? '' });
-  return t(`views.settings.assistant_external_state_${status.state}`);
+  if (status.state === 'connected') return t('assistant_settings.external_state.connected', { count: status.toolCount });
+  if (status.state === 'error') return t('assistant_settings.external_state.error', { message: status.error ?? '' });
+  return t(`assistant_settings.external_state.${status.state}`);
 }
 
 function externalStateClass(id: string): string {
@@ -1110,7 +1101,7 @@ function comparable(settings: AssistantMaskedSettings, field: keyof AssistantMas
 
 function providerLabel(provider: DBAssistantProvider): string {
   const plugin = info.value?.modelProviders.find((entry) => entry.provider === provider);
-  if (plugin) return t('views.settings.assistant_provider_plugin', { name: plugin.pluginName });
+  if (plugin) return t('assistant_settings.model.provider_plugin', { name: plugin.pluginName });
   return ASSISTANT_PROVIDERS.find((option) => option.value === provider)?.label ?? provider;
 }
 
@@ -1123,8 +1114,8 @@ function providerStatus(provider: DBAssistantProvider): string | undefined {
   const status = info.value?.modelProviders.find((entry) => entry.provider === provider)?.status;
   if (!status || status.ready) return undefined;
 
-  const percent = typeof status.progress === 'number' ? ` (${Math.round(status.progress * 100)}%)` : '';
-  return `${status.message || t('views.settings.assistant_model_plugin_loading')}${percent}`;
+  const percent = typeof status.progress === 'number' ? ` (${formatPercent(status.progress)})` : '';
+  return `${status.message || t('assistant_settings.model.plugin_loading')}${percent}`;
 }
 
 async function saveModels(next: AssistantModelInput[]): Promise<AssistantInfo> {
@@ -1148,7 +1139,7 @@ function rowMenuItems(row: HTMLElement): MenuItem[] {
 function modelMenuItems(entry: AssistantModelView): MenuItem[] {
   return [
     {
-      label: t('views.settings.assistant_model_make_default'),
+      label: t('assistant_settings.model.make_default'),
       icon: StarIcon,
       hide: entry._id === defaultEntry.value?._id || !entry.enabled,
       disabled: patchMutation.isPending.value,
@@ -1156,15 +1147,15 @@ function modelMenuItems(entry: AssistantModelView): MenuItem[] {
     },
     entry.enabled
       ? {
-          label: t('components.form.button.disable'),
-          description: entry._id === defaultEntry.value?._id ? t('views.settings.assistant_model_default_stays_on') : undefined,
+          label: t('common.action.disable'),
+          description: entry._id === defaultEntry.value?._id ? t('assistant_settings.model.default_required') : undefined,
           icon: PowerIcon,
           disabled: patchMutation.isPending.value || entry._id === defaultEntry.value?._id,
           onClick: () => setModelEnabled(entry, false),
         }
-      : { label: t('components.form.button.enable'), icon: PowerIcon, disabled: patchMutation.isPending.value, onClick: () => setModelEnabled(entry, true) },
-    { label: t('views.settings.assistant_model_edit'), icon: EditIcon, onClick: () => openModelDialog(entry) },
-    { ...DELETE_ITEM, label: t('views.settings.assistant_model_delete'), onClick: () => confirmDeleteModel(entry) },
+      : { label: t('common.action.enable'), icon: PowerIcon, disabled: patchMutation.isPending.value, onClick: () => setModelEnabled(entry, true) },
+    { label: t('assistant_settings.model.edit'), icon: EditIcon, onClick: () => openModelDialog(entry) },
+    { ...DELETE_ITEM, label: t('assistant_settings.model.delete'), onClick: () => confirmDeleteModel(entry) },
   ];
 }
 
@@ -1178,27 +1169,27 @@ function scheduleRunning(schedule: AssistantScheduleRow): boolean {
 
 function scheduleMenuItems(schedule: AssistantScheduleRow): MenuItem[] {
   return [
-    { label: t('views.settings.assistant_schedule_run'), icon: RunIcon, disabled: scheduleRunning(schedule), onClick: () => runScheduleMutation.mutate(schedule._id) },
+    { label: t('common.action.run_now'), icon: RunIcon, disabled: scheduleRunning(schedule), onClick: () => runScheduleMutation.mutate(schedule._id) },
     schedule.enabled
-      ? { label: t('views.settings.assistant_schedule_pause'), icon: PauseIcon, onClick: () => toggleSchedule(schedule) }
-      : { label: t('views.settings.assistant_schedule_resume'), icon: PlayIcon, onClick: () => toggleSchedule(schedule) },
-    { label: t('views.settings.assistant_schedule_model_change'), icon: ModelIcon, onClick: () => openScheduleModelDialog(schedule) },
-    { ...DELETE_ITEM, label: t('views.settings.assistant_schedule_delete'), onClick: () => deleteScheduleMutation.mutate(schedule._id) },
+      ? { label: t('common.action.pause'), icon: PauseIcon, onClick: () => toggleSchedule(schedule) }
+      : { label: t('common.action.resume'), icon: PlayIcon, onClick: () => toggleSchedule(schedule) },
+    { label: t('assistant_settings.model.change'), icon: ModelIcon, onClick: () => openScheduleModelDialog(schedule) },
+    { ...DELETE_ITEM, label: t('assistant_settings.schedule.delete'), onClick: () => deleteScheduleMutation.mutate(schedule._id) },
   ];
 }
 
 function textAlertCameras(alert: TextAlert): string {
-  if (!alert.cameraIds.length) return t('views.settings.assistant_text_alert_all_cameras');
+  if (!alert.cameraIds.length) return t('cameras.page.all');
   return alert.cameraIds.map((cameraId) => cameraNames.value.get(cameraId) ?? cameraId).join(', ');
 }
 
 function textAlertMenuItems(alert: TextAlert): MenuItem[] {
   return [
     alert.enabled
-      ? { label: t('views.settings.assistant_schedule_pause'), icon: PauseIcon, onClick: () => changeTextAlert(() => setTextAlertEnabled(alert.id, false)) }
-      : { label: t('views.settings.assistant_schedule_resume'), icon: PlayIcon, onClick: () => changeTextAlert(() => setTextAlertEnabled(alert.id, true)) },
-    { label: t('views.settings.assistant_schedule_model_change'), icon: ModelIcon, onClick: () => openTextAlertModelDialog(alert) },
-    { ...DELETE_ITEM, label: t('views.settings.assistant_text_alert_delete'), onClick: () => changeTextAlert(() => removeTextAlert(alert.id)) },
+      ? { label: t('common.action.pause'), icon: PauseIcon, onClick: () => changeTextAlert(() => setTextAlertEnabled(alert.id, false)) }
+      : { label: t('common.action.resume'), icon: PlayIcon, onClick: () => changeTextAlert(() => setTextAlertEnabled(alert.id, true)) },
+    { label: t('assistant_settings.model.change'), icon: ModelIcon, onClick: () => openTextAlertModelDialog(alert) },
+    { ...DELETE_ITEM, label: t('assistant_settings.alert.delete'), onClick: () => changeTextAlert(() => removeTextAlert(alert.id)) },
   ];
 }
 
@@ -1211,11 +1202,11 @@ async function changeTextAlert(change: () => Promise<void>): Promise<void> {
 }
 
 function textAlertModelFallback(): string | undefined {
-  return nvrModelAccess.value ? defaultModelLabel(nvrModel.value) : t('views.settings.assistant_plugin_no_access');
+  return nvrModelAccess.value ? defaultModelLabel(nvrModel.value) : t('assistant_settings.plugin.no_access');
 }
 
 function textAlertModelLabel(alert: TextAlert): string | undefined {
-  if (!nvrModelAccess.value) return t('views.settings.assistant_plugin_no_access');
+  if (!nvrModelAccess.value) return t('assistant_settings.plugin.no_access');
   return modelName(modelChoice(alert.modelId)) ?? defaultModelLabel(nvrModel.value);
 }
 
@@ -1223,12 +1214,12 @@ function openTextAlertModelDialog(alert: TextAlert): void {
   dialog.openComponentDialog<AssistantScheduleModelProps>(AssistantScheduleModel, {
     data: {
       title: alert.title,
-      confirmText: t('components.form.button.save'),
+      confirmText: t('common.action.save'),
       contentProps: {
         models: toRaw(activeModels.value).filter((model) => model.capabilities?.vision !== false),
         modelId: alert.modelId,
         fallback: textAlertModelFallback(),
-        hint: t('views.settings.assistant_text_alert_model_hint'),
+        hint: t('assistant_settings.alert.model_hint'),
       },
     },
     onConfirm: ({ modelId }: { modelId: string | null }) => changeTextAlert(() => setTextAlertModel(alert.id, modelId)),
@@ -1239,8 +1230,8 @@ function openModelDialog(entry?: AssistantModelView): void {
   const before = new Set(models.value.map((model) => model._id));
   dialog.openComponentDialog<AssistantModelFormProps>(AssistantModelDialog, {
     data: {
-      title: entry ? t('views.settings.assistant_model_edit') : t('views.settings.assistant_model_add'),
-      confirmText: t('components.form.button.save'),
+      title: entry ? t('assistant_settings.model.edit') : t('assistant_settings.model.add'),
+      confirmText: t('common.action.save'),
       awaitConfirm: true,
       contentProps: { entry: entry ? toRaw(entry) : undefined, models: toRaw(models.value), modelProviders: toRaw(info.value?.modelProviders ?? []) },
     },
@@ -1260,11 +1251,11 @@ function reportTest(entry: AssistantModelView | undefined): void {
 
   // prettier-ignore
   const detail = capabilities.error
-    ? t('views.settings.assistant_test_failed', { message: capabilities.error })
+    ? t('assistant_settings.model.test_failed', { message: capabilities.error })
     : !capabilities.toolCalling
-        ? t(declaredSpec?.toolCalling === false ? 'views.settings.assistant_test_tools_declared' : 'views.settings.assistant_test_tools_missing')
+        ? t(declaredSpec?.toolCalling === false ? 'assistant_settings.model.test_tools_unsupported' : 'assistant_settings.model.test_tools_missing')
         : capabilities.vision === false
-          ? t('views.settings.assistant_test_vision_missing')
+          ? t('assistant_settings.model.test_pictures_rejected')
           : '';
 
   if (detail) toast.add({ severity: capabilities.error ? 'error' : 'warn', detail, life: 8000 });
@@ -1273,9 +1264,9 @@ function reportTest(entry: AssistantModelView | undefined): void {
 function confirmDeleteModel(entry: AssistantModelView): void {
   dialog.openTextDialog({
     data: {
-      title: t('views.settings.assistant_model_delete'),
-      contentText: t('views.settings.assistant_model_delete_confirm', { name: entry.name }),
-      confirmText: t('views.settings.assistant_model_delete'),
+      title: t('assistant_settings.model.delete'),
+      contentText: t('assistant_settings.model.delete_confirm', { name: entry.name }),
+      confirmText: t('assistant_settings.model.delete'),
       confirmButtonProps: { severity: 'danger' },
     },
     onConfirm: async () => {
@@ -1287,9 +1278,9 @@ function confirmDeleteModel(entry: AssistantModelView): void {
 function confirmClearUsage(): void {
   dialog.openTextDialog({
     data: {
-      title: t('views.settings.assistant_usage_reset'),
-      contentText: t('views.settings.assistant_usage_reset_confirm'),
-      confirmText: t('components.form.button.reset'),
+      title: t('assistant_settings.usage.reset'),
+      contentText: t('assistant_settings.usage.reset_confirm'),
+      confirmText: t('common.action.reset'),
       confirmButtonProps: { severity: 'danger' },
     },
     onConfirm: async () => {
@@ -1325,7 +1316,7 @@ function modelChoice(modelId: string | null | undefined): string | null {
 }
 
 function defaultModelLabel(model: AssistantModelView | undefined): string | undefined {
-  return model ? t('views.settings.assistant_schedule_model_default', { name: model.name }) : undefined;
+  return model ? t('assistant_settings.model.option_default', { name: model.name }) : undefined;
 }
 
 function scheduleModelFallback(profileId: string | null | undefined): string | undefined {
@@ -1337,12 +1328,12 @@ function openScheduleModelDialog(schedule: AssistantScheduleRow): void {
   dialog.openComponentDialog<AssistantScheduleModelProps>(AssistantScheduleModel, {
     data: {
       title: schedule.title,
-      confirmText: t('components.form.button.save'),
+      confirmText: t('common.action.save'),
       contentProps: {
         models: toRaw(activeModels.value),
         modelId: schedule.modelId,
         fallback: scheduleModelFallback(schedule.profileId),
-        hint: t('views.settings.assistant_schedule_model_hint'),
+        hint: t('assistant_settings.schedule.model_hint'),
       },
     },
     onConfirm: ({ modelId }: { modelId: string | null }) => {

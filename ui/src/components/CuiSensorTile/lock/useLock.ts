@@ -22,12 +22,12 @@ export function useLock(sensor: () => ReactiveSensor<object>) {
   const color = computed(() => (jammed.value ? toneColor('alarm') : sensorToneColor(sensor().type, true)));
 
   const stateText = computed(() => {
-    if (!sensor().online.value) return t('connection.offline');
-    if (jammed.value) return t('components.sensor_state.jammed');
-    if (moving.value) return t(`components.lock.status_${wantsLocked.value ? 'locking' : 'unlocking'}`);
-    if (current.value === LockState.Secured) return t('components.lock.status_locked');
-    if (current.value === LockState.Unsecured) return t('components.lock.status_unlocked');
-    return t('components.lock.status_unknown');
+    if (!sensor().online.value) return t('common.state.offline');
+    if (jammed.value) return t('sensor_states.lock.jammed');
+    if (moving.value) return t(`sensor_states.lock.${wantsLocked.value ? 'locking' : 'unlocking'}`);
+    if (current.value === LockState.Secured) return t('sensor_states.lock.secured');
+    if (current.value === LockState.Unsecured) return t('sensor_states.lock.unsecured');
+    return t('sensor_states.lock.unknown');
   });
 
   function lock() {

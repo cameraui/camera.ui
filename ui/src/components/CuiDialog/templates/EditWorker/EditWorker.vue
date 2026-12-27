@@ -1,12 +1,12 @@
 <template>
   <div class="flex flex-col gap-6 w-full">
     <div class="flex flex-col gap-2">
-      <label for="workerName" class="cui-label">{{ $t('views.workers.name') }}</label>
+      <label for="workerName" class="cui-label">{{ $t('common.field.name') }}</label>
       <InputText id="workerName" v-model="name" class="w-full" autofocus />
     </div>
 
     <div class="flex flex-col gap-2">
-      <label for="workerServerAddresses" class="cui-label">{{ $t('components.form.label.server_addresses') }}</label>
+      <label for="workerServerAddresses" class="cui-label">{{ $t('remote_access.network.server_addresses') }}</label>
       <MultiSelect
         v-model="serverAddresses"
         input-id="workerServerAddresses"
@@ -19,7 +19,7 @@
         display="chip"
         class="w-full"
       />
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.workers.server_addresses_hint') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('workers.settings.server_addresses_hint') }}</Message>
     </div>
   </div>
 </template>

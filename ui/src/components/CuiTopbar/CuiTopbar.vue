@@ -17,7 +17,7 @@
       <div class="flex-1 flex items-center justify-start min-w-0">
         <Button
           v-if="canToggleHostMenu"
-          v-tooltip.bottom="$t('views.menu.home_assistant')"
+          v-tooltip.bottom="$t('navigation.menu.home_assistant')"
           class="cui-button relative p-2 text-color non-draggable-region"
           severity="secondary"
           text
@@ -38,7 +38,7 @@
       <div class="shrink-0 flex items-center justify-center min-w-0 cursor-pointer" @click="scrollToTop">
         <div id="cui-topbar-center" class="cui-topbar-slot truncate non-draggable-region" />
         <span v-if="!hasSlot('center')" class="cui-topbar-default font-semibold text-xl truncate">
-          {{ $t(`views.${String($route.name).toLowerCase()}.title`) }}
+          {{ $route.meta.titleKey && $t($route.meta.titleKey) }}
         </span>
       </div>
 
@@ -47,7 +47,7 @@
         <div class="cui-topbar-default flex items-center">
           <Button
             v-if="assistantReady && $route.name !== 'Assistant'"
-            v-tooltip.bottom="$t('views.assistant.open_assistant')"
+            v-tooltip.bottom="$t('assistant.chat.ask')"
             class="cui-button p-2 text-color non-draggable-region"
             severity="secondary"
             text
@@ -75,7 +75,7 @@
       <CuiThemeSwitch v-if="!isHaPanel()" class="ml-auto non-draggable-region" />
       <Button
         v-if="assistantReady && $route.name !== 'Assistant'"
-        v-tooltip.bottom="$t('views.assistant.open_assistant')"
+        v-tooltip.bottom="$t('assistant.chat.ask')"
         class="cui-button p-2 text-color non-draggable-region"
         :class="{ 'ml-auto': isHaPanel() }"
         severity="secondary"

@@ -3,8 +3,8 @@
     <CuiSwipeRow
       class="cui-notification-item rounded-xl"
       :data-notification-id="notification.id"
-      :right-label="notification.seenAt == null ? $t('components.notification_menu.mark_read') : $t('views.notifications.mark_unread')"
-      :left-label="$t('components.notification_menu.delete')"
+      :right-label="notification.seenAt == null ? $t('notification_center.list.mark_read') : $t('notification_center.list.mark_unread')"
+      :left-label="$t('common.action.delete')"
     >
       <Button severity="secondary" text class="cui-button p-2 block w-full" @click="emit('open', notification)">
         <div class="flex gap-3">

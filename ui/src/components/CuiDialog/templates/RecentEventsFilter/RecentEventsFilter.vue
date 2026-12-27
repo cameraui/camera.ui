@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-5 w-full">
-    <span class="text-sm text-muted">{{ $t('components.camera_events.filter_hint') }}</span>
+    <span class="text-sm text-muted">{{ $t('cameras.event.filter_hint') }}</span>
 
     <div v-for="type in typeOptions" :key="type.value" class="flex flex-col field-gap">
       <label :for="`shown-${type.value}`" class="cui-label flex items-center gap-2">
@@ -15,7 +15,7 @@
         option-value="value"
         :max-selected-labels="2"
         :selected-items-label="shownLabel(type.value)"
-        :placeholder="$t('components.camera_events.filter_hidden_everywhere')"
+        :placeholder="$t('cameras.event.filter_hidden')"
         filter
         fluid
         @update:model-value="(cameraIds: string[]) => setShownOn(type.value, cameraIds)"
@@ -26,9 +26,8 @@
 
 <script setup lang="ts">
 import { EVENT_CATEGORIES } from '@camera.ui/nvr';
-import { DETECTION_ATTRIBUTES } from '@camera.ui/sdk';
 
-import { attributeLabelKey, detectionLabelKey } from '@/common/eventLabels.js';
+import { eventKindKey } from '@/common/eventLabels.js';
 import { resolveEventIcons } from '@/utils/eventIcons.js';
 import { showsMotionByDefault } from '@/utils/motionDefault.js';
 
@@ -55,7 +54,7 @@ const cameraOptions = computed(() => props.cameras.map((camera) => ({ label: cam
 const typeOptions = computed(() =>
   [...RECENT_EVENTS_FILTER_TYPES, ...RECENT_EVENTS_OPT_IN_TYPES].map((type) => ({
     value: type as string,
-    label: t((DETECTION_ATTRIBUTES as readonly string[]).includes(type) ? attributeLabelKey(type) : detectionLabelKey(type)),
+    label: t(eventKindKey(type)),
     icon: icons[type] ?? generic,
   })),
 );
@@ -79,9 +78,9 @@ function shownOn(type: string): string[] {
 }
 
 function shownLabel(type: string): string {
-  const n = shownOn(type).length;
-  if (n === props.cameras.length) return t('components.camera_events.filter_all_cameras');
-  return t('components.camera_events.filter_shown_on', { n, total: props.cameras.length });
+  const shown = shownOn(type).length;
+  if (shown === props.cameras.length) return t('cameras.page.all');
+  return t('cameras.event.filter_shown', { shown, count: props.cameras.length });
 }
 
 function setShownOn(type: string, cameraIds: string[]): void {

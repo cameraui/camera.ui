@@ -7,18 +7,18 @@
     :color="lightColor"
     :active="lit"
     :offline="!online"
-    :hero="hasBrightness && lit ? `${percent} %` : stateText"
+    :hero="hasBrightness && lit ? formatPercent(percent / 100) : stateText"
     @open="emit('expand', $event)"
   >
     <template v-if="!disabled" #actions>
-      <ToggleSwitch :model-value="on" :disabled="!interactive" :aria-label="t('components.sensor_tile.power')" @update:model-value="toggle" />
+      <ToggleSwitch :model-value="on" :disabled="!interactive" :aria-label="t('sensor_controls.tile.toggle')" @update:model-value="toggle" />
     </template>
 
     <template v-if="!disabled" #default="{ form }">
       <CuiLevelBar
         v-if="hasBrightness"
         :value="lit ? level : 0"
-        :label="t('components.sensor_tile.brightness')"
+        :label="t('sensor_types.property.brightness')"
         :color="lightColor"
         :disabled="!interactive"
         @input="inputLevel"
@@ -36,6 +36,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatPercent } from '@/common/format.js';
 import { sensorIcon } from '@/common/sensorDisplay.js';
 
 import CuiLevelBar from '../frame/CuiLevelBar.vue';
@@ -75,7 +76,7 @@ const {
 const icon = computed(() => sensorIcon(props.sensor.type, props.sensor));
 const kelvin = temperature.value;
 const whites = computed(() =>
-  hasTemperature.value ? whitesIn(temperatureRange.value).map((entry) => ({ value: String(entry.kelvin), label: t(`components.sensor_tile.${entry.name}`) })) : [],
+  hasTemperature.value ? whitesIn(temperatureRange.value).map((entry) => ({ value: String(entry.kelvin), label: t(`sensor_controls.light.${entry.name}`) })) : [],
 );
 const white = computed(() => {
   if (mode.value !== 'white') return undefined;

@@ -40,7 +40,7 @@ export function useRobot(sensor: () => ReactiveSensor<object>) {
   const fanSpeed = computed(() => (fanSpeedProperty ? sensor().getProperty<string>(fanSpeedProperty) : undefined));
 
   const stateText = computed(() => {
-    if (!sensor().online.value) return t('connection.offline');
+    if (!sensor().online.value) return t('common.state.offline');
     return activity.value ? commandLabel(activity.value) : '--';
   });
 
@@ -58,7 +58,7 @@ export function useRobot(sensor: () => ReactiveSensor<object>) {
   }
 
   function commandLabel(value: string): string {
-    return t(`components.automation_nodes.${type}_state_${value}`);
+    return t(`sensor_controls.${type}.${value}`);
   }
 
   function timelineColor(value: unknown): string | undefined {

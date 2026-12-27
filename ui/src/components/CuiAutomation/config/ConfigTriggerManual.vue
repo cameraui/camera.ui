@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-2">
-    <span class="text-sm text-muted">{{ t('components.automation_nodes.trigger_manual_desc') }}</span>
+    <span class="text-sm text-muted">{{ t('automation_triggers.manual.description') }}</span>
   </div>
 </template>
 

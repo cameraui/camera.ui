@@ -1,13 +1,13 @@
 <template>
   <div>
-    <div v-if="faceData.imageCount" class="text-sm text-muted mb-4">{{ faceData.imageCount }} {{ $t('views.faces.training_images') }}</div>
+    <div v-if="faceData.imageCount" class="text-sm text-muted mb-4">{{ $t('faces.person.training_picture_count', { count: faceData.imageCount }) }}</div>
 
     <Message v-if="faceData.images.length > 0 && faceData.images.length < FACE_FEW_PICTURES" severity="warn" size="small" class="mb-4" :closable="false">
-      {{ $t('views.faces.few_pictures_hint', { count: FACE_FEW_PICTURES }) }}
+      {{ $t('faces.person.few_pictures_hint', { count: FACE_FEW_PICTURES }) }}
     </Message>
 
     <Message v-if="hasMarks" severity="warn" size="small" class="mb-4" :closable="false">
-      {{ $t('views.faces.marks_hint') }}
+      {{ $t('faces.mark.hint') }}
     </Message>
 
     <div v-if="faceData.loading" class="grid grid-cols-3 gap-2">
@@ -34,7 +34,7 @@
           class="absolute bottom-0.5 right-0.5 text-[10px] font-medium px-1 rounded bg-black/60"
           :class="img.confidence >= 0.9 ? 'text-green-400' : img.confidence >= 0.7 ? 'text-yellow-400' : 'text-red-400'"
         >
-          {{ Math.round(img.confidence * 100) }}%
+          {{ formatPercent(img.confidence) }}
         </div>
         <div v-if="mark" class="absolute inset-0 rounded-2xl border-2 pointer-events-none" :class="mark.danger ? 'border-red-500' : 'border-amber-400'" />
         <button
@@ -61,12 +61,13 @@
       </div>
     </div>
 
-    <div v-else class="text-muted text-sm text-center py-8">{{ $t('views.faces.no_known_faces') }}</div>
+    <div v-else class="text-muted text-sm text-center py-8">{{ $t('faces.person.empty') }}</div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { FACE_CLARITY_CLEAR, FACE_CLARITY_UNCLEAR, FACE_FEW_PICTURES } from '@/common/constants.js';
+import { formatList, formatPercent } from '@/common/format.js';
 
 import type { CustomDialogComponent } from '@/composables/useCuiDialog.js';
 import type { FaceDetailFaceImage, FaceDetailMark, FaceDetailProps } from './types.js';
@@ -84,12 +85,12 @@ const hasMarks = computed(() => tiles.value.some((tile) => tile.mark));
 function markOf(img: FaceDetailFaceImage): FaceDetailMark | undefined {
   const clarity = img.clarity ?? 1;
   if (img.alsoFiledUnder?.length) {
-    return { kind: 'filed_under', text: t('views.faces.mark_filed_under', { names: img.alsoFiledUnder.join(', ') }), danger: true };
+    return { kind: 'filed_under', text: t('faces.mark.filed_under', { names: formatList(img.alsoFiledUnder) }), danger: true };
   }
-  if (clarity < FACE_CLARITY_UNCLEAR) return { kind: 'unclear', text: t('views.faces.mark_unclear'), danger: true };
-  if (img.unlike) return { kind: 'unlike', text: t('views.faces.mark_unlike'), danger: false };
-  if (clarity < FACE_CLARITY_CLEAR) return { kind: 'partly_visible', text: t('views.faces.mark_partly_visible'), danger: false };
-  if (img.sameAs) return { kind: 'same_as', text: t('views.faces.mark_same_as'), danger: false };
+  if (clarity < FACE_CLARITY_UNCLEAR) return { kind: 'unclear', text: t('faces.mark.unclear'), danger: true };
+  if (img.unlike) return { kind: 'unlike', text: t('faces.mark.unlike'), danger: false };
+  if (clarity < FACE_CLARITY_CLEAR) return { kind: 'partly_visible', text: t('faces.mark.partly_visible'), danger: false };
+  if (img.sameAs) return { kind: 'same_as', text: t('faces.mark.same_as'), danger: false };
   return undefined;
 }
 

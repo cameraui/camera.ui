@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col gap-4">
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.wait_for') }}</label>
+      <label class="cui-label">{{ t('automation_conditions.wait.title') }}</label>
       <SelectButton
         :model-value="data.waitFor"
         :options="waitForOptions"
@@ -15,13 +15,13 @@
 
     <template v-if="data.waitFor === 'sensor'">
       <div class="flex flex-col field-gap">
-        <label class="cui-label">{{ t('components.automation_nodes.sensor_label') }}</label>
+        <label class="cui-label">{{ t('common.noun.sensor') }}</label>
         <Select
           :model-value="data.sensorId"
           :options="sensorOptions"
           option-label="label"
           option-value="value"
-          :placeholder="t('components.automation_nodes.sensor_placeholder')"
+          :placeholder="t('automations.step.select_sensor')"
           class="w-full"
           :loading="isLoading"
           filter
@@ -30,7 +30,7 @@
       </div>
 
       <div class="flex flex-col field-gap">
-        <label class="cui-label">{{ t('components.automation_nodes.wait_property') }}</label>
+        <label class="cui-label">{{ t('automations.step.sensor_property') }}</label>
         <Select
           :model-value="data.property"
           :options="propertyOptions"
@@ -43,7 +43,7 @@
       </div>
 
       <div class="flex flex-col field-gap">
-        <label class="cui-label">{{ t('components.automation_nodes.wait_value') }}</label>
+        <label class="cui-label">{{ t('common.field.value') }}</label>
         <ConfigSensorValueInput
           :sensor-type="data.sensorType"
           :property="data.property"
@@ -57,13 +57,13 @@
 
     <template v-else>
       <div class="flex flex-col field-gap">
-        <label class="cui-label">{{ t('components.automation_nodes.cameras') }}</label>
+        <label class="cui-label">{{ t('common.noun.cameras') }}</label>
         <MultiSelect
           :model-value="data.cameraIds"
           :options="cameraOptions"
           option-label="label"
           option-value="value"
-          :placeholder="t('components.automation_nodes.cameras_all')"
+          :placeholder="t('automations.step.all_cameras')"
           filter
           class="w-full"
           @update:model-value="update('cameraIds', $event)"
@@ -71,21 +71,21 @@
       </div>
 
       <div class="flex flex-col field-gap">
-        <label class="cui-label">{{ t('components.automation_nodes.detection_labels') }}</label>
+        <label class="cui-label">{{ t('automations.step.detections') }}</label>
         <MultiSelect
           :model-value="data.detectionLabels"
           :options="kindOptions"
           option-label="label"
           option-value="value"
-          :placeholder="t('components.automation_nodes.detection_labels_placeholder')"
+          :placeholder="t('automations.step.detections_placeholder')"
           class="w-full"
           @update:model-value="update('detectionLabels', $event)"
         />
-        <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('components.automation_nodes.wait_detection_hint') }}</Message>
+        <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_conditions.wait.detection_hint') }}</Message>
       </div>
 
       <div v-if="showsConfidence" class="flex flex-col field-gap">
-        <label class="cui-label">{{ t('components.automation_nodes.confidence') }}</label>
+        <label class="cui-label">{{ t('automations.step.confidence') }}</label>
         <div class="flex items-center gap-3">
           <Slider
             :model-value="data.confidenceThreshold * 100"
@@ -100,9 +100,9 @@
     </template>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.wait_timeout') }}</label>
+      <label class="cui-label">{{ t('automation_conditions.wait.timeout') }}</label>
       <DurationInput :model-value="data.timeoutMs" :max="MAX_WAIT_MS" @update:model-value="update('timeoutMs', $event)" />
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('components.automation_nodes.wait_timeout_hint') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_conditions.wait.timeout_hint') }}</Message>
     </div>
   </div>
 </template>
@@ -127,8 +127,8 @@ const { cameraOptions, useSensorOptions, getPropertiesForSensor } = useCameraOpt
 const { sensorOptions, sensorById, isLoading } = useSensorOptions();
 
 const waitForOptions = [
-  { label: t('components.automation_nodes.wait_for_sensor'), value: 'sensor' },
-  { label: t('components.automation_nodes.wait_for_detection'), value: 'detection' },
+  { label: t('automation_conditions.wait.for_sensor'), value: 'sensor' },
+  { label: t('automation_conditions.wait.for_detection'), value: 'detection' },
 ];
 
 const kindOptions = detectionKindOptions(t).filter(({ value }) => value !== 'classifier');

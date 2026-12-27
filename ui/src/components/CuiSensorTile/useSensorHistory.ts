@@ -1,4 +1,5 @@
 import { getSensorHistoryFn } from '@/api/routes/sensors.js';
+import { formatMoment } from '@/common/format.js';
 
 import type { SensorHistoryEntry } from '@/api/routes/sensors.js';
 import type { ReactiveSensor } from '@camera.ui/browser';
@@ -6,7 +7,7 @@ import type { ReactiveSensor } from '@camera.ui/browser';
 export const DAY = 24 * 3_600_000;
 
 export function useSensorHistory(sensor: () => ReactiveSensor<object>, property: () => string) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
 
   const entries = ref<SensorHistoryEntry[]>([]);
   const loaded = ref(false);
@@ -36,16 +37,14 @@ export function useSensorHistory(sensor: () => ReactiveSensor<object>, property:
     return list[index].timestamp;
   });
 
-  const sinceText = computed(() =>
-    since.value === undefined ? undefined : t('components.sensor_tile.since', { time: shortMoment(since.value, now.value, locale.value) }),
-  );
+  const sinceText = computed(() => (since.value === undefined ? undefined : t('sensors.history.since', { time: shortMoment(since.value, now.value) })));
 
   return { entries, loaded, now, sinceText };
 }
 
-export function shortMoment(time: number, now: number, locale: string): string {
+export function shortMoment(time: number, now: number): string {
   const sameDay = new Date(time).toDateString() === new Date(now).toDateString();
   const recent = now - time < 6 * DAY;
   const day = sameDay ? {} : recent ? { weekday: 'short' as const } : { day: 'numeric' as const, month: 'short' as const };
-  return new Intl.DateTimeFormat(locale, { ...day, hour: '2-digit', minute: '2-digit' }).format(time);
+  return formatMoment(time, { ...day, hour: '2-digit', minute: '2-digit' });
 }

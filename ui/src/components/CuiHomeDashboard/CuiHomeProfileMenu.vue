@@ -27,7 +27,7 @@ const { t } = useI18n();
 
 const menuRef = useTemplateRef('menuRef');
 
-const label = computed(() => t(props.pinned ? 'views.home_dashboard.profile_switch_pinned' : 'views.home_dashboard.profile_switch', { name: props.name }));
+const label = computed(() => t(props.pinned ? 'home.profile.current_kept' : 'home.profile.current_automatic', { name: props.name }));
 
 defineExpose({ label, toggleMenu: (event: Event, target?: HTMLElement) => menuRef.value?.toggleMenu(event, target) });
 </script>

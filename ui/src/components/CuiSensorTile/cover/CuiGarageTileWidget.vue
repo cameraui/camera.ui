@@ -2,8 +2,8 @@
   <CuiTileWidget
     :icon
     :title="name"
-    :state="hint ? t('components.sensor_tile.hold_to_open') : sinceText"
-    :summary="hint ? t('components.sensor_tile.hold_to_open') : stateText"
+    :state="hint ? t('sensor_controls.cover.hold_to_open') : sinceText"
+    :summary="hint ? t('sensor_controls.cover.hold_to_open') : stateText"
     :color
     :active="wantsOpen || obstructed"
     :offline="!online"
@@ -18,7 +18,7 @@
       v-if="!disabled"
       show-label
       :icon="wantsOpen ? CloseIcon : OpenIcon"
-      :label="t(`components.sensor_tile.${wantsOpen ? 'close' : 'open'}`)"
+      :label="t(`sensor_controls.cover.${wantsOpen ? 'close' : 'open'}`)"
       :guarded="!wantsOpen"
       :interactive
       @press="wantsOpen ? close() : open()"

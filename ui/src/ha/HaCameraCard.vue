@@ -41,6 +41,7 @@ import { useCuiDialog } from '@/composables/useCuiDialog.js';
 import { openCameraDialog } from './dialog.js';
 import HaCameraTile from './HaCameraTile.vue';
 import { navigate, panelPath } from './nav.js';
+import { haText } from './texts.js';
 
 import type { CuiCameraCardProps } from '@/components/CuiCameraCard/types.js';
 import type { HaCameraAttributes, HaCameraCardConfig, HomeAssistant } from './types.js';
@@ -65,8 +66,8 @@ const cardProps = computed<CuiCameraCardProps['cardProps']>(() => (fill.value ? 
 const { data: camera } = camerasQuery.getCameraQuery(cameraName);
 
 const problem = computed(() => {
-  if (!props.config.entity) return 'No entity configured';
-  if (!cameraName.value) return `Not a camera.ui camera: ${props.config.entity}`;
+  if (!props.config.entity) return haText('problem.no_entity');
+  if (!cameraName.value) return haText('problem.not_our_camera', { entity: props.config.entity });
   return '';
 });
 

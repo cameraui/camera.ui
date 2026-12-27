@@ -8,7 +8,7 @@
       <div class="flex items-start gap-2 flex-wrap">
         <h2 class="text-xl font-semibold">{{ item.title }}</h2>
         <CuiPluginTrustBadge trust="official" :show-label="false" />
-        <i-mdi:star v-if="item.featured" v-tooltip.top="{ value: $t('components.automation_store.featured') }" class="w-5 h-5 text-primary" />
+        <i-mdi:star v-if="item.featured" v-tooltip.top="{ value: $t('automations.store.featured') }" class="w-5 h-5 text-primary" />
       </div>
 
       <div class="flex flex-wrap items-center gap-2 mt-3">
@@ -28,7 +28,7 @@
       <Divider />
 
       <div v-if="requiredPlugins.length">
-        <h3 class="text-base font-semibold mb-2">{{ $t('components.automation_store.required_plugins') }}</h3>
+        <h3 class="text-base font-semibold mb-2">{{ $t('automations.store.required_plugins') }}</h3>
         <div class="flex flex-col gap-1">
           <div v-for="plugin in requiredPlugins" :key="plugin.interface" class="flex items-center gap-2 text-sm">
             <i-mdi:check-circle v-if="plugin.installed" class="w-4 h-4 text-success" />
@@ -37,12 +37,12 @@
           </div>
         </div>
         <Message v-if="hasMissingPlugins" severity="warn" variant="simple" size="small" class="mt-2">
-          {{ $t('components.automation_store.missing_plugins_hint') }}
+          {{ $t('automations.store.missing_plugins_hint') }}
         </Message>
       </div>
 
       <div v-if="requiredInputs.length" class="mt-4">
-        <h3 class="text-base font-semibold mb-2">{{ $t('components.automation_store.required_inputs') }}</h3>
+        <h3 class="text-base font-semibold mb-2">{{ $t('automations.store.required_inputs') }}</h3>
         <div class="flex flex-wrap gap-1">
           <span v-for="(input, index) in requiredInputs" :key="index" class="detail-tag">{{ input }}</span>
         </div>
@@ -50,7 +50,7 @@
     </template>
 
     <div v-else class="text-center py-10">
-      <p class="text-muted">{{ $t('components.automation_store.not_found') }}</p>
+      <p class="text-muted">{{ $t('automations.page.not_found') }}</p>
     </div>
   </div>
 </template>
@@ -104,8 +104,8 @@ function onConfirm() {
   // loose generic, DeepMaybeRef over the vue flow node type is too deep to instantiate
   dialog.openComponentDialog<Record<string, unknown>>(AutomationImportDialog, {
     data: {
-      title: t('components.automation_import.title'),
-      confirmText: t('components.automation_import.import'),
+      title: t('automations.blueprint.title'),
+      confirmText: t('automations.blueprint.import'),
       contentProps: { blueprint: item.value.blueprint },
     },
   });
@@ -116,7 +116,7 @@ watch(
   (value) => {
     if (value) {
       dialogRefProps.hideConfirmButton.value = false;
-      dialogRefProps.confirmText.value = t('components.automation_store.import');
+      dialogRefProps.confirmText.value = t('automations.blueprint.import');
     } else {
       dialogRefProps.hideConfirmButton.value = true;
     }

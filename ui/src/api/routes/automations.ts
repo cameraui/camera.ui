@@ -7,14 +7,12 @@ import type { AxiosResponse } from 'axios';
 
 export interface PluginMethodParam {
   name: string;
-  labelKey: string;
   type: string;
   placeholder?: string;
 }
 
 export interface PluginMethodDef {
   id: string;
-  labelKey: string;
   settingsMethod?: string;
   params: PluginMethodParam[];
 }
@@ -166,7 +164,7 @@ export class AutomationsQuery {
       mutationFn: createAutomationFn,
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['automationsList'] });
-        this.toast.add({ severity: 'success', detail: this.t('views.automation.saved'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('automations.editor.saved'), life: 3000 });
       },
     });
   }
@@ -266,7 +264,7 @@ export class AutomationsQuery {
       mutationFn: importBlueprintFn,
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['automationsList'] });
-        this.toast.add({ severity: 'success', detail: this.t('views.automations.import_success'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('automations.blueprint.imported'), life: 3000 });
       },
     });
   }

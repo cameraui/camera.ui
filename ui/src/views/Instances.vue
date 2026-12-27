@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col">
-    <h1 v-if="!phoneChrome" class="page-title">{{ $t('views.instances.title') }}</h1>
+    <h1 v-if="!phoneChrome" class="page-title">{{ $t('servers.page.title') }}</h1>
 
     <CuiTopbarSlot position="left">
       <CuiTopbarBack fallback="/menu" />
@@ -11,12 +11,12 @@
         <InputIcon>
           <i-carbon:search class="w-4 h-4" />
         </InputIcon>
-        <InputText v-model="searchQuery" :placeholder="t('views.instances.search')" class="w-full" />
+        <InputText v-model="searchQuery" :placeholder="t('servers.page.search')" class="w-full" />
       </IconField>
       <Button
         v-if="identity?.certificateFingerprint"
-        v-tooltip.left="{ value: t('views.instances.own_fingerprint') }"
-        :aria-label="t('views.instances.own_fingerprint')"
+        v-tooltip.left="{ value: t('servers.certificate.own_fingerprint') }"
+        :aria-label="t('servers.certificate.own_fingerprint')"
         severity="secondary"
         outlined
         class="cui-button cui-button-field shrink-0"
@@ -62,7 +62,7 @@
         />
       </div>
 
-      <CuiEmptyState v-else key="empty" :title="$t('views.instances.no_instances')" :hint="$t('views.instances.no_instances_hint')">
+      <CuiEmptyState v-else key="empty" :title="$t('servers.page.empty')" :hint="$t('servers.page.empty_hint')">
         <template #icon>
           <i-bxs:server />
         </template>
@@ -74,21 +74,21 @@
         v-if="selectionMode || allInstances.length"
         v-model:open="selectionMode"
         :count="selectedIds.size"
-        :label="t('views.instances.select')"
-        :close-label="t('components.form.tooltip.cancel_selection')"
+        :label="t('servers.page.select')"
+        :close-label="t('common.action.cancel_selection')"
         @select-all="!allSelected && toggleSelectAll()"
         @delete="selectedIds.size && confirmBulkRemove()"
       >
         <CuiFloatingButton
           v-if="selectedIds.size"
-          :tooltip-props="{ value: t('views.instances.remove_selected') }"
+          :tooltip-props="{ value: t('servers.delete.selected') }"
           :button-props="{ severity: 'danger', disabled: bulkBusy }"
           :icon="TrashIcon"
           :icon-props="{ width: '100%', height: '100%' }"
           @click="confirmBulkRemove"
         />
         <CuiFloatingButton
-          :tooltip-props="{ value: allSelected ? t('views.instances.deselect_all') : t('views.instances.select_all') }"
+          :tooltip-props="{ value: allSelected ? t('common.action.deselect_all') : t('common.action.select_all') }"
           :button-props="{ severity: allSelected ? 'primary' : 'secondary' }"
           :icon="SelectAllIcon"
           :icon-props="{ width: '100%', height: '100%' }"
@@ -96,7 +96,7 @@
         />
       </CuiFabMenu>
       <CuiFloatingButton
-        :tooltip-props="{ value: $t('views.instances.add') }"
+        :tooltip-props="{ value: $t('servers.page.add') }"
         :button-props="{ class: 'text-white' }"
         :icon="PlusIcon"
         :icon-props="{ width: '30px', height: '30px' }"
@@ -234,21 +234,21 @@ function instanceMenuItems(entry: HTMLElement): MenuItem[] {
   if (!instance) return [];
   return [
     {
-      label: t('views.instances.two_factor_enter_code'),
+      label: t('servers.two_factor.enter_code'),
       icon: TwoFactorIcon,
       hide: !instance.pending2fa,
       onClick: () => instanceStore.complete2FALogin(instance.id, instance.name),
     },
     {
-      label: t('views.settings.edit'),
+      label: t('common.action.edit'),
       icon: EditIcon,
       onClick: () => {
         const instanceEntry = toInstanceEntry(instance);
         if (instanceEntry) openEditDialog(instanceEntry);
       },
     },
-    { label: t('components.form.button.select'), icon: CheckCircleIcon, onClick: () => selectInstance(instance) },
-    { label: t('views.settings.remove'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => confirmRemove(instance.id) },
+    { label: t('common.action.select'), icon: CheckCircleIcon, onClick: () => selectInstance(instance) },
+    { label: t('common.action.remove'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => confirmRemove(instance.id) },
   ];
 }
 
@@ -302,9 +302,9 @@ function confirmBulkRemove() {
   const ids = selectedItems.value.map((instance) => instance.id);
   dialog.openTextDialog({
     data: {
-      title: t('components.dialog.title.confirm'),
-      contentText: t('views.instances.remove_selected_confirm', { count: ids.length }),
-      confirmText: t('views.settings.instances.remove'),
+      title: t('common.message.confirm'),
+      contentText: t('servers.delete.selected_confirm', { count: ids.length }),
+      confirmText: t('common.action.remove'),
       confirmButtonProps: { severity: 'danger' },
       loading: isLoading,
     },
@@ -348,7 +348,7 @@ function onCardClick(instance: InstanceInfo, event: MouseEvent) {
 function openFingerprint(fingerprint: string) {
   dialog.openComponentDialog<ServerFingerprintProps>(ServerFingerprintDialog, {
     data: {
-      title: t('views.instances.own_fingerprint'),
+      title: t('servers.certificate.own_fingerprint'),
       hideCancelButton: true,
       hideConfirmButton: true,
       dialogContentClass: 'pb-6',
@@ -361,8 +361,8 @@ function openFingerprint(fingerprint: string) {
 function openAddDialog() {
   dialog.openComponentDialog<{ currentName: string; hasCredentials: boolean }>(EditInstanceDialog, {
     data: {
-      title: t('views.instances.add'),
-      confirmText: t('components.form.button.add'),
+      title: t('servers.page.add'),
+      confirmText: t('common.action.add'),
       contentProps: {
         currentName: '',
         hasCredentials: false,
@@ -393,14 +393,14 @@ function askToTrustCertificate(error: unknown, retry: (fingerprint: string) => P
   if (!certificate) return false;
 
   const text = certificate.previous
-    ? t('views.instances.certificate_changed_text', { previous: certificate.previous, fingerprint: certificate.fingerprint })
-    : t('views.instances.certificate_new_text', { fingerprint: certificate.fingerprint });
+    ? t('servers.certificate.changed_description', { previous: certificate.previous, fingerprint: certificate.fingerprint })
+    : t('servers.certificate.new_description', { fingerprint: certificate.fingerprint });
   dialog.openTextDialog({
     data: {
-      title: t(certificate.previous ? 'views.instances.certificate_changed' : 'views.instances.certificate_new'),
+      title: t(certificate.previous ? 'servers.certificate.changed_title' : 'servers.certificate.new_title'),
       contentText: text,
       markdown: true,
-      confirmText: t('views.instances.trust_certificate'),
+      confirmText: t('servers.certificate.trust'),
       confirmButtonProps: certificate.previous ? { severity: 'danger' } : undefined,
     },
     onConfirm: () => retry(certificate.fingerprint),
@@ -411,8 +411,8 @@ function askToTrustCertificate(error: unknown, retry: (fingerprint: string) => P
 function openEditDialog(instance: InstanceEntry) {
   dialog.openComponentDialog<{ currentName: string; currentUrl: string; hasCredentials: boolean }>(EditInstanceDialog, {
     data: {
-      title: t('views.settings.instances.edit'),
-      confirmText: t('components.form.button.save'),
+      title: t('servers.edit.title'),
+      confirmText: t('common.action.save'),
       contentProps: {
         currentName: instance.name,
         currentUrl: instance.url,
@@ -442,9 +442,9 @@ async function saveInstance(instance: InstanceEntry, data: UpdateInstancePayload
 function confirmRemove(id: string) {
   dialog.openTextDialog({
     data: {
-      title: t('components.dialog.title.confirm'),
-      contentText: t('views.settings.instances.confirm_remove'),
-      confirmText: t('views.settings.instances.remove'),
+      title: t('common.message.confirm'),
+      contentText: t('servers.delete.confirm'),
+      confirmText: t('common.action.remove'),
       confirmButtonProps: { severity: 'danger' },
       loading: isLoading,
     },

@@ -246,7 +246,7 @@ export class AuthQuery {
       mutationFn: revokeSessionFn,
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['auth', 'sessions'] });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.user_logged_out'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('account.user.signed_out'), life: 3000 });
       },
     });
   }
@@ -256,7 +256,7 @@ export class AuthQuery {
       mutationFn: revokeOtherSessionsFn,
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['auth', 'sessions'] });
-        this.toast.add({ severity: 'success', detail: this.t('views.settings.active_sessions.revoke_others_success'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('account.session.others_signed_out'), life: 3000 });
       },
     });
   }
@@ -283,7 +283,7 @@ export class AuthQuery {
       mutationFn: revokeApiTokenFn,
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['auth', 'apiTokens'] });
-        this.toast.add({ severity: 'success', detail: this.t('views.settings.api_tokens.revoke_success'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('account.token.revoked'), life: 3000 });
       },
     });
   }
@@ -309,7 +309,7 @@ export class AuthQuery {
       mutationFn: removeConnectedAppFn,
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['auth', 'connectedApps'] });
-        this.toast.add({ severity: 'success', detail: this.t('views.settings.connected_apps.disconnect_success'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('account.app.disconnected'), life: 3000 });
       },
     });
   }

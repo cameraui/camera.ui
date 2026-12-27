@@ -1,15 +1,15 @@
 <template>
-  <CuiTilePanel fit :icon :title="name" :state="t(`components.camera_options.sensor_type_${sensor.type}`)" :color :active="isOpen" :offline="!online">
+  <CuiTilePanel fit :icon :title="name" :state="t(`sensor_types.type.${sensor.type}`)" :color :active="isOpen" :offline="!online">
     <div class="flex flex-col items-center gap-4">
       <CuiValveScene class="tile-art" :ratio :flowing="isOpen" />
 
       <CuiTileReading :state="stateText" :detail="sinceText ?? ''" />
 
       <div v-if="!disabled" class="flex flex-wrap justify-center gap-4">
-        <CuiTileControl :caption="t('components.sensor_tile.open')">
+        <CuiTileControl :caption="t('sensor_controls.valve.open')">
           <CuiHoldButton
             :icon="OpenIcon"
-            :label="t('components.sensor_tile.open')"
+            :label="t('sensor_controls.valve.open')"
             :color
             :active="isOpen"
             :guarded="gas && !isOpen"
@@ -18,25 +18,25 @@
             @hint="hint = $event"
           />
         </CuiTileControl>
-        <CuiTileControl :caption="t('components.sensor_tile.close')">
-          <CuiTileButton :icon="CloseIcon" :label="t('components.sensor_tile.close')" :interactive @click="close" />
+        <CuiTileControl :caption="t('sensor_controls.valve.close')">
+          <CuiTileButton :icon="CloseIcon" :label="t('sensor_controls.valve.close')" :interactive @click="close" />
         </CuiTileControl>
       </div>
-      <span v-if="hint" class="text-xs text-muted">{{ t('components.sensor_tile.hold_to_open') }}</span>
+      <span v-if="hint" class="text-xs text-muted">{{ t('sensor_controls.valve.hold_to_open') }}</span>
 
       <div v-if="hasPosition" class="flex flex-col gap-2 w-full">
         <span class="text-xs font-medium text-muted">{{ propertyLabel(ValveProperty.TargetPosition) }}</span>
         <CuiLevelBar
           v-if="!disabled"
           :value="ratio"
-          :label="`${Math.round(position)} %`"
+          :label="formatPercent(position / 100)"
           :aria-label="propertyLabel(ValveProperty.TargetPosition)"
           :color
           :disabled="!interactive || (gas && !isOpen)"
           @input="inputPosition"
           @commit="commitPosition"
         />
-        <span v-else class="text-sm font-semibold tabular-nums">{{ Math.round(position) }} %</span>
+        <span v-else class="text-sm font-semibold tabular-nums">{{ formatPercent(position / 100) }}</span>
       </div>
 
       <div v-if="hasDuration" class="flex flex-col gap-1 w-full">
@@ -66,6 +66,7 @@ import { ValveProperty } from '@camera.ui/sdk';
 import CloseIcon from '~icons/mdi/valve-closed';
 import OpenIcon from '~icons/mdi/valve-open';
 
+import { formatPercent } from '@/common/format.js';
 import { sensorIcon } from '@/common/sensorDisplay.js';
 
 import CuiHoldButton from '../frame/CuiHoldButton.vue';

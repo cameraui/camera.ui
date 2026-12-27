@@ -40,7 +40,7 @@ const profileRoutes = computed<RouteRecordRaw[]>(() => routes.filter((route) => 
 const items = computed<MenuItem[]>(() => {
   const headerItem: MenuItem = {
     label: user.value?.username,
-    description: user.value?.role,
+    description: user.value ? t(`account.role.${user.value.role}`) : undefined,
     to: '/settings/account',
     position: 'header',
     avatarProps: {
@@ -55,19 +55,19 @@ const items = computed<MenuItem[]>(() => {
 
   const bodyItems: MenuItem[] = [
     ...profileRoutes.value.map((route): MenuItem => ({
-      label: t(`navigation.${(route.name as string).toLowerCase()}`),
+      label: t(route.meta!.titleKey!),
       icon: route.meta!.menu!.icon.default,
       to: route.path,
     })),
     {
-      label: t('components.user_menu.reload'),
+      label: t('common.action.reload'),
       icon: ReloadIcon,
       onClick: reloadFromMenu,
     },
   ];
 
   const footerItem: MenuItem = {
-    label: t('components.user_menu.logout'),
+    label: t('common.action.logout'),
     icon: PowerIcon,
     position: 'footer',
     iconProps: {

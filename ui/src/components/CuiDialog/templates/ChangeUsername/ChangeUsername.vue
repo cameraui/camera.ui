@@ -1,14 +1,14 @@
 <template>
   <div class="flex flex-col gap-6">
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ $t('components.form.label.username') }}</label>
+      <label class="cui-label">{{ $t('common.field.username') }}</label>
       <InputGroup>
         <InputText v-model.trim="username" :loading="isLoading" type="text" />
       </InputGroup>
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ $t('components.form.label.current_password') }}</label>
+      <label class="cui-label">{{ $t('account.password.current') }}</label>
       <InputGroup>
         <Password v-model="currentPassword" :loading="isLoading" :feedback="false" toggle-mask />
       </InputGroup>
@@ -40,7 +40,7 @@ async function onConfirm(): Promise<void | null> {
   saving.value = true;
   try {
     await authStore.updateUser({ username: username.value, currentPassword: currentPassword.value });
-    toast.add({ severity: 'success', detail: t('components.toast.profile_updated'), life: 3000 });
+    toast.add({ severity: 'success', detail: t('account.profile.updated'), life: 3000 });
     authStore.logout();
   } catch {
     // the mutation already shows the error

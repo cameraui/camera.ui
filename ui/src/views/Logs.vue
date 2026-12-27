@@ -15,7 +15,7 @@
           <InputIcon>
             <i-carbon:search class="text-sm" />
           </InputIcon>
-          <InputText ref="mobileSearchInput" v-model="searchQuery" :placeholder="t('components.form.placeholder.search')" class="text-xs h-8 w-full" />
+          <InputText ref="mobileSearchInput" v-model="searchQuery" :placeholder="t('common.field.search')" class="text-xs h-8 w-full" />
         </IconField>
       </template>
 
@@ -34,7 +34,7 @@
           <InputIcon>
             <i-carbon:search class="text-sm" />
           </InputIcon>
-          <InputText v-model="searchQuery" :placeholder="t('components.form.placeholder.search')" class="text-xs h-8 w-40" />
+          <InputText v-model="searchQuery" :placeholder="t('common.field.search')" class="text-xs h-8 w-40" />
         </IconField>
       </template>
     </CuiTopNavbar>
@@ -51,7 +51,7 @@
     <CuiFloatingButtonGroup :style="{ zIndex: 11 }">
       <CuiSpeedDial :model="items" :loading="isLoading" subtle />
       <CuiFloatingButton
-        :tooltip-props="{ value: t('views.logs.jump_to_end') }"
+        :tooltip-props="{ value: t('logs.page.jump_to_end') }"
         :button-props="{ class: 'text-white', loading: isLoading, disabled: consoleRef?.atBottom }"
         subtle
         :icon="JumpToEndIcon"
@@ -110,12 +110,7 @@ const { uiSettings } = storeToRefs(uiStore);
 const { data: cameras } = camerasQuery.getCamerasQuery({ page: 1, pageSize: -1 });
 const { data: plugins } = pluginsQuery.getPluginsQuery({ page: 1, pageSize: -1 });
 
-const SYSTEM_SOURCES: { id: string; label: string }[] = [
-  { id: 'server', label: 'Server' },
-  { id: 'go2rtc', label: 'go2rtc' },
-  { id: 'nats', label: 'nats' },
-  { id: 'tunnel', label: 'tunnel' },
-];
+const SYSTEM_SOURCES = ['server', 'go2rtc', 'nats', 'tunnel'];
 
 const SCROLLBACK_ROWS = 12_000;
 
@@ -133,16 +128,16 @@ let consoleCols = 0;
 const navbarOffset = computed(() => navbarWidth.value + navbarLeft.value);
 
 const sourceList = computed(() => {
-  const list: { id: string; label: string; group?: string }[] = [{ id: 'all', label: 'All' }];
+  const list: { id: string; label: string; group?: string }[] = [{ id: 'all', label: t('logs.page.all_sources') }];
 
-  for (const system of SYSTEM_SOURCES) {
-    list.push({ id: `system:${system.id}`, label: system.label, group: t('views.logs.groups.system') });
+  for (const id of SYSTEM_SOURCES) {
+    list.push({ id: `system:${id}`, label: id === 'server' ? t('common.noun.server') : id, group: t('common.noun.system') });
   }
   for (const plugin of plugins.value?.result ?? []) {
-    list.push({ id: `plugin:${plugin.id}`, label: plugin.pluginName, group: t('views.logs.groups.plugins') });
+    list.push({ id: `plugin:${plugin.id}`, label: plugin.pluginName, group: t('common.noun.plugins') });
   }
   for (const camera of cameras.value?.result ?? []) {
-    list.push({ id: `camera:${camera._id}`, label: camera.name, group: t('views.logs.groups.cameras') });
+    list.push({ id: `camera:${camera._id}`, label: camera.name, group: t('common.noun.cameras') });
   }
 
   return list;
@@ -223,7 +218,7 @@ async function clearLog(): Promise<void> {
     } else {
       await clearServerLogFn(kind === 'system' ? id : undefined);
     }
-    toast.add({ severity: 'success', detail: t('components.toast.log_cleared'), life: 3000 });
+    toast.add({ severity: 'success', detail: t('logs.page.cleared'), life: 3000 });
   } finally {
     isLoading.value = false;
   }
@@ -279,35 +274,35 @@ function zoomOut(): void {
 
 const items = ref<CuiSpeedDialItem[]>([
   {
-    label: t('components.form.tooltip.download'),
+    label: t('common.action.download'),
     icon: DownloadIcon,
     command: () => {
       downloadLog();
     },
   },
   {
-    label: t('components.form.tooltip.copy_all'),
+    label: t('common.action.copy_all'),
     icon: CopyIcon,
     command: () => {
       consoleRef.value?.copyAll();
     },
   },
   {
-    label: t('components.form.tooltip.zoom_out'),
+    label: t('common.action.zoom_out'),
     icon: ZoomOutIcon,
     command: () => {
       zoomOut();
     },
   },
   {
-    label: t('components.form.tooltip.zoom_in'),
+    label: t('common.action.zoom_in'),
     icon: ZoomInIcon,
     command: () => {
       zoomIn();
     },
   },
   {
-    label: t('components.form.tooltip.delete'),
+    label: t('common.action.delete'),
     icon: TrashIcon,
     buttonProps: {
       severity: 'danger',
@@ -315,9 +310,9 @@ const items = ref<CuiSpeedDialItem[]>([
     command: () => {
       dialog.openTextDialog({
         data: {
-          title: t('components.dialog.title.confirm'),
-          contentText: t('components.dialog.message.confirm_clear_log'),
-          confirmText: t('components.form.button.clear'),
+          title: t('common.message.confirm'),
+          contentText: t('logs.page.clear_confirm'),
+          confirmText: t('common.action.clear'),
           confirmButtonProps: {
             severity: 'danger',
           },

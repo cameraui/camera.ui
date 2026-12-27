@@ -43,6 +43,7 @@
 <script setup lang="ts">
 import PeopleIcon from '~icons/mdi/account-group-outline';
 
+import { formatList } from '@/common/format.js';
 import CuiPopoverSheet from '@/components/CuiPopoverSheet/CuiPopoverSheet.vue';
 import CuiSensorTileSheet from '@/components/CuiSensorTile/CuiSensorTileSheet.vue';
 import CuiTileWidget from '@/components/CuiSensorTile/frame/CuiTileWidget.vue';
@@ -82,31 +83,31 @@ const narrow = computed(() => widgetRef.value?.narrow ?? false);
 const everyone = computed(() => people.value.length > 0 && !away.value.length);
 const nobody = computed(() => !home.value.length);
 const line = computed(() => {
-  if (offline.value) return t('connection.offline');
-  if (everyone.value) return t('views.home_dashboard.groups.presence.all_home');
-  if (nobody.value) return t('views.home_dashboard.groups.presence.nobody_home');
-  return away.value.map((person) => person.label).join(', ');
+  if (offline.value) return t('common.state.offline');
+  if (everyone.value) return t('home_groups.presence.all_home');
+  if (nobody.value) return t('home_groups.presence.nobody_home');
+  return formatList(away.value.map((person) => person.label));
 });
 const summary = computed(() => {
-  if (offline.value) return t('connection.offline');
-  if (everyone.value) return t('views.home_dashboard.groups.presence.all_home');
-  if (nobody.value) return t('views.home_dashboard.groups.presence.all_away');
-  return t('views.home_dashboard.groups.presence.count_home', { count: home.value.length });
+  if (offline.value) return t('common.state.offline');
+  if (everyone.value) return t('home_groups.presence.all_home');
+  if (nobody.value) return t('home_groups.presence.all_away');
+  return t('home_groups.presence.count_home', { count: home.value.length });
 });
 const hero = computed(() => {
-  if (offline.value) return t('connection.offline');
+  if (offline.value) return t('common.state.offline');
   if (narrow.value) {
-    if (everyone.value) return t('views.home_dashboard.groups.presence.all_here');
-    if (nobody.value) return t('views.home_dashboard.groups.presence.nobody_here');
-    return t('views.home_dashboard.groups.presence.count_home', { count: home.value.length });
+    if (everyone.value) return t('home_groups.presence.all_here');
+    if (nobody.value) return t('home_groups.presence.nobody_here');
+    return t('home_groups.presence.count_home', { count: home.value.length });
   }
-  if (everyone.value) return t('views.home_dashboard.groups.presence.all_home');
-  if (nobody.value) return t('views.home_dashboard.groups.presence.nobody_home');
+  if (everyone.value) return t('home_groups.presence.all_home');
+  if (nobody.value) return t('home_groups.presence.nobody_home');
   return String(home.value.length);
 });
 const heroNote = computed(() => {
   if (offline.value || narrow.value || everyone.value || nobody.value) return undefined;
-  return t('views.home_dashboard.groups.presence.of_home', { total: people.value.length });
+  return t('home_groups.presence.of_total_home', { total: people.value.length });
 });
 const avatarSize = computed(() => {
   if (!narrow.value) return 40;

@@ -1,3 +1,5 @@
+import { roomName } from '@/common/roomName.js';
+
 import type { DBRoomCatalog } from '@shared/types';
 
 export const NEW_ROOM = 'new-room';
@@ -21,7 +23,7 @@ export function buildRoomOptions(catalog: DBRoomCatalog | undefined, t: (key: st
   const levels = [...(catalog?.levels ?? [])].sort((a, b) => a.order - b.order);
 
   const option = (room: { id: string; name: string }): RoomOption => ({
-    label: room.name === 'Default' ? t('components.form.label.room_default') : room.name,
+    label: roomName(room.name),
     value: room.id,
   });
 
@@ -34,7 +36,7 @@ export function buildRoomOptions(catalog: DBRoomCatalog | undefined, t: (key: st
   }
 
   const loose = rooms.filter((room) => !room.levelId).map(option);
-  if (loose.length) groups.push({ label: t('components.form.label.room_no_level'), items: loose });
+  if (loose.length) groups.push({ label: t('cameras.room.no_level'), items: loose });
 
   return groups;
 }

@@ -66,7 +66,7 @@ export function useFrozenPicture(options: UseFrozenPictureOptions) {
       stillAt = at;
       still.value = picture;
     } else if (!still.value) {
-      toast.add({ severity: 'error', detail: t('components.similar.failed'), life: 4000 });
+      toast.add({ severity: 'error', detail: t('search.picture.read_failed'), life: 4000 });
       release(true);
     }
   }

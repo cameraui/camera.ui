@@ -2,15 +2,15 @@
   <Accordion multiple class="p-4">
     <AccordionPanel value="general">
       <AccordionHeader class="px-0 pt-0">
-        <span class="text-color font-normal">{{ $t('components.camera_options.general') }}</span>
+        <span class="text-color font-normal">{{ $t('common.section.general') }}</span>
       </AccordionHeader>
       <AccordionContent :pt="{ content: { class: 'px-0' } }">
         <div class="flex flex-col gap-6">
           <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
-            {{ $t('components.camera_options.general_hint') }}
+            {{ $t('camera_settings.section.general_hint') }}
           </Message>
           <Field v-slot="{ field, errors }" v-model.trim="cameraForm.name" name="name" as="div" class="flex flex-col field-gap">
-            <label for="name" class="cui-label">{{ $t('components.form.label.name') }}</label>
+            <label for="name" class="cui-label">{{ $t('common.field.name') }}</label>
             <InputGroup>
               <InputText v-bind="field" :invalid="errors.length > 0" :loading="isLoading" type="text" />
             </InputGroup>
@@ -21,13 +21,13 @@
           </Field>
 
           <Field v-slot="{ errors }" :model-value="cameraForm.roomId" name="roomId" as="div" class="flex flex-col field-gap">
-            <label for="room" class="cui-label">{{ $t('components.form.label.room') }}</label>
+            <label for="room" class="cui-label">{{ $t('common.noun.room') }}</label>
             <CuiRoomSelect :model-value="cameraForm.roomId" :invalid="errors.length > 0" @update:model-value="(value) => (cameraForm.roomId = value)" />
-            <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('components.form.hint.room') }}</Message>
+            <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('cameras.room.assign_hint') }}</Message>
           </Field>
 
           <Field v-slot="{ errors }" :model-value="cameraForm.type" name="type" as="div" class="flex flex-col field-gap">
-            <label for="type" class="cui-label">{{ $t('components.form.label.type') }}</label>
+            <label for="type" class="cui-label">{{ $t('common.field.type') }}</label>
             <InputGroup>
               <Select
                 :model-value="cameraForm.type"
@@ -48,7 +48,7 @@
 
           <div class="w-full flex flex-col gap-2">
             <Field v-slot="{ field, errors }" :model-value="cameraForm.disabled" :value="true" :unchecked-value="false" type="checkbox" name="disabled">
-              <CuiToggleRow :label="$t('components.form.label.disabled')" :hint="$t('components.form.hint.disable_camera')" label-for="disabled" error-name="disabled">
+              <CuiToggleRow :label="$t('camera_settings.general.disabled')" :hint="$t('camera_settings.general.disable_hint')" label-for="disabled" error-name="disabled">
                 <ToggleSwitch
                   :model-value="cameraForm.disabled"
                   v-bind="field"
@@ -62,8 +62,8 @@
             <Field :model-value="cameraForm.privacy?.until" name="privacy.until">
               <Field v-slot="{ field, errors }" :model-value="cameraForm.privacy?.enabled" :value="true" :unchecked-value="false" type="checkbox" name="privacy.enabled">
                 <CuiToggleRow
-                  :label="$t('components.form.label.privacy')"
-                  :hint="$t('components.form.hint.privacy')"
+                  :label="$t('camera_settings.privacy.mode')"
+                  :hint="$t('camera_settings.privacy.mode_hint')"
                   label-for="privacy.enabled"
                   error-name="privacy.enabled"
                 >
@@ -87,8 +87,8 @@
               name="privacy.pauseRecording"
             >
               <CuiToggleRow
-                :label="$t('components.form.label.privacy_pause_recording')"
-                :hint="$t('components.form.hint.privacy_pause_recording')"
+                :label="$t('camera_settings.privacy.pause_recording')"
+                :hint="$t('camera_settings.privacy.pause_recording_hint')"
                 label-for="privacy.pauseRecording"
                 error-name="privacy.pauseRecording"
               >
@@ -104,7 +104,7 @@
           </div>
 
           <div v-if="cameraForm.privacy?.enabled" class="flex flex-col field-gap">
-            <label for="privacy.end" class="cui-label">{{ $t('components.form.label.privacy_end') }}</label>
+            <label for="privacy.end" class="cui-label">{{ $t('camera_settings.privacy.end') }}</label>
             <InputGroup>
               <Select
                 input-id="privacy.end"
@@ -117,25 +117,25 @@
                 @value-change="setPrivacyEnd"
               />
             </InputGroup>
-            <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('components.form.hint.privacy_end') }}</Message>
+            <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('camera_settings.privacy.end_hint') }}</Message>
           </div>
 
-          <Button severity="danger" outlined fluid :loading="isLoading" class="cui-button-medium" :label="$t('components.form.button.remove')" @click="deleteCamera()" />
+          <Button severity="danger" outlined fluid :loading="isLoading" class="cui-button-medium" :label="$t('common.action.remove')" @click="deleteCamera()" />
         </div>
       </AccordionContent>
     </AccordionPanel>
 
     <AccordionPanel value="branding">
       <AccordionHeader class="px-0">
-        <span class="text-color font-normal">{{ $t('components.camera_options.branding') }}</span>
+        <span class="text-color font-normal">{{ $t('camera_settings.section.branding') }}</span>
       </AccordionHeader>
       <AccordionContent :pt="{ content: { class: 'px-0' } }">
         <div class="flex flex-col gap-6">
           <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
-            {{ $t('components.camera_options.branding_hint') }}
+            {{ $t('camera_settings.section.branding_hint') }}
           </Message>
           <Field v-slot="{ field, errors }" v-model.trim="cameraForm.info.manufacturer" name="info.manufacturer" as="div" class="flex flex-col field-gap">
-            <label for="info.manufacturer" class="cui-label">{{ $t('components.form.label.manufacturer') }}</label>
+            <label for="info.manufacturer" class="cui-label">{{ $t('common.field.manufacturer') }}</label>
             <InputGroup>
               <InputText v-bind="field" :invalid="errors.length > 0" :loading="isLoading" type="text" />
             </InputGroup>
@@ -146,7 +146,7 @@
           </Field>
 
           <Field v-slot="{ field, errors }" v-model.trim="cameraForm.info.model" name="info.model" as="div" class="flex flex-col field-gap">
-            <label for="info.model" class="cui-label">{{ $t('components.form.label.model') }}</label>
+            <label for="info.model" class="cui-label">{{ $t('common.field.device_model') }}</label>
             <InputGroup>
               <InputText v-bind="field" :invalid="errors.length > 0" :loading="isLoading" type="text" />
             </InputGroup>
@@ -157,7 +157,7 @@
           </Field>
 
           <Field v-slot="{ field, errors }" v-model.trim="cameraForm.info.hardware" name="info.hardware" as="div" class="flex flex-col field-gap">
-            <label for="info.hardware" class="cui-label">{{ $t('components.form.label.hardware_version') }}</label>
+            <label for="info.hardware" class="cui-label">{{ $t('camera_settings.general.hardware_version') }}</label>
             <InputGroup>
               <InputText v-bind="field" :invalid="errors.length > 0" :loading="isLoading" type="text" />
             </InputGroup>
@@ -168,7 +168,7 @@
           </Field>
 
           <Field v-slot="{ field, errors }" v-model.trim="cameraForm.info.serialNumber" name="info.serialNumber" as="div" class="flex flex-col field-gap">
-            <label for="info.serialNumber" class="cui-label">{{ $t('components.form.label.serial_number') }}</label>
+            <label for="info.serialNumber" class="cui-label">{{ $t('common.field.serial_number') }}</label>
             <InputGroup>
               <InputText v-bind="field" :invalid="errors.length > 0" :loading="isLoading" type="text" />
             </InputGroup>
@@ -179,7 +179,7 @@
           </Field>
 
           <Field v-slot="{ field, errors }" v-model.trim="cameraForm.info.firmwareVersion" name="info.firmwareVersion" as="div" class="flex flex-col field-gap">
-            <label for="info.firmwareVersion" class="cui-label">{{ $t('components.form.label.firmware_version') }}</label>
+            <label for="info.firmwareVersion" class="cui-label">{{ $t('camera_settings.general.firmware_version') }}</label>
             <InputGroup>
               <InputText v-bind="field" :invalid="errors.length > 0" :loading="isLoading" type="text" />
             </InputGroup>
@@ -190,7 +190,7 @@
           </Field>
 
           <Field v-slot="{ field, errors }" v-model.trim="cameraForm.info.supportUrl" name="info.supportUrl" as="div" class="flex flex-col field-gap">
-            <label for="info.supportUrl" class="cui-label">{{ $t('components.form.label.support_url') }}</label>
+            <label for="info.supportUrl" class="cui-label">{{ $t('camera_settings.general.support_url') }}</label>
             <InputGroup>
               <InputText v-bind="field" :invalid="errors.length > 0" :loading="isLoading" type="text" />
             </InputGroup>
@@ -205,12 +205,12 @@
 
     <AccordionPanel value="interface">
       <AccordionHeader class="px-0">
-        <span class="text-color font-normal">{{ $t('components.camera_options.interface') }}</span>
+        <span class="text-color font-normal">{{ $t('camera_settings.section.interface') }}</span>
       </AccordionHeader>
       <AccordionContent :pt="{ content: { class: 'px-0' } }">
         <div class="flex flex-col gap-6">
           <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
-            {{ $t('components.camera_options.interface_hint') }}
+            {{ $t('camera_settings.section.interface_hint') }}
           </Message>
           <Field
             v-slot="{ errors }"
@@ -219,11 +219,13 @@
             as="div"
             class="flex flex-col field-gap"
           >
-            <label for="interfaceSettings.streamingMode" class="cui-label">{{ $t('components.form.label.streaming_mode') }}</label>
+            <label for="interfaceSettings.streamingMode" class="cui-label">{{ $t('camera_settings.view.streaming_mode') }}</label>
             <InputGroup>
               <Select
                 :model-value="cameraForm.interfaceSettings.streamingMode"
                 :options="streamingModes"
+                option-label="label"
+                option-value="value"
                 :invalid="errors.length > 0"
                 :loading="isLoading"
                 type="text"
@@ -236,7 +238,7 @@
             </Transition>
 
             <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-              $t('components.form.hint.streaming_mode')
+              $t('camera_settings.view.streaming_mode_hint')
             }}</Message>
           </Field>
 
@@ -247,11 +249,13 @@
             as="div"
             class="flex flex-col field-gap"
           >
-            <label for="interfaceSettings.streamingSource" class="cui-label">{{ $t('components.form.label.streaming_source') }}</label>
+            <label for="interfaceSettings.streamingSource" class="cui-label">{{ $t('camera_settings.view.streaming_source') }}</label>
             <InputGroup>
               <Select
                 :model-value="cameraForm.interfaceSettings.streamingSource"
                 :options="streamingSources"
+                option-label="label"
+                option-value="value"
                 :invalid="errors.length > 0"
                 :loading="isLoading"
                 type="text"
@@ -264,7 +268,7 @@
             </Transition>
 
             <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-              $t('components.form.hint.streaming_source')
+              $t('camera_settings.view.streaming_source_hint')
             }}</Message>
           </Field>
 
@@ -275,11 +279,13 @@
             as="div"
             class="flex flex-col field-gap"
           >
-            <label for="interfaceSettings.playbackSource" class="cui-label">{{ $t('components.form.label.playback_source') }}</label>
+            <label for="interfaceSettings.playbackSource" class="cui-label">{{ $t('camera_settings.view.playback_source') }}</label>
             <InputGroup>
               <Select
                 :model-value="cameraForm.interfaceSettings.playbackSource ?? 'auto'"
                 :options="playbackSources"
+                option-label="label"
+                option-value="value"
                 :invalid="errors.length > 0"
                 :loading="isLoading"
                 type="text"
@@ -292,7 +298,7 @@
             </Transition>
 
             <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-              $t('components.form.hint.playback_source')
+              $t('camera_settings.view.playback_source_hint')
             }}</Message>
           </Field>
 
@@ -303,7 +309,7 @@
             as="div"
             class="flex flex-col field-gap"
           >
-            <label for="interfaceSettings.activityMode" class="cui-label">{{ $t('components.form.label.activity_mode') }}</label>
+            <label for="interfaceSettings.activityMode" class="cui-label">{{ $t('camera_settings.view.activity_mode') }}</label>
             <InputGroup>
               <Select
                 :model-value="cameraForm.interfaceSettings.activityMode ?? 'always-on'"
@@ -333,7 +339,7 @@
             as="div"
             class="flex flex-col field-gap"
           >
-            <label for="interfaceSettings.aspectRatio" class="cui-label">{{ $t('components.form.label.aspect_ratio') }}</label>
+            <label for="interfaceSettings.aspectRatio" class="cui-label">{{ $t('camera_settings.view.aspect_ratio') }}</label>
             <InputGroup>
               <InputText
                 :model-value="cameraForm.interfaceSettings.aspectRatio"
@@ -350,7 +356,7 @@
             </Transition>
 
             <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-              $t('components.form.hint.aspect_ratio')
+              $t('camera_settings.view.aspect_ratio_hint')
             }}</Message>
           </Field>
 
@@ -361,7 +367,7 @@
             as="div"
             class="flex flex-col field-gap"
           >
-            <label for="interfaceSettings.playerFormat" class="cui-label">{{ $t('components.form.label.player_format') }}</label>
+            <label for="interfaceSettings.playerFormat" class="cui-label">{{ $t('camera_settings.view.player_format') }}</label>
             <InputGroup>
               <Select
                 :model-value="cameraForm.interfaceSettings.playerFormat ?? 'picture'"
@@ -380,7 +386,7 @@
             </Transition>
 
             <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-              $t('components.form.hint.player_format')
+              $t('camera_settings.view.player_format_hint')
             }}</Message>
           </Field>
         </div>
@@ -389,19 +395,19 @@
 
     <AccordionPanel value="streaming">
       <AccordionHeader class="px-0">
-        <span class="text-color font-normal">{{ $t('components.camera_options.streaming') }}</span>
+        <span class="text-color font-normal">{{ $t('camera_settings.section.streaming') }}</span>
       </AccordionHeader>
       <AccordionContent :pt="{ content: { class: 'px-0' } }">
         <div class="flex flex-col gap-6">
           <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
-            {{ $t('components.camera_options.streaming_hint') }}
+            {{ $t('camera_settings.section.streaming_hint') }}
           </Message>
 
           <template v-if="rtspAddresses.length">
             <span class="section-chip">RTSP</span>
             <div class="flex flex-col field-gap">
               <StreamAddresses :addresses="rtspAddresses" />
-              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('components.form.hint.rtsp_url') }}</Message>
+              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('camera_settings.output.rtsp_hint') }}</Message>
             </div>
           </template>
 
@@ -415,8 +421,8 @@
             name="exportSettings.onvif"
           >
             <CuiToggleRow
-              :label="$t('components.form.label.onvif_export')"
-              :hint="$t('components.form.hint.onvif_export')"
+              :label="$t('camera_settings.output.onvif')"
+              :hint="$t('camera_settings.output.onvif_hint')"
               label-for="exportSettings.onvif"
               error-name="exportSettings.onvif"
             >
@@ -438,7 +444,7 @@
             as="div"
             class="flex flex-col field-gap"
           >
-            <label for="exportSettings.onvifPort" class="cui-label">{{ $t('components.form.label.onvif_port') }}</label>
+            <label for="exportSettings.onvifPort" class="cui-label">{{ $t('camera_settings.output.onvif_port') }}</label>
             <InputGroup>
               <CuiNumberStepper
                 :model-value="cameraForm.exportSettings.onvifPort"
@@ -456,12 +462,14 @@
               <ErrorMessage name="exportSettings.onvifPort" class="cui-input-error" />
             </Transition>
 
-            <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('components.form.hint.onvif_port') }}</Message>
+            <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
+              $t('camera_settings.output.onvif_port_hint')
+            }}</Message>
           </Field>
 
           <div v-if="onvifAddresses.length" class="flex flex-col field-gap">
             <StreamAddresses :addresses="onvifAddresses" />
-            <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('components.form.hint.onvif_address') }}</Message>
+            <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('camera_settings.output.onvif_address_hint') }}</Message>
           </div>
 
           <span class="section-chip">RTMP</span>
@@ -474,8 +482,8 @@
             name="exportSettings.rtmp"
           >
             <CuiToggleRow
-              :label="$t('components.form.label.rtmp_export')"
-              :hint="$t('components.form.hint.rtmp_export')"
+              :label="$t('camera_settings.output.rtmp')"
+              :hint="$t('camera_settings.output.rtmp_hint')"
               label-for="exportSettings.rtmp"
               error-name="exportSettings.rtmp"
             >
@@ -496,12 +504,12 @@
 
     <AccordionPanel value="detection">
       <AccordionHeader class="px-0">
-        <span class="text-color font-normal">{{ $t('components.camera_options.detection') }}</span>
+        <span class="text-color font-normal">{{ $t('camera_settings.section.detection') }}</span>
       </AccordionHeader>
       <AccordionContent :pt="{ content: { class: 'px-0' } }">
         <div class="flex flex-col gap-6">
           <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
-            {{ $t('components.camera_options.detection_hint') }}
+            {{ $t('camera_settings.section.detection_hint') }}
           </Message>
           <div class="w-full flex flex-col gap-2">
             <Field :model-value="cameraForm.detectionSettings?.snoozeUntil" name="detectionSettings.snoozeUntil">
@@ -513,7 +521,7 @@
                 type="checkbox"
                 name="detectionSettings.snooze"
               >
-                <CuiToggleRow :label="$t('components.form.label.snooze')" :hint="snoozeHint" label-for="detectionSettings.snooze" error-name="detectionSettings.snooze">
+                <CuiToggleRow :label="$t('camera_settings.general.snooze')" :hint="snoozeHint" label-for="detectionSettings.snooze" error-name="detectionSettings.snooze">
                   <ToggleSwitch
                     :model-value="cameraForm.detectionSettings?.snooze"
                     v-bind="field"
@@ -531,9 +539,9 @@
           </div>
 
           <div class="mt-2 flex items-center justify-between">
-            <span class="section-chip">{{ $t('components.camera_options.sensor_type_motion') }}</span>
+            <span class="section-chip">{{ $t('sensor_types.type.motion') }}</span>
             <Button
-              v-tooltip.left="$t('components.form.button.reset_defaults')"
+              v-tooltip.left="$t('common.action.reset_defaults')"
               text
               rounded
               severity="secondary"
@@ -551,11 +559,13 @@
             as="div"
             class="flex flex-col field-gap"
           >
-            <label for="detectionSettings.motion.resolution" class="cui-label">{{ $t('components.form.label.motion_resolution') }}</label>
+            <label for="detectionSettings.motion.resolution" class="cui-label">{{ $t('camera_settings.detection.motion_resolution') }}</label>
             <InputGroup>
               <Select
                 :model-value="cameraForm.detectionSettings.motion.resolution"
                 :options="motionResolutions"
+                option-label="label"
+                option-value="value"
                 :invalid="errors.length > 0"
                 :loading="isLoading"
                 type="text"
@@ -568,7 +578,7 @@
             </Transition>
 
             <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-              $t('components.form.hint.motion_resolution')
+              $t('camera_settings.detection.motion_resolution_hint')
             }}</Message>
           </Field>
 
@@ -579,7 +589,7 @@
             as="div"
             class="flex flex-col field-gap"
           >
-            <label for="detectionSettings.motion.timeout" class="cui-label">{{ $t('components.form.label.motion_timeout') }}</label>
+            <label for="detectionSettings.motion.timeout" class="cui-label">{{ $t('camera_settings.detection.motion_timeout') }}</label>
             <InputGroup>
               <CuiNumberStepper
                 :model-value="cameraForm.detectionSettings.motion.timeout"
@@ -597,14 +607,14 @@
             </Transition>
 
             <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-              $t('components.form.hint.motion_timeout')
+              $t('camera_settings.detection.motion_timeout_hint')
             }}</Message>
           </Field>
 
           <div class="mt-2 flex items-center justify-between">
-            <span class="section-chip">{{ $t('components.camera_options.sensor_type_object') }}</span>
+            <span class="section-chip">{{ $t('sensor_types.type.object') }}</span>
             <Button
-              v-tooltip.left="$t('components.form.button.reset_defaults')"
+              v-tooltip.left="$t('common.action.reset_defaults')"
               text
               rounded
               severity="secondary"
@@ -624,7 +634,7 @@
             as="div"
             class="flex flex-col field-gap"
           >
-            <label :for="`detectionSettings.object.confidences.${objectLabel}`" class="cui-label">{{ $t(`components.form.label.confidence_${objectLabel}`) }}</label>
+            <label :for="`detectionSettings.object.confidences.${objectLabel}`" class="cui-label">{{ $t(`camera_settings.detection.confidence_${objectLabel}`) }}</label>
             <InputGroup>
               <CuiNumberStepper
                 :model-value="cameraForm.detectionSettings.object.confidences[objectLabel]"
@@ -645,7 +655,7 @@
             </Transition>
 
             <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-              $t(`components.form.hint.confidence_${objectLabel}`)
+              $t(`camera_settings.detection.confidence_${objectLabel}_hint`)
             }}</Message>
           </Field>
 
@@ -656,7 +666,7 @@
             as="div"
             class="flex flex-col field-gap"
           >
-            <label for="detectionSettings.object.timeout" class="cui-label">{{ $t('components.form.label.object_timeout') }}</label>
+            <label for="detectionSettings.object.timeout" class="cui-label">{{ $t('camera_settings.detection.object_timeout') }}</label>
             <InputGroup>
               <CuiNumberStepper
                 :model-value="cameraForm.detectionSettings.object.timeout ?? 15"
@@ -674,7 +684,7 @@
             </Transition>
 
             <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-              $t('components.form.hint.object_timeout')
+              $t('camera_settings.detection.object_timeout_hint')
             }}</Message>
           </Field>
 
@@ -687,8 +697,8 @@
             name="detectionSettings.object.suppressStatic"
           >
             <CuiToggleRow
-              :label="$t('components.form.label.suppress_static')"
-              :hint="$t('components.form.hint.suppress_static')"
+              :label="$t('camera_settings.detection.suppress_static')"
+              :hint="$t('camera_settings.detection.suppress_static_hint')"
               label-for="detectionSettings.object.suppressStatic"
               error-name="detectionSettings.object.suppressStatic"
             >
@@ -703,9 +713,9 @@
           </Field>
 
           <div class="mt-2 flex items-center justify-between">
-            <span class="section-chip">{{ $t('components.camera_options.sensor_type_audio') }}</span>
+            <span class="section-chip">{{ $t('sensor_types.type.audio') }}</span>
             <Button
-              v-tooltip.left="$t('components.form.button.reset_defaults')"
+              v-tooltip.left="$t('common.action.reset_defaults')"
               text
               rounded
               severity="secondary"
@@ -723,7 +733,7 @@
             as="div"
             class="flex flex-col field-gap"
           >
-            <label for="detectionSettings.audio.labels" class="cui-label">{{ $t('components.form.label.audio_sounds') }}</label>
+            <label for="detectionSettings.audio.labels" class="cui-label">{{ $t('camera_settings.audio.sounds') }}</label>
             <MultiSelect
               :model-value="cameraForm.detectionSettings.audio.labels"
               :invalid="errors.length > 0"
@@ -739,7 +749,7 @@
               <ErrorMessage name="detectionSettings.audio.labels" class="cui-input-error" />
             </Transition>
             <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-              $t('components.form.hint.audio_sounds')
+              $t('camera_settings.audio.sounds_hint')
             }}</Message>
           </Field>
 
@@ -750,7 +760,7 @@
             as="div"
             class="flex flex-col field-gap"
           >
-            <label for="detectionSettings.audio.confidence" class="cui-label">{{ $t('components.form.label.audio_confidence') }}</label>
+            <label for="detectionSettings.audio.confidence" class="cui-label">{{ $t('camera_settings.audio.confidence') }}</label>
             <InputGroup>
               <CuiNumberStepper
                 :model-value="cameraForm.detectionSettings.audio.confidence"
@@ -772,7 +782,7 @@
             </Transition>
 
             <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-              $t('components.form.hint.audio_confidence')
+              $t('camera_settings.audio.confidence_hint')
             }}</Message>
           </Field>
 
@@ -783,7 +793,7 @@
             as="div"
             class="flex flex-col field-gap"
           >
-            <label for="detectionSettings.audio.minDecibels" class="cui-label">{{ $t('components.form.label.audio_min_decibels') }}</label>
+            <label for="detectionSettings.audio.minDecibels" class="cui-label">{{ $t('camera_settings.audio.min_volume') }}</label>
             <InputGroup>
               <CuiNumberStepper
                 :model-value="cameraForm.detectionSettings.audio.minDecibels"
@@ -804,7 +814,7 @@
             </Transition>
 
             <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-              $t('components.form.hint.audio_min_decibels')
+              $t('camera_settings.audio.min_volume_hint')
             }}</Message>
           </Field>
 
@@ -815,7 +825,7 @@
             as="div"
             class="flex flex-col field-gap"
           >
-            <label for="detectionSettings.audio.timeout" class="cui-label">{{ $t('components.form.label.audio_timeout') }}</label>
+            <label for="detectionSettings.audio.timeout" class="cui-label">{{ $t('camera_settings.audio.timeout') }}</label>
             <InputGroup>
               <CuiNumberStepper
                 :model-value="cameraForm.detectionSettings.audio.timeout"
@@ -833,14 +843,14 @@
             </Transition>
 
             <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-              $t('components.form.hint.audio_timeout')
+              $t('camera_settings.audio.timeout_hint')
             }}</Message>
           </Field>
 
           <div class="mt-2 flex items-center justify-between">
-            <span class="section-chip">{{ $t('components.camera_options.sensor_type_face') }}</span>
+            <span class="section-chip">{{ $t('sensor_types.type.face') }}</span>
             <Button
-              v-tooltip.left="$t('components.form.button.reset_defaults')"
+              v-tooltip.left="$t('common.action.reset_defaults')"
               text
               rounded
               severity="secondary"
@@ -858,7 +868,7 @@
             as="div"
             class="flex flex-col field-gap"
           >
-            <label for="detectionSettings.face.confidence" class="cui-label">{{ $t('components.form.label.face_confidence') }}</label>
+            <label for="detectionSettings.face.confidence" class="cui-label">{{ $t('camera_settings.face.confidence') }}</label>
             <InputGroup>
               <CuiNumberStepper
                 :model-value="cameraForm.detectionSettings.face?.confidence"
@@ -880,7 +890,7 @@
             </Transition>
 
             <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-              $t('components.form.hint.face_confidence')
+              $t('camera_settings.face.confidence_hint')
             }}</Message>
           </Field>
 
@@ -891,7 +901,7 @@
             as="div"
             class="flex flex-col field-gap"
           >
-            <label for="detectionSettings.face.matchSensitivity" class="cui-label">{{ $t('components.form.label.face_match_sensitivity') }}</label>
+            <label for="detectionSettings.face.matchSensitivity" class="cui-label">{{ $t('camera_settings.face.sensitivity') }}</label>
             <Select
               :model-value="cameraForm.detectionSettings.face?.matchSensitivity ?? 'balanced'"
               :options="faceMatchSensitivities"
@@ -908,14 +918,14 @@
             </Transition>
 
             <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-              $t('components.form.hint.face_match_sensitivity')
+              $t('camera_settings.face.sensitivity_hint')
             }}</Message>
           </Field>
 
           <div class="mt-2 flex items-center justify-between">
-            <span class="section-chip">{{ $t('components.camera_options.sensor_type_licensePlate') }}</span>
+            <span class="section-chip">{{ $t('sensor_types.type.licensePlate') }}</span>
             <Button
-              v-tooltip.left="$t('components.form.button.reset_defaults')"
+              v-tooltip.left="$t('common.action.reset_defaults')"
               text
               rounded
               severity="secondary"
@@ -933,7 +943,7 @@
             as="div"
             class="flex flex-col field-gap"
           >
-            <label for="detectionSettings.licensePlate.confidence" class="cui-label">{{ $t('components.form.label.plate_confidence') }}</label>
+            <label for="detectionSettings.licensePlate.confidence" class="cui-label">{{ $t('camera_settings.plate.confidence') }}</label>
             <InputGroup>
               <CuiNumberStepper
                 :model-value="cameraForm.detectionSettings.licensePlate?.confidence"
@@ -955,7 +965,7 @@
             </Transition>
 
             <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-              $t('components.form.hint.plate_confidence')
+              $t('camera_settings.plate.confidence_hint')
             }}</Message>
           </Field>
 
@@ -966,7 +976,7 @@
             as="div"
             class="flex flex-col field-gap"
           >
-            <label for="detectionSettings.licensePlate.ocrConfidence" class="cui-label">{{ $t('components.form.label.plate_ocr_confidence') }}</label>
+            <label for="detectionSettings.licensePlate.ocrConfidence" class="cui-label">{{ $t('camera_settings.plate.reading_confidence') }}</label>
             <InputGroup>
               <CuiNumberStepper
                 :model-value="cameraForm.detectionSettings.licensePlate?.ocrConfidence"
@@ -990,7 +1000,7 @@
             </Transition>
 
             <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-              $t('components.form.hint.plate_ocr_confidence')
+              $t('camera_settings.plate.reading_confidence_hint')
             }}</Message>
           </Field>
 
@@ -1001,7 +1011,7 @@
             as="div"
             class="flex flex-col field-gap"
           >
-            <label for="detectionSettings.licensePlate.minLength" class="cui-label">{{ $t('components.form.label.plate_min_length') }}</label>
+            <label for="detectionSettings.licensePlate.minLength" class="cui-label">{{ $t('camera_settings.plate.min_length') }}</label>
             <InputGroup>
               <CuiNumberStepper
                 :model-value="cameraForm.detectionSettings.licensePlate?.minLength"
@@ -1021,14 +1031,14 @@
             </Transition>
 
             <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-              $t('components.form.hint.plate_min_length')
+              $t('camera_settings.plate.min_length_hint')
             }}</Message>
           </Field>
 
           <div class="mt-2 flex items-center justify-between">
-            <span class="section-chip">{{ $t('components.camera_options.sensors') }}</span>
+            <span class="section-chip">{{ $t('common.noun.sensors') }}</span>
             <Button
-              v-tooltip.left="$t('components.form.button.reset_defaults')"
+              v-tooltip.left="$t('common.action.reset_defaults')"
               text
               rounded
               severity="secondary"
@@ -1046,7 +1056,7 @@
             as="div"
             class="flex flex-col field-gap"
           >
-            <label for="detectionSettings.sensor.timeout" class="cui-label">{{ $t('components.form.label.sensor_timeout') }}</label>
+            <label for="detectionSettings.sensor.timeout" class="cui-label">{{ $t('camera_settings.detection.sensor_timeout') }}</label>
             <InputGroup>
               <CuiNumberStepper
                 :model-value="cameraForm.detectionSettings.sensor?.timeout"
@@ -1074,7 +1084,7 @@
             </Transition>
 
             <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-              $t('components.form.hint.sensor_timeout')
+              $t('camera_settings.detection.sensor_timeout_hint')
             }}</Message>
           </Field>
 
@@ -1085,14 +1095,14 @@
             as="div"
             class="flex flex-col field-gap"
           >
-            <label for="detectionSettings.sensor.triggers" class="cui-label">{{ $t('components.form.label.sensor_triggers') }}</label>
+            <label for="detectionSettings.sensor.triggers" class="cui-label">{{ $t('camera_settings.detection.sensor_triggers') }}</label>
             <MultiSelect
               :model-value="visibleSensorTriggerKeys"
               :invalid="errors.length > 0"
               :options="triggerableSensors"
               option-label="label"
               option-value="value"
-              :placeholder="$t('components.form.hint.sensor_triggers_placeholder')"
+              :placeholder="$t('camera_settings.detection.sensor_triggers_placeholder')"
               class="w-full"
               :show-toggle-all="false"
               @update:model-value="updateSensorTriggers"
@@ -1103,7 +1113,7 @@
             </Transition>
 
             <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">
-              {{ $t('components.form.hint.sensor_triggers') }}
+              {{ $t('camera_settings.detection.sensor_triggers_hint') }}
             </Message>
           </Field>
         </div>
@@ -1112,16 +1122,16 @@
 
     <AccordionPanel value="recording">
       <AccordionHeader class="px-0">
-        <span class="text-color font-normal">{{ $t('components.camera_options.recording') }}</span>
+        <span class="text-color font-normal">{{ $t('camera_settings.section.recording') }}</span>
       </AccordionHeader>
       <AccordionContent :pt="{ content: { class: 'px-0' } }">
         <div class="w-full flex flex-col gap-6">
           <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
-            {{ $t('components.camera_options.recording_hint') }}
+            {{ $t('camera_settings.section.recording_hint') }}
           </Message>
           <Message v-if="!hasNvrPlugin" severity="secondary" variant="simple" size="small" class="cui-banner cui-banner-warn">
             <i-mdi:information-outline class="w-4 h-4 shrink-0 inline-block mr-1" />
-            {{ $t('components.camera_options.recording_requires') }}
+            {{ $t('camera_settings.section.recording_no_plugin') }}
           </Message>
 
           <div class="w-full flex flex-col gap-2">
@@ -1134,8 +1144,8 @@
               name="recordingSettings.enabled"
             >
               <CuiToggleRow
-                :label="$t('components.form.label.recording_enabled')"
-                :hint="$t('components.form.hint.recording_enabled')"
+                :label="$t('camera_settings.recording.enabled')"
+                :hint="$t('camera_settings.recording.enabled_hint')"
                 label-for="recordingSettings.enabled"
                 error-name="recordingSettings.enabled"
               >
@@ -1158,12 +1168,7 @@
                 type="checkbox"
                 name="recordingSettings.paused"
               >
-                <CuiToggleRow
-                  :label="$t('components.form.label.recording_paused')"
-                  :hint="pauseHint"
-                  label-for="recordingSettings.paused"
-                  error-name="recordingSettings.paused"
-                >
+                <CuiToggleRow :label="$t('camera_settings.recording.pause')" :hint="pauseHint" label-for="recordingSettings.paused" error-name="recordingSettings.paused">
                   <ToggleSwitch
                     :model-value="cameraForm.recordingSettings?.paused ?? false"
                     v-bind="field"
@@ -1178,7 +1183,7 @@
 
           <template v-if="cameraForm.recordingSettings?.enabled ?? true">
             <Field v-slot="{ errors }" :model-value="cameraForm.recordingSettings?.mode" name="recordingSettings.mode" as="div" class="flex flex-col field-gap">
-              <label for="recordingSettings.mode" class="cui-label">{{ $t('components.form.label.recording_mode') }}</label>
+              <label for="recordingSettings.mode" class="cui-label">{{ $t('camera_settings.recording.mode') }}</label>
               <InputGroup>
                 <Select
                   :model-value="cameraForm.recordingSettings?.mode ?? 'continuous'"
@@ -1209,7 +1214,7 @@
               as="div"
               class="flex flex-col field-gap"
             >
-              <label for="recordingSettings.preBuffer" class="cui-label">{{ $t('components.form.label.recording_prebuffer') }}</label>
+              <label for="recordingSettings.preBuffer" class="cui-label">{{ $t('camera_settings.recording.prebuffer') }}</label>
               <InputGroup>
                 <CuiNumberStepper
                   :model-value="cameraForm.recordingSettings?.preBuffer ?? 10"
@@ -1229,16 +1234,18 @@
               </Transition>
 
               <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                $t('components.form.hint.recording_prebuffer')
+                $t('camera_settings.recording.prebuffer_hint')
               }}</Message>
             </Field>
 
             <Field v-slot="{ errors }" :model-value="cameraForm.recordingSettings?.sources" name="recordingSettings.sources" as="div" class="flex flex-col field-gap">
-              <label for="recordingSettings.sources" class="cui-label">{{ $t('components.form.label.recording_sources') }}</label>
+              <label for="recordingSettings.sources" class="cui-label">{{ $t('camera_settings.recording.sources') }}</label>
               <MultiSelect
                 :model-value="cameraForm.recordingSettings?.sources ?? ['high', 'mid', 'low']"
                 :invalid="errors.length > 0"
                 :options="recordingSources"
+                option-label="label"
+                option-value="value"
                 class="w-full"
                 :show-toggle-all="false"
                 @update:model-value="(e) => updateRecordingSettings({ sources: e })"
@@ -1249,7 +1256,7 @@
               </Transition>
 
               <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">
-                {{ $t('components.form.hint.recording_sources') }}
+                {{ $t('camera_settings.recording.sources_hint') }}
               </Message>
             </Field>
           </template>
@@ -1259,16 +1266,16 @@
 
     <AccordionPanel value="notifications">
       <AccordionHeader class="px-0">
-        <span class="text-color font-normal">{{ $t('components.camera_options.notifications') }}</span>
+        <span class="text-color font-normal">{{ $t('common.noun.notifications') }}</span>
       </AccordionHeader>
       <AccordionContent :pt="{ content: { class: 'px-0' } }">
         <div class="w-full flex flex-col gap-6">
           <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
-            {{ $t('components.camera_options.notifications_hint') }}
+            {{ $t('camera_settings.section.notifications_hint') }}
           </Message>
           <Message v-if="!hasNvrPlugin" severity="secondary" variant="simple" size="small" class="cui-banner cui-banner-warn">
             <i-mdi:information-outline class="w-4 h-4 shrink-0 inline-block mr-1" />
-            {{ $t('components.camera_options.recording_requires') }}
+            {{ $t('camera_settings.section.recording_no_plugin') }}
           </Message>
 
           <div class="w-full flex flex-col gap-2">
@@ -1281,8 +1288,8 @@
               name="notificationSettings.enabled"
             >
               <CuiToggleRow
-                :label="$t('components.form.label.notify_enabled')"
-                :hint="$t('components.form.hint.notify_enabled')"
+                :label="$t('camera_settings.notification.enabled')"
+                :hint="$t('camera_settings.notification.enabled_hint')"
                 label-for="notificationSettings.enabled"
                 error-name="notificationSettings.enabled"
               >
@@ -1305,8 +1312,8 @@
               name="notificationSettings.video"
             >
               <CuiToggleRow
-                :label="$t('components.form.label.notify_video')"
-                :hint="$t('components.form.hint.notify_video')"
+                :label="$t('camera_settings.notification.video')"
+                :hint="$t('camera_settings.notification.video_hint')"
                 label-for="notificationSettings.video"
                 error-name="notificationSettings.video"
               >
@@ -1323,7 +1330,7 @@
 
           <template v-if="cameraForm.notificationSettings?.enabled ?? true">
             <Field v-slot="{ errors }" :model-value="cameraForm.notificationSettings?.audio" name="notificationSettings.audio" as="div" class="flex flex-col field-gap">
-              <label for="notificationSettings.audio" class="cui-label">{{ $t('components.form.label.notify_audio') }}</label>
+              <label for="notificationSettings.audio" class="cui-label">{{ $t('camera_settings.notification.sounds') }}</label>
               <MultiSelect
                 :model-value="cameraForm.notificationSettings?.audio ?? []"
                 :invalid="errors.length > 0"
@@ -1340,7 +1347,7 @@
                 <ErrorMessage name="notificationSettings.audio" class="cui-input-error" />
               </Transition>
               <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                $t('components.form.hint.notify_audio')
+                $t('camera_settings.notification.sounds_hint')
               }}</Message>
             </Field>
 
@@ -1351,7 +1358,7 @@
               as="div"
               class="flex flex-col field-gap"
             >
-              <label for="notificationSettings.sensors" class="cui-label">{{ $t('components.form.label.notify_sensors') }}</label>
+              <label for="notificationSettings.sensors" class="cui-label">{{ $t('camera_settings.notification.sensors') }}</label>
               <MultiSelect
                 :model-value="cameraForm.notificationSettings?.sensors ?? []"
                 :invalid="errors.length > 0"
@@ -1368,16 +1375,18 @@
                 <ErrorMessage name="notificationSettings.sensors" class="cui-input-error" />
               </Transition>
               <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                $t('components.form.hint.notify_sensors')
+                $t('camera_settings.notification.sensors_hint')
               }}</Message>
             </Field>
 
             <Field v-slot="{ errors }" :model-value="cameraForm.notificationSettings?.speed" name="notificationSettings.speed" as="div" class="flex flex-col field-gap">
-              <label for="notificationSettings.speed" class="cui-label">{{ $t('components.form.label.notify_speed') }}</label>
+              <label for="notificationSettings.speed" class="cui-label">{{ $t('camera_settings.notification.speed') }}</label>
               <InputGroup>
                 <Select
                   :model-value="cameraForm.notificationSettings?.speed ?? 'balanced'"
                   :options="notifySpeeds"
+                  option-label="label"
+                  option-value="value"
                   :invalid="errors.length > 0"
                   :loading="isLoading"
                   type="text"
@@ -1388,7 +1397,7 @@
                 <ErrorMessage name="notificationSettings.speed" class="cui-input-error" />
               </Transition>
               <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                $t('components.form.hint.notify_speed')
+                $t('camera_settings.notification.speed_hint')
               }}</Message>
             </Field>
 
@@ -1399,7 +1408,7 @@
               as="div"
               class="flex flex-col field-gap"
             >
-              <label for="notificationSettings.cooldown" class="cui-label">{{ $t('components.form.label.notify_cooldown') }}</label>
+              <label for="notificationSettings.cooldown" class="cui-label">{{ $t('camera_settings.notification.cooldown') }}</label>
               <InputGroup>
                 <CuiNumberStepper
                   :model-value="cameraForm.notificationSettings?.cooldown ?? 30"
@@ -1417,7 +1426,7 @@
                 <ErrorMessage name="notificationSettings.cooldown" class="cui-input-error" />
               </Transition>
               <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                $t('components.form.hint.notify_cooldown')
+                $t('camera_settings.notification.cooldown_hint')
               }}</Message>
             </Field>
           </template>
@@ -1427,16 +1436,16 @@
 
     <AccordionPanel value="ptzAutotrack">
       <AccordionHeader class="px-0">
-        <span class="text-color font-normal">{{ $t('components.camera_options.ptz_autotrack') }}</span>
+        <span class="text-color font-normal">{{ $t('camera_settings.section.autotrack') }}</span>
       </AccordionHeader>
       <AccordionContent :pt="{ content: { class: 'px-0' } }">
         <div class="w-full flex flex-col gap-4">
           <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
-            {{ $t('components.camera_options.ptz_autotrack_hint') }}
+            {{ $t('camera_settings.section.autotrack_hint') }}
           </Message>
           <Message v-if="!hasPtzCapability" severity="secondary" variant="simple" size="small" class="cui-banner cui-banner-warn">
             <i-mdi:information-outline class="w-4 h-4 shrink-0 inline-block mr-1" />
-            {{ $t('components.form.hint.ptz_autotrack_requires') }}
+            {{ $t('camera_settings.ptz.autotrack_no_sensor') }}
           </Message>
 
           <Field
@@ -1448,8 +1457,8 @@
             name="ptzAutotrack.enabled"
           >
             <CuiToggleRow
-              :label="$t('components.form.label.ptz_autotrack_enabled')"
-              :hint="$t('components.form.hint.ptz_autotrack')"
+              :label="$t('camera_settings.ptz.autotrack_enabled')"
+              :hint="$t('camera_settings.ptz.autotrack_hint')"
               label-for="ptzAutotrack.enabled"
               error-name="ptzAutotrack.enabled"
             >
@@ -1469,7 +1478,7 @@
 
           <template v-if="cameraForm.ptzAutotrack?.enabled">
             <Field v-slot="{ errors }" :model-value="cameraForm.ptzAutotrack?.targetLabels" name="ptzAutotrack.targetLabels" as="div" class="flex flex-col field-gap">
-              <label class="cui-label">{{ $t('components.form.label.ptz_autotrack_target_labels') }}</label>
+              <label class="cui-label">{{ $t('camera_settings.ptz.target_labels') }}</label>
               <MultiSelect
                 :model-value="cameraForm.ptzAutotrack?.targetLabels"
                 :options="ptzAutotrackLabels"
@@ -1484,11 +1493,11 @@
                   }
                 "
               />
-              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('components.form.hint.ptz_autotrack_target_labels') }}</Message>
+              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('camera_settings.ptz.target_labels_hint') }}</Message>
             </Field>
 
             <Field v-slot="{ errors }" :model-value="cameraForm.ptzAutotrack?.minConfidence" name="ptzAutotrack.minConfidence" as="div" class="flex flex-col field-gap">
-              <label class="cui-label">{{ $t('components.form.label.ptz_autotrack_min_confidence') }}</label>
+              <label class="cui-label">{{ $t('camera_settings.ptz.min_confidence') }}</label>
               <CuiNumberStepper
                 :model-value="cameraForm.ptzAutotrack?.minConfidence"
                 :min="0.3"
@@ -1505,7 +1514,7 @@
                   }
                 "
               />
-              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('components.form.hint.ptz_autotrack_min_confidence') }}</Message>
+              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('camera_settings.ptz.min_confidence_hint') }}</Message>
             </Field>
 
             <Field
@@ -1515,7 +1524,7 @@
               as="div"
               class="flex flex-col field-gap"
             >
-              <label class="cui-label">{{ $t('components.form.label.ptz_autotrack_trigger_dead_zone') }}</label>
+              <label class="cui-label">{{ $t('camera_settings.ptz.dead_zone') }}</label>
               <CuiNumberStepper
                 :model-value="cameraForm.ptzAutotrack?.triggerDeadZone"
                 :min="0"
@@ -1532,9 +1541,7 @@
                   }
                 "
               />
-              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                $t('components.form.hint.ptz_autotrack_trigger_dead_zone')
-              }}</Message>
+              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('camera_settings.ptz.dead_zone_hint') }}</Message>
             </Field>
 
             <Field
@@ -1544,7 +1551,7 @@
               as="div"
               class="flex flex-col field-gap"
             >
-              <label class="cui-label">{{ $t('components.form.label.ptz_autotrack_tracking_speed') }}</label>
+              <label class="cui-label">{{ $t('camera_settings.ptz.speed') }}</label>
               <CuiNumberStepper
                 :model-value="cameraForm.ptzAutotrack?.trackingSpeed ?? 2"
                 :min="1"
@@ -1561,11 +1568,11 @@
                   }
                 "
               />
-              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('components.form.hint.ptz_autotrack_tracking_speed') }}</Message>
+              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('camera_settings.ptz.speed_hint') }}</Message>
             </Field>
 
             <Field v-slot="{ errors }" :model-value="cameraForm.ptzAutotrack?.leadMs ?? 1500" name="ptzAutotrack.leadMs" as="div" class="flex flex-col field-gap">
-              <label class="cui-label">{{ $t('components.form.label.ptz_autotrack_lead_ms') }}</label>
+              <label class="cui-label">{{ $t('camera_settings.ptz.prediction') }}</label>
               <CuiNumberStepper
                 :model-value="cameraForm.ptzAutotrack?.leadMs ?? 1500"
                 :min="0"
@@ -1580,11 +1587,11 @@
                   }
                 "
               />
-              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('components.form.hint.ptz_autotrack_lead_ms') }}</Message>
+              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('camera_settings.ptz.prediction_hint') }}</Message>
             </Field>
 
             <Field v-slot="{ errors }" :model-value="cameraForm.ptzAutotrack?.panRate ?? 0.85" name="ptzAutotrack.panRate" as="div" class="flex flex-col field-gap">
-              <label class="cui-label">{{ $t('components.form.label.ptz_autotrack_pan_rate') }}</label>
+              <label class="cui-label">{{ $t('camera_settings.ptz.pan_rate') }}</label>
               <CuiNumberStepper
                 :model-value="cameraForm.ptzAutotrack?.panRate ?? 0.85"
                 :min="0.1"
@@ -1601,7 +1608,7 @@
                   }
                 "
               />
-              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('components.form.hint.ptz_autotrack_pan_rate') }}</Message>
+              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('camera_settings.ptz.pan_rate_hint') }}</Message>
             </Field>
 
             <Field
@@ -1613,8 +1620,8 @@
               name="ptzAutotrack.returnToHome"
             >
               <CuiToggleRow
-                :label="$t('components.form.label.ptz_autotrack_return_home')"
-                :hint="$t('components.form.hint.ptz_autotrack_return_home')"
+                :label="$t('camera_settings.ptz.return_home')"
+                :hint="$t('camera_settings.ptz.return_home_hint')"
                 label-for="ptzAutotrack.returnToHome"
                 error-name="ptzAutotrack.returnToHome"
               >
@@ -1640,7 +1647,7 @@
               as="div"
               class="flex flex-col field-gap"
             >
-              <label class="cui-label">{{ $t('components.form.label.ptz_autotrack_home_wait') }}</label>
+              <label class="cui-label">{{ $t('camera_settings.ptz.home_wait') }}</label>
               <CuiNumberStepper
                 :model-value="(cameraForm.ptzAutotrack?.homeWaitMs ?? 0) / 1000"
                 :min="1"
@@ -1656,11 +1663,11 @@
                   }
                 "
               />
-              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('components.form.hint.ptz_autotrack_home_wait') }}</Message>
+              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('camera_settings.ptz.home_wait_hint') }}</Message>
             </Field>
 
             <Field v-slot="{ errors }" :model-value="cameraForm.ptzAutotrack?.minTargetSize" name="ptzAutotrack.minTargetSize" as="div" class="flex flex-col field-gap">
-              <label class="cui-label">{{ $t('components.form.label.ptz_autotrack_min_target_size') }}</label>
+              <label class="cui-label">{{ $t('camera_settings.ptz.min_object_size') }}</label>
               <CuiNumberStepper
                 :model-value="Math.round((cameraForm.ptzAutotrack?.minTargetSize ?? 0) * 100)"
                 :min="0"
@@ -1676,11 +1683,11 @@
                   }
                 "
               />
-              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('components.form.hint.ptz_autotrack_min_target_size') }}</Message>
+              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('camera_settings.ptz.min_object_size_hint') }}</Message>
             </Field>
 
             <Field v-slot="{ errors }" :model-value="cameraForm.ptzAutotrack?.maxTargetSize" name="ptzAutotrack.maxTargetSize" as="div" class="flex flex-col field-gap">
-              <label class="cui-label">{{ $t('components.form.label.ptz_autotrack_max_target_size') }}</label>
+              <label class="cui-label">{{ $t('camera_settings.ptz.max_object_size') }}</label>
               <CuiNumberStepper
                 :model-value="Math.round((cameraForm.ptzAutotrack?.maxTargetSize ?? 0) * 100)"
                 :min="0"
@@ -1696,11 +1703,11 @@
                   }
                 "
               />
-              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('components.form.hint.ptz_autotrack_max_target_size') }}</Message>
+              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('camera_settings.ptz.max_object_size_hint') }}</Message>
             </Field>
 
             <Field :model-value="cameraForm.ptzAutotrack?.activeHours" name="ptzAutotrack.activeHours">
-              <CuiToggleRow :label="$t('components.form.label.ptz_autotrack_active_hours')" :hint="$t('components.form.hint.ptz_autotrack_active_hours')">
+              <CuiToggleRow :label="$t('camera_settings.ptz.active_hours')" :hint="$t('camera_settings.ptz.active_hours_hint')">
                 <ToggleSwitch :model-value="ptzActiveHoursEnabled" :loading="isLoading" @value-change="togglePtzActiveHours" />
                 <template #below>
                   <div v-if="ptzActiveHoursEnabled" class="flex flex-row items-center gap-2">
@@ -1711,7 +1718,7 @@
                       :loading="isLoading"
                       @update:model-value="(e) => setPtzActiveHours('from', e as Date | null)"
                     />
-                    <span class="cui-input-hint shrink-0">{{ $t('components.form.label.until') }}</span>
+                    <span class="cui-input-hint shrink-0">{{ $t('camera_settings.ptz.autotrack_active_hours_until') }}</span>
                     <DatePicker
                       :model-value="ptzActiveHoursTime('to')"
                       time-only
@@ -1730,15 +1737,15 @@
 
     <AccordionPanel value="snapshot">
       <AccordionHeader class="px-0">
-        <span class="text-color font-normal">{{ $t('components.camera_options.snapshot') }}</span>
+        <span class="text-color font-normal">{{ $t('camera_settings.section.snapshot') }}</span>
       </AccordionHeader>
       <AccordionContent :pt="{ content: { class: 'px-0' } }">
         <div class="flex flex-col gap-6">
           <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
-            {{ $t('components.camera_options.snapshot_hint') }}
+            {{ $t('camera_settings.section.snapshot_hint') }}
           </Message>
           <Field v-slot="{ errors }" :model-value="cameraForm.snapshotSettings.mode" name="snapshotSettings.mode" as="div" class="flex flex-col field-gap">
-            <label for="snapshotSettings.mode" class="cui-label">{{ $t('components.form.label.snapshot_mode') }}</label>
+            <label for="snapshotSettings.mode" class="cui-label">{{ $t('camera_settings.snapshot.mode') }}</label>
             <Select
               :model-value="cameraForm.snapshotSettings.mode"
               :options="snapshotModeOptions"
@@ -1765,7 +1772,7 @@
             as="div"
             class="flex flex-col field-gap"
           >
-            <label for="snapshotSettings.interval" class="cui-label">{{ $t('components.form.label.refresh_interval') }}</label>
+            <label for="snapshotSettings.interval" class="cui-label">{{ $t('camera_settings.snapshot.interval') }}</label>
             <InputGroup>
               <CuiNumberStepper
                 :model-value="cameraForm.snapshotSettings.interval"
@@ -1784,7 +1791,7 @@
             </Transition>
 
             <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-              $t('components.form.hint.refresh_interval')
+              $t('camera_settings.snapshot.interval_hint')
             }}</Message>
           </Field>
 
@@ -1796,7 +1803,7 @@
             as="div"
             class="flex flex-col field-gap"
           >
-            <label for="snapshotSettings.maxAge" class="cui-label">{{ $t('components.form.label.snapshot_max_age') }}</label>
+            <label for="snapshotSettings.maxAge" class="cui-label">{{ $t('camera_settings.snapshot.max_age') }}</label>
             <InputGroup>
               <CuiNumberStepper
                 :model-value="cameraForm.snapshotSettings.maxAge"
@@ -1815,7 +1822,7 @@
             </Transition>
 
             <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-              $t('components.form.hint.snapshot_max_age')
+              $t('camera_settings.snapshot.max_age_hint')
             }}</Message>
           </Field>
         </div>
@@ -1824,12 +1831,12 @@
 
     <AccordionPanel value="zones">
       <AccordionHeader class="px-0">
-        <span class="text-color font-normal">{{ $t('components.camera_options.zones') }}</span>
+        <span class="text-color font-normal">{{ $t('common.noun.zones') }}</span>
       </AccordionHeader>
       <AccordionContent :pt="{ content: { class: 'px-0' } }">
         <div class="flex flex-col gap-4">
           <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
-            {{ $t('components.camera_options.zones_hint') }}
+            {{ $t('zones.editor.hint') }}
           </Message>
 
           <div v-if="zoneEntries.length" ref="zoneListRef" class="flex flex-col gap-2">
@@ -1848,24 +1855,24 @@
             </div>
           </div>
 
-          <span v-else class="text-sm text-muted text-center min-h-[30px]">{{ $t('components.camera_options.zones_empty') }}</span>
+          <span v-else class="text-sm text-muted text-center min-h-[30px]">{{ $t('zones.editor.empty') }}</span>
 
-          <Button fluid class="cui-button-medium" :loading="isLoading" :label="$t('components.form.button.edit_zones')" @click="openEditZoneDialog()"></Button>
+          <Button fluid class="cui-button-medium" :loading="isLoading" :label="$t('zones.editor.edit')" @click="openEditZoneDialog()"></Button>
         </div>
       </AccordionContent>
     </AccordionPanel>
 
     <AccordionPanel value="frameworker">
       <AccordionHeader class="px-0">
-        <span class="text-color font-normal">{{ $t('components.camera_options.frame_worker') }}</span>
+        <span class="text-color font-normal">{{ $t('camera_settings.section.frame_worker') }}</span>
       </AccordionHeader>
       <AccordionContent :pt="{ content: { class: 'px-0' } }">
         <div class="flex flex-col gap-6">
           <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
-            {{ $t('components.camera_options.frame_worker_hint') }}
+            {{ $t('camera_settings.section.frame_worker_hint') }}
           </Message>
           <Message v-if="decoderPlacement" severity="secondary" variant="simple" size="small" class="cui-input-hint">
-            {{ $t('components.camera_options.frame_worker_location', { placement: decoderPlacement }) }}
+            {{ $t('camera_settings.decoder.placement', { placement: decoderPlacement }) }}
           </Message>
           <Field
             v-slot="{ errors }"
@@ -1874,7 +1881,7 @@
             as="div"
             class="flex flex-col field-gap"
           >
-            <label for="frameWorkerSettings.decoder.hardware" class="cui-label">{{ $t('components.form.label.decoder_hardware') }}</label>
+            <label for="frameWorkerSettings.decoder.hardware" class="cui-label">{{ $t('camera_settings.decoder.hardware') }}</label>
             <InputGroup>
               <Select
                 :model-value="cameraForm.frameWorkerSettings.decoder?.hardware ?? 'auto'"
@@ -1887,7 +1894,7 @@
               />
             </InputGroup>
             <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-              $t('components.form.hint.decoder_hardware')
+              $t('camera_settings.decoder.hardware_hint')
             }}</Message>
           </Field>
 
@@ -1899,7 +1906,7 @@
             as="div"
             class="flex flex-col field-gap"
           >
-            <label for="frameWorkerSettings.decoder.device" class="cui-label">{{ $t('components.form.label.decoder_device') }}</label>
+            <label for="frameWorkerSettings.decoder.device" class="cui-label">{{ $t('camera_settings.decoder.device') }}</label>
             <InputGroup>
               <InputText
                 :model-value="cameraForm.frameWorkerSettings.decoder?.device ?? ''"
@@ -1910,7 +1917,7 @@
               />
             </InputGroup>
             <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-              $t('components.form.hint.decoder_device')
+              $t('camera_settings.decoder.device_hint')
             }}</Message>
           </Field>
 
@@ -1921,7 +1928,7 @@
             as="div"
             class="flex flex-col field-gap"
           >
-            <label for="frameWorkerSettings.workerDecoder" class="cui-label">{{ $t('components.form.label.worker_decoder_hardware') }}</label>
+            <label for="frameWorkerSettings.workerDecoder" class="cui-label">{{ $t('camera_settings.decoder.worker_hardware') }}</label>
             <InputGroup>
               <Select
                 :model-value="cameraForm.frameWorkerSettings.workerDecoder?.hardware ?? 'inherit'"
@@ -1934,11 +1941,11 @@
               />
             </InputGroup>
             <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-              $t('components.form.hint.worker_decoder_hardware')
+              $t('camera_settings.decoder.worker_hardware_hint')
             }}</Message>
 
             <template v-if="workerDecoderDeviceVisible">
-              <label for="frameWorkerSettings.workerDecoder.device" class="cui-label">{{ $t('components.form.label.worker_decoder_device') }}</label>
+              <label for="frameWorkerSettings.workerDecoder.device" class="cui-label">{{ $t('camera_settings.decoder.worker_device') }}</label>
               <InputGroup>
                 <InputText
                   :model-value="cameraForm.frameWorkerSettings.workerDecoder?.device ?? ''"
@@ -1949,7 +1956,7 @@
                 />
               </InputGroup>
               <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                $t('components.form.hint.decoder_device')
+                $t('camera_settings.decoder.device_hint')
               }}</Message>
             </template>
           </Field>
@@ -1964,8 +1971,8 @@
               name="frameWorkerSettings.mainStreamAnalysis"
             >
               <CuiToggleRow
-                :label="$t('components.form.label.main_stream_analysis')"
-                :hint="$t('components.form.hint.main_stream_analysis')"
+                :label="$t('camera_settings.decoder.main_stream_analysis')"
+                :hint="$t('camera_settings.decoder.main_stream_analysis_hint')"
                 label-for="frameWorkerSettings.mainStreamAnalysis"
                 error-name="frameWorkerSettings.mainStreamAnalysis"
               >
@@ -1996,26 +2003,25 @@ import { ErrorMessage, Field } from 'vee-validate';
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { ConfigQuery } from '@/api/routes/config.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
-import { ACTIVITY_MODE_KEYS, CAMERA_TYPE_KEYS, labeledOptions, PLAYER_FORMAT_KEYS, RECORDING_MODE_KEYS, SNAPSHOT_MODE_KEYS } from '@/common/cameraOptions.js';
-import { audioLabelKey, NOTIFY_SENSOR_TYPES, sensorLabelKey } from '@/common/eventLabels.js';
-import { formatDayTime } from '@/common/utils.js';
+import {
+  ACTIVITY_MODE_KEYS,
+  CAMERA_TYPE_KEYS,
+  labeledOptions,
+  PLAYER_FORMAT_KEYS,
+  RECORDING_MODE_KEYS,
+  SNAPSHOT_MODE_KEYS,
+  SOURCE_ROLE_KEYS,
+} from '@/common/cameraOptions.js';
+import { audioLabelKey, eventKindKey, NOTIFY_SENSOR_TYPES } from '@/common/eventLabels.js';
+import { formatDayTime } from '@/common/format.js';
 import { actionDurations } from '@/components/CuiHomeDashboard/actions.js';
 
 import type { AspectRatioProps } from '@/components/CuiDialog/templates/AspectRatio/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { ZoneEditorProps } from '@/components/CuiDialog/templates/ZoneEditor/types.js';
 import type { VideoStreamingMode } from '@camera.ui/browser';
-import type {
-  CameraAspectRatio,
-  CameraNotificationSettings,
-  CameraRecordingSettings,
-  FrameWorkerDecoderHardware,
-  MotionResolution,
-  NotificationSpeed,
-  PlaybackSource,
-  RecordingSource,
-  StreamingRole,
-} from '@camera.ui/sdk';
+import type { InterfaceKey } from '@camera.ui/locales/interface';
+import type { CameraAspectRatio, CameraNotificationSettings, CameraRecordingSettings, FrameWorkerDecoderHardware } from '@camera.ui/sdk';
 import { createSourceName, defaultCameraSettings, SENSOR_TYPE_CONFIG, streamSources } from '@shared/types';
 
 import type { DBCamera } from '@shared/types';
@@ -2046,7 +2052,7 @@ const route = useRoute();
 const router = useRouter();
 const dialog = useCuiDialog();
 const toast = useCuiToast();
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const { deleteCameraRecordings } = useRecordingsDelete();
 const { camera, cameraDevice, loading: parentLoading } = toRefs(props);
 const { sensors: allSensors } = useSensors(cameraDevice);
@@ -2059,57 +2065,66 @@ const { mutateAsync: patchZoneConfig, isPending: zoneConfigPatching } = camerasQ
 const { data: settings } = configQuery.getSettingsQuery();
 const serverHost = useServerHost();
 
+const STREAMING_MODE_KEYS = {
+  auto: { label: 'live.streaming_mode.auto' },
+  mse: { label: 'live.streaming_mode.mse' },
+  webrtc: { label: 'live.streaming_mode.webrtc' },
+  'webrtc/tcp': { label: 'live.streaming_mode.webrtc_tcp' },
+} as const satisfies Record<VideoStreamingMode, { label: InterfaceKey }>;
+
 const TRIGGERABLE_TYPES = new Set(
   Object.entries(SENSOR_TYPE_CONFIG)
     .filter(([, meta]) => meta.cascadeTrigger && !meta.isDetectionType)
     .map(([type]) => type as SensorType),
 );
 
-const streamingModes = ref<VideoStreamingMode[]>(['auto', 'mse', 'webrtc', 'webrtc/tcp']);
-const streamingSources = ref<StreamingRole[]>(['high-resolution', 'mid-resolution', 'low-resolution']);
-const playbackSources = ref<PlaybackSource[]>(['auto', 'high', 'mid', 'low']);
 const aspectRatios = ref<CameraAspectRatio[]>(['16:9', '9:16', '8:3', '4:3', '1:1']);
-const motionResolutions = ref<MotionResolution[]>(['low', 'medium', 'high']);
-const recordingSources = ref<RecordingSource[]>(['high', 'mid', 'low']);
-const notifySpeeds = ref<NotificationSpeed[]>(['immediate', 'balanced', 'best']);
 const privacyMinutes = ref<number>();
 const zoneListRef = useTemplateRef('zoneListRef');
 
 const zoneMenu = useEntryMenu(zoneListRef, { selector: '[data-zone-entry]', items: zoneMenuItems });
 
 const snoozeHint = computed(() =>
-  pausedUntilHint(cameraForm.value.detectionSettings?.snooze ? cameraForm.value.detectionSettings.snoozeUntil : undefined, t('components.form.hint.snooze_camera')),
+  pausedUntilHint(cameraForm.value.detectionSettings?.snooze ? cameraForm.value.detectionSettings.snoozeUntil : undefined, t('camera_settings.general.snooze_hint')),
 );
 const pauseHint = computed(() =>
-  pausedUntilHint(cameraForm.value.recordingSettings?.paused ? cameraForm.value.recordingSettings.pausedUntil : undefined, t('components.form.hint.recording_paused')),
+  pausedUntilHint(cameraForm.value.recordingSettings?.paused ? cameraForm.value.recordingSettings.pausedUntil : undefined, t('camera_settings.recording.pause_hint')),
 );
 const privacyEnds = computed(() =>
   actionDurations('privacy').map((minutes) => ({
-    label: minutes ? t('components.form.option.privacy_end_hours', { count: minutes / 60 }) : t('components.form.option.privacy_no_end'),
+    label: minutes ? t('camera_settings.privacy.end_after_hours', { count: minutes / 60 }) : t('common.time.no_end'),
     value: minutes,
   })),
 );
 const privacyEndPlaceholder = computed(() => {
   const until = cameraForm.value.privacy?.until;
-  return until ? t('components.form.option.privacy_end_at', { time: formatDayTime(until, locale.value) }) : t('components.form.option.privacy_no_end');
+  return until ? t('camera_settings.privacy.end_at', { time: formatDayTime(until) }) : t('common.time.no_end');
 });
 const faceMatchSensitivities = computed(() =>
-  (['strict', 'balanced', 'relaxed'] as const).map((value) => ({ label: t(`components.form.option.face_match_${value}`), value })),
+  (['strict', 'balanced', 'relaxed'] as const).map((value) => ({ label: t(`camera_settings.face.sensitivity_${value}`), value })),
 );
 
 const audioSoundOptions = computed(() => [
   ...BASE_AUDIO_LABELS.map((label) => ({ label: t(audioLabelKey(label)), value: label as string })),
-  { label: t('components.camera_options.notify_audio_other'), value: 'other' },
+  { label: t('camera_settings.audio.other_sounds'), value: 'other' },
 ]);
 
 const notifyAudioOptions = computed(() => audioSoundOptions.value.filter((option) => option.value !== 'doorbell'));
 
-const notifySensorOptions = computed(() => NOTIFY_SENSOR_TYPES.map((type) => ({ label: t(sensorLabelKey(type)), value: type })));
+const notifySensorOptions = computed(() => NOTIFY_SENSOR_TYPES.map((type) => ({ label: t(eventKindKey(type)), value: type })));
 const cameraTypeOptions = computed(() => labeledOptions(CAMERA_TYPE_KEYS, t));
 const activityModeOptions = computed(() => labeledOptions(ACTIVITY_MODE_KEYS, t));
 const playerFormatOptions = computed(() => labeledOptions(PLAYER_FORMAT_KEYS, t));
 const recordingModeOptions = computed(() => labeledOptions(RECORDING_MODE_KEYS, t));
 const snapshotModeOptions = computed(() => labeledOptions(SNAPSHOT_MODE_KEYS, t));
+const streamingModes = computed(() => labeledOptions(STREAMING_MODE_KEYS, t));
+const streamingSources = computed(() => labeledOptions(SOURCE_ROLE_KEYS, t).filter((option) => option.value !== 'snapshot'));
+const playbackSources = computed(() => (['auto', 'high', 'mid', 'low'] as const).map((value) => ({ label: t(`live.quality.${value}`), value })));
+const recordingSources = computed(() => (['high', 'mid', 'low'] as const).map((value) => ({ label: t(`live.quality.${value}`), value })));
+const motionResolutions = computed(() =>
+  (['low', 'medium', 'high'] as const).map((value) => ({ label: t(`camera_settings.detection.motion_resolution_${value}`), value })),
+);
+const notifySpeeds = computed(() => (['immediate', 'balanced', 'best'] as const).map((value) => ({ label: t(`camera_settings.notification.speed_${value}`), value })));
 const snapshotModeHint = computed(() => t(SNAPSHOT_MODE_KEYS[cameraForm.value.snapshotSettings.mode].hint));
 
 const decoderPlacement = computed(() => {
@@ -2118,9 +2133,9 @@ const decoderPlacement = computed(() => {
   return placementLabel(placement);
 });
 
-const decoderHardwareOptions: { label: string; value: FrameWorkerDecoderHardware }[] = [
-  { label: 'Auto', value: 'auto' },
-  { label: 'CPU (Software)', value: 'cpu' },
+const decoderHardwareOptions = computed<{ label: string; value: FrameWorkerDecoderHardware }[]>(() => [
+  { label: t('camera_settings.decoder.hardware_auto'), value: 'auto' },
+  { label: t('camera_settings.decoder.hardware_cpu'), value: 'cpu' },
   { label: 'CUDA (NVIDIA)', value: 'cuda' },
   { label: 'VAAPI (Intel/AMD)', value: 'vaapi' },
   { label: 'Quick Sync (Intel)', value: 'qsv' },
@@ -2132,7 +2147,7 @@ const decoderHardwareOptions: { label: string; value: FrameWorkerDecoderHardware
   { label: 'OpenCL', value: 'opencl' },
   { label: 'DRM', value: 'drm' },
   { label: 'RKMPP (Rockchip)', value: 'rkmpp' },
-];
+]);
 
 const ZONE_EDITOR_DIALOG_SIZE = { desktop: { maxWidth: '1280px', width: '85vw' } };
 
@@ -2143,7 +2158,7 @@ const decoderDeviceVisible = computed(() => {
   return !!hardware && hardware !== 'auto' && hardware !== 'cpu';
 });
 
-const workerDecoderHardwareOptions = computed(() => [{ label: t('components.form.label.decoder_same_as_server'), value: 'inherit' as const }, ...decoderHardwareOptions]);
+const workerDecoderHardwareOptions = computed(() => [{ label: t('camera_settings.decoder.same_as_server'), value: 'inherit' as const }, ...decoderHardwareOptions.value]);
 
 const workerDecoderDeviceVisible = computed(() => {
   const hardware = cameraForm.value.frameWorkerSettings.workerDecoder?.hardware;
@@ -2162,42 +2177,42 @@ const zoneEntries = computed<ZoneEntry[]>(() => [
     index,
     name: zone.name,
     color: zone.color,
-    typeLabel: t('components.camera_options.zone_entry_motion'),
+    typeLabel: t('zones.entry.motion'),
   })),
   ...cameraZones.value.object.map((zone, index) => ({
     kind: 'object' as const,
     index,
     name: zone.name,
     color: zone.color,
-    typeLabel: t('components.camera_options.zone_entry_object'),
+    typeLabel: t('zones.entry.object'),
   })),
   ...cameraZones.value.alert.map((zone, index) => ({
     kind: 'alert' as const,
     index,
     name: zone.name,
     color: zone.color,
-    typeLabel: t('components.camera_options.zone_entry_alert'),
+    typeLabel: t('zones.entry.alert'),
   })),
   ...cameraZones.value.privacy.map((zone, index) => ({
     kind: 'privacy' as const,
     index,
     name: zone.name,
     color: '#333333',
-    typeLabel: t('components.camera_options.zone_entry_privacy'),
+    typeLabel: t('zones.entry.privacy'),
   })),
   ...cameraZones.value.lines.map((line, index) => ({
     kind: 'lines' as const,
     index,
     name: line.name,
     color: line.color,
-    typeLabel: t('components.camera_options.zone_entry_line'),
+    typeLabel: t('zones.entry.line'),
   })),
 ]);
 
 const ptzAutotrackLabels = computed(() => [
-  { label: t('components.automation_nodes.label_person'), value: 'person' },
-  { label: t('components.automation_nodes.label_vehicle'), value: 'vehicle' },
-  { label: t('components.automation_nodes.label_animal'), value: 'animal' },
+  { label: t('events.kind.person'), value: 'person' },
+  { label: t('events.kind.vehicle'), value: 'vehicle' },
+  { label: t('events.kind.animal'), value: 'animal' },
 ]);
 
 const ptzActiveHoursEnabled = computed(() => Boolean(cameraForm.value.ptzAutotrack?.activeHours));
@@ -2240,7 +2255,7 @@ const rtspAddresses = computed(() => streamAddresses('rtsp', settings.value?.str
 
 const onvifAddresses = computed(() => {
   const { onvif, onvifPort } = cameraForm.value.exportSettings;
-  return onvif && onvifPort ? [{ label: t('components.form.label.address'), url: `${serverHost.value}:${onvifPort}` }] : [];
+  return onvif && onvifPort ? [{ label: t('common.field.address'), url: `${serverHost.value}:${onvifPort}` }] : [];
 });
 
 const rtmpAddresses = computed(() =>
@@ -2292,7 +2307,7 @@ function updateNotificationSettings(patch: Partial<CameraNotificationSettings>) 
 }
 
 function pausedUntilHint(until: number | undefined, hint: string): string {
-  return until ? t('components.form.hint.paused_until', { time: formatDayTime(until, locale.value) }) : hint;
+  return until ? t('camera_settings.general.paused_until', { time: formatDayTime(until) }) : hint;
 }
 
 function updatePrivacy(patch: Partial<DBCamera['privacy']>) {
@@ -2323,8 +2338,8 @@ function updateSensorTriggers(selectedIds: string[]) {
 function deleteCamera() {
   dialog.openComponentDialog(DeleteCameraDialog, {
     data: {
-      title: t('components.dialog.title.confirm'),
-      confirmText: t('components.form.button.remove'),
+      title: t('common.message.confirm'),
+      confirmText: t('common.action.remove'),
       confirmButtonProps: {
         severity: 'danger',
       },
@@ -2340,7 +2355,7 @@ function deleteCamera() {
 
       if (withRecordings) {
         deleteCameraRecordings(cameraId, true).catch(() => {
-          toast.add({ severity: 'error', detail: t('components.toast.camera_recordings_not_deleted'), life: 5000 });
+          toast.add({ severity: 'error', detail: t('cameras.message.recordings_not_deleted'), life: 5000 });
         });
       }
 
@@ -2356,7 +2371,7 @@ function deleteCamera() {
 function openEditZoneDialog() {
   dialog.openComponentDialog<ZoneEditorProps>(ZoneEditorDialog, {
     data: {
-      title: t('components.zone_editor.edit_zones'),
+      title: t('zones.editor.edit'),
       loading: isLoading,
       contentProps: {
         cameraName: camera.value.name,
@@ -2370,13 +2385,13 @@ function openEditZoneDialog() {
 function openAspectRatioDialog() {
   dialog.openComponentDialog<AspectRatioProps>(AspectRatioDialog, {
     data: {
-      title: t('components.form.label.aspect_ratio'),
+      title: t('camera_settings.view.aspect_ratio'),
       contentProps: {
         camera: camera.value,
         current: cameraForm.value.interfaceSettings.aspectRatio,
         presets: aspectRatios.value,
       },
-      confirmText: t('components.form.button.apply'),
+      confirmText: t('common.action.apply'),
     },
     onConfirm: (newValue: string) => {
       cameraForm.value.interfaceSettings.aspectRatio = newValue as CameraAspectRatio;
@@ -2392,10 +2407,10 @@ function zoneMenuItems(row: HTMLElement): MenuItem[] {
   const entry = zoneEntries.value.find((item) => zoneEntryKey(item) === row.dataset.zoneEntry);
   if (!entry) return [];
   return [
-    { key: 'edit', label: t('components.form.button.edit'), icon: EditIcon, onClick: () => openEditZoneEntry(entry) },
+    { key: 'edit', label: t('common.action.edit'), icon: EditIcon, onClick: () => openEditZoneEntry(entry) },
     {
       key: 'delete',
-      label: t('components.camera_options.zone_entry_delete'),
+      label: t('common.action.delete'),
       icon: TrashIcon,
       disabled: zoneEntryDeleting.value,
       buttonProps: { severity: 'danger' },
@@ -2407,7 +2422,7 @@ function zoneMenuItems(row: HTMLElement): MenuItem[] {
 function openEditZoneEntry(entry: ZoneEntry) {
   dialog.openComponentDialog<ZoneEditorProps>(ZoneEditorDialog, {
     data: {
-      title: t('components.zone_editor.edit_zones'),
+      title: t('zones.editor.edit'),
       loading: isLoading,
       contentProps: {
         cameraName: camera.value.name,
@@ -2423,9 +2438,9 @@ function openEditZoneEntry(entry: ZoneEntry) {
 function confirmDeleteZoneEntry(entry: ZoneEntry) {
   dialog.openTextDialog({
     data: {
-      title: t('components.camera_options.zone_entry_delete'),
-      contentText: t('components.camera_options.zone_entry_delete_confirm'),
-      confirmText: t('components.form.button.remove'),
+      title: t('common.action.delete'),
+      contentText: t('zones.editor.delete_confirm'),
+      confirmText: t('common.action.remove'),
       confirmButtonProps: { severity: 'danger' },
       loading: zoneEntryDeleting,
     },

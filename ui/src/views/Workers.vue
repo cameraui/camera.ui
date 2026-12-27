@@ -1,6 +1,6 @@
 <template>
   <div>
-    <h1 v-if="!phoneChrome" class="page-title">{{ $t('views.workers.title') }}</h1>
+    <h1 v-if="!phoneChrome" class="page-title">{{ $t('navigation.page.workers') }}</h1>
 
     <CuiTopbarSlot position="left">
       <CuiTopbarBack fallback="/menu" />
@@ -12,17 +12,17 @@
 
     <div v-else class="flex flex-col w-full gap-6">
       <div>
-        <span class="card-title">{{ $t('views.workers.configuration') }}</span>
+        <span class="card-title">{{ $t('workers.settings.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <CuiToggleRow :label="$t('views.workers.enable_workers')" :hint="$t('views.workers.enable_workers_description')">
+              <CuiToggleRow :label="$t('workers.settings.enable')" :hint="$t('workers.settings.enable_hint')">
                 <ToggleSwitch :model-value="workersEnabled" :disabled="configSaving" @update:model-value="handleToggle" />
               </CuiToggleRow>
 
               <template v-if="workersEnabled">
                 <div class="flex flex-col field-gap">
-                  <label for="master-address" class="cui-label">{{ $t('views.workers.master_address') }}</label>
+                  <label for="master-address" class="cui-label">{{ $t('workers.settings.master_address') }}</label>
                   <Select
                     v-model="addressDraft"
                     input-id="master-address"
@@ -30,24 +30,24 @@
                     editable
                     option-label="label"
                     option-value="value"
-                    :placeholder="$t('views.workers.master_address_placeholder')"
+                    :placeholder="$t('workers.settings.master_address_placeholder')"
                     class="w-full"
                   />
                   <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
-                    {{ $t('views.workers.master_address_hint') }}
+                    {{ $t('workers.settings.master_address_hint') }}
                   </Message>
                 </div>
 
                 <div class="flex flex-col field-gap">
-                  <label for="leaf-port" class="cui-label">{{ $t('views.workers.leaf_port') }}</label>
+                  <label for="leaf-port" class="cui-label">{{ $t('workers.settings.connection_port') }}</label>
                   <InputNumber v-model="portDraft" input-id="leaf-port" :min="1024" :max="65535" :use-grouping="false" class="w-full" />
                   <Message v-if="portChanged && (workersConfig?.pairedWorkers ?? 0) > 0" severity="warn" variant="simple" size="small" class="cui-input-hint">
-                    {{ $t('views.workers.port_change_warning') }}
+                    {{ $t('workers.settings.port_change_warning') }}
                   </Message>
                 </div>
 
                 <div class="flex flex-row items-end justify-end">
-                  <Button class="cui-button-medium" :label="$t('views.workers.save')" :loading="configSaving" :disabled="!configDirty" @click="handleSaveConfig" />
+                  <Button class="cui-button-medium" :label="$t('common.action.save')" :loading="configSaving" :disabled="!configDirty" @click="handleSaveConfig" />
                 </div>
               </template>
             </div>
@@ -56,33 +56,33 @@
       </div>
 
       <Message v-if="workersEnabled && workersConfig?.acceptorError" severity="error" size="small" :closable="false">
-        {{ $t('views.workers.acceptor_error', { error: workersConfig.acceptorError }) }}
+        {{ $t('workers.page.connections_blocked', { error: workersConfig.acceptorError }) }}
       </Message>
 
       <div v-if="workersEnabled">
-        <span class="card-title">{{ $t('views.workers.workers') }}</span>
+        <span class="card-title">{{ $t('navigation.page.workers') }}</span>
         <CuiChartTable v-if="workers.length" :items="workers" :headers="workerHeaders" :chart-data="workerChartData" entry-menu />
         <Card v-else class="cui-card" :pt="{ root: { class: 'h-full' } }">
           <template #content>
             <div class="flex flex-col items-center justify-center gap-4 py-6">
               <i-icon-park-solid:circular-connection class="w-12 h-12 text-muted" />
-              <span class="text-muted text-sm">{{ $t('views.workers.no_workers') }}</span>
+              <span class="text-muted text-sm">{{ $t('workers.page.no_workers') }}</span>
             </div>
           </template>
         </Card>
       </div>
 
       <div v-if="workersEnabled && workers.length">
-        <span class="card-title">{{ $t('views.workers.camera_assignments') }}</span>
+        <span class="card-title">{{ $t('workers.assign.cameras') }}</span>
         <Card class="cui-card">
           <template #content>
-            <span class="text-sm block mb-6">{{ $t('views.workers.camera_assignments_description') }}</span>
+            <span class="text-sm block mb-6">{{ $t('workers.assign.cameras_description') }}</span>
             <CuiDataTable :value="cameras" :loading="camerasLoading" :pt="assignmentTablePt" striped-rows class="w-full">
               <template #loading>
                 <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
               </template>
               <template #empty>
-                <span class="text-muted text-sm">{{ $t('views.workers.no_cameras') }}</span>
+                <span class="text-muted text-sm">{{ $t('cameras.page.empty') }}</span>
               </template>
 
               <Column header="" header-class="p-2 w-5 max-w-5" class="p-2 w-5 max-w-5">
@@ -96,7 +96,7 @@
                 </template>
               </Column>
 
-              <Column field="name" sortable :header="$t('views.workers.camera')" header-class="p-2 w-full min-w-40" class="p-2 w-full min-w-40">
+              <Column field="name" sortable :header="$t('common.noun.camera')" header-class="p-2 w-full min-w-40" class="p-2 w-full min-w-40">
                 <template #body="{ data }">
                   <div class="flex items-center gap-1.5">
                     <RouterLink :to="cameraPath(data.name)" class="cui-row-link font-bold text-color text-sm">{{ data.name }}</RouterLink>
@@ -105,14 +105,14 @@
                 </template>
               </Column>
 
-              <Column :header="$t('views.workers.workers')" header-class="p-2" class="p-2">
+              <Column :header="$t('navigation.page.workers')" header-class="p-2" class="p-2">
                 <template #body="{ data }">
                   <Select
                     :model-value="cameraDraft(data).agentId"
                     :options="getWorkerOptions(data.workerAgentId)"
                     option-label="label"
                     option-value="value"
-                    :placeholder="$t('views.workers.local')"
+                    :placeholder="$t('workers.assign.local')"
                     class="w-64"
                     show-clear
                     :loading="isAssigning(data._id)"
@@ -122,9 +122,9 @@
                 </template>
               </Column>
 
-              <Column :header="$t('views.workers.fallback')" header-class="p-2" class="p-2">
+              <Column :header="$t('workers.assign.fallback')" header-class="p-2" class="p-2">
                 <template #body="{ data }">
-                  <span v-tooltip.top="cameraDraft(data).agentId ? $t('views.workers.fallback_hint') : $t('views.workers.fallback_no_worker')" class="inline-flex">
+                  <span v-tooltip.top="cameraDraft(data).agentId ? $t('workers.assign.fallback_hint') : $t('workers.assign.fallback_no_worker')" class="inline-flex">
                     <ToggleSwitch
                       :model-value="!cameraDraft(data).workerOnly"
                       :disabled="!cameraDraft(data).agentId || savingCameras"
@@ -135,23 +135,23 @@
               </Column>
             </CuiDataTable>
             <div class="flex flex-row justify-end mt-6">
-              <Button class="cui-button-medium" :label="$t('views.workers.save')" :loading="savingCameras" :disabled="!camerasDirty" @click="handleSaveCameras" />
+              <Button class="cui-button-medium" :label="$t('common.action.save')" :loading="savingCameras" :disabled="!camerasDirty" @click="handleSaveCameras" />
             </div>
           </template>
         </Card>
       </div>
 
       <div v-if="workersEnabled && workers.length">
-        <span class="card-title">{{ $t('views.workers.plugin_assignments') }}</span>
+        <span class="card-title">{{ $t('workers.assign.plugins') }}</span>
         <Card class="cui-card">
           <template #content>
-            <span class="text-sm block mb-6">{{ $t('views.workers.plugin_assignments_description') }}</span>
+            <span class="text-sm block mb-6">{{ $t('workers.assign.plugins_description') }}</span>
             <CuiDataTable :value="plugins" :loading="pluginsLoading" :pt="assignmentTablePt" striped-rows class="w-full">
               <template #loading>
                 <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
               </template>
               <template #empty>
-                <span class="text-muted text-sm">{{ $t('views.workers.no_plugins') }}</span>
+                <span class="text-muted text-sm">{{ $t('plugins.page.empty') }}</span>
               </template>
 
               <Column header="" header-class="p-2 w-5 max-w-5" class="p-2 w-5 max-w-5">
@@ -165,17 +165,17 @@
                 </template>
               </Column>
 
-              <Column field="displayName" sortable :header="$t('views.workers.plugin')" header-class="p-2 w-full min-w-40" class="p-2 w-full min-w-40">
+              <Column field="displayName" sortable :header="$t('common.noun.plugin')" header-class="p-2 w-full min-w-40" class="p-2 w-full min-w-40">
                 <template #body="{ data }">
                   <div class="flex flex-col">
                     <RouterLink :to="`/plugins/${data.pluginName}`" class="cui-row-link font-bold text-color text-sm w-fit">{{ data.displayName }}</RouterLink>
                     <span v-if="platformRequirement(data)" class="text-muted text-xs">{{ platformRequirement(data) }}</span>
-                    <span v-if="data.local" class="text-muted text-xs">{{ $t('views.workers.plugin_local') }}</span>
+                    <span v-if="data.local" class="text-muted text-xs">{{ $t('workers.assign.local_only') }}</span>
                   </div>
                 </template>
               </Column>
 
-              <Column :header="$t('views.workers.workers')" header-class="p-2" class="p-2">
+              <Column :header="$t('navigation.page.workers')" header-class="p-2" class="p-2">
                 <template #body="{ data }">
                   <Select
                     :model-value="pluginDraft(data).agentId"
@@ -183,7 +183,7 @@
                     option-label="label"
                     option-value="value"
                     option-disabled="disabled"
-                    :placeholder="$t('views.workers.local')"
+                    :placeholder="$t('workers.assign.local')"
                     class="w-64"
                     show-clear
                     :loading="isAssigningPlugin(data.pluginName)"
@@ -193,7 +193,7 @@
                 </template>
               </Column>
 
-              <Column :header="$t('views.workers.fallback')" header-class="p-2" class="p-2">
+              <Column :header="$t('workers.assign.fallback')" header-class="p-2" class="p-2">
                 <template #body="{ data }">
                   <span v-tooltip.top="pluginFallbackTooltip(data)" class="inline-flex">
                     <ToggleSwitch
@@ -206,84 +206,84 @@
               </Column>
             </CuiDataTable>
             <div class="flex flex-row justify-end mt-6">
-              <Button class="cui-button-medium" :label="$t('views.workers.save')" :loading="savingPlugins" :disabled="!pluginsDirty" @click="handleSavePlugins" />
+              <Button class="cui-button-medium" :label="$t('common.action.save')" :loading="savingPlugins" :disabled="!pluginsDirty" @click="handleSavePlugins" />
             </div>
           </template>
         </Card>
       </div>
 
       <div v-if="workersEnabled">
-        <span class="card-title">{{ $t('views.workers.pair_worker') }}</span>
+        <span class="card-title">{{ $t('workers.pairing.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.workers.pair_worker_description') }}</span>
+              <span class="text-sm">{{ $t('workers.pairing.description') }}</span>
 
               <div v-if="workers.length" class="flex flex-col field-gap">
-                <label for="pairing-replaces" class="cui-label">{{ $t('views.workers.replaces') }}</label>
+                <label for="pairing-replaces" class="cui-label">{{ $t('workers.pairing.replaces') }}</label>
                 <Select
                   v-model="replacesDraft"
                   input-id="pairing-replaces"
                   :options="replaceOptions"
                   option-label="label"
                   option-value="value"
-                  :placeholder="$t('views.workers.replaces_none')"
+                  :placeholder="$t('workers.pairing.replaces_none')"
                   class="w-full"
                   show-clear
                 />
                 <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
-                  {{ $t('views.workers.replaces_hint') }}
+                  {{ $t('workers.pairing.replaces_hint') }}
                 </Message>
               </div>
 
               <template v-if="pairing">
                 <div class="flex flex-col field-gap">
-                  <label class="cui-label">{{ $t('views.workers.pairing_code') }}</label>
+                  <label class="cui-label">{{ $t('workers.pairing.code') }}</label>
                   <InputGroup>
                     <InputText :model-value="pairing.code" readonly type="text" />
                     <CuiCopyAddon :value="pairing?.code" />
                   </InputGroup>
                   <Message v-if="pairingMinutesLeft > 0" severity="secondary" variant="simple" size="small" class="cui-input-hint">
-                    {{ $t('views.workers.pairing_expires', { minutes: pairingMinutesLeft }) }}
+                    {{ $t('workers.pairing.expires', { duration: formatUnit(pairingMinutesLeft, 'minute') }) }}
                   </Message>
                   <Message v-else severity="warn" variant="simple" size="small" class="cui-input-hint">
-                    {{ $t('views.workers.pairing_expired') }}
+                    {{ $t('workers.pairing.expired') }}
                   </Message>
                 </div>
 
                 <div class="flex flex-col field-gap">
-                  <label class="cui-label">{{ $t('views.workers.pairing_desktop_address') }}</label>
+                  <label class="cui-label">{{ $t('workers.pairing.desktop_address') }}</label>
                   <InputGroup>
                     <InputText :model-value="desktopWorkerAddress" readonly type="text" />
                     <CuiCopyAddon :value="desktopWorkerAddress" />
                   </InputGroup>
                   <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
-                    {{ $t('views.workers.pairing_desktop_address_hint') }}
+                    {{ $t('workers.pairing.desktop_address_hint') }}
                   </Message>
                 </div>
 
                 <div v-if="pairing.caFingerprint" class="flex flex-col field-gap">
-                  <label class="cui-label">{{ $t('views.workers.ca_fingerprint') }}</label>
+                  <label class="cui-label">{{ $t('workers.pairing.fingerprint') }}</label>
                   <span class="text-xs font-mono break-all">{{ pairing.caFingerprint }}</span>
                   <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
-                    {{ $t('views.workers.ca_fingerprint_hint') }}
+                    {{ $t('workers.pairing.fingerprint_hint') }}
                   </Message>
                 </div>
 
                 <div class="flex flex-col field-gap">
-                  <label class="cui-label">{{ $t('views.workers.pairing_snippet') }}</label>
+                  <label class="cui-label">{{ $t('workers.pairing.snippet') }}</label>
                   <InputGroup>
                     <Textarea :model-value="pairingSnippet" readonly auto-resize rows="3" wrap="off" class="font-mono text-xs" />
                     <CuiCopyAddon :value="pairingSnippet" />
                   </InputGroup>
                   <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
-                    {{ $t('views.workers.pairing_snippet_hint') }}
+                    {{ $t('workers.pairing.snippet_hint') }}
                   </Message>
                 </div>
               </template>
 
               <div class="flex flex-row items-end justify-end">
-                <Button class="cui-button-medium" :label="$t('views.workers.generate_code')" :loading="generatingCode" @click="handleCreatePairing" />
+                <Button class="cui-button-medium" :label="$t('workers.pairing.generate_code')" :loading="generatingCode" @click="handleCreatePairing" />
               </div>
             </div>
           </template>
@@ -306,10 +306,12 @@ import { PluginsQuery } from '@/api/routes/plugins.js';
 import { WorkersQuery } from '@/api/routes/workers.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
 import { cameraPath } from '@/common/entryMenu.js';
-import { formatCardTime, formatTimestamp } from '@/common/utils.js';
+import { formatCardTime, formatList, formatPercent, formatTimeWithSeconds, formatUnit } from '@/common/format.js';
+import { updateErrorText } from '@/common/updateError.js';
 
 import type { TableHeader } from '@/components/CuiChartTable/types.js';
 import type { EditWorkerProps, EditWorkerResult } from '@/components/CuiDialog/templates/EditWorker/types.js';
+import type { InterfaceTexts } from '@camera.ui/locales/interface';
 import type { PassThrough } from '@openvue/core';
 import type { CameraUiPlugin, DBCamera, PlacementInfo, WorkerInfo, WorkerPairingResponse } from '@shared/types';
 import type { ChartData } from 'chart.js';
@@ -353,6 +355,18 @@ const { mutateAsync: unassignPlugin } = workersQuery.unassignPluginQuery();
 const { mutateAsync: patchWorkerMutation } = workersQuery.patchWorkerQuery();
 const { data: frameLinks } = workersQuery.getFrameLinksQuery(() => Boolean(workersConfig.value?.enabled) && workers.value.length > 0);
 const { data: apiInfo } = apiQuery.apiInfoQuery();
+
+// the server's own words for why a worker is away, the rest is said by its state
+const STATE_REASONS: Record<string, keyof InterfaceTexts['workers']['state_reason']> = {
+  'answers do not arrive (lease fenced)': 'no_answers',
+  'not answering': 'not_answering',
+  'no heartbeat': 'not_answering',
+  'did not connect': 'not_connected',
+  'did not come back after the restart': 'not_back',
+  'restarting for an update': 'updating',
+  'went to sleep': 'asleep',
+  stopped: 'stopped',
+};
 
 const assignmentTablePt: PassThrough<DataTablePassThroughOptions> = {
   bodyRow: {
@@ -398,13 +412,13 @@ const pluginsDirty = computed(() => plugins.value.some((plugin) => !sameAssignme
 const frameLinkHints = computed(() => {
   const hints = new Map<string, string>();
   for (const link of frameLinks.value ?? []) {
-    const hint = t('views.workers.frame_link_hint', {
+    const hint = t('workers.page.frame_link_hint', {
       plugin: plugins.value.find((plugin) => plugin.pluginName === link.pluginName)?.displayName ?? link.pluginName,
-      pluginHost: hostName(link.pluginWorker),
-      types: link.sensorTypes.map((type) => t(`components.camera_options.sensor_type_${type}`)).join(', '),
+      host: hostName(link.pluginWorker),
+      types: formatList(link.sensorTypes.map((type) => t(`sensor_types.type.${type}`))),
     });
     const before = hints.get(link.cameraId);
-    hints.set(link.cameraId, before ? `${before} ${hint}` : hint);
+    hints.set(link.cameraId, before ? `${before}\n${hint}` : hint);
   }
   return hints;
 });
@@ -445,14 +459,14 @@ const workerHeaders = computed<TableHeader[]>(() => [
     },
     color: (item: WorkerInfo) => stateColor(item),
     tooltip(item: WorkerInfo) {
-      if (item.state === 'online' && !item.update?.updating && isBehind(item)) return t('views.workers.version_mismatch', { version: item.version || '?' });
+      if (item.state === 'online' && !item.update?.updating && isBehind(item)) return t('workers.update.needed', { version: item.version || '?' });
       return stateLabel(item);
     },
   },
   {
     type: 'category',
     field: 'name',
-    name: t('views.workers.name'),
+    name: t('common.field.name'),
     sortable: true,
     columnProps: {
       headerClass: 'w-40 min-w-40 max-w-40',
@@ -465,7 +479,7 @@ const workerHeaders = computed<TableHeader[]>(() => [
   {
     type: 'category',
     field: (item: WorkerInfo) => stateLabel(item),
-    name: t('views.workers.status'),
+    name: t('common.field.status'),
     sortable: true,
     tooltip: (item: WorkerInfo) => stateDetail(item),
     columnProps: {
@@ -476,7 +490,7 @@ const workerHeaders = computed<TableHeader[]>(() => [
   {
     type: 'category',
     field: (item: WorkerInfo) => workloadSummary(item),
-    name: t('views.workers.workloads'),
+    name: t('workers.page.workloads'),
     sortable: true,
     sortValue: (item: WorkerInfo) => item.workloads?.filter((workload) => workload.phase === 'running').length,
     tooltip: (item: WorkerInfo) => workloadDetail(item),
@@ -489,12 +503,12 @@ const workerHeaders = computed<TableHeader[]>(() => [
   {
     type: 'category',
     field: (item: WorkerInfo) => (item.version ? `v${item.version}` : '—'),
-    name: t('views.workers.version'),
+    name: t('common.field.version'),
     sortable: true,
     sortValue: (item: WorkerInfo) => item.version,
     hint: (item: WorkerInfo) => {
       if (!item.version || !isBehind(item) || !masterVersion.value) return undefined;
-      return { icon: UpdateAvailableIcon, tooltip: t('views.workers.version_update', { version: masterVersion.value }), class: 'text-green-500' };
+      return { icon: UpdateAvailableIcon, tooltip: t('workers.update.available', { version: masterVersion.value }), class: 'text-green-500' };
     },
     asChip: true,
     columnProps: {
@@ -505,7 +519,7 @@ const workerHeaders = computed<TableHeader[]>(() => [
   {
     type: 'category',
     field: (item: WorkerInfo) => (item.platform ? [item.platform.os, item.platform.arch, item.platform.libc].filter(Boolean).join('/') : '—'),
-    name: t('views.workers.platform'),
+    name: t('workers.page.platform'),
     sortable: true,
     sortValue: (item: WorkerInfo) => item.platform?.os,
     asChip: true,
@@ -517,7 +531,7 @@ const workerHeaders = computed<TableHeader[]>(() => [
   {
     type: 'category',
     field: (item: WorkerInfo) => item.pid?.toString() ?? '—',
-    name: t('views.workers.pid'),
+    name: t('common.field.process_id'),
     sortable: true,
     sortValue: (item: WorkerInfo) => item.pid,
     columnProps: {
@@ -527,8 +541,8 @@ const workerHeaders = computed<TableHeader[]>(() => [
   },
   {
     type: 'category',
-    field: (item: WorkerInfo) => (item.cpuLoad !== undefined ? `${item.cpuLoad}%` : '—'),
-    name: t('views.workers.cpu'),
+    field: (item: WorkerInfo) => (item.cpuLoad !== undefined ? formatPercent(Number(item.cpuLoad) / 100, 2) : '—'),
+    name: t('common.field.cpu'),
     asChip: true,
     sortable: true,
     sortValue: (item: WorkerInfo) => item.cpuLoad,
@@ -548,8 +562,8 @@ const workerHeaders = computed<TableHeader[]>(() => [
   },
   {
     type: 'category',
-    field: (item: WorkerInfo) => (item.memLoad !== undefined ? `${item.memLoad}%` : '—'),
-    name: t('views.workers.memory'),
+    field: (item: WorkerInfo) => (item.memLoad !== undefined ? formatPercent(Number(item.memLoad) / 100, 2) : '—'),
+    name: t('common.field.memory'),
     asChip: true,
     sortable: true,
     sortValue: (item: WorkerInfo) => item.memLoad,
@@ -577,7 +591,7 @@ const workerHeaders = computed<TableHeader[]>(() => [
       {
         icon: EditIcon,
         buttonProps: { severity: 'secondary' },
-        tooltip: () => t('views.workers.edit_worker'),
+        tooltip: () => t('workers.page.edit'),
         action: (item: WorkerInfo) => handleEditWorker(item),
       },
       {
@@ -593,14 +607,14 @@ const workerHeaders = computed<TableHeader[]>(() => [
         buttonProps: { severity: 'secondary' },
         loading: (item: WorkerInfo) => workersRestarting.value.includes(item.name),
         disabled: (item: WorkerInfo) => !reachable(item) || item.update?.updating === true,
-        tooltip: () => t('views.workers.restart_worker'),
+        tooltip: () => t('workers.page.restart'),
         action: (item: WorkerInfo) => handleRestartWorker(item.name, item.agentId),
       },
       {
         icon: RemoveIcon,
         buttonProps: { severity: 'danger' },
         loading: (item: WorkerInfo) => workersRemoving.value.includes(item.agentId),
-        tooltip: () => t('views.workers.remove_worker'),
+        tooltip: () => t('workers.delete.title'),
         action: (item: WorkerInfo) => handleRemoveWorker(item),
       },
     ],
@@ -653,8 +667,8 @@ function handleEditWorker(worker: WorkerInfo) {
 
   dialog.openComponentDialog<EditWorkerProps>(EditWorkerDialog, {
     data: {
-      title: t('views.workers.edit_worker'),
-      confirmText: t('views.workers.save'),
+      title: t('workers.page.edit'),
+      confirmText: t('common.action.save'),
       contentProps: {
         currentName: worker.name,
         addresses: worker.addresses ?? [],
@@ -704,23 +718,23 @@ function stateColor(worker: WorkerInfo): string {
 function stateShort(worker: WorkerInfo): string {
   switch (worker.state) {
     case 'online':
-      return t('views.workers.online');
+      return t('common.state.online');
     case 'expected':
-      return t('views.workers.state_expected');
+      return t('workers.state.expected');
     case 'unreachable':
-      return t('views.workers.state_unreachable_short');
+      return t('workers.state.unreachable');
     case 'restarting':
-      return t('views.workers.state_restarting');
+      return t('workers.state.restarting');
     case 'outdated':
-      return t('views.workers.state_outdated_short');
+      return t('workers.state.outdated');
     case 'releasing':
-      return t('views.workers.state_releasing');
+      return t('workers.state.releasing');
     case 'released':
-      return t('views.workers.state_released');
+      return t('workers.state.released');
     case 'conflict':
-      return t('views.workers.state_conflict_short');
+      return t('workers.state.conflict');
     default:
-      return t('views.workers.offline');
+      return t('common.state.offline');
   }
 }
 
@@ -728,16 +742,16 @@ function stateLabel(worker: WorkerInfo): string {
   const since = worker.stateSince ? formatCardTime(worker.stateSince) : undefined;
   switch (worker.state) {
     case 'online':
-      return updateLabel(worker) ?? t('views.workers.online');
+      return updateLabel(worker) ?? t('common.state.online');
     case 'unreachable':
-      if (worker.stateReason?.startsWith('answers do not arrive')) return t('views.workers.state_no_answers');
-      return since ? t('views.workers.state_unreachable', { time: since }) : stateShort(worker);
+      if (worker.stateReason?.startsWith('answers do not arrive')) return t('workers.state_detail.no_answers');
+      return since ? t('workers.state_detail.unreachable', { time: since }) : stateShort(worker);
     case 'offline':
-      return since ? t('views.workers.state_offline', { time: since }) : stateShort(worker);
+      return since ? t('workers.state_detail.offline', { time: since }) : stateShort(worker);
     case 'outdated':
-      return t('views.workers.state_outdated', { version: worker.version ?? '?' });
+      return t('workers.state_detail.outdated', { version: worker.version ?? '?' });
     case 'conflict':
-      return t('views.workers.state_conflict', { name: worker.name });
+      return t('workers.state_detail.conflict', { name: worker.name });
     default:
       return stateShort(worker);
   }
@@ -745,30 +759,31 @@ function stateLabel(worker: WorkerInfo): string {
 
 function stateDetail(worker: WorkerInfo): string | undefined {
   const parts: string[] = [];
-  if (worker.stateReason && worker.state !== 'online') parts.push(worker.stateReason.charAt(0).toUpperCase() + worker.stateReason.slice(1));
+  const reason = STATE_REASONS[worker.stateReason ?? ''];
+  if (reason && worker.state !== 'online') parts.push(t(`workers.state_reason.${reason}`));
   if (worker.stateUntil && worker.stateUntil > now.value.getTime()) {
-    parts.push(t('views.workers.state_moves_at', { time: formatTimestamp(worker.stateUntil).formattedTime }));
+    parts.push(t('workers.state_detail.moves_at', { time: formatTimeWithSeconds(worker.stateUntil) }));
   }
   const last = worker.update?.lastResult;
   if (last && last.result !== 'applied') {
-    const key = last.result === 'rolled-back' ? 'views.workers.update_rolled_back' : 'views.workers.update_swap_failed';
+    const key = last.result === 'rolled-back' ? 'workers.update.rolled_back' : 'workers.update.not_applied';
     parts.push(t(key, { version: last.target, reason: last.reason ?? '?' }));
   }
-  if (worker.update?.error) parts.push(t('views.workers.update_failed', { error: worker.update.error }));
-  return parts.length ? parts.join('. ') : undefined;
+  if (worker.update?.error) parts.push(t('workers.update.failed', { error: updateErrorText(worker.update) }));
+  return parts.length ? parts.join('\n') : undefined;
 }
 
 function updateLabel(worker: WorkerInfo): string | undefined {
   if (!worker.update?.updating) return undefined;
   switch (worker.update.phase) {
     case 'installing':
-      return t('views.workers.update_installing');
+      return t('workers.update.installing');
     case 'staged':
-      return t('views.workers.update_staged');
+      return t('workers.update.staged');
     case 'restarting':
-      return t('views.workers.update_restarting');
+      return t('workers.update.restarting');
     default:
-      return t('views.workers.updating');
+      return t('workers.update.running');
   }
 }
 
@@ -787,7 +802,7 @@ function workloadSummary(worker: WorkerInfo): string {
 function workloadDetail(worker: WorkerInfo): string | undefined {
   const lines = (worker.workloads ?? []).map((workload) => {
     const failure = workload.failure ? ` (${workload.failure.message})` : '';
-    return `${workloadName(workload.key)}: ${t(`views.workers.workload_${workload.phase}`)}${failure}`;
+    return `${workloadName(workload.key)}: ${t(`workers.workload.${workload.phase}`)}${failure}`;
   });
   return lines.length ? lines.join(', ') : undefined;
 }
@@ -803,7 +818,7 @@ function optionLabel(worker: WorkerInfo, ...notes: string[]): string {
 
 function placementTooltip(placement: PlacementInfo | undefined, version?: string): string {
   const until = placement?.phase === 'held' ? workers.value.find((worker) => worker.agentId === placement.host)?.stateUntil : undefined;
-  const label = placementLabel(placement, { until, version }) ?? t('views.workers.not_running');
+  const label = placementLabel(placement, { until, version }) ?? t('workers.page.not_running');
   const detail = placementDetail(placement);
   return detail ? `${label}: ${detail}` : label;
 }
@@ -826,8 +841,8 @@ function placementColor(placement: PlacementInfo | undefined): string {
 }
 
 function pluginFallbackTooltip(plugin: CameraUiPlugin): string {
-  if (!pluginDraft(plugin).agentId) return t('views.workers.fallback_no_worker');
-  return plugin.compatible ? t('views.workers.fallback_hint') : t('views.workers.fallback_unavailable');
+  if (!pluginDraft(plugin).agentId) return t('workers.assign.fallback_no_worker');
+  return plugin.compatible ? t('workers.assign.fallback_hint') : t('workers.assign.fallback_unavailable');
 }
 
 function pluginInstallVersion(pluginName: string): string | undefined {
@@ -840,13 +855,13 @@ function pluginInstallVersion(pluginName: string): string | undefined {
 }
 
 function movingText(name: string, agentId: string | null): string {
-  return agentId ? t('views.workers.moving', { name, host: hostName(agentId) }) : t('views.workers.moving_local', { name });
+  return agentId ? t('workers.move.running', { name, host: hostName(agentId) }) : t('workers.move.running_local', { name });
 }
 
 function updateTooltip(item: WorkerInfo): string {
-  if (item.update?.updating) return updateLabel(item) ?? t('views.workers.updating');
-  if (!masterVersion.value) return t('views.workers.update_worker_short');
-  return t('views.workers.update_worker', { version: masterVersion.value });
+  if (item.update?.updating) return updateLabel(item) ?? t('workers.update.running');
+  if (!masterVersion.value) return t('workers.update.action_short');
+  return t('workers.update.action', { version: masterVersion.value });
 }
 
 async function handleUpdateWorker(agentId: string) {
@@ -882,7 +897,7 @@ function getValidAgentId(agentId?: string) {
 }
 
 function hostName(agentId?: string): string {
-  if (!agentId) return t('views.workers.local');
+  if (!agentId) return t('workers.assign.local');
   const worker = workers.value.find((entry) => entry.agentId === agentId);
   if (!worker) return agentId;
   return worker.state === 'online' ? worker.name : `${worker.name}, ${stateShort(worker)}`;
@@ -916,7 +931,7 @@ function getPluginWorkerOptions(plugin: CameraUiPlugin) {
     .map((worker) => {
       const compatible = isPluginCompatibleWithWorker(plugin, worker);
       return {
-        label: optionLabel(worker, compatible ? '' : t('views.workers.incompatible')),
+        label: optionLabel(worker, compatible ? '' : t('workers.assign.incompatible')),
         value: worker.agentId,
         disabled: !compatible,
       };
@@ -973,19 +988,21 @@ function handleSavePlugins() {
       from: hostName(savedAssignment(plugin).agentId ?? undefined),
       to: hostName(pluginDraft(plugin).agentId ?? undefined),
     }));
-  if (!moves.length) {
+  const [first] = moves;
+  if (!first) {
     savePlugins();
     return;
   }
 
   dialog.openTextDialog({
     data: {
-      title: moves.length > 1 ? t('views.workers.move_plugins') : t('views.workers.move_plugin'),
-      confirmText: t('views.workers.move'),
+      title: t('workers.move.title', { count: moves.length }),
+      confirmText: t('workers.move.action'),
       contentText:
         moves.length > 1
-          ? t('views.workers.move_plugins_confirm', { plugins: moves.map((move) => t('views.workers.move_plugin_item', move)).join(', ') })
-          : t('views.workers.move_plugin_confirm', moves[0]!),
+          ? [t('workers.move.confirm_many'), '', ...moves.map(({ plugin, from, to }) => `- ${t('workers.move.item', { plugin, from, to })}`)].join('\n')
+          : t('workers.move.confirm', { plugin: first.plugin, from: first.from, to: first.to }),
+      markdown: moves.length > 1,
     },
     dialogSize: {
       desktop: {
@@ -1089,9 +1106,9 @@ async function handleToggle(enabled: boolean) {
     if (!addressDraft.value) {
       dialog.openTextDialog({
         data: {
-          title: t('views.workers.enable_workers'),
-          contentText: t('views.workers.address_required'),
-          confirmText: t('views.workers.ok'),
+          title: t('workers.settings.enable'),
+          contentText: t('workers.settings.address_required'),
+          confirmText: t('workers.settings.ok'),
         },
       });
       return;
@@ -1116,9 +1133,9 @@ async function handleSaveConfig() {
 function handleRemoveWorker(worker: WorkerInfo) {
   dialog.openTextDialog({
     data: {
-      title: t('views.workers.remove_worker'),
-      confirmText: t('views.workers.remove'),
-      contentText: t('views.workers.remove_worker_confirm', { name: worker.name }),
+      title: t('workers.delete.title'),
+      confirmText: t('common.action.remove'),
+      contentText: t('workers.delete.confirm', { name: worker.name }),
       confirmButtonProps: { severity: 'danger' },
     },
     // width:auto would stretch the dialog to the text, up to 1000px
@@ -1186,7 +1203,7 @@ watch(workers, (list) => {
     toast.add({
       severity: 'error',
       summary: worker.name,
-      detail: t('views.workers.update_failed', { error }),
+      detail: t('workers.update.failed', { error: updateErrorText(worker.update ?? {}) }),
       life: 6000,
     });
   }

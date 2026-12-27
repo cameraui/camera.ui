@@ -8,7 +8,7 @@
       as="div"
       class="flex flex-col field-gap"
     >
-      <label for="username" class="cui-label">{{ $t('components.form.label.username') }}</label>
+      <label for="username" class="cui-label">{{ $t('common.field.username') }}</label>
       <InputGroup>
         <InputText v-bind="field" :invalid="errors.length > 0" :loading="isLoading" type="text" />
       </InputGroup>
@@ -19,7 +19,7 @@
     </Field>
 
     <Field v-if="asksCurrentPassword" v-slot="{ field, errors }" v-model="currentPassword" name="currentPassword" as="div" class="flex flex-col field-gap">
-      <label for="currentPassword" class="cui-label">{{ $t('components.form.label.current_password') }}</label>
+      <label for="currentPassword" class="cui-label">{{ $t('account.password.current') }}</label>
       <InputGroup>
         <Password :invalid="errors.length > 0" v-bind="field" :loading="isLoading" :feedback="false" toggle-mask />
       </InputGroup>
@@ -30,7 +30,7 @@
     </Field>
 
     <Field v-if="ownAccount" v-slot="{ field, errors }" v-model="userData.password" name="password" as="div" class="flex flex-col field-gap">
-      <label for="password" class="cui-label">{{ $t('components.form.label.new_password') }}</label>
+      <label for="password" class="cui-label">{{ $t('account.password.new') }}</label>
       <InputGroup>
         <Password :invalid="errors.length > 0" v-bind="field" :loading="isLoading" :feedback="false" toggle-mask />
       </InputGroup>
@@ -41,7 +41,7 @@
     </Field>
 
     <Field v-if="ownAccount" v-slot="{ field, errors }" v-model="userData.passwordConfirm" name="passwordConfirm" as="div" class="flex flex-col field-gap">
-      <label for="passwordConfirm" class="cui-label">{{ $t('components.form.label.new_password_confirm') }}</label>
+      <label for="passwordConfirm" class="cui-label">{{ $t('account.password.confirm') }}</label>
       <InputGroup>
         <Password :invalid="errors.length > 0" v-bind="field" :loading="isLoading" :feedback="false" toggle-mask />
       </InputGroup>
@@ -52,11 +52,13 @@
     </Field>
 
     <Field v-if="user?.role !== 'master'" v-slot="{ errors }" :model-value="userData.role" name="role" as="div" class="flex flex-col field-gap">
-      <label for="role" class="cui-label">{{ $t('components.form.label.role') }}</label>
+      <label for="role" class="cui-label">{{ $t('account.user.role') }}</label>
       <InputGroup>
         <Select
           :model-value="user?.role ?? userData.role"
           :options="roles"
+          option-label="label"
+          option-value="value"
           :invalid="errors.length > 0"
           :loading="isLoading"
           type="text"
@@ -81,7 +83,6 @@ import { userCreateSchema, userPatchSchema } from '@/schemas/users.schema.js';
 
 import type { CustomDialogComponent, DialogRefProps } from '@/composables/useCuiDialog.js';
 import type { CreateUserInput, PatchUserInput } from '@/schemas/users.schema.js';
-import type { DBRoles } from '@shared/types';
 import type { UserFormProps } from './types.js';
 
 const usersQuery = new UsersQuery();
@@ -113,8 +114,8 @@ const { user } = toRefs(props);
 const formRef = useTemplateRef<InstanceType<typeof Form>>('formRef');
 const userData = ref<Partial<CreateUserInput | PatchUserInput>>({});
 const currentPassword = ref('');
-const roles = ref<DBRoles[]>(['user', 'admin']);
 
+const roles = computed(() => (['user', 'admin'] as const).map((role) => ({ label: t(`account.role.${role}`), value: role })));
 const isLoading = computed(() => Boolean(dialogRefProps.loading?.value || addLoading.value || patchLoading.value));
 
 async function onConfirm(): Promise<void | null> {
@@ -122,7 +123,7 @@ async function onConfirm(): Promise<void | null> {
 
   if (!result?.valid) {
     log.error('Validation failed', result);
-    toast.add({ severity: 'error', detail: t('components.toast.validation_failed'), life: 3000 });
+    toast.add({ severity: 'error', detail: t('common.message.validation_failed'), life: 3000 });
     return null;
   }
 

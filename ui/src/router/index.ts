@@ -185,6 +185,7 @@ export const routes: RouteRecordRaw[] = [
     component: Home,
     meta: {
       name: 'home',
+      titleKey: 'navigation.page.home',
       auth: {
         requiresAuth: true,
         role: 'user',
@@ -221,6 +222,7 @@ export const routes: RouteRecordRaw[] = [
     component: Cameras,
     meta: {
       name: 'cameras',
+      titleKey: 'common.noun.cameras',
       auth: {
         requiresAuth: true,
         role: 'user',
@@ -257,6 +259,7 @@ export const routes: RouteRecordRaw[] = [
     component: Assistant,
     meta: {
       name: 'assistant',
+      titleKey: 'common.noun.assistant',
       auth: {
         requiresAuth: true,
         role: 'user',
@@ -294,6 +297,7 @@ export const routes: RouteRecordRaw[] = [
     component: Sensors,
     meta: {
       name: 'sensors',
+      titleKey: 'common.noun.sensors',
       auth: {
         requiresAuth: true,
         role: 'admin',
@@ -330,6 +334,7 @@ export const routes: RouteRecordRaw[] = [
     component: Camera,
     meta: {
       name: 'camera',
+      titleKey: 'common.noun.camera',
       auth: {
         requiresAuth: true,
         role: 'user',
@@ -352,6 +357,7 @@ export const routes: RouteRecordRaw[] = [
     component: Camview,
     meta: {
       name: 'camview',
+      titleKey: 'navigation.page.camview',
       auth: {
         requiresAuth: true,
         role: 'user',
@@ -404,6 +410,7 @@ export const routes: RouteRecordRaw[] = [
     component: Recordings,
     meta: {
       name: 'recordings',
+      titleKey: 'common.noun.recordings',
       auth: {
         requiresAuth: true,
         role: 'user',
@@ -441,6 +448,7 @@ export const routes: RouteRecordRaw[] = [
     component: Floorplan,
     meta: {
       name: 'floorplan',
+      titleKey: 'navigation.page.floorplan',
       auth: {
         requiresAuth: true,
         role: 'user',
@@ -480,6 +488,7 @@ export const routes: RouteRecordRaw[] = [
     component: About,
     meta: {
       name: 'about',
+      titleKey: 'navigation.page.about',
       auth: {
         requiresAuth: true,
         role: 'user',
@@ -502,6 +511,7 @@ export const routes: RouteRecordRaw[] = [
     component: Notifications,
     meta: {
       name: 'notifications',
+      titleKey: 'common.noun.notifications',
       auth: {
         requiresAuth: true,
         role: 'user',
@@ -527,6 +537,7 @@ export const routes: RouteRecordRaw[] = [
     component: Faces,
     meta: {
       name: 'faces',
+      titleKey: 'common.noun.faces',
       auth: {
         requiresAuth: true,
         role: 'admin',
@@ -564,6 +575,7 @@ export const routes: RouteRecordRaw[] = [
     component: Training,
     meta: {
       name: 'training',
+      titleKey: 'navigation.page.training',
       auth: {
         requiresAuth: true,
         role: 'admin',
@@ -603,6 +615,7 @@ export const routes: RouteRecordRaw[] = [
     component: Plugins,
     meta: {
       name: 'plugins',
+      titleKey: 'common.noun.plugins',
       auth: {
         requiresAuth: true,
         role: 'admin',
@@ -639,6 +652,7 @@ export const routes: RouteRecordRaw[] = [
     component: Plugin,
     meta: {
       name: 'plugin',
+      titleKey: 'common.noun.plugin',
       auth: {
         requiresAuth: true,
         role: 'admin',
@@ -660,6 +674,7 @@ export const routes: RouteRecordRaw[] = [
     component: Plugin,
     meta: {
       name: 'plugin',
+      titleKey: 'common.noun.plugin',
       auth: {
         requiresAuth: true,
         role: 'admin',
@@ -681,6 +696,7 @@ export const routes: RouteRecordRaw[] = [
     component: Metrics,
     meta: {
       name: 'metrics',
+      titleKey: 'navigation.page.metrics',
       auth: {
         requiresAuth: true,
         role: 'admin',
@@ -721,6 +737,7 @@ export const routes: RouteRecordRaw[] = [
     component: Updates,
     meta: {
       name: 'updates',
+      titleKey: 'navigation.page.updates',
       auth: {
         requiresAuth: true,
         role: 'admin',
@@ -756,6 +773,7 @@ export const routes: RouteRecordRaw[] = [
     component: Logs,
     meta: {
       name: 'logs',
+      titleKey: 'navigation.page.logs',
       auth: {
         requiresAuth: true,
         role: 'admin',
@@ -793,6 +811,7 @@ export const routes: RouteRecordRaw[] = [
     component: Console,
     meta: {
       name: 'console',
+      titleKey: 'navigation.page.console',
       auth: {
         requiresAuth: true,
         role: 'user',
@@ -830,6 +849,7 @@ export const routes: RouteRecordRaw[] = [
     component: Terminal,
     meta: {
       name: 'terminal',
+      titleKey: 'navigation.page.terminal',
       disabledInElectron: true,
       auth: {
         requiresAuth: true,
@@ -868,6 +888,7 @@ export const routes: RouteRecordRaw[] = [
     component: Automations,
     meta: {
       name: 'automations',
+      titleKey: 'common.noun.automations',
       auth: {
         requiresAuth: true,
         role: 'admin',
@@ -904,6 +925,7 @@ export const routes: RouteRecordRaw[] = [
     component: Automation,
     meta: {
       name: 'automation',
+      titleKey: 'common.noun.automation',
       auth: {
         requiresAuth: true,
         role: 'admin',
@@ -926,6 +948,7 @@ export const routes: RouteRecordRaw[] = [
     component: Instances,
     meta: {
       name: 'instances',
+      titleKey: 'navigation.page.instances',
       auth: {
         requiresAuth: true,
         role: 'admin',
@@ -962,6 +985,7 @@ export const routes: RouteRecordRaw[] = [
     component: Workers,
     meta: {
       name: 'workers',
+      titleKey: 'navigation.page.workers',
       auth: {
         requiresAuth: true,
         role: 'admin',
@@ -998,6 +1022,7 @@ export const routes: RouteRecordRaw[] = [
     component: Menu,
     meta: {
       name: 'menu',
+      titleKey: 'navigation.page.menu',
       auth: {
         requiresAuth: true,
         role: 'user',
@@ -1026,6 +1051,7 @@ export const routes: RouteRecordRaw[] = [
     component: Settings,
     meta: {
       name: 'settings',
+      titleKey: 'common.section.settings',
       path: '/settings/account',
       auth: {
         requiresAuth: true,
@@ -1052,6 +1078,7 @@ export const routes: RouteRecordRaw[] = [
         component: SettingsList,
         meta: {
           name: 'settings',
+          titleKey: 'common.section.settings',
           auth: {
             requiresAuth: true,
             role: 'user',
@@ -1070,7 +1097,8 @@ export const routes: RouteRecordRaw[] = [
         component: SettingsAccount,
         meta: {
           name: 'account',
-          description: 'account_description',
+          titleKey: 'common.noun.account',
+          descriptionKey: 'navigation.page_description.account',
           auth: {
             requiresAuth: true,
             role: 'user',
@@ -1096,7 +1124,8 @@ export const routes: RouteRecordRaw[] = [
         component: SettingsAppearance,
         meta: {
           name: 'appearance',
-          description: 'appearance_description',
+          titleKey: 'navigation.page.appearance',
+          descriptionKey: 'navigation.page_description.appearance',
           auth: {
             requiresAuth: true,
             role: 'user',
@@ -1122,7 +1151,8 @@ export const routes: RouteRecordRaw[] = [
         component: SettingsUsers,
         meta: {
           name: 'user',
-          description: 'user_description',
+          titleKey: 'navigation.page.users',
+          descriptionKey: 'navigation.page_description.users',
           auth: {
             requiresAuth: true,
             role: 'admin',
@@ -1148,7 +1178,8 @@ export const routes: RouteRecordRaw[] = [
         component: SettingsNotifications,
         meta: {
           name: 'notifications',
-          description: 'notifications_description',
+          titleKey: 'common.noun.notifications',
+          descriptionKey: 'navigation.page_description.notifications',
           auth: {
             requiresAuth: true,
             role: 'user',
@@ -1174,7 +1205,8 @@ export const routes: RouteRecordRaw[] = [
         component: SettingsPermissions,
         meta: {
           name: 'permissions',
-          description: 'permissions_description',
+          titleKey: 'navigation.page.permissions',
+          descriptionKey: 'navigation.page_description.permissions',
           auth: {
             requiresAuth: true,
             role: 'user',
@@ -1200,7 +1232,8 @@ export const routes: RouteRecordRaw[] = [
         component: SettingsRecordings,
         meta: {
           name: 'recordings',
-          description: 'recordings_description',
+          titleKey: 'common.noun.recordings',
+          descriptionKey: 'navigation.page_description.recordings',
           auth: {
             requiresAuth: true,
             role: 'admin',
@@ -1226,7 +1259,8 @@ export const routes: RouteRecordRaw[] = [
         component: SettingsRemote,
         meta: {
           name: 'remote',
-          description: 'remote_access_description',
+          titleKey: 'navigation.page.remote_access',
+          descriptionKey: 'navigation.page_description.remote_access',
           auth: {
             requiresAuth: true,
             role: 'admin',
@@ -1252,7 +1286,8 @@ export const routes: RouteRecordRaw[] = [
         component: SettingsStreaming,
         meta: {
           name: 'streaming',
-          description: 'streaming_description',
+          titleKey: 'navigation.page.streaming',
+          descriptionKey: 'navigation.page_description.streaming',
           auth: {
             requiresAuth: true,
             role: 'admin',
@@ -1278,7 +1313,8 @@ export const routes: RouteRecordRaw[] = [
         component: SettingsMqtt,
         meta: {
           name: 'mqtt',
-          description: 'mqtt_description',
+          titleKey: 'navigation.page.mqtt',
+          descriptionKey: 'navigation.page_description.mqtt',
           auth: {
             requiresAuth: true,
             role: 'admin',
@@ -1304,7 +1340,8 @@ export const routes: RouteRecordRaw[] = [
         component: SettingsAssistant,
         meta: {
           name: 'assistant',
-          description: 'assistant_description',
+          titleKey: 'common.noun.assistant',
+          descriptionKey: 'navigation.page_description.assistant',
           auth: {
             requiresAuth: true,
             role: 'admin',
@@ -1330,7 +1367,8 @@ export const routes: RouteRecordRaw[] = [
         component: SettingsBackup,
         meta: {
           name: 'backup',
-          description: 'backup_description',
+          titleKey: 'navigation.page.backup',
+          descriptionKey: 'navigation.page_description.backup',
           auth: {
             requiresAuth: true,
             role: 'admin',
@@ -1356,7 +1394,8 @@ export const routes: RouteRecordRaw[] = [
         component: SettingsSystem,
         meta: {
           name: 'system',
-          description: 'system_description',
+          titleKey: 'common.noun.system',
+          descriptionKey: 'navigation.page_description.system',
           auth: {
             requiresAuth: true,
             role: 'admin',

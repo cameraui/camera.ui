@@ -1,12 +1,5 @@
 <template>
-  <Button
-    v-tooltip.top="t('views.home_dashboard.camera_options')"
-    rounded
-    size="small"
-    severity="secondary"
-    :aria-label="t('views.home_dashboard.camera_options')"
-    @click="menuRef?.toggleMenu($event)"
-  >
+  <Button v-tooltip.top="t('home.camera.options')" rounded size="small" severity="secondary" :aria-label="t('home.camera.options')" @click="menuRef?.toggleMenu($event)">
     <template #icon>
       <i-mdi:tune-variant />
     </template>
@@ -48,10 +41,10 @@ const group = computed(() => [props.camera._id, ...(props.widget.cameras ?? []).
 const items = computed<MenuItem[]>(() => {
   const fits = FITS.map(([option, icon]) => ({
     key: `fit-${option}`,
-    group: t('views.camview.card_fit'),
+    group: t('live.picture.fit'),
     icon,
-    label: t(`views.camview.card_fit_${option}`),
-    description: t(`views.camview.card_fit_${option}_info`),
+    label: t(`live.fit.${option}`),
+    description: t(`live.fit.${option}_hint`),
     active: fit.value === option,
     onClick: () => emit('update', { fit: option }),
   }));
@@ -63,7 +56,7 @@ const items = computed<MenuItem[]>(() => {
       : [];
   const cameras = props.cameras.map((entry) => ({
     key: `camera-${entry._id}`,
-    group: t('views.home_dashboard.camera_group'),
+    group: t('home.camera.members'),
     icon: CameraIcon,
     label: entry.name,
     description: entry.roomId ? props.roomNames.get(entry.roomId) : undefined,

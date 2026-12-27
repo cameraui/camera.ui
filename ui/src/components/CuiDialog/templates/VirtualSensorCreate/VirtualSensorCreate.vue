@@ -1,7 +1,7 @@
 <template>
   <Form ref="formRef" class="flex flex-col gap-4 w-full" :validation-schema="validationSchema">
     <Field v-slot="{ errors }" :model-value="type" name="type" as="div" class="flex flex-col field-gap">
-      <label for="virtualSensorType" class="cui-label">{{ $t('components.form.label.type') }}</label>
+      <label for="virtualSensorType" class="cui-label">{{ $t('common.field.type') }}</label>
       <Select
         id="virtualSensorType"
         :model-value="type"
@@ -19,14 +19,8 @@
     </Field>
 
     <Field v-slot="{ field, errors }" v-model.trim="name" name="name" as="div" class="flex flex-col field-gap">
-      <label for="virtualSensorName" class="cui-label">{{ $t('components.form.label.name') }}</label>
-      <InputText
-        id="virtualSensorName"
-        v-bind="field"
-        :invalid="errors.length > 0"
-        class="w-full"
-        :placeholder="$t('components.camera_options.virtual_sensor_name_placeholder')"
-      />
+      <label for="virtualSensorName" class="cui-label">{{ $t('common.field.name') }}</label>
+      <InputText id="virtualSensorName" v-bind="field" :invalid="errors.length > 0" class="w-full" :placeholder="$t('sensors.virtual.name_placeholder')" />
 
       <Transition name="fade">
         <ErrorMessage name="name" class="cui-input-error" />
@@ -42,12 +36,12 @@
     <CuiVirtualDeviceField v-model="device" :devices="devices" />
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ $t('components.form.label.room') }}</label>
+      <label class="cui-label">{{ $t('common.noun.room') }}</label>
       <CuiRoomSelect v-model="roomId" />
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.sensors.room_hint') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('sensors.assign.room_hint') }}</Message>
     </div>
 
-    <CuiToggleRow :label="$t('views.sensors.exposed')" :hint="$t('views.sensors.exposed_hint')">
+    <CuiToggleRow :label="$t('sensors.expose.sensor')" :hint="$t('sensors.expose.sensor_hint')">
       <ToggleSwitch v-model="exposed" />
     </CuiToggleRow>
   </Form>
@@ -91,7 +85,7 @@ const roomId = ref<string | null>(null);
 
 const { data: catalog } = new RoomsQuery().getRoomsQuery();
 
-const typeOptions = computed(() => VIRTUAL_SENSOR_TYPES.map((sensorType) => ({ label: t(`components.camera_options.sensor_type_${sensorType}`), value: sensorType })));
+const typeOptions = computed(() => VIRTUAL_SENSOR_TYPES.map((sensorType) => ({ label: t(`sensor_types.type.${sensorType}`), value: sensorType })));
 
 function defaultCapabilities(sensorType: VirtualSensorType): string[] {
   return [...(VIRTUAL_SENSOR_CAPABILITIES[sensorType]?.defaults ?? [])];
@@ -124,7 +118,7 @@ defineExpose<CustomDialogComponent>({
     const result = await formRef.value?.validate();
 
     if (!result?.valid || isIncompleteChoice(device.value)) {
-      toast.add({ severity: 'error', detail: t('components.toast.validation_failed'), life: 3000 });
+      toast.add({ severity: 'error', detail: t('common.message.validation_failed'), life: 3000 });
       return null;
     }
 

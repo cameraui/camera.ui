@@ -49,7 +49,7 @@
     :hero-toned="state.mode === 'on' && !state.until"
     @open="detailsRef?.toggle($event)"
   >
-    <p v-if="state.mode === 'na'" class="home-action__hint">{{ t(`views.home_dashboard.actions.na_hint.${state.reason}`) }}</p>
+    <p v-if="state.mode === 'na'" class="home-action__hint">{{ t(`quick_actions.unavailable.${state.reason!}_hint`) }}</p>
     <CuiTileAction v-else-if="state.pending" class="home-action__wide" show-label :icon="SpinnerIcon" :label="busyText(state)" :interactive="false" />
     <template v-else-if="state.mode === 'idle'">
       <CuiTileHoldAction
@@ -57,7 +57,7 @@
         class="home-action__wide"
         show-label
         :icon="look.goIcon"
-        :label="`${say(action, 'go_short')} · ${durationLabel(state.minutes)}`"
+        :label="`${say(action, 'start')} · ${durationLabel(state.minutes)}`"
         :aria-label="goLabel(action, state.minutes)"
         :guarded="look.hold"
         interactive
@@ -65,7 +65,7 @@
         @hint="pillHint = $event"
       />
       <div v-else class="home-action__durations">
-        <span class="home-action__for">{{ say(action, 'go_for') }}</span>
+        <span class="home-action__for">{{ say(action, 'start_for_label') }}</span>
         <div class="home-action__buttons">
           <CuiTileHoldAction
             v-for="minutes in state.durations"
@@ -90,7 +90,7 @@
           class="home-action__wide home-action__tone"
           show-label
           :icon="look.backIcon"
-          :label="say(action, state.mode === 'partial' && !narrow ? 'back_all' : 'back')"
+          :label="say(action, state.mode === 'partial' && !narrow ? 'end_all' : 'end')"
           :color="look.color"
           @click="back(action)"
         />
@@ -100,14 +100,14 @@
           show-label
           :icon="PlusIcon"
           :label="durationLabel(EXTEND_MINUTES)"
-          :aria-label="t('views.home_dashboard.actions.extend')"
+          :aria-label="t('quick_actions.menu.extend')"
           @click="extend(action)"
         />
         <CuiTileHoldAction
           v-if="state.mode === 'partial' && !narrow"
           class="home-action__extend"
           show-label
-          :label="say(action, 'go_all')"
+          :label="say(action, 'start_all')"
           :aria-label="goLabel(action, state.minutes)"
           :guarded="look.hold"
           interactive
@@ -127,6 +127,7 @@
 import PlusIcon from '~icons/mdi/plus';
 import SpinnerIcon from '~icons/svg-spinners/ring-resize';
 
+import { formatDayTime } from '@/common/format.js';
 import CuiPopoverSheet from '@/components/CuiPopoverSheet/CuiPopoverSheet.vue';
 import CuiTileAction from '@/components/CuiSensorTile/frame/CuiTileAction.vue';
 import CuiTileCard from '@/components/CuiSensorTile/frame/CuiTileCard.vue';
@@ -145,7 +146,7 @@ import type { CuiHomeActionCardProps } from './types.js';
 const props = defineProps<CuiHomeActionCardProps>();
 
 const { t } = useI18n();
-const { say, goLabel, durationLabel, heroLeft, clock, countText, busyText, camerasText, lineOf, summaryOf } = useActionText();
+const { say, goLabel, durationLabel, heroLeft, countText, busyText, camerasText, lineOf, summaryOf } = useActionText();
 const { states, go, back, extend, pressOf } = useHomeActions(() => props);
 
 const WIDE_ROW = 300;
@@ -164,7 +165,7 @@ const look = computed(() => HOME_ACTION_LOOKS[action.value]);
 const lit = computed(() => isActionOn(state.value));
 const icon = computed(() => (lit.value ? look.value.onIcon : look.value.icon));
 const title = computed(() => say(action.value, 'title'));
-const holdText = computed(() => t('views.home_dashboard.actions.recording.hold'));
+const holdText = computed(() => t('quick_actions.recording.hold_hint'));
 const press = computed(() => pressOf(state.value));
 const wide = computed(() => width.value >= WIDE_ROW);
 const tappable = computed(() => props.row && !wide.value && !!press.value);
@@ -182,8 +183,8 @@ const heroNote = computed(() => {
   if (mode === 'idle') return cameras.length ? camerasText(state.value) : undefined;
   if (mode === 'partial') return say(action.value, 'on');
   if (mode !== 'on') return undefined;
-  if (until) return t('views.home_dashboard.actions.until', { time: clock(until) });
-  return since ? t('views.home_dashboard.actions.since', { time: clock(since) }) : undefined;
+  if (until) return t('quick_actions.menu.until', { time: formatDayTime(until) });
+  return since ? t('quick_actions.menu.since', { time: formatDayTime(since) }) : undefined;
 });
 
 const {
@@ -205,7 +206,7 @@ const menuItems = computed<MenuItem[]>(() => {
   return [
     {
       key: 'back',
-      label: say(action.value, mode === 'partial' ? 'back_all' : 'back'),
+      label: say(action.value, mode === 'partial' ? 'end_all' : 'end'),
       icon: look.value.backIcon,
       hide: !!pending || mode === 'na' || mode === 'idle',
       onClick: () => back(action.value),

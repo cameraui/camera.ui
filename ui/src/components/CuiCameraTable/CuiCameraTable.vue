@@ -20,7 +20,7 @@
         </template>
       </Column>
 
-      <Column field="name" :header="$t('components.camera_table.name')" class="w-full max-w-0 p-0 pl-4">
+      <Column field="name" :header="$t('common.field.name')" class="w-full max-w-0 p-0 pl-4">
         <template #body="{ data: camera }">
           <div class="w-full h-full cursor-pointer truncate pr-4 py-3" @click="$router.push(`/cameras/${encodeURIComponent(camera.name)}`)">{{ camera.name }}</div>
         </template>
@@ -76,15 +76,15 @@ function getStatusSeverity(status: StreamStatus): 'success' | 'warn' | 'danger' 
 function getStatusLabel(status: StreamStatus): string {
   switch (status) {
     case 'connected':
-      return t('components.camera_table.online');
+      return t('common.state.online');
     case 'connecting':
-      return t('components.camera_table.connecting');
+      return t('cameras.state.connecting');
     case 'error':
-      return t('components.camera_table.error');
+      return t('common.state.error');
     case 'partial':
-      return t('components.camera_table.partial');
+      return t('cameras.state.partial');
     default:
-      return t('components.camera_table.idle');
+      return t('cameras.state.idle');
   }
 }
 

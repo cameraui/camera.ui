@@ -13,7 +13,7 @@ export interface ClimateTargets {
 export interface CuiClimateDialProps {
   range: ValueRange;
   activity: ClimateActivity;
-  unit?: string;
+  percent?: boolean;
   value?: string;
   reading?: string;
   current?: number;

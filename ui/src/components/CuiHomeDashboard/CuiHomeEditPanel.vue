@@ -1,7 +1,7 @@
 <template>
   <CuiEditPanel
     v-model="visible"
-    :title="t('views.home_dashboard.library')"
+    :title="t('home.library.title')"
     :floating
     :right
     :top
@@ -16,9 +16,9 @@
         <InputIcon>
           <i-carbon:search class="w-4 h-4" />
         </InputIcon>
-        <InputText v-model.trim="search" :placeholder="t('views.home_dashboard.library_search')" class="w-full" />
+        <InputText v-model.trim="search" :placeholder="t('home.library.search')" class="w-full" />
       </IconField>
-      <span class="cui-edit-panel__hint">{{ floating ? t('views.home_dashboard.library_hint_drag') : t('views.home_dashboard.library_hint_tap') }}</span>
+      <span class="cui-edit-panel__hint">{{ floating ? t('home.library.drag_hint') : t('home.library.tap_hint') }}</span>
 
       <section v-for="section in filtered" :key="section.key" class="flex flex-col gap-1">
         <h3 class="cui-edit-panel__heading">{{ section.label }}</h3>
@@ -39,24 +39,24 @@
             <span class="block truncate text-sm font-semibold text-color">{{ item.label }}</span>
             <span v-if="item.detail" class="block truncate text-xs text-muted">{{ item.detail }}</span>
           </span>
-          <span v-if="item.shown" class="text-xs text-muted shrink-0">{{ t('views.home_dashboard.on_page') }}</span>
+          <span v-if="item.shown" class="text-xs text-muted shrink-0">{{ t('home.library.on_page') }}</span>
           <i-mdi:drag v-else class="cui-edit-panel__grip" />
         </button>
       </section>
 
-      <span v-if="!filtered.length" class="text-sm text-muted text-center py-4">{{ t('views.home_dashboard.library_empty') }}</span>
+      <span v-if="!filtered.length" class="text-sm text-muted text-center py-4">{{ t('common.message.no_matches') }}</span>
     </template>
 
     <template v-else>
       <slot name="page" />
-      <CuiToggleRow :label="t('views.home_dashboard.show_dock')" :hint="t('views.home_dashboard.show_dock_hint')">
+      <CuiToggleRow :label="t('home.edit.show_categories')" :hint="t('home.edit.show_categories_hint')">
         <ToggleSwitch :model-value="showsDock(page)" @update:model-value="emit('show-dock', $event)" />
       </CuiToggleRow>
-      <CuiToggleRow v-if="isRoomPage(page.id)" :label="t('views.home_dashboard.auto_add')" :hint="t('views.home_dashboard.auto_add_hint')">
+      <CuiToggleRow v-if="isRoomPage(page.id)" :label="t('home.edit.new_devices')" :hint="t('home.edit.new_devices_hint')">
         <ToggleSwitch :model-value="page.autoAdd" @update:model-value="emit('auto-add', $event)" />
       </CuiToggleRow>
-      <Button severity="danger" outlined fluid :label="t('views.home_dashboard.clear_page')" @click="emit('clear')" />
-      <Button v-if="page.id !== HOME_PAGE" severity="danger" outlined fluid :label="t('views.home_dashboard.reset_page')" @click="emit('reset')" />
+      <Button severity="danger" outlined fluid :label="t('home.edit.clear_page')" @click="emit('clear')" />
+      <Button v-if="page.id !== HOME_PAGE" severity="danger" outlined fluid :label="t('home.edit.reset_page')" @click="emit('reset')" />
     </template>
   </CuiEditPanel>
 </template>
@@ -77,8 +77,8 @@ const tab = ref<'widgets' | 'page'>('widgets');
 const search = ref('');
 
 const tabs = computed(() => [
-  { value: 'widgets', label: t('views.home_dashboard.tab_widgets') },
-  { value: 'page', label: t('views.home_dashboard.tab_page') },
+  { value: 'widgets', label: t('home.library.title') },
+  { value: 'page', label: t('home.edit.page') },
 ]);
 
 const filtered = computed(() => {

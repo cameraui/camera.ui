@@ -13,6 +13,7 @@ import { useAllSensors } from '@camera.ui/browser';
 
 import CuiSensorTile from '@/components/CuiSensorTile/CuiSensorTile.vue';
 import { hasSensorTile } from '@/components/CuiSensorTile/tiles.js';
+import { haText } from './texts.js';
 
 import type { SensorTileSize } from '@/components/CuiSensorTile/types.js';
 import type { HaSensorCardConfig, HomeAssistant } from './types.js';
@@ -45,9 +46,9 @@ const size = computed<SensorTileSize>(() => {
 const boxHeight = computed(() => (props.fill ? '100%' : MASONRY_HEIGHT[size.value]));
 
 const problem = computed(() => {
-  if (!props.config.sensor) return 'Pick a sensor in the card settings';
-  if (!sensor.value) return isLoading.value ? '' : 'This sensor no longer exists';
-  if (!hasSensorTile(sensor.value.type)) return 'This sensor has no card in camera.ui';
+  if (!props.config.sensor) return haText('problem.no_sensor');
+  if (!sensor.value) return isLoading.value ? '' : haText('problem.sensor_gone');
+  if (!hasSensorTile(sensor.value.type)) return haText('problem.sensor_unsupported');
   return '';
 });
 

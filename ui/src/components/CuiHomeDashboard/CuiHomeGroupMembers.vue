@@ -1,12 +1,5 @@
 <template>
-  <Button
-    v-tooltip.top="t('views.home_dashboard.group_members')"
-    rounded
-    size="small"
-    severity="secondary"
-    :aria-label="t('views.home_dashboard.group_members')"
-    @click="popoverRef?.toggle($event)"
-  >
+  <Button v-tooltip.top="t('home.group.members')" rounded size="small" severity="secondary" :aria-label="t('home.group.members')" @click="popoverRef?.toggle($event)">
     <template #icon>
       <i-mdi:format-list-bulleted />
     </template>
@@ -17,7 +10,7 @@
       <InputText
         :model-value="name ?? ''"
         :placeholder
-        :aria-label="t('views.home_dashboard.group_name')"
+        :aria-label="t('home.group.name')"
         @change="emit('update', { name: ($event.target as HTMLInputElement).value.trim() || undefined })"
       />
       <ul class="flex flex-col gap-1">
@@ -29,7 +22,7 @@
             rounded
             severity="secondary"
             class="cui-icon-md"
-            :aria-label="t('views.home_dashboard.group_take_out', { name: sensor.displayName.value })"
+            :aria-label="t('home.group.take_out', { name: sensor.displayName.value })"
             @click="emit('take', sensor.id)"
           >
             <template #icon>

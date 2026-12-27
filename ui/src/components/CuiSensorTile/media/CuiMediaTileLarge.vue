@@ -1,7 +1,7 @@
 <template>
   <CuiTilePanel fit :icon :title="name" :state="headline" :color :active="lit" :offline="!online">
     <template v-if="hasPower" #actions>
-      <CuiTileButton :icon="PowerIcon" :label="t('components.sensor_tile.power')" :color :active="on" :interactive @click="toggle" />
+      <CuiTileButton :icon="PowerIcon" :label="t('sensor_controls.tile.toggle')" :color :active="on" :interactive @click="toggle" />
     </template>
 
     <div class="flex flex-col items-center gap-4">
@@ -17,7 +17,7 @@
           v-if="hasVolume && !disabled"
           class="flex-1"
           :value="ratio"
-          :label="muted ? t('components.sensor_tile.muted') : `${percent} %`"
+          :label="muted ? t('sensor_states.mediaPlayer.muted') : formatPercent(percent / 100)"
           :aria-label="propertyLabel(MediaPlayerProperty.Volume)"
           :color
           :disabled="!interactive"
@@ -26,7 +26,7 @@
         />
         <div v-else-if="hasVolume" class="flex flex-col gap-1 flex-1">
           <span class="text-xs font-medium text-muted">{{ propertyLabel(MediaPlayerProperty.Volume) }}</span>
-          <span class="text-sm font-semibold tabular-nums">{{ percent }} %</span>
+          <span class="text-sm font-semibold tabular-nums">{{ formatPercent(percent / 100) }}</span>
         </div>
         <CuiTileButton
           v-if="hasMute"
@@ -67,6 +67,7 @@ import PowerIcon from '~icons/lucide/power';
 import VolumeIcon from '~icons/mdi/volume-high';
 import MuteIcon from '~icons/mdi/volume-off';
 
+import { formatPercent } from '@/common/format.js';
 import { sensorIcon } from '@/common/sensorDisplay.js';
 
 import CuiLevelBar from '../frame/CuiLevelBar.vue';
@@ -120,7 +121,7 @@ const MAX_SOURCE_BUTTONS = 4;
 
 const icon = computed(() => sensorIcon(props.sensor.type, props.sensor));
 const headline = computed(() => {
-  if (!online.value) return t('connection.offline');
+  if (!online.value) return t('common.state.offline');
   return lit.value && sourceLabel.value ? `${stateWord.value} · ${sourceLabel.value}` : stateWord.value;
 });
 </script>

@@ -3,30 +3,30 @@
     <span class="text-sm text-muted">{{ source }}</span>
 
     <div class="flex flex-col field-gap">
-      <label for="adoptName" class="cui-label">{{ device ? $t('views.sensors.device_name') : $t('components.camera_options.sensor_display_name') }}</label>
+      <label for="adoptName" class="cui-label">{{ device ? $t('sensors.device.name') : $t('sensors.edit.name') }}</label>
       <InputText id="adoptName" v-model.trim="name" class="w-full" />
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ $t('components.form.label.room') }}</label>
+      <label class="cui-label">{{ $t('common.noun.room') }}</label>
       <CuiRoomSelect v-model="roomId" :new-room="area" />
       <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ roomHint }}</Message>
     </div>
 
     <div v-if="!device" class="flex flex-col field-gap">
-      <label class="cui-label">{{ $t('views.sensors.assigned_cameras') }}</label>
+      <label class="cui-label">{{ $t('sensors.assign.cameras') }}</label>
       <MultiSelect
         v-model="assignedCameraIds"
         :options="cameraOptions"
         option-label="label"
         option-value="value"
-        :placeholder="$t('views.sensors.assigned_cameras_placeholder')"
+        :placeholder="$t('sensors.assign.cameras_placeholder')"
         class="w-full"
       />
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.sensors.assigned_cameras_hint') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('sensors.assign.cameras_hint') }}</Message>
     </div>
 
-    <CuiToggleRow :label="$t('views.sensors.exposed')" :hint="$t('views.sensors.exposed_hint')">
+    <CuiToggleRow :label="$t('sensors.expose.sensor')" :hint="$t('sensors.expose.sensor_hint')">
       <ToggleSwitch v-model="exposed" />
     </CuiToggleRow>
   </div>
@@ -53,13 +53,11 @@ const assignedCameraIds = ref<string[]>([]);
 const exposed = ref(false);
 
 const source = computed(() =>
-  props.device
-    ? t('views.sensors.adopt_device_source', { count: props.items.length, plugin: props.pluginName })
-    : t('views.sensors.adopt_source', { plugin: props.pluginName }),
+  props.device ? t('sensors.adopt.device_source', { count: props.items.length, plugin: props.pluginName }) : t('sensors.adopt.source', { plugin: props.pluginName }),
 );
 const roomHint = computed(() => {
-  if (area) return t('views.sensors.adopt_room_area', { plugin: props.pluginName, area });
-  return props.device ? t('views.sensors.device_room_hint') : t('views.sensors.room_hint');
+  if (area) return t('sensors.adopt.room_area', { plugin: props.pluginName, area });
+  return props.device ? t('sensors.assign.device_room_hint') : t('sensors.assign.room_hint');
 });
 
 whenever(

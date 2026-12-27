@@ -70,6 +70,7 @@ const { jammed, wantsLocked, color, stateText, lock, unlock, retry } = useLock((
 const { waiting, failed, note } = useTileWait(() => (props.variant === 'key' ? props.sensor : undefined));
 
 const ACTIONS = { jammed: 'retry', locked: 'unlock', unlocked: 'lock' } as const;
+const ACTION_LABELS = { retry: 'common.action.retry', unlock: 'sensor_controls.lock.unlock', lock: 'sensor_controls.lock.lock' } as const;
 const ACTION_ICONS = { retry: RetryIcon, unlock: UnlockIcon, lock: LockIcon };
 
 const name = computed(() => props.sensor.displayName.value);
@@ -78,10 +79,10 @@ const interactive = computed(() => !props.disabled && online.value);
 const locked = computed(() => wantsLocked.value && !jammed.value);
 const icon = computed(() => (jammed.value ? LockAlertIcon : locked.value ? LockIcon : UnlockIcon));
 const mode = computed(() => (jammed.value ? 'jammed' : locked.value ? 'locked' : 'unlocked'));
-const keyLabel = computed(() => t(`views.home_dashboard.groups.locks.key_${mode.value}`, { name: name.value }));
+const keyLabel = computed(() => t(`home_groups.locks.member_${mode.value}`, { name: name.value }));
 const action = computed(() => ACTIONS[mode.value]);
-const actionLabel = computed(() => t(`components.sensor_tile.${action.value}`));
-const actionAria = computed(() => t(`views.home_dashboard.groups.locks.${action.value}_name`, { name: name.value }));
+const actionLabel = computed(() => t(ACTION_LABELS[action.value]));
+const actionAria = computed(() => t(`home_groups.locks.${action.value}_one`, { name: name.value }));
 const state = computed(() => {
   const door = props.door && doorText(props.door, t);
   return door ? `${stateText.value} · ${door}` : stateText.value;

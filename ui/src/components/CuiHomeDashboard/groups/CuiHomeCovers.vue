@@ -10,7 +10,7 @@
     :offline
     :hero
     :summary
-    :hero-note="narrow && percent ? t('views.home_dashboard.groups.covers.open_note') : undefined"
+    :hero-note="narrow && percent ? t('home_groups.covers.open_after_percent') : undefined"
     extra-shows-hero
     @open="listRef?.toggle($event)"
   >
@@ -50,8 +50,8 @@
         v-if="layout !== 'keys'"
         class="home-covers__level"
         :value="level"
-        :label="`${percent} %`"
-        :aria-label="t('views.home_dashboard.groups.covers.position_all')"
+        :label="formatPercent(percent / 100)"
+        :aria-label="t('home_groups.covers.position_all')"
         :color
         :disabled="!interactive"
         @input="inputLevel"
@@ -60,15 +60,15 @@
       <CuiTileAction
         :class="{ 'home-covers__key--pressed': pressed === 'up' }"
         :icon="UpIcon"
-        :label="t('views.home_dashboard.groups.covers.open_all')"
+        :label="t('home_groups.covers.open_all')"
         :interactive
         v-on="listeners('up')"
       />
-      <CuiTileAction v-if="canStop" :icon="StopIcon" :label="t('views.home_dashboard.groups.covers.stop_all')" :interactive @click="stopAll" />
+      <CuiTileAction v-if="canStop" :icon="StopIcon" :label="t('home_groups.covers.stop_all')" :interactive @click="stopAll" />
       <CuiTileAction
         :class="{ 'home-covers__key--pressed': pressed === 'down' }"
         :icon="DownIcon"
-        :label="t('views.home_dashboard.groups.covers.close_all')"
+        :label="t('home_groups.covers.close_all')"
         :interactive
         v-on="listeners('down')"
       />
@@ -99,6 +99,7 @@ import DownIcon from '~icons/lucide/chevrons-down';
 import UpIcon from '~icons/lucide/chevrons-up';
 import StopIcon from '~icons/lucide/square';
 
+import { formatPercent } from '@/common/format.js';
 import { sensorIcon, sensorTypeIcon } from '@/common/sensorDisplay.js';
 import CuiPopoverSheet from '@/components/CuiPopoverSheet/CuiPopoverSheet.vue';
 import { useMovePress } from '@/components/CuiSensorTile/cover/useMovePress.js';
@@ -168,10 +169,10 @@ const icon = computed(() => {
   const lead = open.value[0] ?? members.value[0];
   return kinds.size === 1 && lead ? sensorIcon(SensorType.Cover, lead) : sensorTypeIcon(SensorType.Cover, open.value.length > 0);
 });
-const hero = computed(() => (percent.value ? `${percent.value} %` : t('views.home_dashboard.groups.covers.closed')));
+const hero = computed(() => (percent.value ? formatPercent(percent.value / 100) : t('home_groups.covers.closed')));
 const summary = computed(() => {
   if (held.value !== undefined) return hero.value;
-  return props.disabled && positioned.value.length && percent.value ? `${stateText.value} · ${percent.value} %` : undefined;
+  return props.disabled && positioned.value.length && percent.value ? `${stateText.value} · ${formatPercent(percent.value / 100)}` : undefined;
 });
 const layout = computed(() => {
   if (!positioned.value.length) return 'keys';

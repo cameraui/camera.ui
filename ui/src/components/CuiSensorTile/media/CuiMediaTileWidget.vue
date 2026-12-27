@@ -12,14 +12,14 @@
     @open="emit('expand', $event)"
   >
     <template v-if="hasPower && !disabled" #actions>
-      <ToggleSwitch :model-value="on" :disabled="!interactive" :aria-label="t('components.sensor_tile.power')" @update:model-value="toggle" />
+      <ToggleSwitch :model-value="on" :disabled="!interactive" :aria-label="t('sensor_controls.tile.toggle')" @update:model-value="toggle" />
     </template>
 
     <template v-if="!disabled" #default="{ form }">
       <CuiLevelBar
         v-if="form === 'tall' && hasVolume"
         :value="ratio"
-        :label="muted ? t('components.sensor_tile.muted') : `${percent} %`"
+        :label="muted ? t('sensor_states.mediaPlayer.muted') : formatPercent(percent / 100)"
         :aria-label="propertyLabel(MediaPlayerProperty.Volume)"
         :color
         :disabled="!interactive"
@@ -34,6 +34,7 @@
 <script setup lang="ts">
 import { MediaPlayerProperty } from '@camera.ui/sdk';
 
+import { formatPercent } from '@/common/format.js';
 import { sensorIcon } from '@/common/sensorDisplay.js';
 
 import CuiLevelBar from '../frame/CuiLevelBar.vue';

@@ -1,5 +1,5 @@
 <template>
-  <div class="home-climate-modes" role="group" :aria-label="t('views.home_dashboard.groups.climate.modes')">
+  <div class="home-climate-modes" role="group" :aria-label="t('home_groups.climate.mode_all')">
     <button
       v-for="option in options"
       :key="option.value"

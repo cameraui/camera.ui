@@ -1,5 +1,6 @@
 import { haProxyPath } from '@/connection/modes/ha.js';
-import { APPEARANCE_FIELD, editorEntryId, serverLabel } from './editorForm.js';
+import { appearanceField, editorEntryId, serverLabel } from './editorForm.js';
+import { fieldLabel, haOptions } from './texts.js';
 import { entryIds } from './types.js';
 
 import type { HaForm } from './editorForm.js';
@@ -10,20 +11,7 @@ interface ViewOption {
   label: string;
 }
 
-const LABELS: Record<string, string> = {
-  entry: 'camera.ui server',
-  view: 'camera.ui view',
-  rearrange: 'Rearrange button',
-  activity_mode: 'Activity mode',
-  appearance: 'Appearance',
-};
-
-const ACTIVITY_MODES: ViewOption[] = [
-  { value: 'per-camera', label: 'Per Camera' },
-  { value: 'always-on', label: 'Always On' },
-  { value: 'activity', label: 'Activity' },
-  { value: 'standby', label: 'Standby' },
-];
+const LABEL = fieldLabel({ entry: 'server', view: 'view', rearrange: 'rearrange', activity_mode: 'activity_mode', appearance: 'appearance' });
 
 class CameraUiViewCardEditor extends HTMLElement {
   private config: HaViewCardConfig | null = null;
@@ -90,11 +78,11 @@ class CameraUiViewCardEditor extends HTMLElement {
         : []),
       { name: 'view', required: true, selector: { select: { mode: 'dropdown', options: this.options } } },
       { name: 'rearrange', selector: { boolean: {} } },
-      { name: 'activity_mode', selector: { select: { mode: 'dropdown', options: ACTIVITY_MODES } } },
-      APPEARANCE_FIELD,
+      { name: 'activity_mode', selector: { select: { mode: 'dropdown', options: haOptions('activity_mode', ['per-camera', 'always-on', 'activity', 'standby']) } } },
+      appearanceField(),
     ];
     this.form.data = { rearrange: true, activity_mode: 'per-camera', appearance: 'default', ...this.config };
-    this.form.computeLabel = (schema) => LABELS[schema.name] ?? schema.name;
+    this.form.computeLabel = LABEL;
   }
 }
 

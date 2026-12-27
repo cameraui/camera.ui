@@ -54,7 +54,7 @@ const { name, online, interactive } = useTileSensor(props);
 const { busy, error, color, commands, fanSpeeds, fanSpeed, stateText, command, setFanSpeed, commandLabel } = useRobot(() => props.sensor);
 
 const icon = computed(() => sensorIcon(props.sensor.type, props.sensor));
-const typeLabel = computed(() => t(`components.camera_options.sensor_type_${props.sensor.type}`));
+const typeLabel = computed(() => t(`sensor_types.type.${props.sensor.type}`));
 const main = computed(() => mainCommand(commands.value, busy.value));
 const canDock = computed(() => commands.value.includes(VacuumCommand.Dock));
 </script>

@@ -2,8 +2,8 @@
   <CuiTileWidget
     :icon
     :title="name"
-    :state="hint ? t('components.sensor_tile.hold_to_sound') : typeLabel"
-    :summary="hint ? t('components.sensor_tile.hold_to_sound') : stateText"
+    :state="hint ? t('sensor_controls.siren.hold_to_sound') : typeLabel"
+    :summary="hint ? t('sensor_controls.siren.hold_to_sound') : stateText"
     :color
     :active
     :offline="!online"
@@ -23,7 +23,7 @@
       <CuiTileHoldAction
         show-label
         :icon="active ? SilenceIcon : SoundIcon"
-        :label="t(`components.sensor_tile.${active ? 'silence' : 'sound'}`)"
+        :label="t(`sensor_controls.siren.${active ? 'silence' : 'sound'}`)"
         :color
         :active
         :guarded="!active"
@@ -60,5 +60,5 @@ const { active, color, hasVolume, ratio, stateText, setActive, inputVolume, comm
 
 const hint = ref(false);
 const icon = computed(() => sensorIcon(props.sensor.type, props.sensor));
-const typeLabel = computed(() => t(`components.camera_options.sensor_type_${props.sensor.type}`));
+const typeLabel = computed(() => t(`sensor_types.type.${props.sensor.type}`));
 </script>

@@ -1,7 +1,7 @@
 <template>
   <Panel
     v-if="variables.length"
-    :header="t('components.automation_nodes.available_variables')"
+    :header="t('automations.step.variables')"
     toggleable
     collapsed
     :pt="{ root: { class: 'border-0' }, header: { class: 'py-1.5 px-0 text-xs' }, content: { class: 'px-0 py-2' }, headerActions: { class: 'flex' } }"

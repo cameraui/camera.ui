@@ -17,22 +17,17 @@ export interface CuiAutomationCategoryChipProps {
   category?: string;
 }
 
-export interface AutomationCategoryMeta {
-  icon: Component;
-  labelKey: string;
-}
-
-export const AUTOMATION_CATEGORY_META: Record<AutomationCategory, AutomationCategoryMeta> = {
-  notification: { icon: NotificationIcon, labelKey: 'components.automation_store.category_notification' },
-  recording: { icon: RecordingIcon, labelKey: 'components.automation_store.category_recording' },
-  presence: { icon: PresenceIcon, labelKey: 'components.automation_store.category_presence' },
-  detection: { icon: DetectionIcon, labelKey: 'components.automation_store.category_detection' },
-  schedule: { icon: ScheduleIcon, labelKey: 'components.automation_store.category_schedule' },
-  webhook: { icon: WebhookIcon, labelKey: 'components.automation_store.category_webhook' },
-  mqtt: { icon: MqttIcon, labelKey: 'components.automation_store.category_mqtt' },
-  scene: { icon: SceneIcon, labelKey: 'components.automation_store.category_scene' },
-  utility: { icon: UtilityIcon, labelKey: 'components.automation_store.category_utility' },
-  other: { icon: OtherIcon, labelKey: 'components.automation_store.category_other' },
+export const AUTOMATION_CATEGORY_ICONS: Record<AutomationCategory, Component> = {
+  notification: NotificationIcon,
+  recording: RecordingIcon,
+  presence: PresenceIcon,
+  detection: DetectionIcon,
+  schedule: ScheduleIcon,
+  webhook: WebhookIcon,
+  mqtt: MqttIcon,
+  scene: SceneIcon,
+  utility: UtilityIcon,
+  other: OtherIcon,
 };
 
 export const AUTOMATION_CATEGORY_ORDER: AutomationCategory[] = [
@@ -48,9 +43,6 @@ export const AUTOMATION_CATEGORY_ORDER: AutomationCategory[] = [
   'other',
 ];
 
-export function getAutomationCategoryMeta(category?: string): AutomationCategoryMeta {
-  if (category && category in AUTOMATION_CATEGORY_META) {
-    return AUTOMATION_CATEGORY_META[category as AutomationCategory];
-  }
-  return AUTOMATION_CATEGORY_META.other;
+export function knownCategory(category?: string): AutomationCategory {
+  return category && category in AUTOMATION_CATEGORY_ICONS ? (category as AutomationCategory) : 'other';
 }

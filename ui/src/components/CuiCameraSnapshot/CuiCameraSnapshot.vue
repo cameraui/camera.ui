@@ -19,8 +19,8 @@
     />
     <CuiMediaNotice
       v-else-if="(isDisabled || isPrivate) && fullNotice"
-      :title="isDisabled ? $t('views.camera.camera_disabled') : privacyLabel"
-      :hint="isDisabled ? $t('views.camera.camera_disabled_hint') : $t('components.player.privacy_hint')"
+      :title="isDisabled ? $t('cameras.state.disabled') : privacyLabel"
+      :hint="isDisabled ? $t('cameras.state.disabled_hint') : $t('quick_actions.privacy.hint')"
     >
       <template #icon>
         <i-fluent:video-off-32-filled v-if="isDisabled" />
@@ -30,7 +30,7 @@
     <i-fluent:video-off-32-filled
       v-else-if="isDisabled"
       role="img"
-      :aria-label="$t('views.camera.camera_disabled')"
+      :aria-label="$t('cameras.state.disabled')"
       class="w-[min(50px,25%)] h-auto aspect-square text-white/80"
     />
     <i-mdi:eye-off v-else-if="isPrivate" role="img" :aria-label="privacyLabel" class="w-[min(50px,25%)] h-auto aspect-square text-white/80" />
@@ -55,6 +55,7 @@
 
 <script setup lang="ts">
 import { usePrivacyActive, usePrivacyLabel } from '@/common/cameraPrivacy.js';
+import { formatRelativeTime } from '@/common/format.js';
 import { MEDIA_NOTICE_FULL_WIDTH } from '@/components/CuiMediaNotice/types.js';
 
 import type { HTMLAttributes } from 'vue';
@@ -70,7 +71,6 @@ const props = withDefaults(defineProps<CuiCameraSnapshotProps>(), {
 const { camera, loading, src, width, height, showLoadingScreen, objectFit, aspectRatio, imageStyle, imageClass, showTimestamp, compactNotice, refreshEvery } =
   toRefs(props);
 
-const { t } = useI18n();
 const { snapshotSrc: cachedSnapshotSrc, isLoading: snapshotLoading, isRefreshing, snapshotTimestamp, refresh } = useSnapshot(camera);
 const { isVisible: tabVisible } = useTabVisibility();
 
@@ -131,23 +131,9 @@ const snapshotDimensions = computed(() => cuiImageRef.value?.snapshotDimensions)
 
 const snapshotAge = computed(() => {
   if (!now || !snapshotTimestamp.value) return undefined;
-  return formatAge(now.value.getTime() - snapshotTimestamp.value);
+  const current = now.value.getTime();
+  return formatRelativeTime(Math.min(snapshotTimestamp.value, current), current, 'narrow');
 });
-
-function formatAge(ms: number): string {
-  const secs = Math.floor(ms / 1000);
-  if (secs < 1) return t('components.camera_snapshot.age_now');
-  if (secs < 60) return t('components.camera_snapshot.age_seconds', { count: secs });
-  const mins = Math.floor(secs / 60);
-  if (mins < 60) return t('components.camera_snapshot.age_minutes', { count: mins });
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return t('components.camera_snapshot.age_hours', { count: hours });
-  const days = Math.floor(hours / 24);
-  if (days < 30) return t('components.camera_snapshot.age_days', { count: days });
-  const months = Math.floor(days / 30);
-  if (months < 12) return t('components.camera_snapshot.age_months', { count: months });
-  return t('components.camera_snapshot.age_years', { count: Math.floor(days / 365) });
-}
 
 function scheduleRefresh(): void {
   clearTimeout(refreshTimer);

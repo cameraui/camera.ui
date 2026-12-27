@@ -2,7 +2,7 @@
   <div class="flex flex-col gap-4 w-full">
     <component :is="configComponent" v-if="configComponent" :data="node.data" :node-id="node.id" @update:data="onUpdateData" />
     <div v-else class="text-sm text-muted">
-      {{ t('views.automation.no_node_selected') }}
+      {{ t('automations.editor.no_node_selected') }}
     </div>
   </div>
 </template>

@@ -1,5 +1,6 @@
 import { LightCapability, LightColorMode, LightProperty } from '@camera.ui/sdk';
 
+import { formatPercent } from '@/common/format.js';
 import { kelvinColor, lightColorCss, WARM_WHITE_KELVIN } from '@/common/lightColor.js';
 
 import { sensorRange } from '../range.js';
@@ -38,10 +39,10 @@ export function useLight(sensor: () => ReactiveSensor<object>) {
   });
 
   const stateText = computed(() => {
-    if (!sensor().online.value) return t('connection.offline');
-    return t(`components.sensor_state.${lit.value ? 'on' : 'off'}`);
+    if (!sensor().online.value) return t('common.state.offline');
+    return t(`sensor_states.light.${lit.value ? 'on' : 'off'}`);
   });
-  const summary = computed(() => (lit.value && hasBrightness.value ? `${stateText.value} · ${percent.value} %` : stateText.value));
+  const summary = computed(() => (lit.value && hasBrightness.value ? `${stateText.value} · ${formatPercent(percent.value / 100)}` : stateText.value));
 
   watch(reportedMode, (now) => {
     if (now === chosenMode.value) chosenMode.value = undefined;

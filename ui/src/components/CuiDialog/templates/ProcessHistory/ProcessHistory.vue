@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col gap-6">
-    <ProcessHistoryChart v-model:index="index" :label="$t('components.process_table.title_cpu')" :times="times" :values="series('cpuLoad')" />
-    <ProcessHistoryChart v-model:index="index" :label="$t('components.process_table.title_memory')" :times="times" :values="series('memLoad')" />
+    <ProcessHistoryChart v-model:index="index" :label="$t('common.field.cpu')" :times="times" :values="series('cpuLoad')" />
+    <ProcessHistoryChart v-model:index="index" :label="$t('common.field.memory')" :times="times" :values="series('memLoad')" />
   </div>
 </template>
 

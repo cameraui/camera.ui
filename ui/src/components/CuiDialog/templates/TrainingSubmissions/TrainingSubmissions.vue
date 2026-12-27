@@ -1,7 +1,7 @@
 <template>
   <div ref="listRef" class="flex flex-col gap-3">
     <div v-if="total" class="flex flex-wrap items-center justify-between gap-2">
-      <span class="text-muted text-sm">{{ $t('components.training_submissions.count', selectedOption.count) }}</span>
+      <span class="text-muted text-sm">{{ $t('training.submission.count', { count: selectedOption.count }) }}</span>
 
       <Select
         v-if="serverOptions.length > 2"
@@ -28,12 +28,12 @@
 
     <div v-else-if="loadError" class="flex flex-col items-center gap-3 py-10">
       <i-mdi:cloud-alert class="w-10 h-10 text-muted" />
-      <span class="text-muted text-sm text-center max-w-sm">{{ $t('components.training_submissions.load_failed') }}</span>
+      <span class="text-muted text-sm text-center max-w-sm">{{ $t('training.submission.load_failed') }}</span>
     </div>
 
     <div v-else-if="!items.length" class="flex flex-col items-center gap-3 py-10">
       <i-mdi:cloud-outline class="w-10 h-10 text-muted" />
-      <span class="text-muted text-sm text-center max-w-sm">{{ $t('components.training_submissions.empty') }}</span>
+      <span class="text-muted text-sm text-center max-w-sm">{{ $t('training.submission.empty') }}</span>
     </div>
 
     <template v-else>
@@ -56,12 +56,12 @@
             </span>
           </div>
           <div class="text-xs text-muted mt-1 truncate">
-            {{ formatRelativeTime(new Date(item.createdAt).getTime()) }}
-            <template v-if="showServer"> · {{ item.serverName ?? $t('components.training_submissions.removed_server') }}</template>
+            {{ formatRelativeTime(item.createdAt) }}
+            <template v-if="showServer"> · {{ item.serverName ?? $t('training.submission.removed_server') }}</template>
           </div>
         </div>
 
-        <Tag v-if="item.usedInWave" severity="success" :value="$t('components.training_submissions.status_trained')" class="shrink-0" />
+        <Tag v-if="item.usedInWave" severity="success" :value="$t('training.submission.in_training')" class="shrink-0" />
 
         <CuiEntryMore class="shrink-0" :disabled="pendingId === item.id" @click="entryMenu.openFrom" />
       </div>
@@ -79,7 +79,9 @@ import TrashIcon from '~icons/mdi/delete-outline';
 
 import { getTrainingSubmissions, TrainingQuery } from '@/api/routes/training.js';
 import { detectionStyle } from '@/common/detectionLabels';
-import { formatRelativeTime } from '@/common/utils.js';
+import { eventKindKey } from '@/common/eventLabels.js';
+import { formatRelativeTime } from '@/common/format.js';
+import { textOr } from '@/common/textOr.js';
 
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { TrainingSubmission, TrainingSubmissionServer } from '@shared/types';
@@ -87,7 +89,7 @@ import type { TrainingSubmissionsFilterOption } from './types.js';
 
 const trainingQuery = new TrainingQuery();
 
-const { t, te } = useI18n();
+const { t } = useI18n();
 const toast = useCuiToast();
 const trainingSocket = useTrainingSocket();
 
@@ -114,17 +116,17 @@ const entryMenu = useEntryMenu(listRef, { selector: '[data-submission-id]', item
 let reloads = 0;
 
 const serverOptions = computed(() => {
-  const options: TrainingSubmissionsFilterOption[] = [{ key: ALL_SERVERS, label: t('components.training_submissions.all_servers'), count: total.value, query: {} }];
+  const options: TrainingSubmissionsFilterOption[] = [{ key: ALL_SERVERS, label: t('training.submission.all_servers'), count: total.value, query: {} }];
   for (const server of servers.value) {
     options.push({
       key: `server-${server.id}`,
-      label: server.current ? t('components.training_submissions.this_server', { name: server.name }) : server.name,
+      label: server.current ? t('training.submission.this_server', { name: server.name }) : server.name,
       count: server.count,
       query: { serverId: server.id },
     });
   }
   if (removed.value) {
-    options.push({ key: 'removed', label: t('components.training_submissions.removed_servers'), count: removed.value, query: { removed: true } });
+    options.push({ key: 'removed', label: t('training.submission.removed_servers'), count: removed.value, query: { removed: true } });
   }
   return options;
 });
@@ -140,8 +142,7 @@ function labelCounts(item: TrainingSubmission): Record<string, number> {
 }
 
 function labelText(label: string): string {
-  const key = `components.training_editor.labels.${label}`;
-  return te(key) ? t(key) : label;
+  return textOr(eventKindKey(label), label);
 }
 
 async function reload(): Promise<void> {
@@ -193,7 +194,7 @@ function submissionMenuItems(entry: HTMLElement): MenuItem[] {
   return [
     {
       key: 'delete',
-      label: t('components.training_submissions.delete'),
+      label: t('training.submission.delete'),
       icon: TrashIcon,
       disabled: pendingId.value === item.id,
       buttonProps: { severity: 'danger' },

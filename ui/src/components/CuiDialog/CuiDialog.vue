@@ -46,7 +46,7 @@
         </Button>
         <Button
           v-if="goTo"
-          v-tooltip.bottom="{ value: $t('components.dialog.open') }"
+          v-tooltip.bottom="{ value: $t('common.action.open') }"
           severity="secondary"
           text
           rounded
@@ -223,8 +223,8 @@ const isLoading = computed(() => Boolean(componentIsLoading.value || loading?.va
 const floating = computed(() => !fullscreen?.value && !mdBreakpoint.value);
 const isStepper = computed(() => tabs.value !== undefined && tabs.value.length > 0);
 
-const cancelLabel = computed(() => toValue(componentRef.value?.cancelText) || cancelText?.value || t('components.form.button.close'));
-const confirmLabel = computed(() => toValue(componentRef.value?.confirmText) || confirmText?.value || t('components.form.button.save'));
+const cancelLabel = computed(() => toValue(componentRef.value?.cancelText) || cancelText?.value || t('common.action.close'));
+const confirmLabel = computed(() => toValue(componentRef.value?.confirmText) || confirmText?.value || t('common.action.save'));
 
 const cancelProps = computed<CuiButtonAttrs>(() => {
   return {

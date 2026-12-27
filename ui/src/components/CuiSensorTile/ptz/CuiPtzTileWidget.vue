@@ -15,14 +15,14 @@
         <CuiTileAction
           v-if="morePresets > 0"
           show-label
-          :label="t('components.sensor_tile.more_count', { count: morePresets })"
+          :label="t('sensor_controls.tile.more_options', { count: morePresets })"
           :interactive="online"
           @click="emit('expand', $event)"
         />
       </CuiTileChoiceRow>
       <div class="ptz-widget__actions">
-        <CuiTileAction v-if="hasHome" :icon="HomeIcon" :label="t('components.player.ptz_go_to_home')" :interactive="steerable" @click="goToHome" />
-        <CuiTileAction show-label :icon="SteerIcon" :label="t('components.sensor_tile.controls')" :interactive="online" @click="emit('expand', $event)" />
+        <CuiTileAction v-if="hasHome" :icon="HomeIcon" :label="t('live.ptz.go_home')" :interactive="steerable" @click="goToHome" />
+        <CuiTileAction show-label :icon="SteerIcon" :label="t('sensor_controls.tile.controls')" :interactive="online" @click="emit('expand', $event)" />
       </div>
     </template>
   </CuiTileWidget>
@@ -55,7 +55,7 @@ const cameraName = useCameraName(props.sensor.boundCameraId);
 const { hasHome, hasPresets, presets, goToHome, goToPreset } = usePtzSensor(() => props.sensor);
 
 const icon = computed(() => sensorIcon(props.sensor.type, props.sensor));
-const typeLabel = computed(() => t(`components.camera_options.sensor_type_${props.sensor.type}`));
+const typeLabel = computed(() => t(`sensor_types.type.${props.sensor.type}`));
 const steerable = computed(() => interactive.value && hasPermission(undefined, 'admin'));
 const presetOptions = computed(() => presets.value.slice(0, PRESET_CHIPS).map((preset) => ({ value: preset, label: preset })));
 const morePresets = computed(() => presets.value.length - PRESET_CHIPS);

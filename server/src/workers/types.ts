@@ -180,10 +180,30 @@ export interface WorkerPlatform {
   libc?: string;
 }
 
+export type UpdateFailureCode =
+  | 'not_back'
+  | 'no_restart'
+  | 'no_word'
+  | 'too_long'
+  | 'desktop_protocol'
+  | 'desktop_unchanged'
+  | 'still_old'
+  | 'rolled_back'
+  | 'not_applied'
+  | 'worker_removed'
+  | 'workers_left_behind'
+  | 'server_not_applied';
+
+export interface UpdateFailure {
+  code: UpdateFailureCode;
+  params?: Record<string, string | number>;
+}
+
 export interface WorkerUpdateState {
   updatable: boolean;
   updating: boolean;
   error?: string;
+  failure?: UpdateFailure;
   phase?: 'installing' | 'staged' | 'restarting' | 'failed';
   target?: string;
   desktop?: boolean;

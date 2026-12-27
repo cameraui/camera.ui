@@ -19,20 +19,20 @@
           <span>4</span>
         </h1>
 
-        <h2 class="text-3xl font-semibold mb-4">Oops!</h2>
+        <h2 class="text-3xl font-semibold mb-4">{{ $t('navigation.not_found.title') }}</h2>
         <p class="text-muted max-w-md mx-auto mb-8">
-          {{ $t('views.404.error_message') }}
+          {{ $t('common.message.page_not_found') }}
         </p>
 
         <div class="flex items-center justify-center gap-4">
           <RouterLink to="/">
             <Button class="cui-button flex items-center gap-2 non-draggable-region">
               <i-mdi:home class="text-white" />
-              <span class="text-white">{{ $t('components.form.button.home') }}</span>
+              <span class="text-white">{{ $t('navigation.page.home') }}</span>
             </Button>
           </RouterLink>
 
-          <Button severity="secondary" :label="$t('components.form.button.back')" class="cui-button non-draggable-region" @click="$router.back()">
+          <Button severity="secondary" :label="$t('common.action.back')" class="cui-button non-draggable-region" @click="$router.back()">
             <template #icon>
               <i-lets-icons:back class="text-muted" />
             </template>

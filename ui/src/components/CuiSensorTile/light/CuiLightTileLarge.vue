@@ -1,14 +1,14 @@
 <template>
   <CuiTilePanel fit :icon :title="name" :state="summary" :color="lightColor" :active="lit" :offline="!online">
     <template v-if="hasBrightness" #actions>
-      <CuiTileButton :icon="PowerIcon" :label="t('components.sensor_tile.power')" :color="lightColor" :active="lit" :interactive @click="toggle" />
+      <CuiTileButton :icon="PowerIcon" :label="t('sensor_controls.tile.toggle')" :color="lightColor" :active="lit" :interactive @click="toggle" />
     </template>
 
     <CuiLevelBar
       v-if="hasBrightness && !disabled"
       :value="lit ? level : 0"
-      :label="lit ? `${percent} %` : stateText"
-      :aria-label="t('components.sensor_tile.brightness')"
+      :label="lit ? formatPercent(percent / 100) : stateText"
+      :aria-label="t('sensor_types.property.brightness')"
       :color="lightColor"
       :disabled="!interactive"
       @input="inputLevel"
@@ -16,7 +16,7 @@
     />
 
     <div v-else-if="!hasBrightness" class="flex justify-center py-3">
-      <CuiTileButton hero :icon="PowerIcon" :label="t('components.sensor_tile.power')" :color="lightColor" :active="lit" :interactive @click="toggle" />
+      <CuiTileButton hero :icon="PowerIcon" :label="t('sensor_controls.tile.toggle')" :color="lightColor" :active="lit" :interactive @click="toggle" />
     </div>
 
     <SelectButton
@@ -57,6 +57,7 @@
 import { LightProperty } from '@camera.ui/sdk';
 import PowerIcon from '~icons/lucide/power';
 
+import { formatPercent } from '@/common/format.js';
 import { sensorIcon } from '@/common/sensorDisplay.js';
 
 import CuiLevelBar from '../frame/CuiLevelBar.vue';
@@ -103,7 +104,7 @@ const icon = computed(() => sensorIcon(props.sensor.type, props.sensor));
 const kelvin = temperature.value;
 const hueSaturation = color.value;
 const modes = computed(() => [
-  { label: t('components.sensor_tile.white'), value: 'white' },
-  { label: t('components.sensor_tile.color'), value: 'color' },
+  { label: t('sensor_states.light.temperature'), value: 'white' },
+  { label: t('sensor_states.light.color'), value: 'color' },
 ]);
 </script>

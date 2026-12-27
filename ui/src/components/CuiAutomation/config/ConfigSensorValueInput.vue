@@ -4,20 +4,20 @@
       v-if="variableMode && nodeId"
       :model-value="modelValue"
       :node-id="nodeId"
-      :placeholder="t('components.automation_nodes.sensor_value_variable_placeholder')"
+      :placeholder="t('automations.step.value_variable_placeholder')"
       @update:model-value="emitValue"
     />
 
     <InputText
       v-else-if="variableMode"
       :model-value="modelValue"
-      :placeholder="t('components.automation_nodes.sensor_value_variable_placeholder')"
+      :placeholder="t('automations.step.value_variable_placeholder')"
       class="w-full font-mono text-xs"
       :disabled
       @update:model-value="(v) => emitValue(String(v ?? ''))"
     />
 
-    <CuiToggleRow v-else-if="meta.kind === 'boolean'" :label="t('components.automation_nodes.sensor_value_state')">
+    <CuiToggleRow v-else-if="meta.kind === 'boolean'" :label="t('automations.step.value_state')">
       <ToggleSwitch :model-value="booleanValue" :disabled @update:model-value="(v) => emitValue(String(v))" />
     </CuiToggleRow>
 
@@ -47,7 +47,7 @@
 
     <div v-else-if="meta.kind === 'object'" class="grid grid-cols-2 gap-2">
       <div v-for="key in meta.keys" :key class="flex flex-col field-gap">
-        <label class="cui-label">{{ te(`components.automation_nodes.sensor_key_${key}`) ? t(`components.automation_nodes.sensor_key_${key}`) : key }}</label>
+        <label class="cui-label">{{ te(`sensor_types.property_part.${key}`) ? t(`sensor_types.property_part.${key}`) : key }}</label>
         <CuiNumberStepper
           :model-value="objectValue[key] ?? null"
           :max-fraction-digits="3"
@@ -71,7 +71,7 @@
     <InputText
       v-else
       :model-value="modelValue"
-      :placeholder="t('components.automation_nodes.condition_value_placeholder')"
+      :placeholder="t('automations.step.value_placeholder')"
       :maxlength="meta.maxLength"
       class="w-full"
       :disabled
@@ -131,9 +131,7 @@ const objectValue = computed<Record<string, number>>(() => {
 const isPresetProperty = computed(() => props.sensorType === SensorType.PTZ && props.property === 'targetPreset');
 const isFaceIdentity = computed(() => props.sensorType === SensorType.Face && props.property === 'identities');
 
-const selectOptions = computed(
-  () => meta.value.choices ?? (meta.value.options ?? []).map((option) => ({ label: t(`components.automation_nodes.${option.labelKey}`), value: option.value })),
-);
+const selectOptions = computed(() => meta.value.choices ?? (meta.value.options ?? []).map((option) => ({ label: t(option.labelKey), value: option.value })));
 
 const presetOptions = computed(() => {
   if (isFaceIdentity.value) return faceStore.knownFaces.value.map((face) => face.name);

@@ -5,11 +5,11 @@
     </div>
 
     <div v-else-if="status === 'empty'" class="text-sm text-muted text-center py-12">
-      {{ $t('views.recordings.trace.empty') }}
+      {{ $t('event_trace.view.empty') }}
     </div>
 
     <div v-else-if="status === 'unavailable'" class="text-sm text-muted text-center py-12">
-      {{ $t('views.recordings.trace.unavailable') }}
+      {{ $t('event_trace.view.load_failed') }}
     </div>
 
     <template v-else-if="status === 'ready'">
@@ -47,8 +47,8 @@
               >
                 <canvas v-if="stagePicture" :key="stageVersion" ref="stageCanvasRef" class="absolute inset-0 w-full h-full object-contain" />
                 <div v-else :key="`empty-${stageVersion}`" class="absolute inset-0 flex items-center justify-center text-sm text-white/60 px-6 text-center">
-                  <span v-if="stageLoading || selected?.status === 'pending' || framesStatus === 'loading'">{{ $t('views.recordings.trace.loading_frames') }}</span>
-                  <span v-else-if="!stageNotice">{{ $t('views.recordings.trace.missing') }}</span>
+                  <span v-if="stageLoading || selected?.status === 'pending' || framesStatus === 'loading'">{{ $t('event_trace.view.loading_frames') }}</span>
+                  <span v-else-if="!stageNotice">{{ $t('event_trace.view.frame_missing') }}</span>
                 </div>
               </Transition>
             </div>
@@ -77,7 +77,7 @@
 
         <div class="absolute top-2 right-2 z-[5] dark-mode">
           <Button
-            v-tooltip.bottom="{ value: $t('views.recordings.trace.zones') }"
+            v-tooltip.bottom="{ value: $t('event_trace.view.zones') }"
             rounded
             text
             severity="contrast"
@@ -104,7 +104,7 @@
               </template>
             </Button>
             <template v-if="showPlayback">
-              <Button v-tooltip.top="{ value: $t('views.recordings.trace.show_frame') }" text severity="contrast" class="control-bar-btn" @click="togglePlayback">
+              <Button v-tooltip.top="{ value: $t('event_trace.view.back_to_frame') }" text severity="contrast" class="control-bar-btn" @click="togglePlayback">
                 <template #icon>
                   <i-tabler:photo class="w-[18px] h-[18px]" />
                 </template>
@@ -120,10 +120,10 @@
               />
             </template>
             <template v-else-if="selected">
-              <span class="font-mono text-sm text-white ml-1">+{{ relativeSeconds(selected.tick.tMs) }}s</span>
-              <span class="text-xs text-white/70">{{ formatTime(selected.tick.tMs) }}</span>
+              <span class="font-mono text-sm text-white ml-1">{{ offset(selected.tick.tMs) }}</span>
+              <span class="text-xs text-white/70">{{ formatTimeWithSeconds(selected.tick.tMs) }}</span>
               <span :class="['text-[10px] px-1.5 py-0.5 rounded-lg font-semibold', statusClass(selected.status)]">
-                {{ $t(`views.recordings.trace.status_${selected.status}`) }}
+                {{ $t(`event_trace.status.${selected.status}`) }}
               </span>
               <span class="ml-auto text-[10px] font-mono text-white/50">{{ frameSource(selected.tick) }}</span>
             </template>
@@ -133,16 +133,16 @@
 
       <div class="bg-black shrink-0">
         <div class="flex items-center gap-2 h-7 px-4 pt-2 text-[10px] text-white/50 whitespace-nowrap overflow-hidden">
-          <span class="shrink-0">{{ $t('views.recordings.trace.summary', { loaded: frames.length, total }) }}</span>
+          <span class="shrink-0">{{ $t('event_trace.view.frame_count', { loaded: frames.length, count: total }) }}</span>
           <form class="flex items-center gap-1 shrink-0 dark-mode" @submit.prevent="jumpToTime">
             <DatePicker
               v-model="jumpAt"
-              v-tooltip.top="{ value: $t('views.recordings.trace.jump_to_time') }"
+              v-tooltip.top="{ value: $t('event_trace.view.jump_to_time') }"
               time-only
               show-seconds
-              hour-format="24"
+              :hour-format="clockHours()"
               size="small"
-              :aria-label="$t('views.recordings.trace.jump_to_time')"
+              :aria-label="$t('event_trace.view.jump_to_time')"
               :pt="{ pcInputText: { root: { class: '!h-5 !w-[84px] !px-1.5 !py-0 !text-[11px] tabular-nums' } } }"
               @keydown.enter.prevent="jumpToTime"
             />
@@ -154,23 +154,19 @@
           </form>
           <ProgressSpinner
             v-if="framesStatus === 'loading'"
-            v-tooltip.top="{ value: $t('views.recordings.trace.loading_frames') }"
+            v-tooltip.top="{ value: $t('event_trace.view.loading_frames') }"
             class="w-[12px] h-[12px] m-0 shrink-0"
             stroke-width="6"
           />
-          <span
-            v-if="codecFallback"
-            v-tooltip.top="{ value: $t('views.recordings.trace.codec_fallback') }"
-            class="ml-auto min-w-0 flex items-center gap-1 text-amber-400"
-          >
+          <span v-if="codecFallback" v-tooltip.top="{ value: $t('event_trace.view.smaller_stream_hint') }" class="ml-auto min-w-0 flex items-center gap-1 text-amber-400">
             <i-mdi:alert-outline class="w-3.5 h-3.5 shrink-0" />
-            <span class="truncate">{{ $t('views.recordings.trace.codec_fallback_short') }}</span>
+            <span class="truncate">{{ $t('event_trace.view.smaller_stream') }}</span>
           </span>
         </div>
         <div class="relative">
           <Button
             v-if="hasEarlier"
-            v-tooltip.top="{ value: $t('views.recordings.trace.earlier') }"
+            v-tooltip.top="{ value: $t('event_trace.view.earlier_frames') }"
             rounded
             severity="secondary"
             class="!absolute left-2 top-1/2 -translate-y-1/2 z-[2] cui-icon-md shadow-md opacity-80 hover:opacity-100"
@@ -189,11 +185,11 @@
               class="thumb shrink-0 rounded-lg overflow-hidden bg-black border-2 transition cursor-pointer"
               :class="index === selectedIndex ? 'border-primary' : 'border-transparent opacity-70 hover:opacity-100 hover:border-white/40'"
               :style="{ width: `${THUMB_WIDTH}px`, aspectRatio: frameAspect(frame) }"
-              v-tooltip.top="{ value: `+${relativeSeconds(frame.tick.tMs)}s · ${formatTime(frame.tick.tMs)}` }"
+              v-tooltip.top="{ value: `${offset(frame.tick.tMs)} · ${formatTimeWithSeconds(frame.tick.tMs)}` }"
               @click="select(index)"
             >
               <canvas v-if="frame.thumb" :ref="(el) => setThumbCanvas(index, el)" class="block w-full h-full" />
-              <div v-else class="w-full h-full flex items-center justify-center text-[10px] text-white/50 px-1 text-center">+{{ relativeSeconds(frame.tick.tMs) }}s</div>
+              <div v-else class="w-full h-full flex items-center justify-center text-[10px] text-white/50 px-1 text-center">{{ offset(frame.tick.tMs) }}</div>
             </button>
           </div>
         </div>
@@ -204,7 +200,7 @@
           <div class="tile">
             <div class="tile-head">
               <i-tabler:activity class="w-3.5 h-3.5" />
-              <span>{{ $t('views.recordings.trace.motion_boxes') }}</span>
+              <span>{{ $t('event_trace.view.motion_boxes') }}</span>
             </div>
             <span class="tile-value text-color">{{ selected.tick.motion?.length ?? 0 }}</span>
           </div>
@@ -212,7 +208,7 @@
           <div class="tile">
             <div class="tile-head">
               <i-tabler:focus-centered class="w-3.5 h-3.5" />
-              <span>{{ $t('views.recordings.trace.objects') }}</span>
+              <span>{{ $t('event_trace.view.objects') }}</span>
             </div>
             <div v-if="selected.tick.world.length" class="chips">
               <span v-for="(obj, i) in selected.tick.world" :key="i" class="chip">
@@ -226,7 +222,7 @@
           <div class="tile">
             <div class="tile-head">
               <i-tabler:id class="w-3.5 h-3.5" />
-              <span>{{ $t('views.recordings.trace.attributes') }}</span>
+              <span>{{ $t('recordings.filter.attributes') }}</span>
             </div>
             <div v-if="selected.tick.attrs?.length" class="chips">
               <span v-for="(attr, i) in selected.tick.attrs" :key="i" class="chip">
@@ -240,7 +236,7 @@
           <div v-if="shownReads.length" class="tile">
             <div class="tile-head">
               <i-tabler:face-id class="w-3.5 h-3.5" />
-              <span>{{ $t('views.recordings.trace.face_reads') }}</span>
+              <span>{{ $t('event_trace.face.title') }}</span>
             </div>
             <div class="chips">
               <span v-for="(read, i) in shownReads" :key="i" class="chip">
@@ -253,18 +249,18 @@
           <div class="tile">
             <div class="tile-head">
               <i-tabler:eye class="w-3.5 h-3.5" />
-              <span>{{ $t('views.recordings.trace.raw_detections') }}</span>
+              <span>{{ $t('event_trace.view.raw_detections') }}</span>
             </div>
             <div v-if="selected.tick.detections.length" class="chips">
-              <span v-for="(det, i) in selected.tick.detections" :key="i" class="chip">{{ det.label }} {{ pct(det.confidence) }}</span>
+              <span v-for="(det, i) in selected.tick.detections" :key="i" class="chip">{{ det.label }} {{ formatPercent(det.confidence) }}</span>
             </div>
-            <span v-else class="tile-empty">{{ selected.tick.objectRan === false ? $t('views.recordings.trace.detector_idle') : '–' }}</span>
+            <span v-else class="tile-empty">{{ selected.tick.objectRan === false ? $t('event_trace.view.detector_idle') : '–' }}</span>
           </div>
 
           <div class="tile">
             <div class="tile-head">
               <i-tabler:camera-bolt class="w-3.5 h-3.5" />
-              <span>{{ $t('views.recordings.trace.camera_report') }}</span>
+              <span>{{ $t('event_trace.view.camera_report') }}</span>
             </div>
             <div v-if="selected.tick.witness?.length" class="chips">
               <span v-for="(label, i) in selected.tick.witness" :key="i" class="chip">{{ label }}</span>
@@ -275,7 +271,7 @@
           <div class="tile">
             <div class="tile-head">
               <i-tabler:route class="w-3.5 h-3.5" />
-              <span>{{ $t('views.recordings.trace.world_events') }}</span>
+              <span>{{ $t('event_trace.view.tracker_events') }}</span>
             </div>
             <div v-if="selected.tick.events.length" class="chips">
               <span v-for="(e, i) in selected.tick.events" :key="i" class="chip">{{ eventText(e) }}</span>
@@ -286,7 +282,7 @@
           <div class="tile">
             <div class="tile-head">
               <i-tabler:bolt class="w-3.5 h-3.5" />
-              <span>{{ $t('views.recordings.trace.triggers') }}</span>
+              <span>{{ $t('recordings.filter.triggers') }}</span>
             </div>
             <div v-if="triggerTexts.length" class="chips">
               <span v-for="(text, i) in triggerTexts" :key="i" class="chip">{{ text }}</span>
@@ -297,11 +293,11 @@
           <div class="tile">
             <div class="tile-head">
               <i-tabler:info-circle class="w-3.5 h-3.5" />
-              <span>{{ $t('views.recordings.trace.info') }}</span>
+              <span>{{ $t('event_trace.view.findings') }}</span>
             </div>
             <div v-if="findings.length" class="chips">
               <span v-for="(finding, i) in findings" :key="i" class="chip">
-                <span class="text-muted">{{ $t(`views.recordings.trace.scope_${finding.scope}`) }}</span>
+                <span class="text-muted">{{ $t(`event_trace.scope.${finding.scope}`) }}</span>
                 {{ finding.text }}
               </span>
             </div>
@@ -320,7 +316,9 @@ import DownloadIcon from '~icons/tabler/download';
 
 import { detectionStyle } from '@/common/detectionLabels.js';
 import { PLAYBACK_NOTICES } from '@/components/CuiMediaNotice/types.js';
-import { audioLabelKey, detectionLabelKey, sensorLabelKey } from '@/common/eventLabels.js';
+import { audioLabelKey, eventKindKey } from '@/common/eventLabels.js';
+import { clockHours, formatList, formatNumber, formatPercent, formatTimeWithSeconds } from '@/common/format.js';
+import { textOr } from '@/common/textOr.js';
 import { extractErrorMessage, randomLetter } from '@/common/utils.js';
 import { buildStoredZip } from '@/utils/zipStore.js';
 import { boxIntersectsPolygon, boxMatchesZone } from '@/utils/zoneGeometry.js';
@@ -475,44 +473,44 @@ const findings = computed<TraceFinding[]>(() => {
       frame(rawFinding(det, tick));
     }
   }
-  if (tick.external && tick.objectRan && tick.detections.length === 0) frame(t('views.recordings.trace.hint_assist_empty'));
+  if (tick.external && tick.objectRan && tick.detections.length === 0) frame(t('event_trace.reason.assist_empty'));
   for (const obj of tick.world) {
-    if (obj.state === 'tentative') frame(t('views.recordings.trace.hint_tentative', { label: obj.label, id: obj.id }));
-    if (obj.state === 'reported') frame(t('views.recordings.trace.hint_assist_missed', { label: obj.label }));
+    if (obj.state === 'tentative') frame(t('event_trace.reason.tentative', { label: obj.label, id: obj.id }));
+    if (obj.state === 'reported') frame(t('event_trace.reason.assist_missed', { label: obj.label }));
   }
   for (const attr of tick.attrs ?? []) {
     if (attr.weak) frame(droppedFinding(attr));
   }
   for (const read of shownReads.value) {
-    const face = `face${read.parent !== undefined ? ` #${read.parent}` : ''}`;
+    const face = faceText(read);
     if (read.match && !read.name && !read.single) {
-      frame(t('views.recordings.trace.hint_read_held', { face, name: read.match, votes: read.votes ?? 0, reads: read.reads ?? 0 }));
+      frame(t('event_trace.reason.name_pending', { face, name: read.match, votes: read.votes ?? 0, count: read.reads ?? 0 }));
     } else if (!read.match && read.closest) {
-      frame(t('views.recordings.trace.hint_read_missed', { face, seen: missText(read) }));
+      frame(t('event_trace.reason.face_unmatched', { face, closest: missText(read) }));
     }
   }
   for (const e of tick.events) {
-    if (e.kind === 'objectEntered' && e.attested) frame(t('views.recordings.trace.hint_witness', { label: e.label, id: e.id }));
+    if (e.kind === 'objectEntered' && e.attested) frame(t('event_trace.reason.camera_confirmed', { label: e.label, id: e.id }));
   }
 
-  if (props.camera.notificationSettings?.enabled === false) event(t('views.recordings.trace.hint_notifications_off'));
+  if (props.camera.notificationSettings?.enabled === false) event(t('event_trace.reason.notifications_off'));
   const segments = props.event.segments ?? [];
   if (segments.length === 0) {
-    event(t('views.recordings.trace.hint_motion_only'));
+    event(t('event_trace.reason.motion_only'));
     return out;
   }
   const detections = segments.flatMap((segment) => segment.detections);
   const blocked = detections.filter((d) => d.alert === false).map((d) => d.label);
   if (blocked.length > 0 && !detections.some((d) => d.alert !== false)) {
-    event(t('views.recordings.trace.hint_outside_alert_zones', { labels: [...new Set(blocked)].join(', ') }));
+    event(t('event_trace.reason.outside_alert_zones', { labels: [...new Set(blocked)].join(', ') }));
   }
   return out;
 });
 
 const isPlaying = computed(() => nvrController.mode.value === 'play');
 const playButtonHint = computed(() => {
-  if (!showPlayback.value) return t('views.recordings.trace.playback');
-  return isPlaying.value ? t('views.recordings.trace.pause') : t('views.recordings.trace.play');
+  if (!showPlayback.value) return t('event_trace.view.play_event');
+  return isPlaying.value ? t('common.action.pause') : t('event_trace.view.play');
 });
 const stageNotice = computed(() => {
   if (showPlayback.value) {
@@ -693,7 +691,7 @@ function drawPicture(canvas: HTMLCanvasElement, picture: ImageBitmap, tick: Trac
   for (const box of tick.motion ?? []) {
     fillBox(ctx, box, w, h, MOTION_FILL);
     strokeBox(ctx, box, w, h, MOTION_COLOR);
-    labelBox(ctx, box, w, h, MOTION_COLOR, t('views.recordings.trace.motion_label'), scale);
+    labelBox(ctx, box, w, h, MOTION_COLOR, t('event_trace.view.motion'), scale);
   }
 
   ctx.setLineDash([5 * scale, 3 * scale]);
@@ -701,7 +699,7 @@ function drawPicture(canvas: HTMLCanvasElement, picture: ImageBitmap, tick: Trac
     if (rawTaken(tick, det)) continue;
     const box: [number, number, number, number] = [det.x, det.y, det.width, det.height];
     strokeBox(ctx, box, w, h, RAW_COLOR);
-    labelBox(ctx, box, w, h, RAW_COLOR, `${det.label} ${pct(det.confidence)} ${t('views.recordings.trace.raw_label')}`, scale, true);
+    labelBox(ctx, box, w, h, RAW_COLOR, `${det.label} ${formatPercent(det.confidence)} · ${t('event_trace.view.raw')}`, scale, true);
   }
   ctx.setLineDash([]);
 
@@ -716,7 +714,7 @@ function drawPicture(canvas: HTMLCanvasElement, picture: ImageBitmap, tick: Trac
     if (attr.weak) ctx.setLineDash([5 * scale, 3 * scale]);
     strokeBox(ctx, attr.box, w, h, color);
     ctx.setLineDash([]);
-    labelBox(ctx, attr.box, w, h, color, `${attr.type}:${attr.label} ${pct(attr.conf)}${attr.weak ? ` ${t('views.recordings.trace.dropped_label')}` : ''}`, scale, true);
+    labelBox(ctx, attr.box, w, h, color, `${attr.type}:${attr.label} ${formatPercent(attr.conf)}${attr.weak ? ` · ${t('event_trace.view.dropped')}` : ''}`, scale, true);
   }
 }
 
@@ -749,7 +747,7 @@ function drawZones(ctx: CanvasRenderingContext2D, w: number, h: number, scale: n
     ctx.setLineDash([]);
     const top = zone.points.reduce((best, point) => (point[1] < best[1] ? point : best), zone.points[0]);
     const box: [number, number, number, number] = [top[0] / 100, top[1] / 100, 0, 0];
-    labelBox(ctx, box, w, h, zone.color, `${t(`components.polygon.kind_${kind}`)} · ${zone.name}`, scale);
+    labelBox(ctx, box, w, h, zone.color, `${t(`zones.kind.${kind}`)} · ${zone.name}`, scale);
   };
   for (const zone of motionZones.value) draw('motion', zone, [], '26');
   for (const zone of objectZones.value) draw('object', zone, zone.type === 'intersect' ? [5, 5] : [], '33');
@@ -815,10 +813,6 @@ function frameAspect(frame: TraceFrame): string {
   return `${stageAspect.value.w} / ${stageAspect.value.h}`;
 }
 
-function pct(value: number): string {
-  return `${Math.round(value * 100)}%`;
-}
-
 function covers(tracked: [number, number, number, number], box: [number, number, number, number]): boolean {
   const cx = box[0] + box[2] / 2;
   const cy = box[1] + box[3] / 2;
@@ -841,8 +835,15 @@ function relativeSeconds(tMs: number): string {
   return ((tMs - props.event.startTime) / 1000).toFixed(1);
 }
 
-function formatTime(tMs: number): string {
-  return new Date(tMs).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+function offset(tMs: number): string {
+  return formatNumber((tMs - props.event.startTime) / 1000, {
+    style: 'unit',
+    unit: 'second',
+    unitDisplay: 'narrow',
+    signDisplay: 'always',
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
 }
 
 function frameSource(tick: TraceTick): string {
@@ -868,9 +869,9 @@ function objectId(obj: TraceTick['world'][number]): string {
 }
 
 function stateText(tick: TraceTick, obj: TraceTick['world'][number]): string {
-  if (obj.state === 'reported' || (obj.state === 'external' && !foundByAssist(tick, obj))) return t('views.recordings.trace.state_external');
-  if (obj.state === 'external') return t('views.recordings.trace.state_assist');
-  return t(`views.recordings.trace.state_${obj.state}`, obj.state);
+  if (obj.state === 'reported' || (obj.state === 'external' && !foundByAssist(tick, obj))) return t('event_trace.state.external');
+  if (obj.state === 'external') return t('event_trace.state.assist');
+  return textOr(`event_trace.state.${obj.state}`, obj.state);
 }
 
 function foundByAssist(tick: TraceTick, obj: TraceTick['world'][number]): boolean {
@@ -878,31 +879,31 @@ function foundByAssist(tick: TraceTick, obj: TraceTick['world'][number]): boolea
 }
 
 function objectLabel(tick: TraceTick, obj: TraceTick['world'][number]): string {
-  return `${obj.label} ${pct(obj.score ?? obj.conf)}${objectId(obj)} ${stateText(tick, obj)}${lastSure(obj, ' (', ')')}`;
+  return [`${obj.label} ${formatPercent(obj.score ?? obj.conf)}${objectId(obj)}`, stateText(tick, obj), ...lastSure(obj)].join(' · ');
 }
 
 function objectText(tick: TraceTick, obj: TraceTick['world'][number]): string {
-  return `${obj.label}${objectId(obj)} · ${stateText(tick, obj)} · ${pct(obj.score ?? obj.conf)}${lastSure(obj, ' · ')}`;
+  return [`${obj.label}${objectId(obj)}`, stateText(tick, obj), formatPercent(obj.score ?? obj.conf), ...lastSure(obj)].join(' · ');
 }
 
-function lastSure(obj: TraceTick['world'][number], before: string, after = ''): string {
-  return obj.score === undefined ? '' : `${before}${t('views.recordings.trace.last_sure', { value: pct(obj.conf) })}${after}`;
+function lastSure(obj: TraceTick['world'][number]): string[] {
+  return obj.score === undefined ? [] : [t('event_trace.view.last_sure', { value: formatPercent(obj.conf) })];
 }
 
 function triggerText(trigger: EventTrigger): string {
-  const parts = [t(trigger.type === 'audio' && trigger.label ? audioLabelKey(trigger.label) : sensorLabelKey(trigger.type))];
+  const parts = [trigger.type === 'audio' && trigger.label ? textOr(audioLabelKey(trigger.label), trigger.label) : textOr(eventKindKey(trigger.type), trigger.type)];
   if (trigger.lineName) parts.push(trigger.lineName);
-  if (trigger.type === 'line-crossing' && trigger.label) parts.push(t(detectionLabelKey(trigger.label)));
+  if (trigger.type === 'line-crossing' && trigger.label) parts.push(textOr(eventKindKey(trigger.label), trigger.label));
   // older events only know the first and last hit
   const spans: [number, number][] = trigger.occurrences ?? [[trigger.firstSeen, trigger.lastSeen]];
   parts.push(spans.map(offsetSpan).join(', '));
-  if (trigger.score !== undefined) parts.push(pct(trigger.score));
+  if (trigger.score !== undefined) parts.push(formatPercent(trigger.score));
   return parts.join(' · ');
 }
 
 function offsetSpan([from, to]: [number, number]): string {
-  const start = `+${relativeSeconds(from)}s`;
-  return to - from < 1000 ? start : t('components.timeline.moment_range', { from: start, to: `+${relativeSeconds(to)}s` });
+  const start = offset(from);
+  return to - from < 1000 ? start : t('timeline.page.from_to', { from: start, to: offset(to) });
 }
 
 function eventText(e: TraceTick['events'][number]): string {
@@ -911,23 +912,28 @@ function eventText(e: TraceTick['events'][number]): string {
 }
 
 function attributeText(attr: NonNullable<TraceTick['attrs']>[number]): string {
-  const dropped = attr.weak ? ` · ${t('views.recordings.trace.dropped_label')}` : '';
-  return `${attr.type}:${attr.label} ${pct(attr.conf)}${attr.parent !== undefined ? ` (#${attr.parent})` : ''}${dropped}`;
+  const dropped = attr.weak ? ` · ${t('event_trace.view.dropped')}` : '';
+  return `${attr.type}:${attr.label} ${formatPercent(attr.conf)}${attr.parent !== undefined ? ` (#${attr.parent})` : ''}${dropped}`;
 }
 
 function missText(read: NonNullable<TraceTick['reads']>[number]): string {
-  const closest = { name: read.closest, score: pct(read.closestScore ?? 0) };
-  if (!read.runnerUp) return t('views.recordings.trace.read_closest', closest);
-  return t('views.recordings.trace.read_between', { ...closest, runnerUp: read.runnerUp, runnerUpScore: pct(read.runnerUpScore ?? 0) });
+  const name = read.closest ?? '';
+  const score = formatPercent(read.closestScore ?? 0);
+  if (!read.runnerUp) return t('event_trace.face.closest', { name, score });
+  return t('event_trace.face.undecided', { name, score, runnerUp: read.runnerUp, runnerUpScore: formatPercent(read.runnerUpScore ?? 0) });
+}
+
+function faceText(read: NonNullable<TraceTick['reads']>[number]): string {
+  return read.parent === undefined ? t('events.kind.face') : `${t('events.kind.face')} #${read.parent}`;
 }
 
 function readText(read: NonNullable<TraceTick['reads']>[number]): string {
-  const face = `face${read.parent !== undefined ? ` #${read.parent}` : ''}`;
-  const seen = read.match ? `${read.match} ${pct(read.score ?? 0)}` : read.closest ? missText(read) : t('views.recordings.trace.read_no_match');
+  const face = faceText(read);
+  const seen = read.match ? `${read.match} ${formatPercent(read.score ?? 0)}` : read.closest ? missText(read) : t('event_trace.face.no_match');
   let vote = '';
-  if (read.single) vote = t('views.recordings.trace.read_single');
-  else if (read.name) vote = t('views.recordings.trace.read_named', { name: read.name });
-  else if (read.leader) vote = t('views.recordings.trace.read_votes', { name: read.leader, votes: read.votes ?? 0, reads: read.reads ?? 0 });
+  if (read.single) vote = t('event_trace.face.decided_by_camera');
+  else if (read.name) vote = t('event_trace.face.named', { name: read.name });
+  else if (read.leader) vote = t('event_trace.face.votes', { name: read.leader, votes: read.votes ?? 0, reads: read.reads ?? 0 });
   return `${face} · ${seen}${vote ? ` · ${vote}` : ''}`;
 }
 
@@ -936,30 +942,30 @@ function droppedFinding(attr: NonNullable<TraceTick['attrs']>[number]): string {
   const settings = props.camera.detectionSettings;
   if (attr.type === 'face') {
     const min = saved?.face?.confidence ?? settings?.face?.confidence ?? 0.5;
-    return t('views.recordings.trace.hint_below_threshold', { label: 'face', min: pct(min) });
+    return t('event_trace.reason.below_threshold', { label: t('events.kind.face'), min: formatPercent(min) });
   }
   const plate = saved?.licensePlate ?? settings?.licensePlate;
-  const label = `plate ${attr.label}`;
-  if (attr.weak === 'ocr') return t('views.recordings.trace.hint_plate_unsure', { label, value: pct(attr.conf), min: pct(plate?.ocrConfidence ?? 0.9) });
-  if (attr.weak === 'length') return t('views.recordings.trace.hint_plate_short', { label, min: plate?.minLength ?? 4 });
-  return t('views.recordings.trace.hint_below_threshold', { label, min: pct(plate?.confidence ?? 0.3) });
+  const label = `${t('events.kind.license_plate')} ${attr.label}`;
+  if (attr.weak === 'ocr') return t('event_trace.reason.plate_unsure', { label, value: formatPercent(attr.conf), min: formatPercent(plate?.ocrConfidence ?? 0.9) });
+  if (attr.weak === 'length') return t('event_trace.reason.plate_short', { label, count: plate?.minLength ?? 4 });
+  return t('event_trace.reason.below_threshold', { label, min: formatPercent(plate?.confidence ?? 0.3) });
 }
 
 function rawFinding(det: TraceDetection, tick: TraceTick): string {
   const { label } = det;
   const box: BoundingBox = { x: det.x, y: det.y, width: det.width, height: det.height };
   const min = missedThreshold(det);
-  if (min !== undefined) return t('views.recordings.trace.hint_below_threshold', { label, min: pct(min) });
-  if (tick.external && !tick.world.some((obj) => obj.label.toLowerCase() === label.toLowerCase())) return t('views.recordings.trace.hint_assist_other_label', { label });
-  if (droppingPrivacyZones.value.some((zone) => boxIntersectsPolygon(box, zone.points))) return t('views.recordings.trace.hint_in_privacy', { label });
+  if (min !== undefined) return t('event_trace.reason.below_threshold', { label, min: formatPercent(min) });
+  if (tick.external && !tick.world.some((obj) => obj.label.toLowerCase() === label.toLowerCase())) return t('event_trace.reason.assist_other_label', { label });
+  if (droppingPrivacyZones.value.some((zone) => boxIntersectsPolygon(box, zone.points))) return t('event_trace.reason.in_privacy_zone', { label });
   if (objectZones.value.length > 0) {
     const inside = objectZones.value.filter((zone) => boxMatchesZone(box, zone.points, zone.type));
-    if (inside.length === 0) return t('views.recordings.trace.hint_outside_zones', { label });
+    if (inside.length === 0) return t('event_trace.reason.outside_object_zones', { label });
     const allowed = inside.some((zone) => zone.labels.length === 0 || zone.labels.some((l) => l.toLowerCase() === label.toLowerCase()));
-    if (!allowed) return t('views.recordings.trace.hint_label_not_in_zone', { label, zones: inside.map((zone) => zone.name).join(', ') });
+    if (!allowed) return t('event_trace.reason.label_not_in_zone', { label, zones: formatList(inside.map((zone) => zone.name)) });
   }
-  if (det.clipped) return t('views.recordings.trace.hint_cut_off', { label });
-  return t('views.recordings.trace.hint_not_confirmed', { label });
+  if (det.clipped) return t('event_trace.reason.cut_off', { label });
+  return t('event_trace.reason.not_confirmed', { label });
 }
 
 function nearestFrameIndex(tMs: number): number {
@@ -1051,7 +1057,7 @@ async function exportBundle(): Promise<void> {
     await download({ filename: `trace-${props.camera.name}-${props.event.id.slice(0, 8)}.zip`, build: buildBundle });
   } catch (error) {
     log.error('Trace bundle failed:', error);
-    toast.add({ severity: 'error', summary: t('views.recordings.trace.bundle_failed'), detail: extractErrorMessage(error), life: 5000 });
+    toast.add({ severity: 'error', summary: t('event_trace.view.bundle_failed'), detail: extractErrorMessage(error), life: 5000 });
   } finally {
     bundleBusy.value = false;
   }
@@ -1140,7 +1146,7 @@ function updateHeaderActions(): void {
   dialogRefProps.headerActions.value = [
     {
       icon: DownloadIcon,
-      tooltip: t('views.recordings.trace.bundle_hint'),
+      tooltip: t('event_trace.view.download_bundle'),
       onClick: () => exportBundle(),
       loading: bundleBusy.value,
       disabled: status.value !== 'ready',

@@ -78,7 +78,7 @@ export function useAssistantReferences() {
       if (!camera || !reference.timestamp) throw new Error('missing');
       openRecording(camera, reference.timestamp);
     } catch {
-      toast.add({ severity: 'warn', detail: t('views.assistant.reference_missing'), life: 4000 });
+      toast.add({ severity: 'warn', detail: t('assistant.reference.missing'), life: 4000 });
     } finally {
       busy.value = null;
     }

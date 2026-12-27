@@ -50,29 +50,29 @@ const installing = computed(() => !runActive.value && !!payload.value?.items.len
 const text = computed(() => {
   if (installing.value) return installText();
   if (finishedText.value) {
-    return failedCount.value > 0 ? t('views.updates.indicator_failed', { count: failedCount.value }) : t('views.updates.indicator_done');
+    return failedCount.value > 0 ? t('plugins.update.failed', { count: failedCount.value }) : t('updates.progress.done');
   }
   if (runActive.value && updatingItems.value[0]) {
-    return t('views.updates.indicator_running', { name: itemLabel(updatingItems.value[0]), done: runDone.value + 1, total: runTotal.value });
+    return t('updates.progress.updating_step', { name: itemLabel(updatingItems.value[0]), done: runDone.value + 1, total: runTotal.value });
   }
   if (updatingItems.value.length > 1) {
-    return t('views.updates.indicator_running_many', { count: updatingItems.value.length });
+    return t('updates.progress.installing_updates', { count: updatingItems.value.length });
   }
   if (updatingItems.value[0]) {
-    return t('views.updates.run_updating', { name: itemLabel(updatingItems.value[0]) });
+    return t('updates.progress.updating_name', { name: itemLabel(updatingItems.value[0]) });
   }
-  return t('views.updates.indicator_preparing');
+  return t('updates.progress.preparing_updates');
 });
 
 const bottomOffset = computed(() => `calc(${bottombarHeight.value}px + 1rem + var(--safe-area-inset-bottom))`);
 
 function installText(): string {
   if (finishedText.value) {
-    return failedCount.value > 0 ? t('views.updates.indicator_install_failed', { count: failedCount.value }) : t('views.updates.indicator_install_done');
+    return failedCount.value > 0 ? t('updates.progress.install_failed', { count: failedCount.value }) : t('updates.progress.install_done');
   }
   const [first, ...others] = updatingItems.value;
-  if (first && !others.length) return t('views.updates.indicator_install_one', { name: itemLabel(first) });
-  return t('views.updates.indicator_install_many', { count: updatingItems.value.length });
+  if (first && !others.length) return t('updates.progress.installing_name', { name: itemLabel(first) });
+  return t('updates.progress.installing_plugins', { count: updatingItems.value.length });
 }
 
 function openPage(): void {

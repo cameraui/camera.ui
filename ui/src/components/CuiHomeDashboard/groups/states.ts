@@ -35,7 +35,7 @@ export function useStateGroup(sensors: () => ReactiveSensor[]) {
         name: sensor.displayName.value,
         active,
         offline,
-        word: offline ? t('connection.offline') : sensorStatus(sensor.type, sensor, t),
+        word: offline ? t('common.state.offline') : sensorStatus(sensor.type, sensor, t),
         icon: sensorIcon(sensor.type, sensor),
         color: sensorToneColor(sensor.type, true) ?? toneColor('warn'),
         since: active ? since.get(sensor.id) : undefined,

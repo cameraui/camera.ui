@@ -1,16 +1,16 @@
 <template>
   <div class="overflow-y-auto p-3" :class="mode === 'drag' ? 'h-full pb-[var(--cui-bottom-gap)]' : 'pb-0'">
     <div v-if="mode === 'drag'" class="text-xs font-semibold text-muted uppercase tracking-wider mb-3">
-      {{ $t('views.floorplan.palette') }}
+      {{ $t('floorplan.page.palette') }}
     </div>
 
-    <Message v-if="disabled" severity="secondary" variant="simple" size="small" class="cui-input-hint mb-3">{{ $t('views.floorplan.needs_level') }}</Message>
+    <Message v-if="disabled" severity="secondary" variant="simple" size="small" class="cui-input-hint mb-3">{{ $t('floorplan.level.required') }}</Message>
 
     <div class="mb-4">
-      <div class="text-xs font-medium text-muted mb-2">{{ $t('views.floorplan.section_room') }}</div>
+      <div class="text-xs font-medium text-muted mb-2">{{ $t('common.noun.room') }}</div>
       <CuiPaletteItem
         :icon="RoomIcon"
-        :label="$t('views.floorplan.new_room')"
+        :label="$t('floorplan.room.new')"
         :class="[mode === 'drag' ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer', { 'palette-disabled': disabled }]"
         :draggable="mode === 'drag' && !disabled"
         @dragstart="onDragStart($event, { kind: 'room' })"
@@ -23,7 +23,7 @@
         <CuiPaletteItem
           v-for="room in rooms"
           :key="room.id"
-          v-tooltip.right="{ value: $t('views.floorplan.room_not_drawn') }"
+          v-tooltip.right="{ value: $t('floorplan.room.not_drawn') }"
           :icon="UndrawnRoomIcon"
           :label="room.name"
           :class="[mode === 'drag' ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer', { 'palette-disabled': disabled }]"
@@ -37,9 +37,9 @@
     </div>
 
     <div class="mb-4">
-      <div class="text-xs font-medium text-muted mb-2">{{ $t('views.floorplan.section_cameras') }}</div>
+      <div class="text-xs font-medium text-muted mb-2">{{ $t('common.noun.cameras') }}</div>
 
-      <span v-if="!cameras.length" class="text-xs text-muted px-1">{{ $t('views.floorplan.all_cameras_placed') }}</span>
+      <span v-if="!cameras.length" class="text-xs text-muted px-1">{{ $t('floorplan.camera.all_placed') }}</span>
 
       <div v-else class="flex flex-col gap-1.5">
         <CuiPaletteItem
@@ -57,9 +57,9 @@
       </div>
     </div>
     <div>
-      <div class="text-xs font-medium text-muted mb-2">{{ $t('views.floorplan.section_sensors') }}</div>
+      <div class="text-xs font-medium text-muted mb-2">{{ $t('common.noun.sensors') }}</div>
 
-      <span v-if="!sensors.length" class="text-xs text-muted px-1">{{ $t('views.floorplan.all_sensors_placed') }}</span>
+      <span v-if="!sensors.length" class="text-xs text-muted px-1">{{ $t('floorplan.sensor.all_placed') }}</span>
 
       <div v-else class="flex flex-col gap-1.5">
         <CuiPaletteItem

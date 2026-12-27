@@ -1,12 +1,12 @@
 <template>
   <div class="flex flex-col gap-3">
-    <span v-if="!lockIds && shown.length" class="text-muted text-sm">{{ $t('components.recording_locks.total', { size: formatStorageSize(totalBytes) }) }}</span>
+    <span v-if="!lockIds && shown.length" class="text-muted text-sm">{{ $t('recordings.lock.total_size', { size: formatStorageSize(totalBytes) }) }}</span>
 
     <div v-if="loading" class="flex flex-col gap-2">
       <Skeleton v-for="i in 3" :key="i" height="60px" border-radius="12px" />
     </div>
 
-    <CuiEmptyState v-else-if="!shown.length" :title="$t('components.recording_locks.empty')" :hint="$t('components.recording_locks.empty_hint')">
+    <CuiEmptyState v-else-if="!shown.length" :title="$t('recordings.lock.empty')" :hint="$t('recordings.lock.empty_hint')">
       <template #icon>
         <i-tabler:lock-open />
       </template>
@@ -23,7 +23,7 @@
         </button>
 
         <Button
-          v-tooltip.top="$t('components.player.lock_duration')"
+          v-tooltip.top="$t('recordings.lock.duration')"
           :label="lockUntilLabel(lock.expiresMs)"
           text
           size="small"
@@ -33,7 +33,7 @@
           @click="openDuration($event, lock)"
         />
         <Button
-          v-tooltip.top="$t('components.recording_locks.unlock')"
+          v-tooltip.top="$t('recordings.lock.unlock')"
           text
           rounded
           severity="secondary"
@@ -53,7 +53,8 @@
 </template>
 
 <script setup lang="ts">
-import { extractErrorMessage, formatStorageSize } from '@/common/utils.js';
+import { formatStorageSize } from '@/common/format.js';
+import { extractErrorMessage } from '@/common/utils.js';
 import { DAY_MS, LOCK_DAYS } from '@/components/CuiTimelineLock/types.js';
 import { useLockLabels } from '@/components/CuiTimelineLock/useLockLabels.js';
 
@@ -90,7 +91,7 @@ const durationItems = computed<MenuItem[]>(() =>
 
 function details(lock: RecordingLock): string {
   const parts = [formatStorageSize(lock.bytes)];
-  if (lock.source === 'record') parts.push(t('components.recording_locks.from_record'));
+  if (lock.source === 'record') parts.push(t('recordings.lock.requested'));
   return parts.join(' · ');
 }
 

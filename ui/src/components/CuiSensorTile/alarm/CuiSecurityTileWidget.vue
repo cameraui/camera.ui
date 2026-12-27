@@ -2,8 +2,8 @@
   <CuiTileWidget
     :icon
     :title="name"
-    :state="hint ? t('components.sensor_tile.hold_to_disarm') : sinceText"
-    :summary="hint ? t('components.sensor_tile.hold_to_disarm') : stateText"
+    :state="hint ? t('sensor_controls.securitySystem.hold_to_disarm') : sinceText"
+    :summary="hint ? t('sensor_controls.securitySystem.hold_to_disarm') : stateText"
     :color
     :active="wantsArmed || triggered"
     :offline="!online"
@@ -16,7 +16,7 @@
       <div v-if="!disabled" class="security-widget__modes">
         <CuiTileHoldAction
           :icon="DisarmIcon"
-          :label="t('components.sensor_tile.disarm')"
+          :label="t('sensor_controls.securitySystem.disarm')"
           :active="!wantsArmed && !triggered"
           :guarded
           :interactive

@@ -60,7 +60,6 @@
         'mt-auto': !mdBreakpoint,
       }"
       flat-card
-      :locale-settings="timelineLocaleSettings"
       @scrolling="onTimelineScroll"
       @lock-select="openRecordingLocks"
     >
@@ -95,7 +94,6 @@ const props = defineProps<CameraStreamEventProps>();
 const log = useLogger();
 const toast = useCuiToast();
 const { t } = useI18n();
-const timelineLocaleSettings = useTimelineLocale();
 const { mdBreakpoint } = useSharedCuiBreakpoint();
 const { isAvailable: nvrAvailable, exportRange } = useRecordingExport();
 const { openEventTrace } = useEventTraceDialog();
@@ -165,7 +163,7 @@ async function handleDownload(): Promise<void> {
     await download({ url: result.url, filename: result.filename });
   } catch (error) {
     log.error('Download failed:', error);
-    toast.add({ severity: 'error', summary: t('views.recordings.download_failed'), detail: extractErrorMessage(error), life: 5000 });
+    toast.add({ severity: 'error', summary: t('recordings.page.download_failed'), detail: extractErrorMessage(error), life: 5000 });
   } finally {
     isDownloading.value = false;
   }
@@ -211,9 +209,9 @@ watch(
     if (!dialogRefProps.headerActions) return;
     const eventActionable = !live && hasEvent && nvrAvailable.value;
     dialogRefProps.headerActions.value = [
-      { icon: SparklesIcon, tooltip: t('components.player.ai_descriptions'), toggle: true, onClick: () => {} },
-      ...(isAdmin.value ? [{ icon: TraceIcon, tooltip: t('views.recordings.open_trace'), onClick: openTrace, disabled: !eventActionable }] : []),
-      { icon: DownloadIcon, tooltip: t('views.recordings.download'), onClick: handleDownload, loading: isDownloading.value, disabled: !eventActionable },
+      { icon: SparklesIcon, tooltip: t('live.player.ai_descriptions'), toggle: true, onClick: () => {} },
+      ...(isAdmin.value ? [{ icon: TraceIcon, tooltip: t('event_trace.view.open'), onClick: openTrace, disabled: !eventActionable }] : []),
+      { icon: DownloadIcon, tooltip: t('recordings.page.download'), onClick: handleDownload, loading: isDownloading.value, disabled: !eventActionable },
     ];
   },
   { immediate: true },

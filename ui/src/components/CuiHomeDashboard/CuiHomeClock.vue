@@ -19,7 +19,9 @@
 </template>
 
 <script setup lang="ts">
-const { t, locale } = useI18n();
+import { currentLocale, formatMoment } from '@/common/format.js';
+
+const { t } = useI18n();
 
 const ROW_BELOW = 100;
 const COMPACT_BELOW = 176;
@@ -36,7 +38,7 @@ const now = useNow({ scheduler: (tick) => useIntervalFn(tick, 1_000) });
 
 const minute = computed(() => Math.floor(now.value.getTime() / 60_000) * 60_000);
 const date = computed(() => new Date(minute.value));
-const parts = computed(() => new Intl.DateTimeFormat(locale.value, { hour: 'numeric', minute: '2-digit' }).formatToParts(minute.value));
+const parts = computed(() => new Intl.DateTimeFormat(currentLocale(), { hour: 'numeric', minute: '2-digit' }).formatToParts(minute.value));
 const time = computed(() =>
   parts.value
     .filter((part) => part.type !== 'dayPeriod')
@@ -45,11 +47,11 @@ const time = computed(() =>
     .trim(),
 );
 const period = computed(() => parts.value.find((part) => part.type === 'dayPeriod')?.value);
-const weekday = computed(() => date.value.toLocaleDateString(locale.value, { weekday: 'long' }));
-const weekdayShort = computed(() => date.value.toLocaleDateString(locale.value, { weekday: 'short' }));
-const day = computed(() => date.value.toLocaleDateString(locale.value, { day: 'numeric', month: 'long' }));
-const dayShort = computed(() => date.value.toLocaleDateString(locale.value, { day: 'numeric', month: 'short' }));
-const week = computed(() => t('views.home_dashboard.clock_week', { week: isoWeek(date.value) }));
+const weekday = computed(() => formatMoment(minute.value, { weekday: 'long' }));
+const weekdayShort = computed(() => formatMoment(minute.value, { weekday: 'short' }));
+const day = computed(() => formatMoment(minute.value, { day: 'numeric', month: 'long' }));
+const dayShort = computed(() => formatMoment(minute.value, { day: 'numeric', month: 'short' }));
+const week = computed(() => t('home.clock.week', { week: isoWeek(date.value) }));
 
 const shape = computed(() => {
   if (height.value < ROW_BELOW) return 'row';

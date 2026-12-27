@@ -201,7 +201,7 @@ export class AssistantQuery {
         await this._queryClient.refetchQueries({ queryKey: ['assistant'], exact: true });
         await this._queryClient.refetchQueries({ queryKey: ['assistant', 'status'], exact: true });
         this._queryClient.invalidateQueries({ queryKey: ['assistant', 'models', 'unavailable'], exact: true });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.assistant_updated'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('common.message.settings_saved'), life: 3000 });
       },
     });
   }
@@ -309,7 +309,7 @@ export class AssistantQuery {
       mutationFn: createAssistantProfile,
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['assistant', 'profiles'], exact: true });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.assistant_profile_saved'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('assistant.profile.saved'), life: 3000 });
       },
     });
   }
@@ -319,7 +319,7 @@ export class AssistantQuery {
       mutationFn: ({ profileId, patch }: { profileId: string; patch: PatchAssistantProfileInput }) => patchAssistantProfile(profileId, patch),
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['assistant', 'profiles'], exact: true });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.assistant_profile_saved'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('assistant.profile.saved'), life: 3000 });
       },
     });
   }
@@ -346,7 +346,7 @@ export class AssistantQuery {
       mutationFn: createAssistantSchedule,
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['assistant', 'schedules'], exact: true });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.assistant_schedule_saved'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('assistant_settings.schedule.saved'), life: 3000 });
       },
     });
   }
@@ -377,9 +377,7 @@ export class AssistantQuery {
         const failed = schedule.lastRun?.status === 'error';
         this.toast.add({
           severity: failed ? 'error' : 'success',
-          detail: failed
-            ? this.t('components.toast.assistant_schedule_failed', { message: schedule.lastRun?.message ?? '' })
-            : this.t('components.toast.assistant_schedule_ran'),
+          detail: failed ? this.t('assistant_settings.schedule.run_failed', { message: schedule.lastRun?.message ?? '' }) : this.t('assistant_settings.schedule.ran'),
           life: failed ? 6000 : 3000,
         });
       },
@@ -391,7 +389,7 @@ export class AssistantQuery {
       mutationFn: deleteAllAssistantThreads,
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['assistant', 'threads'], exact: true });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.assistant_threads_deleted'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('assistant.conversation.all_deleted'), life: 3000 });
       },
     });
   }

@@ -19,7 +19,7 @@
       :to="`/cameras/${encodeURIComponent(room.camera.name)}`"
       class="plan-room__camera"
       :class="{ 'plan-room__camera--alert': room.alert }"
-      :aria-label="t('views.home_dashboard.show_camera', { name: room.camera.name })"
+      :aria-label="t('home.page.show_device', { name: room.camera.name })"
     >
       <i-mdi:cctv />
     </RouterLink>

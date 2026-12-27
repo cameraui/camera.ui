@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-6">
-    <Message severity="warn">{{ $t('views.settings.security.backup_warning') }}</Message>
+    <Message severity="warn">{{ $t('account.two_factor.backup_codes_warning') }}</Message>
 
     <div class="backup-codes-grid">
       <span v-for="code in backupCodes" :key="code" class="backup-code">{{ code }}</span>

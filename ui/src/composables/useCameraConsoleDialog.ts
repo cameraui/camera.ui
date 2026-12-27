@@ -12,8 +12,8 @@ export function useCameraConsoleDialog() {
   function openCameraConsole(camera: DBCamera) {
     dialog.openComponentDialog<CameraConsoleProps>(CameraConsoleDialog, {
       data: {
-        title: t('components.dialog.title.log'),
-        confirmText: t('components.form.button.download'),
+        title: t('common.section.log'),
+        confirmText: t('common.action.download'),
         stayActive: true,
         contentProps: {
           cameraId: camera._id,

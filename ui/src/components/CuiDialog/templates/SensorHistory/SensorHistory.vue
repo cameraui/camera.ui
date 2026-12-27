@@ -15,7 +15,7 @@
 
     <div v-else-if="!series.length" class="flex flex-1 flex-col items-center justify-center gap-3 py-10">
       <i-mdi:history class="w-10 h-10 text-muted" />
-      <span class="text-muted text-sm">{{ $t('views.sensors.history_empty') }}</span>
+      <span class="text-muted text-sm">{{ $t('sensors.history.empty') }}</span>
     </div>
 
     <div v-else-if="view === 'chart'" class="flex flex-col gap-1 overflow-x-clip">
@@ -79,6 +79,7 @@ import ChartIcon from '~icons/mdi/chart-timeline-variant';
 import ListIcon from '~icons/mdi/format-list-bulleted';
 
 import { getSensorHistoryFn } from '@/api/routes/sensors.js';
+import { formatMoment } from '@/common/format.js';
 import { sensorPropertyLabelKey, sensorValueLabel } from '@/common/sensorDisplay.js';
 import { hoverActive } from '@/plugins/hover.js';
 
@@ -91,7 +92,7 @@ import type { HistoryRange, SensorHistoryProps } from './types.js';
 
 const props = defineProps<SensorHistoryProps>();
 
-const { t, te, locale } = useI18n();
+const { t, te } = useI18n();
 
 const LINE_HEIGHT = 64;
 const BAND_HEIGHT = 20;
@@ -116,13 +117,13 @@ const to = ref(Date.now());
 const meta = computed(() => sensorMeta(props.sensorType));
 
 const viewOptions = computed(() => [
-  { value: 'chart', icon: ChartIcon, label: t('views.sensors.history_chart') },
-  { value: 'list', icon: ListIcon, label: t('views.sensors.history_list') },
+  { value: 'chart', icon: ChartIcon, label: t('sensors.history.chart') },
+  { value: 'list', icon: ListIcon, label: t('sensors.history.list') },
 ]);
 const rangeOptions = computed(() => [
-  { label: t('views.sensors.history_range_day'), value: 'day' },
-  { label: t('views.sensors.history_range_week'), value: 'week' },
-  { label: t('views.sensors.history_range_all'), value: 'all' },
+  { label: t('sensors.history.range_day'), value: 'day' },
+  { label: t('sensors.history.range_week'), value: 'week' },
+  { label: t('sensors.history.range_all'), value: 'all' },
 ]);
 
 const from = computed(() => {
@@ -260,7 +261,7 @@ function onPointerLeave(event: PointerEvent) {
 }
 
 function propertyLabel(property: string): string {
-  const key = `components.automation_nodes.${sensorPropertyLabelKey(props.sensorType, property)}`;
+  const key = sensorPropertyLabelKey(props.sensorType, property);
   return te(key) ? t(key) : property;
 }
 
@@ -269,12 +270,12 @@ function valueLabel(property: string, value: unknown): string {
 }
 
 function formatTimestamp(timestamp: number): string {
-  return new Date(timestamp).toLocaleString(locale.value, { dateStyle: 'medium', timeStyle: 'medium' });
+  return formatMoment(timestamp, { dateStyle: 'medium', timeStyle: 'medium' });
 }
 
 function formatTick(tick: number): string {
   const options: Intl.DateTimeFormatOptions = axis.value.step >= 24 * 3_600_000 ? { day: 'numeric', month: 'short' } : { hour: '2-digit', minute: '2-digit' };
-  return new Date(tick).toLocaleString(locale.value, options);
+  return formatMoment(tick, options);
 }
 
 watch(range, () => {

@@ -4,7 +4,7 @@
       <InputIcon>
         <i-carbon:search class="w-4 h-4" />
       </InputIcon>
-      <InputText v-model.trim="searchValue" :placeholder="$t('components.automation_store.search')" class="w-full" />
+      <InputText v-model.trim="searchValue" :placeholder="$t('automations.store.search')" class="w-full" />
     </IconField>
 
     <div class="flex flex-wrap gap-2 mt-4">
@@ -14,7 +14,7 @@
         option-label="label"
         option-value="value"
         class="flex-1 min-w-[140px]"
-        :placeholder="$t('components.automation_store.filter_category')"
+        :placeholder="$t('automations.store.category')"
       />
       <Select
         v-model="sortBy"
@@ -22,12 +22,12 @@
         option-label="label"
         option-value="value"
         class="flex-1 min-w-[140px]"
-        :placeholder="$t('components.automation_store.sort_by')"
+        :placeholder="$t('automations.store.sort_by')"
       />
     </div>
 
     <div v-if="!isLoading && featuredEntries.length" class="mt-6">
-      <h3>{{ $t('components.automation_store.featured') }}</h3>
+      <h3>{{ $t('automations.store.featured') }}</h3>
       <div class="featured-row custom-scrollbar mt-3">
         <div v-for="entry in featuredEntries" :key="entry.id" class="featured-item">
           <CuiAutomationStoreCard :entry @open="openDetail" />
@@ -36,8 +36,8 @@
     </div>
 
     <div class="flex flex-row items-center justify-center w-full mt-8">
-      <h3>{{ $t('components.automation_store.automations') }}</h3>
-      <Button v-tooltip.left="{ value: $t('components.automation_store.refresh') }" text rounded severity="secondary" class="cui-icon-md ml-auto" @click="refreshStore">
+      <h3>{{ $t('common.noun.automations') }}</h3>
+      <Button v-tooltip.left="{ value: $t('common.action.refresh') }" text rounded severity="secondary" class="cui-icon-md ml-auto" @click="refreshStore">
         <template #icon>
           <i-material-symbols:refresh-rounded width="100%" height="100%" />
         </template>
@@ -56,7 +56,7 @@
       <div class="text-muted mb-2">
         <i-material-symbols:automation class="w-12 h-12 mx-auto opacity-30" />
       </div>
-      <p class="text-muted">{{ $t('components.automation_store.empty') }}</p>
+      <p class="text-muted">{{ $t('automations.store.empty') }}</p>
     </div>
 
     <div v-else class="automation-store-list">
@@ -68,7 +68,7 @@
 <script setup lang="ts">
 import { AutomationsQuery } from '@/api/routes/automations.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
-import { AUTOMATION_CATEGORY_META, AUTOMATION_CATEGORY_ORDER } from '@/components/CuiAutomationCategoryChip/types.js';
+import { AUTOMATION_CATEGORY_ORDER } from '@/components/CuiAutomationCategoryChip/types.js';
 
 import type { AutomationCatalogEntry } from '@/api/routes/automations.js';
 import type { AutomationStoreDetailProps } from '@/components/CuiDialog/templates/AutomationStoreDetail/types.js';
@@ -88,13 +88,13 @@ const sortBy = ref<'name' | 'featured'>('featured');
 const { data: entries, isBusy: isLoading, refetch: refetchStore } = automationsQuery.getAutomationStoreQuery(forceRefresh);
 
 const categoryOptions = computed(() => [
-  { label: t('components.automation_store.filter_all_categories'), value: 'all' },
-  ...AUTOMATION_CATEGORY_ORDER.map((category) => ({ label: t(AUTOMATION_CATEGORY_META[category].labelKey), value: category })),
+  { label: t('automations.store.all_categories'), value: 'all' },
+  ...AUTOMATION_CATEGORY_ORDER.map((category) => ({ label: t(`automations.category.${category}`), value: category })),
 ]);
 
 const sortOptions = computed(() => [
-  { label: t('components.automation_store.sort_featured'), value: 'featured' },
-  { label: t('components.automation_store.sort_name'), value: 'name' },
+  { label: t('automations.store.featured'), value: 'featured' },
+  { label: t('common.field.name'), value: 'name' },
 ]);
 
 const filteredEntries = computed(() => {
@@ -129,7 +129,7 @@ const featuredEntries = computed(() => filteredEntries.value.filter((entry) => e
 function openDetail(entry: AutomationCatalogEntry) {
   dialog.openComponentDialog<AutomationStoreDetailProps>(AutomationStoreDetailDialog, {
     data: {
-      title: t('components.dialog.title.details'),
+      title: t('common.section.details'),
       hideConfirmButton: true,
       contentProps: { id: entry.id },
     },

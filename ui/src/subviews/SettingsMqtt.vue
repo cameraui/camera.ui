@@ -6,13 +6,13 @@
 
     <div v-else class="flex flex-col w-full gap-6">
       <div>
-        <span class="card-title">{{ $t('views.settings.status') }}</span>
+        <span class="card-title">{{ $t('common.field.status') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex items-center gap-4">
               <div class="flex flex-col field-switch-gap min-w-0">
-                <span class="text-sm font-bold text-color">{{ $t('views.settings.mqtt_broker') }}</span>
-                <Message severity="secondary" variant="simple" size="small" class="cui-input-switch-hint truncate">
+                <span class="text-sm font-bold text-color">{{ $t('mqtt.broker.title') }}</span>
+                <Message severity="secondary" variant="simple" size="small" class="cui-input-switch-hint">
                   {{ statusHint }}
                 </Message>
               </div>
@@ -24,28 +24,28 @@
 
       <Form class="flex flex-col w-full gap-6" :validation-schema="mqttPatchSchema" @submit="onSave">
         <div>
-          <span class="card-title">{{ $t('views.settings.mqtt_broker') }}</span>
+          <span class="card-title">{{ $t('mqtt.broker.title') }}</span>
           <Card class="cui-card">
             <template #content>
               <div class="flex flex-col gap-6">
-                <span class="text-sm">{{ $t('views.settings.mqtt_broker_info') }}</span>
+                <span class="text-sm">{{ $t('mqtt.broker.description') }}</span>
 
-                <CuiToggleRow :label="$t('components.form.label.enabled')" :hint="$t('views.settings.mqtt_enabled_info')" label-for="enabled">
+                <CuiToggleRow :label="$t('common.field.enabled')" :hint="$t('mqtt.broker.enabled_hint')" label-for="enabled">
                   <ToggleSwitch v-model="mqttForm.enabled" />
                 </CuiToggleRow>
 
                 <div class="flex flex-col field-gap">
-                  <label for="mode" class="cui-label">{{ $t('views.settings.mqtt_mode_label') }}</label>
+                  <label for="mode" class="cui-label">{{ $t('common.field.mode') }}</label>
                   <Select v-model="mqttForm.mode" :options="modeOptions" option-label="label" option-value="value" />
                   <Message v-if="mqttForm.mode === 'embedded'" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                    $t('views.settings.mqtt_mode_embedded_info')
+                    $t('mqtt.embedded.description')
                   }}</Message>
                 </div>
 
                 <template v-if="mqttForm.mode === 'external'">
                   <div class="flex flex-col sm:flex-row gap-6">
                     <Field v-slot="{ field, errors }" v-model.trim="mqttForm.host" name="host" as="div" class="flex flex-col field-gap flex-1 min-w-0">
-                      <label for="host" class="cui-label">{{ $t('views.settings.mqtt_host_label') }}</label>
+                      <label for="host" class="cui-label">{{ $t('mqtt.connection.host') }}</label>
                       <InputText v-bind="field" :invalid="errors.length > 0" type="text" placeholder="192.168.1.10" class="w-full" />
                       <Transition name="fade">
                         <ErrorMessage name="host" class="cui-input-error" />
@@ -53,27 +53,27 @@
                     </Field>
 
                     <div class="flex flex-col field-gap w-full sm:w-40 shrink-0">
-                      <label for="port" class="cui-label">{{ $t('views.settings.mqtt_port_label') }}</label>
+                      <label for="port" class="cui-label">{{ $t('common.field.port') }}</label>
                       <InputNumber v-model="mqttForm.port" :min="1" :max="65535" :use-grouping="false" fluid />
                     </div>
                   </div>
 
                   <div class="flex flex-col field-gap">
-                    <label for="protocol" class="cui-label">{{ $t('views.settings.mqtt_protocol_label') }}</label>
+                    <label for="protocol" class="cui-label">{{ $t('common.field.protocol') }}</label>
                     <Select v-model="mqttForm.protocol" :options="protocolOptions" option-label="label" option-value="value" />
                   </div>
 
                   <div class="flex flex-col sm:flex-row gap-6">
                     <div class="flex flex-col field-gap flex-1 min-w-0">
-                      <label for="username" class="cui-label">{{ $t('views.settings.mqtt_username_label') }}</label>
+                      <label for="username" class="cui-label">{{ $t('common.field.username') }}</label>
                       <InputText v-model.trim="mqttForm.username" type="text" autocomplete="off" class="w-full" />
                     </div>
 
                     <div class="flex flex-col field-gap flex-1 min-w-0">
-                      <label for="password" class="cui-label">{{ $t('views.settings.mqtt_password_label') }}</label>
+                      <label for="password" class="cui-label">{{ $t('common.field.password') }}</label>
                       <Password v-model="passwordInput" :feedback="false" toggle-mask fluid autocomplete="new-password" :placeholder="passwordSet ? '••••••••' : ''" />
                       <Message v-if="passwordSet" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                        $t('views.settings.mqtt_password_keep_hint')
+                        $t('common.field.keep_password_hint')
                       }}</Message>
                     </div>
                   </div>
@@ -81,36 +81,36 @@
 
                 <template v-else>
                   <div v-if="plaintextFromNetwork" class="flex flex-col field-gap">
-                    <label for="brokerAddress" class="cui-label">{{ $t('views.settings.mqtt_broker_address') }}</label>
+                    <label for="brokerAddress" class="cui-label">{{ $t('mqtt.embedded.address') }}</label>
                     <InputGroup>
                       <InputText :model-value="brokerAddress" readonly class="font-mono text-xs" />
                       <CuiCopyAddon :value="brokerAddress" />
                     </InputGroup>
-                    <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.mqtt_broker_address_hint') }}</Message>
+                    <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('mqtt.embedded.address_hint') }}</Message>
                   </div>
 
                   <div v-if="mqttForm.broker.tls.enabled" class="flex flex-col field-gap">
-                    <label for="brokerTlsAddress" class="cui-label">{{ $t('views.settings.mqtt_broker_address_tls') }}</label>
+                    <label for="brokerTlsAddress" class="cui-label">{{ $t('mqtt.embedded.tls_address') }}</label>
                     <InputGroup>
                       <InputText :model-value="brokerTlsAddress" readonly class="font-mono text-xs" />
                       <CuiCopyAddon :value="brokerTlsAddress" />
                     </InputGroup>
-                    <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.mqtt_broker_address_tls_hint') }}</Message>
+                    <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('mqtt.embedded.tls_address_hint') }}</Message>
                   </div>
 
                   <div class="flex flex-col sm:flex-row gap-6">
                     <div class="flex flex-col field-gap w-full sm:w-40 shrink-0">
-                      <label for="brokerPort" class="cui-label">{{ $t('views.settings.mqtt_port_label') }}</label>
+                      <label for="brokerPort" class="cui-label">{{ $t('common.field.port') }}</label>
                       <InputNumber v-model="mqttForm.broker.port" :min="1" :max="65535" :use-grouping="false" fluid />
                     </div>
 
                     <div class="flex flex-col field-gap flex-1 min-w-0">
-                      <label for="brokerUsername" class="cui-label">{{ $t('views.settings.mqtt_username_label') }}</label>
+                      <label for="brokerUsername" class="cui-label">{{ $t('common.field.username') }}</label>
                       <InputText v-model.trim="mqttForm.broker.username" type="text" autocomplete="off" class="w-full" />
                     </div>
 
                     <div class="flex flex-col field-gap flex-1 min-w-0">
-                      <label for="brokerPassword" class="cui-label">{{ $t('views.settings.mqtt_password_label') }}</label>
+                      <label for="brokerPassword" class="cui-label">{{ $t('common.field.password') }}</label>
                       <InputGroup>
                         <Password v-model="mqttForm.broker.password" :feedback="false" toggle-mask fluid autocomplete="off" />
                         <CuiCopyAddon :value="mqttForm?.broker.password" />
@@ -118,17 +118,17 @@
                     </div>
                   </div>
 
-                  <CuiToggleRow :label="$t('views.settings.mqtt_broker_tls')" :hint="$t('views.settings.mqtt_broker_tls_info')" label-for="brokerTls">
+                  <CuiToggleRow :label="$t('mqtt.embedded.tls')" :hint="$t('mqtt.embedded.tls_hint')" label-for="brokerTls">
                     <ToggleSwitch v-model="mqttForm.broker.tls.enabled" />
                   </CuiToggleRow>
 
                   <template v-if="mqttForm.broker.tls.enabled">
                     <div class="flex flex-col field-gap w-full sm:w-40">
-                      <label for="brokerTlsPort" class="cui-label">{{ $t('views.settings.mqtt_broker_tls_port') }}</label>
+                      <label for="brokerTlsPort" class="cui-label">{{ $t('mqtt.embedded.tls_port') }}</label>
                       <InputNumber v-model="mqttForm.broker.tls.port" :min="1" :max="65535" :use-grouping="false" fluid />
                     </div>
 
-                    <CuiToggleRow :label="$t('views.settings.mqtt_broker_plaintext')" :hint="$t('views.settings.mqtt_broker_plaintext_info')" label-for="brokerPlaintext">
+                    <CuiToggleRow :label="$t('mqtt.embedded.unencrypted')" :hint="$t('mqtt.embedded.unencrypted_hint')" label-for="brokerPlaintext">
                       <ToggleSwitch v-model="plaintextFromNetwork" />
                     </CuiToggleRow>
                   </template>
@@ -136,7 +136,7 @@
 
                 <div class="flex flex-col sm:flex-row gap-6">
                   <Field v-slot="{ field, errors }" v-model.trim="mqttForm.clientId" name="clientId" as="div" class="flex flex-col field-gap flex-1">
-                    <label for="clientId" class="cui-label">{{ $t('views.settings.mqtt_client_id_label') }}</label>
+                    <label for="clientId" class="cui-label">{{ $t('mqtt.connection.client_id') }}</label>
                     <InputText v-bind="field" :invalid="errors.length > 0" type="text" />
                     <Transition name="fade">
                       <ErrorMessage name="clientId" class="cui-input-error" />
@@ -144,41 +144,37 @@
                   </Field>
 
                   <Field v-slot="{ field, errors }" v-model.trim="mqttForm.topicPrefix" name="topicPrefix" as="div" class="flex flex-col field-gap flex-1">
-                    <label for="topicPrefix" class="cui-label">{{ $t('views.settings.mqtt_topic_prefix_label') }}</label>
+                    <label for="topicPrefix" class="cui-label">{{ $t('mqtt.connection.topic_prefix') }}</label>
                     <InputText v-bind="field" :invalid="errors.length > 0" type="text" />
                     <Transition name="fade">
                       <ErrorMessage name="topicPrefix" class="cui-input-error" />
                     </Transition>
-                    <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.mqtt_topic_prefix_info') }}</Message>
+                    <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('mqtt.connection.topic_prefix_hint') }}</Message>
                   </Field>
                 </div>
 
                 <template v-if="mqttForm.mode === 'external' && mqttForm.protocol === 'mqtts'">
-                  <CuiToggleRow
-                    :label="$t('views.settings.mqtt_tls_reject_unauthorized')"
-                    :hint="$t('views.settings.mqtt_tls_reject_unauthorized_info')"
-                    label-for="rejectUnauthorized"
-                  >
+                  <CuiToggleRow :label="$t('mqtt.connection.verify_certificate')" :hint="$t('mqtt.connection.verify_certificate_hint')" label-for="rejectUnauthorized">
                     <ToggleSwitch v-model="mqttForm.tls.rejectUnauthorized" />
                   </CuiToggleRow>
 
                   <div class="flex flex-col field-gap">
-                    <label for="tlsCa" class="cui-label">{{ $t('views.settings.mqtt_tls_ca_label') }}</label>
+                    <label for="tlsCa" class="cui-label">{{ $t('mqtt.connection.ca_certificate') }}</label>
                     <Textarea v-model="mqttForm.tls.ca" rows="3" auto-resize class="font-mono text-xs" />
                   </div>
 
                   <div class="flex flex-col field-gap">
-                    <label for="tlsCert" class="cui-label">{{ $t('views.settings.mqtt_tls_cert_label') }}</label>
+                    <label for="tlsCert" class="cui-label">{{ $t('mqtt.connection.client_certificate') }}</label>
                     <Textarea v-model="mqttForm.tls.cert" rows="3" auto-resize class="font-mono text-xs" />
                   </div>
 
                   <div class="flex flex-col field-gap">
-                    <label for="tlsKey" class="cui-label">{{ $t('views.settings.mqtt_tls_key_label') }}</label>
+                    <label for="tlsKey" class="cui-label">{{ $t('mqtt.connection.client_key') }}</label>
                     <Textarea v-model="mqttForm.tls.key" rows="3" auto-resize class="font-mono text-xs" />
                   </div>
                 </template>
 
-                <CuiToggleRow :label="$t('views.settings.mqtt_ha_discovery')" :hint="$t('views.settings.mqtt_ha_discovery_info')" label-for="haDiscovery">
+                <CuiToggleRow :label="$t('mqtt.home_assistant.discovery')" :hint="$t('mqtt.home_assistant.discovery_hint')" label-for="haDiscovery">
                   <ToggleSwitch v-model="mqttForm.haDiscovery.enabled" />
                 </CuiToggleRow>
 
@@ -190,12 +186,12 @@
                   as="div"
                   class="flex flex-col field-gap"
                 >
-                  <label for="haDiscovery.prefix" class="cui-label">{{ $t('views.settings.mqtt_ha_prefix_label') }}</label>
+                  <label for="haDiscovery.prefix" class="cui-label">{{ $t('mqtt.home_assistant.prefix') }}</label>
                   <InputText v-bind="field" :invalid="errors.length > 0" type="text" placeholder="homeassistant" />
                   <Transition name="fade">
                     <ErrorMessage name="haDiscovery.prefix" class="cui-input-error" />
                   </Transition>
-                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.mqtt_ha_prefix_info') }}</Message>
+                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('mqtt.home_assistant.prefix_hint') }}</Message>
                 </Field>
 
                 <div class="flex items-center gap-3">
@@ -205,16 +201,10 @@
                     :loading="testMutation.isPending.value"
                     :disabled="mqttForm.mode === 'external' && !mqttForm.host"
                     class="cui-button-medium"
-                    :label="$t('views.settings.mqtt_test')"
+                    :label="$t('common.action.test_connection')"
                     @click="onTest"
                   />
-                  <Button
-                    type="submit"
-                    :loading="patchMutation.isPending.value"
-                    :disabled="!dirty"
-                    class="cui-button-medium ml-auto"
-                    :label="$t('components.form.button.save')"
-                  />
+                  <Button type="submit" :loading="patchMutation.isPending.value" :disabled="!dirty" class="cui-button-medium ml-auto" :label="$t('common.action.save')" />
                 </div>
               </div>
             </template>
@@ -254,8 +244,8 @@ const protocolOptions: { label: string; value: DBMqttProtocol }[] = [
 ];
 
 const modeOptions: { label: string; value: DBMqttMode }[] = [
-  { label: t('views.settings.mqtt_mode_external'), value: 'external' },
-  { label: t('views.settings.mqtt_mode_embedded'), value: 'embedded' },
+  { label: t('mqtt.broker.external'), value: 'external' },
+  { label: t('mqtt.broker.embedded'), value: 'embedded' },
 ];
 
 const mqttForm = ref<MqttFormState | null>(null);
@@ -286,16 +276,16 @@ const statusSeverity = computed(() => {
 
 const statusLabel = computed(() => {
   const state = status.value?.state ?? 'disabled';
-  return t(`views.settings.mqtt_state_${state}`);
+  return t(`mqtt.state.${state}`);
 });
 
 const statusHint = computed(() => {
   const broker = status.value?.broker;
   if (status.value?.lastError) return status.value.lastError;
-  if (broker?.tlsError) return t('views.settings.mqtt_broker_tls_failed', { message: broker.tlsError });
-  if (broker?.tlsPort) return t('views.settings.mqtt_broker_running_tls', { port: broker.port, tlsPort: broker.tlsPort });
-  if (broker?.running) return t('views.settings.mqtt_broker_running', { port: broker.port });
-  return t('views.settings.mqtt_status_info');
+  if (broker?.tlsError) return t('mqtt.embedded.tls_failed', { message: broker.tlsError });
+  if (broker?.tlsPort) return t('mqtt.embedded.running_with_tls', { port: broker.port, tlsPort: broker.tlsPort });
+  if (broker?.running) return t('mqtt.embedded.running', { port: broker.port });
+  return t('mqtt.broker.status_hint');
 });
 
 const brokerAddress = computed(() => `mqtt://${window.location.hostname}:${mqttForm.value?.broker.port ?? 1883}`);
@@ -362,9 +352,9 @@ async function onTest(): Promise<void> {
 
   const result = await testMutation.mutateAsync(buildPatch(mqttForm.value));
   if (result.ok) {
-    toast.add({ severity: 'success', detail: t('components.toast.mqtt_test_success'), life: 3000 });
+    toast.add({ severity: 'success', detail: t('mqtt.connection.test_succeeded'), life: 3000 });
   } else {
-    toast.add({ severity: 'error', detail: t('components.toast.mqtt_test_failed', { message: result.message ?? '' }), life: 5000 });
+    toast.add({ severity: 'error', detail: t('mqtt.connection.test_failed', { message: result.message ?? '' }), life: 5000 });
   }
 }
 

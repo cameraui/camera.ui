@@ -25,10 +25,10 @@ const { t } = useI18n();
 const { busy, open } = useAssistantReferences();
 
 function fallbackLabel(reference: AssistantReference): string {
-  if (reference.kind === 'camera') return t('views.assistant.open_camera');
-  if (reference.kind === 'episode') return t('views.assistant.open_episode');
-  if (reference.kind === 'download') return t('views.assistant.download_clip');
-  return t('views.assistant.open_recording');
+  if (reference.kind === 'camera') return t('cameras.page.open');
+  if (reference.kind === 'episode') return t('assistant.reference.open_episode');
+  if (reference.kind === 'download') return t('assistant.reference.download_clip');
+  return t('assistant.reference.open_recording');
 }
 </script>
 

@@ -1,7 +1,7 @@
 <template>
   <CuiTileWidget ref="widgetRef" menu :icon :title="name" :state="stateText" :color :active="anyOn" :offline :hero :hero-note="heroNote" @open="listRef?.toggle($event)">
     <template v-if="!switchInBody && !disabled" #actions>
-      <ToggleSwitch :model-value="anyOn" :disabled="!interactive" :aria-label="t('views.home_dashboard.groups.switches.switch')" @update:model-value="toggle" />
+      <ToggleSwitch :model-value="anyOn" :disabled="!interactive" :aria-label="t('home_groups.switches.switch_all')" @update:model-value="toggle" />
     </template>
 
     <template #extra>
@@ -14,13 +14,7 @@
 
     <div v-if="switchInBody" class="home-switches__row">
       <CuiHomeIconMatrix class="home-switches__matrix" :items="matrixItems" :rows="SYMBOL_ROWS" :label="stateText" />
-      <ToggleSwitch
-        v-if="!disabled"
-        :model-value="anyOn"
-        :disabled="!interactive"
-        :aria-label="t('views.home_dashboard.groups.switches.switch')"
-        @update:model-value="toggle"
-      />
+      <ToggleSwitch v-if="!disabled" :model-value="anyOn" :disabled="!interactive" :aria-label="t('home_groups.switches.switch_all')" @update:model-value="toggle" />
     </div>
     <CuiHomePager
       v-else-if="form !== 'tall'"
@@ -91,8 +85,8 @@ const icon = computed(() => {
   const [type, ...others] = new Set(members.value.map((member) => member.type));
   return sensorTypeIcon(type && !others.length ? type : SensorType.Switch, anyOn.value);
 });
-const hero = computed(() => (anyOn.value ? t('views.home_dashboard.groups.switches.count_on', { count: on.value.length }) : t('components.sensor_state.off')));
-const heroNote = computed(() => (inUse.value && !narrow.value ? t('views.home_dashboard.groups.switches.in_use', { count: inUse.value }) : undefined));
+const hero = computed(() => (anyOn.value ? t('home_groups.switches.count_on', { count: on.value.length }) : t('sensor_states.switch.off')));
+const heroNote = computed(() => (inUse.value && !narrow.value ? t('home_groups.switches.count_in_use', { count: inUse.value }) : undefined));
 const matrixItems = computed<HomeMatrixItem[]>(() =>
   members.value.map((member) => ({ key: member.id, icon: sensorIcon(member.type, member), on: on.value.includes(member), color })),
 );

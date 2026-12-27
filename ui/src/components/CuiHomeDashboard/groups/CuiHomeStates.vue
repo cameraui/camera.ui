@@ -67,6 +67,7 @@
 <script setup lang="ts">
 import StatesIcon from '~icons/mdi/pulse';
 
+import { formatList } from '@/common/format.js';
 import CuiPopoverSheet from '@/components/CuiPopoverSheet/CuiPopoverSheet.vue';
 import CuiSensorTileSheet from '@/components/CuiSensorTile/CuiSensorTileSheet.vue';
 import CuiTileWidget from '@/components/CuiSensorTile/frame/CuiTileWidget.vue';
@@ -107,12 +108,12 @@ const compactSpace = useCompactSpace(widgetEl);
 const form = computed(() => widgetRef.value?.form ?? 'short');
 const narrow = computed(() => widgetRef.value?.narrow ?? false);
 const state = computed(() => {
-  if (offline.value) return t('connection.offline');
-  return active.value.length ? t('views.home_dashboard.groups.states.active', { count: active.value.length }) : t('views.home_dashboard.groups.states.calm');
+  if (offline.value) return t('common.state.offline');
+  return active.value.length ? t('home_groups.states.count_active', { count: active.value.length }) : t('home_groups.states.all_quiet');
 });
 const line = computed(() => {
   if (offline.value || !active.value.length) return state.value;
-  return active.value.map((item) => t('views.home_dashboard.groups.states.member', { name: item.name, state: item.word })).join(', ');
+  return formatList(active.value.map((item) => t('home_groups.member.state', { name: item.name, state: item.word })));
 });
 const sideItems = computed(() => active.value.slice(0, SIDE_ITEMS));
 const sideMore = computed(() => active.value.length - sideItems.value.length);
@@ -123,7 +124,7 @@ function sideLine(item: HomeState): string {
 }
 
 function rowState(item: HomeState): string {
-  return item.since ? t('views.home_dashboard.groups.states.state_since', { state: item.word, time: duration(item.since) }) : item.word;
+  return item.since ? `${item.word} · ${duration(item.since)}` : item.word;
 }
 
 function chipOf(item: HomeState): CuiHomeChipProps {
@@ -137,7 +138,7 @@ function chipOf(item: HomeState): CuiHomeChipProps {
     color: item.color,
     large: true,
     offline: item.offline,
-    ariaLabel: t('views.home_dashboard.groups.states.member', { name: item.name, state: rowState(item) }),
+    ariaLabel: t('home_groups.member.state', { name: item.name, state: rowState(item) }),
   };
 }
 </script>

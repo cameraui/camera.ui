@@ -51,7 +51,7 @@ export class MqttQuery {
       mutationFn: patchMqttInfo,
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['mqtt'], exact: true });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.mqtt_updated'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('common.message.settings_saved'), life: 3000 });
       },
     });
   }

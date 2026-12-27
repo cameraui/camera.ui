@@ -1,5 +1,6 @@
 import { ValveKind, ValveProperty, ValveState } from '@camera.ui/sdk';
 
+import { formatList } from '@/common/format.js';
 import { sensorOffers, sensorPropertySpec, toneColor } from '@/common/sensorDisplay.js';
 import { DURATION_MINUTES, VALVE_TONES } from '@/components/CuiSensorTile/valve/useValve.js';
 
@@ -60,10 +61,10 @@ export function useValveGroup(members: () => ReactiveSensor[]) {
   const minutes = computed(() => preview.value ?? sharedMinutes(timed.value));
 
   const line = computed(() => {
-    if (!online.value.length) return t('connection.offline');
-    if (!running.value.length) return t('views.home_dashboard.groups.valves.off');
-    const names = running.value.map((zone) => zone.label).join(', ');
-    return t('views.home_dashboard.groups.valves.running', { names }, running.value.length);
+    if (!online.value.length) return t('common.state.offline');
+    if (!running.value.length) return t('home_groups.valves.all_off');
+    const names = formatList(running.value.map((zone) => zone.label));
+    return t('home_groups.valves.running', { names, count: running.value.length });
   });
 
   watch(

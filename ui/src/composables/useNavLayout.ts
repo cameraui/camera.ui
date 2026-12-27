@@ -1,5 +1,6 @@
 import { routes } from '@/router/index.js';
 
+import type { InterfaceKey } from '@camera.ui/locales/interface';
 import type { NavGroup, NavLayoutSettings } from '@shared/types';
 import type { Component } from 'vue';
 import type { RouteRecordRaw } from 'vue-router';
@@ -8,6 +9,13 @@ export type NavLayoutGroup = NavGroup | 'settings';
 
 export const NAV_GROUPS: NavGroup[] = ['main', 'manage', 'system'];
 export const ALL_NAV_GROUPS: NavLayoutGroup[] = ['main', 'manage', 'system', 'settings'];
+export const NAV_GROUP_TITLES: Record<NavLayoutGroup | 'personal', InterfaceKey> = {
+  main: 'navigation.group.main',
+  manage: 'navigation.group.manage',
+  system: 'common.noun.system',
+  settings: 'common.section.settings',
+  personal: 'navigation.group.personal',
+};
 
 const DEFAULT_COLLAPSIBLE: Record<NavLayoutGroup, boolean> = { main: false, manage: false, system: true, settings: true };
 const BOTTOM_BAR_SLOTS = 4;
@@ -16,7 +24,7 @@ const DEFAULT_BOTTOM_BAR = routes.filter((route) => route.meta?.bottombar && rou
 export interface NavLayoutEntry {
   route: RouteRecordRaw;
   name: string;
-  labelKey: string;
+  labelKey: InterfaceKey;
   to: string;
   icon: Component;
   activeIcon: Component;
@@ -43,7 +51,7 @@ export function useNavLayout() {
       out.push({
         route,
         name: route.name as string,
-        labelKey: (route.name as string).toLowerCase(),
+        labelKey: route.meta.titleKey!,
         to: route.path,
         icon: route.meta.navbar.icon.default as unknown as Component,
         activeIcon: route.meta.navbar.icon.active as unknown as Component,
@@ -58,7 +66,7 @@ export function useNavLayout() {
       out.push({
         route,
         name: route.name as string,
-        labelKey: route.meta.name as string,
+        labelKey: route.meta.titleKey!,
         to: `/settings/${route.path}`,
         icon: route.meta.settingsBar.icon.default as unknown as Component,
         activeIcon: route.meta.settingsBar.icon.active as unknown as Component,

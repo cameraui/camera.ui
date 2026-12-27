@@ -767,7 +767,7 @@ export class WorkerManager {
     for (const [key, failedOn] of this.failures) {
       if (failedOn === agentId) this.failures.delete(key);
     }
-    this.updates.abort(agentId, 'the worker was removed');
+    this.updates.abort(agentId, 'the worker was removed', { code: 'worker_removed' });
     this.purges.delete(agentId);
 
     // consumers release first, so the release answer carries the final seq

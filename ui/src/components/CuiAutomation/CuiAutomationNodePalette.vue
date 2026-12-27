@@ -1,7 +1,7 @@
 <template>
   <div class="overflow-y-auto p-3" :class="mode === 'drag' ? 'h-full pb-[var(--cui-bottom-gap)]' : 'pb-0'">
     <div v-if="mode === 'drag'" class="text-xs font-semibold text-muted uppercase tracking-wider mb-3">
-      {{ t('views.automation.node_palette') }}
+      {{ t('automations.editor.nodes') }}
     </div>
 
     <div
@@ -55,10 +55,10 @@ const drag = usePaletteDrag<AutomationNodeType>({
 const { t } = useI18n();
 
 const categories = [
-  { key: 'trigger', labelKey: 'components.automation_nodes.category_triggers', nodes: getNodesByCategory('trigger') },
-  { key: 'condition', labelKey: 'components.automation_nodes.category_conditions', nodes: getNodesByCategory('condition') },
-  { key: 'utility', labelKey: 'components.automation_nodes.category_utilities', nodes: getNodesByCategory('utility') },
-  { key: 'action', labelKey: 'components.automation_nodes.category_actions', nodes: getNodesByCategory('action') },
+  { key: 'trigger', labelKey: 'automations.editor.triggers', nodes: getNodesByCategory('trigger') },
+  { key: 'condition', labelKey: 'automations.editor.conditions', nodes: getNodesByCategory('condition') },
+  { key: 'utility', labelKey: 'automations.editor.utilities', nodes: getNodesByCategory('utility') },
+  { key: 'action', labelKey: 'common.section.actions', nodes: getNodesByCategory('action') },
 ];
 
 function onPress(event: PointerEvent, nodeType: AutomationNodeType): void {

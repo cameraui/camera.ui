@@ -4,8 +4,8 @@
       v-if="pluginUpdate?.updateAvailable || updating"
       v-tooltip.top="{
         value: updating
-          ? $t(queued ? 'components.plugin_card.update_queued' : 'components.plugin_card.update_running')
-          : $t('components.plugin_card.update_now', { version: pluginUpdate?.latestVersion }),
+          ? $t(queued ? 'plugins.card.update_queued' : 'plugins.card.update_running')
+          : $t('plugins.card.update_to', { version: pluginUpdate?.latestVersion }),
       }"
       text
       rounded

@@ -53,7 +53,7 @@
             >{{ getDisplayLabel(detection) }}{{ 'trackId' in detection ? `#${detection.trackId}` : '' }}</span
           >
           <span v-if="showConfidence && minDimension > 250" class="confidence" :style="{ fontSize: `${11 * labelScaleFactor}px` }">
-            {{ (detection.confidence * 100).toFixed(1) }}%
+            {{ formatPercent(detection.confidence, 1) }}
           </span>
           <span v-if="isStationary(detection) && minDimension > 250" class="dwell" :style="{ fontSize: `${11 * labelScaleFactor}px` }">
             <TimerIcon class="dwell-icon" />
@@ -69,6 +69,7 @@
 import TimerIcon from '~icons/mdi/timer-outline';
 
 import { detectionStyle } from '@/common/detectionLabels.js';
+import { formatDuration, formatPercent } from '@/common/format.js';
 
 import type { DetectionStyle } from '@/common/detectionLabels.js';
 import type { ClassifierDetection, FaceDetection, LicensePlateDetection, TrackedDetection } from '@camera.ui/sdk';
@@ -86,6 +87,8 @@ const props = withDefaults(defineProps<CuiBBoxPlaygroundProps>(), {
     return [];
   },
 });
+
+const { t } = useI18n();
 
 const { detections, classes } = toRefs(props);
 
@@ -176,12 +179,8 @@ function isStationary(detection: AnyDetection): detection is TrackedDetection & 
 }
 
 function formatDwell(detection: TrackedDetection & { stationarySince: number }): string {
-  const seconds = Math.max(0, Math.floor((now.value - detection.stationarySince) / 1000));
-  if (seconds < 60) return `${seconds}s`;
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ${seconds % 60}s`;
-  const hours = Math.floor(minutes / 60);
-  return `${hours}h ${minutes % 60}m`;
+  const seconds = Math.max(1, Math.floor((now.value - detection.stationarySince) / 1000));
+  return formatDuration(seconds * 1000, 'narrow');
 }
 
 function isFaceDetection(d: AnyDetection): d is FaceDetection {
@@ -213,10 +212,10 @@ function resolveHighlightStyle(label: string) {
 
 function getDisplayLabel(detection: AnyDetection): string {
   if (isLicensePlateDetection(detection)) {
-    return detection.plateText || 'license plate';
+    return detection.plateText || t('events.kind.license_plate');
   }
   if (isFaceDetection(detection)) {
-    return detection.identity || 'face';
+    return detection.identity || t('events.kind.face');
   }
   if (isClassifierDetection(detection)) {
     return detection.subAttribute || detection.label;

@@ -26,12 +26,12 @@
     </TransitionGroup>
 
     <div v-if="disabled" class="detection-frame__disabled">
-      <CuiMediaNotice :title="t('components.sensor_tile.camera_disabled')">
+      <CuiMediaNotice :title="t('sensor_states.shared.camera_disabled')">
         <template #icon><i-fluent:video-off-32-filled /></template>
       </CuiMediaNotice>
     </div>
     <div v-else-if="cameraRecord" class="detection-frame__toggle">
-      <CuiTileCornerButton :label="live ? t('components.sensor_tile.show_snapshot') : t('components.sensor_tile.show_live')" @click="live = !live">
+      <CuiTileCornerButton :label="live ? t('sensor_controls.tile.show_snapshot') : t('sensor_controls.tile.show_live')" @click="live = !live">
         <i-mdi:stop v-if="live" />
         <i-mdi:play v-else />
       </CuiTileCornerButton>

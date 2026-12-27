@@ -3,8 +3,8 @@
     ref="cardRef"
     :icon
     :title="name"
-    :value="hasPosition ? `${Math.round(position)} %` : undefined"
-    :caption="hint || holding ? t('components.sensor_tile.hold_to_open') : stateText"
+    :value="hasPosition ? formatPercent(position / 100) : undefined"
+    :caption="hint || holding ? t('sensor_controls.valve.hold_to_open') : stateText"
     :color
     :active="isOpen"
     :fill
@@ -22,6 +22,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatPercent } from '@/common/format.js';
 import { sensorIcon } from '@/common/sensorDisplay.js';
 
 import CuiTileCard from '../frame/CuiTileCard.vue';

@@ -1,11 +1,11 @@
 <template>
   <div class="flex flex-col w-full gap-6">
     <div>
-      <span class="card-title">{{ $t('views.firststeps.plugins_cameras') }}</span>
+      <span class="card-title">{{ $t('first_steps.plugins.cameras') }}</span>
       <Card class="cui-card">
         <template #content>
           <div class="flex flex-col gap-6">
-            <span class="text-sm">{{ $t('views.firststeps.plugins_cameras_hint') }}</span>
+            <span class="text-sm">{{ $t('first_steps.plugins.cameras_hint') }}</span>
 
             <CuiChipGroup v-model="selectedBrands" multiple>
               <CuiChip v-for="brand in brands" :key="brand.pluginName" :value="brand.pluginName" size="large" filter class="px-3">
@@ -14,9 +14,9 @@
             </CuiChipGroup>
 
             <p class="text-sm text-muted">
-              {{ $t('views.firststeps.plugins_missing') }}
+              {{ $t('first_steps.plugins.brand_missing') }}
               <button type="button" class="text-primary hover:underline cursor-pointer" @click="$router.absUrl(guideUrl, true)">
-                {{ $t('views.firststeps.plugins_missing_link') }}
+                {{ $t('first_steps.plugins.brand_missing_link') }}
               </button>
             </p>
           </div>
@@ -25,17 +25,17 @@
     </div>
 
     <div>
-      <span class="card-title">{{ $t('views.firststeps.plugins_detect') }}</span>
+      <span class="card-title">{{ $t('first_steps.plugins.detect') }}</span>
       <Card class="cui-card">
         <template #content>
           <div class="w-full flex flex-col gap-2">
-            <CuiToggleRow :label="$t('views.firststeps.plugins_motion')" :hint="$t('views.firststeps.plugins_motion_hint')">
+            <CuiToggleRow :label="$t('first_steps.plugins.motion')" :hint="$t('first_steps.plugins.motion_hint')">
               <ToggleSwitch :model-value="hasPlugin(chosen, MOTION_PLUGIN.pluginName)" @update:model-value="toggle(MOTION_PLUGIN)" />
             </CuiToggleRow>
-            <CuiToggleRow :label="$t('views.firststeps.plugins_objects')" :hint="$t('views.firststeps.plugins_objects_hint', { plugin: setup.objectPlugin.displayName })">
+            <CuiToggleRow :label="$t('first_steps.plugins.objects')" :hint="$t('first_steps.plugins.objects_hint', { plugin: setup.objectPlugin.displayName })">
               <ToggleSwitch :model-value="hasPlugin(chosen, setup.objectPlugin.pluginName)" @update:model-value="toggle(setup.objectPlugin)" />
             </CuiToggleRow>
-            <CuiToggleRow :label="$t('views.firststeps.plugins_audio')" :hint="$t('views.firststeps.plugins_audio_hint')">
+            <CuiToggleRow :label="$t('first_steps.plugins.audio')" :hint="$t('first_steps.plugins.audio_hint')">
               <ToggleSwitch :model-value="hasPlugin(chosen, AUDIO_PLUGIN.pluginName)" @update:model-value="toggle(AUDIO_PLUGIN)" />
             </CuiToggleRow>
           </div>
@@ -44,14 +44,14 @@
     </div>
 
     <div>
-      <span class="card-title">{{ $t('views.firststeps.plugins_connect') }}</span>
+      <span class="card-title">{{ $t('first_steps.plugins.connect') }}</span>
       <Card class="cui-card">
         <template #content>
           <div class="w-full flex flex-col gap-2">
-            <CuiToggleRow label="Apple HomeKit" :hint="$t('views.firststeps.plugins_homekit_hint')">
+            <CuiToggleRow label="Apple HomeKit" :hint="$t('first_steps.plugins.homekit_hint')">
               <ToggleSwitch :model-value="hasPlugin(chosen, HOMEKIT_PLUGIN.pluginName)" @update:model-value="toggle(HOMEKIT_PLUGIN)" />
             </CuiToggleRow>
-            <CuiToggleRow label="Home Assistant" :hint="$t('views.firststeps.plugins_homeassistant_hint')">
+            <CuiToggleRow label="Home Assistant" :hint="$t('first_steps.plugins.home_assistant_hint')">
               <ToggleSwitch :model-value="hasPlugin(chosen, HOME_ASSISTANT_PLUGIN.pluginName)" @update:model-value="toggle(HOME_ASSISTANT_PLUGIN)" />
             </CuiToggleRow>
           </div>
@@ -60,11 +60,11 @@
     </div>
 
     <div>
-      <span class="card-title">{{ $t('views.firststeps.plugins_more') }}</span>
+      <span class="card-title">{{ $t('first_steps.plugins.more') }}</span>
       <Card class="cui-card">
         <template #content>
           <div class="flex flex-col items-start gap-6">
-            <span class="text-sm">{{ $t('views.firststeps.plugins_more_hint') }}</span>
+            <span class="text-sm">{{ $t('first_steps.plugins.more_hint') }}</span>
 
             <div v-if="extras.length" class="flex flex-wrap gap-2">
               <CuiChip v-for="plugin in extras" :key="plugin.pluginName" :value="plugin.pluginName" size="large" removable class="px-3" @remove="toggle(plugin)">
@@ -72,7 +72,7 @@
               </CuiChip>
             </div>
 
-            <Button severity="secondary" class="cui-button-medium" :label="$t('views.firststeps.plugins_more_button')" @click="openStore" />
+            <Button severity="secondary" class="cui-button-medium" :label="$t('first_steps.plugins.choose')" @click="openStore" />
           </div>
         </template>
       </Card>
@@ -100,7 +100,7 @@ const guideUrl = computed(() => `https://cameraui.com/${locale.value.startsWith(
 
 const brands = computed<SetupPlugin[]>(() => [
   ...props.setup.cameraPlugins.filter((plugin) => plugin.pluginName !== ONVIF_PLUGIN.pluginName),
-  { ...ONVIF_PLUGIN, displayName: t('views.firststeps.plugins_other') },
+  { ...ONVIF_PLUGIN, displayName: t('first_steps.plugins.other_brand') },
 ]);
 
 const chosenNames = computed(() => chosen.value.map((plugin) => plugin.pluginName));
@@ -124,8 +124,8 @@ function toggle(plugin: SetupPlugin) {
 function openStore() {
   dialog.openComponentDialog<PluginSearchProps, { select: (plugin: CameraUiPlugin) => void }>(PluginSearchDialog, {
     data: {
-      title: t('views.firststeps.plugins_more_button'),
-      confirmText: t('components.form.button.done'),
+      title: t('first_steps.plugins.choose'),
+      confirmText: t('common.action.done'),
       hideCancelButton: true,
       fullscreen: true,
       contentProps: reactive({ selected: chosenNames }),

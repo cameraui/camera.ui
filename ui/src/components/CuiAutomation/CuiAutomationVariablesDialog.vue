@@ -4,7 +4,7 @@
       <Skeleton v-for="i in 3" :key="i" height="48px" />
     </template>
 
-    <CuiEmptyState v-else-if="!groups.length" :title="t('views.automations.variables_empty')" :hint="t('views.automations.variables_empty_hint')">
+    <CuiEmptyState v-else-if="!groups.length" :title="t('automations.variable.empty')" :hint="t('automations.variable.empty_hint')">
       <template #icon>
         <i-mdi:variable-box />
       </template>
@@ -16,12 +16,10 @@
         <div class="flex flex-col flex-1 min-w-0">
           <span class="text-sm font-mono text-color truncate">{{ template(entry) }}</span>
           <span v-tooltip="{ value: entry.value }" class="text-xs text-muted truncate">{{ entry.value || '""' }}</span>
-          <span v-if="entry.expiresAt" class="text-xs text-muted">{{
-            t('views.automations.variables_expires', { time: formatTimeAgo(new Date(entry.expiresAt)) })
-          }}</span>
+          <span v-if="entry.expiresAt" class="text-xs text-muted">{{ t('automations.variable.expires', { when: formatRelativeTime(entry.expiresAt) }) }}</span>
         </div>
         <Button
-          v-tooltip="t('views.automations.variables_clear')"
+          v-tooltip="t('automations.variable.forget')"
           severity="danger"
           text
           rounded
@@ -37,9 +35,8 @@
 </template>
 
 <script setup lang="ts">
-import { formatTimeAgo } from '@vueuse/core';
-
 import { AutomationsQuery } from '@/api/routes/automations.js';
+import { formatRelativeTime } from '@/common/format.js';
 
 import type { StoredVariable } from '@shared/types';
 
@@ -56,7 +53,7 @@ const groups = computed(() => {
   const global = entries.filter((entry) => entry.scope === 'global');
   const flowIds = [...new Set(entries.filter((entry) => entry.scope === 'automation').map((entry) => entry.flowId ?? ''))];
   return [
-    ...(global.length ? [{ key: 'global', title: t('views.automations.variables_global'), entries: global }] : []),
+    ...(global.length ? [{ key: 'global', title: t('automations.variable.all_automations'), entries: global }] : []),
     ...flowIds.map((flowId) => ({
       key: flowId,
       title: automations.value?.find((flow) => flow._id === flowId)?.name ?? flowId,

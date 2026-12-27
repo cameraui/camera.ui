@@ -33,7 +33,7 @@
     <div v-if="live || canSilence" class="home-safety__acts">
       <button v-if="live" type="button" class="home-safety__live" :class="{ 'home-safety__live--compact': form === 'compact' }" @click="watchLive">
         <span class="home-safety__dot" />
-        <span class="home-safety__live-label">{{ t('views.home_dashboard.show_live') }}</span>
+        <span class="home-safety__live-label">{{ t('home.camera.watch_live') }}</span>
       </button>
       <CuiTileAction
         v-if="canSilence"
@@ -41,8 +41,8 @@
         :class="{ 'home-safety__silence--beside': live, 'home-safety__silence--key': live && narrow }"
         :show-label="!(live && narrow)"
         :icon="SirenOffIcon"
-        :label="t('components.sensor_tile.silence')"
-        :aria-label="t('views.home_dashboard.groups.safety.silence', sounding.length)"
+        :label="t('sensor_controls.siren.silence')"
+        :aria-label="t('home_groups.safety.silence_sirens', { count: sounding.length })"
         @click="silence"
       />
     </div>
@@ -121,31 +121,34 @@ const canSilence = computed(() => !props.disabled && sounding.value.length > 0);
 // a detector's own siren shows as a chip next to the detectors
 const members = computed(() => [...ordered.value, ...sirens.value]);
 const icon = computed(() => (first.value ? sensorIcon(first.value.type, first.value) : ShieldIcon));
-const offlineText = computed(() => (offline.value ? t('views.home_dashboard.groups.safety.offline', { count: offline.value }) : undefined));
+const offlineText = computed(() => (offline.value ? t('home_groups.safety.count_offline', { count: offline.value }) : undefined));
 const line = computed(() => {
   if (alarms.value.length) return alarmText.value;
-  const count = t('views.home_dashboard.groups.safety.count', { count: detectors.value.length }, detectors.value.length);
+  const count = t('home_groups.safety.count', { count: detectors.value.length });
   return offlineText.value ? `${count} · ${offlineText.value}` : count;
 });
-const summary = computed(() => (first.value ? line.value : (offlineText.value ?? t('views.home_dashboard.groups.safety.calm'))));
-const hero = computed(() => (first.value ? alarmWord(first.value.type) : t('views.home_dashboard.groups.safety.calm')));
+const summary = computed(() => (first.value ? line.value : (offlineText.value ?? t('home_groups.states.all_quiet'))));
+const hero = computed(() => (first.value ? alarmWord(first.value.type) : t('home_groups.states.all_quiet')));
 const heroNote = computed(() => (alarms.value.length && !narrow.value ? names(alarms.value[0].sensors) : undefined));
 const sideRows = computed(() => Math.min(SIDE_ROWS, matrixRows(sideHeight.value - SIDE_PAD)));
 const matrixItems = computed<HomeMatrixItem[]>(() =>
   ordered.value.map((sensor) => ({ key: sensor.id, icon: sensorIcon(sensor.type, sensor), on: hits.value.includes(sensor), color: detectorColor(sensor) })),
 );
-const matrixLabel = computed(() =>
-  first.value ? line.value : t('views.home_dashboard.groups.safety.calm_count', { count: detectors.value.length }, detectors.value.length),
-);
+const matrixLabel = computed(() => (first.value ? line.value : t('home_groups.safety.all_quiet_count', { count: detectors.value.length })));
 
 function chipOf(sensor: ReactiveSensor): CuiHomeChipProps {
   const name = sensor.displayName.value;
   const look = { sensor, label: name, icon: sensorIcon(sensor.type, sensor), large: true, offline: !sensor.online.value };
   if (sensor.type === SensorType.Siren) {
-    return { ...look, on: sounding.value.includes(sensor), color: toneColor('alarm'), ariaLabel: `${name}: ${sensorStatus(sensor.type, sensor, t)}` };
+    return {
+      ...look,
+      on: sounding.value.includes(sensor),
+      color: toneColor('alarm'),
+      ariaLabel: t('home_groups.member.state', { name, state: sensorStatus(sensor.type, sensor, t) }),
+    };
   }
   const hit = hits.value.includes(sensor);
-  const ariaLabel = hit ? `${name}: ${alarmWord(sensor.type)}` : t('views.home_dashboard.groups.safety.member_calm', { name });
+  const ariaLabel = hit ? t('home_groups.member.state', { name, state: alarmWord(sensor.type) }) : t('home_groups.safety.member_quiet', { name });
   return { ...look, on: hit, color: detectorColor(sensor), ariaLabel };
 }
 

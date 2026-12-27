@@ -1,10 +1,10 @@
 <template>
   <div class="p-4 flex flex-col gap-2">
-    <SectionLabel :label="$t('components.camera_options.categories')" :loading="categoriesLoading" />
+    <SectionLabel :label="$t('cameras.plugin.categories')" :loading="categoriesLoading" />
 
     <CuiChipGroup v-model="selectedExtension" mandatory @update:model-value="updateSelectedPlugin()">
       <CuiChip v-for="extension in EXTENSION_TYPES" :key="extension" size="small" :disabled="extension === 'cameraController' && !hasCameraTab" :value="extension">
-        {{ $t(`components.camera_options.chip_${extension}`) }}
+        {{ $t(`cameras.plugin_category.${extension}`) }}
       </CuiChip>
     </CuiChipGroup>
 
@@ -12,12 +12,12 @@
 
     <div v-if="selectedExtension === 'cameraController'" class="flex flex-col gap-2">
       <template v-if="!cameraTabPlugins.length">
-        <SectionLabel :label="$t('components.camera_options.chip_plugins')" :loading="contentLoading" />
-        <span v-if="!contentLoading" class="text-sm text-muted text-center min-h-[30px]">{{ $t('components.camera_options.no_plugins_enabled') }}</span>
+        <SectionLabel :label="$t('common.noun.plugins')" :loading="contentLoading" />
+        <span v-if="!contentLoading" class="text-sm text-muted text-center min-h-[30px]">{{ $t('cameras.plugin.none_enabled') }}</span>
       </template>
 
       <template v-else>
-        <SectionLabel :label="$t('components.camera_options.chip_plugins')" :loading="extensionConfigLoading" />
+        <SectionLabel :label="$t('common.noun.plugins')" :loading="extensionConfigLoading" />
 
         <CuiChipGroup v-model="selectedPlugin" :disabled="isExtensionsLoading" mandatory class="min-h-[30px]">
           <CuiChip
@@ -35,7 +35,7 @@
         <template v-if="pluginSettings">
           <Divider class="m-0 py-3" />
 
-          <SectionLabel :label="$t('components.camera_options.plugin_settings')" />
+          <SectionLabel :label="$t('cameras.plugin.settings')" />
 
           <CuiSchema
             v-if="pluginSettings.schema?.length"
@@ -47,19 +47,19 @@
             @on-submit="(state) => onSubmit(state, selectedPlugin)"
             @on-action="(state) => onAction(state, selectedPlugin)"
           />
-          <span v-else class="text-sm text-muted text-center min-h-[30px]">{{ $t('components.camera_options.no_plugin_settings') }}</span>
+          <span v-else class="text-sm text-muted text-center min-h-[30px]">{{ $t('cameras.plugin.no_settings') }}</span>
         </template>
       </template>
     </div>
 
     <div v-else-if="selectedExtension === 'hub'" class="flex flex-col gap-2">
       <template v-if="!hubExtensions.length">
-        <SectionLabel :label="$t('components.camera_options.chip_plugins')" :loading="contentLoading" />
-        <span v-if="!contentLoading" class="text-sm text-muted text-center min-h-[30px]">{{ $t('components.camera_options.no_plugins_enabled') }}</span>
+        <SectionLabel :label="$t('common.noun.plugins')" :loading="contentLoading" />
+        <span v-if="!contentLoading" class="text-sm text-muted text-center min-h-[30px]">{{ $t('cameras.plugin.none_enabled') }}</span>
       </template>
 
       <template v-else>
-        <SectionLabel :label="$t('components.camera_options.chip_plugins')" :loading="extensionConfigLoading" />
+        <SectionLabel :label="$t('common.noun.plugins')" :loading="extensionConfigLoading" />
 
         <CuiChipGroup v-model="selectedHubPlugin" :disabled="isExtensionsLoading" mandatory class="min-h-[30px]">
           <CuiChip
@@ -77,7 +77,7 @@
         <template v-if="pluginSettings">
           <Divider class="m-0 py-3" />
 
-          <SectionLabel :label="$t('components.camera_options.plugin_settings')" />
+          <SectionLabel :label="$t('cameras.plugin.settings')" />
 
           <CuiSchema
             v-if="pluginSettings.schema?.length"
@@ -89,29 +89,27 @@
             @on-submit="(state) => onSubmit(state, selectedPlugin)"
             @on-action="(state) => onAction(state, selectedPlugin)"
           />
-          <span v-else class="text-sm text-muted text-center min-h-[30px]">{{ $t('components.camera_options.no_plugin_settings') }}</span>
+          <span v-else class="text-sm text-muted text-center min-h-[30px]">{{ $t('cameras.plugin.no_settings') }}</span>
         </template>
       </template>
     </div>
 
     <div v-else-if="sensorCategory" class="flex flex-col gap-2">
-      <SectionLabel :label="$t('components.camera_options.sensor_types')" :loading="contentLoading" />
+      <SectionLabel :label="$t('cameras.sensor.types')" :loading="contentLoading" />
 
-      <span v-if="!availableTypes.length && !contentLoading" class="text-sm text-muted text-center min-h-[30px]">{{
-        $t('components.camera_options.no_plugins_enabled')
-      }}</span>
+      <span v-if="!availableTypes.length && !contentLoading" class="text-sm text-muted text-center min-h-[30px]">{{ $t('cameras.plugin.none_enabled') }}</span>
 
       <template v-else-if="availableTypes.length">
         <CuiChipGroup v-model="selectedType" mandatory class="min-h-[30px]">
           <CuiChip v-for="type in availableTypes" :key="type" size="small" :value="type">
-            {{ $t(`components.camera_options.sensor_type_${type}`) }}
+            {{ $t(`sensor_types.type.${type}`) }}
           </CuiChip>
         </CuiChipGroup>
 
         <template v-if="originsForType.length">
           <Divider class="m-0 py-3" />
 
-          <SectionLabel :label="$t('components.camera_options.chip_plugins')" :loading="originConfigLoading" />
+          <SectionLabel :label="$t('common.noun.plugins')" :loading="originConfigLoading" />
 
           <CuiChipGroup v-model="selectedOrigin" :disabled="isExtensionsLoading" mandatory class="min-h-[30px]">
             <CuiChip
@@ -129,7 +127,7 @@
           <template v-if="originSettings">
             <Divider class="m-0 py-3" />
 
-            <SectionLabel :label="$t('components.camera_options.plugin_settings')" />
+            <SectionLabel :label="$t('cameras.plugin.settings')" />
 
             <CuiSchema
               v-if="originSettings.schema?.length"
@@ -140,12 +138,12 @@
               @on-submit="(state) => onOriginSubmit(state)"
               @on-action="(state) => onOriginAction(state)"
             />
-            <span v-else class="text-sm text-muted text-center min-h-[30px]">{{ $t('components.camera_options.no_plugin_settings') }}</span>
+            <span v-else class="text-sm text-muted text-center min-h-[30px]">{{ $t('cameras.plugin.no_settings') }}</span>
           </template>
 
           <Divider class="m-0 py-3" />
 
-          <SectionLabel :label="$t('components.camera_options.sensors')" :loading="sensorConfigLoading" />
+          <SectionLabel :label="$t('common.noun.sensors')" :loading="sensorConfigLoading" />
 
           <CuiChipGroup v-if="sensorsForOrigin.length" :model-value="selectedSensorId" class="min-h-[30px]" @update:model-value="onSensorChip">
             <CuiChip
@@ -163,10 +161,10 @@
 
           <template v-else-if="!contentLoading && !allSensorsLoading && !assignableSensors.length">
             <template v-if="originDiscoversSensors">
-              <span class="text-sm text-muted text-center">{{ $t('components.camera_options.adopt_sensor_first') }}</span>
-              <Button severity="secondary" size="small" class="self-center" :label="$t('components.camera_options.open_sensors')" @click="$router.push('/sensors')" />
+              <span class="text-sm text-muted text-center">{{ $t('cameras.sensor.adopt_first') }}</span>
+              <Button severity="secondary" size="small" class="self-center" :label="$t('cameras.sensor.open_list')" @click="$router.push('/sensors')" />
             </template>
-            <span v-else class="text-sm text-muted text-center min-h-[30px]">{{ $t('components.camera_options.no_sensors') }}</span>
+            <span v-else class="text-sm text-muted text-center min-h-[30px]">{{ $t('cameras.sensor.empty') }}</span>
           </template>
 
           <template v-if="assignableSensors.length">
@@ -176,7 +174,7 @@
               size="small"
               class="self-start"
               aria-haspopup="menu"
-              :label="$t('components.camera_options.assign_sensor')"
+              :label="$t('cameras.sensor.assign')"
               :loading="assignSensorPending"
               @click="assignMenuRef?.toggleMenu($event)"
             />
@@ -186,7 +184,7 @@
           <template v-if="selectedSensor">
             <Divider class="m-0 py-3" />
 
-            <SectionLabel :label="$t('components.camera_options.sensor_settings')" />
+            <SectionLabel :label="$t('cameras.sensor.settings')" />
 
             <template v-if="sensorSettings">
               <CuiSchema
@@ -198,16 +196,16 @@
                 @on-submit="(state) => onSensorSubmit(state)"
                 @on-action="(state) => onSensorAction(state)"
               />
-              <span v-else class="text-sm text-muted text-center min-h-[30px]">{{ $t('components.camera_options.no_sensor_settings') }}</span>
+              <span v-else class="text-sm text-muted text-center min-h-[30px]">{{ $t('cameras.sensor.no_settings') }}</span>
             </template>
-            <span v-else-if="!selectedSensorPluginId" class="text-sm text-muted text-center min-h-[30px]">{{ $t('components.camera_options.no_sensor_settings') }}</span>
+            <span v-else-if="!selectedSensorPluginId" class="text-sm text-muted text-center min-h-[30px]">{{ $t('cameras.sensor.no_settings') }}</span>
           </template>
         </template>
 
         <template v-if="showObjectAssist">
           <Divider class="m-0 py-3" />
 
-          <SectionLabel :label="$t('components.camera_options.object_assist')" :loading="objectAssistSensorConfigLoading" />
+          <SectionLabel :label="$t('cameras.plugin.object_assist')" :loading="objectAssistSensorConfigLoading" />
 
           <CuiChipGroup v-model="selectedObjectAssistPlugin" :disabled="isExtensionsLoading" class="min-h-[30px]">
             <CuiChip
@@ -226,7 +224,7 @@
           <template v-if="objectAssistSettings">
             <Divider class="m-0 py-3" />
 
-            <SectionLabel :label="$t('components.camera_options.sensor_settings')" />
+            <SectionLabel :label="$t('cameras.sensor.settings')" />
 
             <CuiSchema
               v-if="objectAssistSettings.schema?.length"
@@ -237,24 +235,22 @@
               @on-submit="(state) => onObjectAssistSubmit(state)"
               @on-action="(state) => onObjectAssistAction(state)"
             />
-            <span v-else class="text-sm text-muted text-center min-h-[30px]">{{ $t('components.camera_options.no_sensor_settings') }}</span>
+            <span v-else class="text-sm text-muted text-center min-h-[30px]">{{ $t('cameras.sensor.no_settings') }}</span>
           </template>
         </template>
       </template>
     </div>
 
     <div v-else-if="selectedExtension === 'more'" class="flex flex-col gap-2">
-      <SectionLabel :label="$t('components.camera_options.manage_plugins')" :loading="extensionsListLoading" />
+      <SectionLabel :label="$t('cameras.plugin.manage')" :loading="extensionsListLoading" />
 
-      <span v-if="!filteredExtensions.length && !extensionsListLoading" class="text-sm text-muted text-center min-h-[30px]">{{
-        $t('components.camera_options.no_plugins_found')
-      }}</span>
+      <span v-if="!filteredExtensions.length && !extensionsListLoading" class="text-sm text-muted text-center min-h-[30px]">{{ $t('cameras.plugin.none_found') }}</span>
 
       <div v-else class="w-full h-full">
         <div
           v-for="filteredCameraExtension in filteredExtensions"
           :key="filteredCameraExtension.pluginName"
-          v-tooltip.top="{ value: isPluginEnabled(filteredCameraExtension.pluginName) === undefined ? $t('components.form.tooltip.disabled') : '' }"
+          v-tooltip.top="{ value: isPluginEnabled(filteredCameraExtension.pluginName) === undefined ? $t('plugins.status.disabled') : '' }"
           class="cui-list-item"
         >
           <CuiListItem
@@ -277,7 +273,7 @@
 
       <div class="cui-list-item">
         <CuiListItem class="h-14" @click="$router.push(`/plugins`)">
-          <span>{{ $t('components.camera_options.more_plugins') }}</span>
+          <span>{{ $t('cameras.plugin.more') }}</span>
           <template #append>
             <Button text rounded severity="secondary" class="cui-icon-md">
               <template #icon>
@@ -311,6 +307,7 @@ import { PluginsQuery } from '@/api/routes/plugins.js';
 import { SensorsQuery } from '@/api/routes/sensors.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
 import { canJoinCamera } from '@/common/cameraPlugins.js';
+import { roomName } from '@/common/roomName.js';
 import CuiSchema from '@/components/CuiSchema/CuiSchema.vue';
 
 import type { PluginSchemaProps } from '@/components/CuiDialog/templates/PluginSchema/types.js';
@@ -392,9 +389,7 @@ const sensorCategory = computed<SensorCategory | undefined>(() => {
 const availableTypes = computed<SensorType[]>(() => {
   const category = sensorCategory.value;
   if (!category) return [];
-  return SENSOR_TYPES[category]
-    .filter(typeOffered)
-    .sort((a, b) => t(`components.camera_options.sensor_type_${a}`).localeCompare(t(`components.camera_options.sensor_type_${b}`)));
+  return SENSOR_TYPES[category].filter(typeOffered).sort((a, b) => t(`sensor_types.type.${a}`).localeCompare(t(`sensor_types.type.${b}`)));
 });
 
 const installedSensors = computed(() =>
@@ -437,7 +432,7 @@ const assignMenuItems = computed<MenuItem[]>(() =>
   assignableSensors.value.map((sensor) => ({
     key: sensor.id,
     label: sensor.displayName,
-    description: sensor.room === 'Default' ? t('components.form.label.room_default') : sensor.room,
+    description: sensor.room && roomName(sensor.room),
     onClick: () => assignToCamera(sensor),
   })),
 );
@@ -592,7 +587,7 @@ function pluginIdOf(pluginName: string): string | undefined {
 }
 
 function originOf(id: string): SensorOrigin {
-  if (id === VIRTUAL_SENSOR_OWNER_ID) return { id, label: t('views.sensors.owner_virtual') };
+  if (id === VIRTUAL_SENSOR_OWNER_ID) return { id, label: t('sensors.virtual.owner') };
   const pluginName = pluginNameOf(id);
   const displayName = plugins.value?.result.find((p) => p.id === id)?.displayName;
   return { id, pluginName, label: displayName ?? pluginName ?? id };
@@ -634,22 +629,22 @@ function isPluginChipDisabled(pluginName: string, selected: string | string[] | 
 }
 
 function pluginChipTooltip(pluginName: string): string {
-  if (!isPluginEnabled(pluginName)) return t('components.plugin_card.status_disabled');
+  if (!isPluginEnabled(pluginName)) return t('plugins.status.disabled');
   const status = pluginStatuses.status(pluginName);
   if (!status || !isPluginOffline(pluginName)) return '';
-  return statusWithPlacement(t(`components.plugin_card.status_${status}`), pluginStatuses.placement(pluginName));
+  return statusWithPlacement(t(`plugins.status.${status}`), pluginStatuses.placement(pluginName));
 }
 
 function sensorChipTooltip(sensor: ReactiveSensor): string {
   if (sensor.id === selectedSensorId.value) {
-    if (isInUse(sensor)) return t('components.camera_options.sensor_select_to_release');
+    if (isInUse(sensor)) return t('cameras.sensor.select_to_release');
     const current = isSingleProviderType(sensor.type) ? chosenSensorId(camera.value.assignments, sensor.type) : undefined;
     const currentName = current ? allSensors.value.find((s) => s.id === current)?.displayName.value : undefined;
-    return currentName ? t('components.camera_options.sensor_select_to_replace', { name: currentName }) : t('components.camera_options.sensor_select_to_use');
+    return currentName ? t('cameras.sensor.select_to_replace', { name: currentName }) : t('cameras.sensor.select_to_use');
   }
   if (sensor.connected.value) return '';
   const pluginName = pluginNameOf(sensor.pluginId);
-  return (pluginName && isPluginOffline(pluginName) ? pluginChipTooltip(pluginName) : '') || t('components.camera_options.sensor_offline');
+  return (pluginName && isPluginOffline(pluginName) ? pluginChipTooltip(pluginName) : '') || t('common.state.offline');
 }
 
 function defaultSensorId(sensors: ReactiveSensor[]): string | undefined {
@@ -736,7 +731,7 @@ async function assignToCamera(sensor: TransformedSensor): Promise<void> {
 async function onAction(state: { key: string }, _pluginName: string): Promise<void> {
   try {
     await extensionStorage.setValue(state.key, undefined);
-    toast.add({ severity: 'success', detail: t('components.toast.config_updated'), life: 3000 });
+    toast.add({ severity: 'success', detail: t('common.message.settings_saved'), life: 3000 });
   } catch (error) {
     toast.add({ severity: 'error', detail: error, life: 3000 });
   }
@@ -749,7 +744,7 @@ async function onSubmit(state: { key: string; payload: any }, pluginName: string
     if (response?.schema && response.schema.length) {
       dialog.openComponentDialog<PluginSchemaProps>(PluginSchemaDialog, {
         data: {
-          title: t('components.dialog.title.config'),
+          title: t('common.section.configuration'),
           hideConfirmButton: true,
           contentProps: {
             schemaConfig: { schema: response.schema, config: state.payload },
@@ -768,7 +763,7 @@ async function onSubmit(state: { key: string; payload: any }, pluginName: string
 async function onFormSubmit(_pluginname: string, configData: Record<string, any>): Promise<void> {
   try {
     await extensionStorage.setConfig(configData);
-    toast.add({ severity: 'success', detail: t('components.toast.config_updated'), life: 3000 });
+    toast.add({ severity: 'success', detail: t('common.message.settings_saved'), life: 3000 });
   } catch (error) {
     toast.add({ severity: 'error', detail: error, life: 3000 });
   }
@@ -778,7 +773,7 @@ async function onSensorAction(state: { key: string }): Promise<void> {
   if (!selectedSensorPluginId.value || !selectedSensorId.value) return;
   try {
     await sensorStorage.setValue(state.key, undefined);
-    toast.add({ severity: 'success', detail: t('components.toast.config_updated'), life: 3000 });
+    toast.add({ severity: 'success', detail: t('common.message.settings_saved'), life: 3000 });
   } catch (error) {
     toast.add({ severity: 'error', detail: error, life: 3000 });
   }
@@ -792,7 +787,7 @@ async function onSensorSubmit(state: { key: string; payload: any }): Promise<voi
     if (response?.schema && response.schema.length) {
       dialog.openComponentDialog<PluginSchemaProps>(PluginSchemaDialog, {
         data: {
-          title: t('components.dialog.title.config'),
+          title: t('common.section.configuration'),
           hideConfirmButton: true,
           contentProps: {
             schemaConfig: { schema: response.schema, config: state.payload },
@@ -814,7 +809,7 @@ async function onSensorFormSubmit(configData: Record<string, any>): Promise<void
   if (!selectedSensorPluginId.value || !selectedSensorId.value) return;
   try {
     await sensorStorage.setConfig(configData);
-    toast.add({ severity: 'success', detail: t('components.toast.config_updated'), life: 3000 });
+    toast.add({ severity: 'success', detail: t('common.message.settings_saved'), life: 3000 });
   } catch (error) {
     toast.add({ severity: 'error', detail: error, life: 3000 });
   }
@@ -833,7 +828,7 @@ async function onOriginSubmit(state: { key: string; payload: any }): Promise<voi
     if (response?.schema && response.schema.length) {
       dialog.openComponentDialog<PluginSchemaProps>(PluginSchemaDialog, {
         data: {
-          title: t('components.dialog.title.config'),
+          title: t('common.section.configuration'),
           hideConfirmButton: true,
           contentProps: {
             schemaConfig: { schema: response.schema, config: state.payload },
@@ -858,7 +853,7 @@ async function onObjectAssistAction(state: { key: string }): Promise<void> {
   if (!objectAssistSensorId.value) return;
   try {
     await objectAssistSensorStorage.setValue(state.key, undefined);
-    toast.add({ severity: 'success', detail: t('components.toast.config_updated'), life: 3000 });
+    toast.add({ severity: 'success', detail: t('common.message.settings_saved'), life: 3000 });
   } catch (error) {
     toast.add({ severity: 'error', detail: error, life: 3000 });
   }
@@ -878,7 +873,7 @@ async function onObjectAssistFormSubmit(configData: Record<string, any>): Promis
   if (!objectAssistSensorId.value) return;
   try {
     await objectAssistSensorStorage.setConfig(configData);
-    toast.add({ severity: 'success', detail: t('components.toast.config_updated'), life: 3000 });
+    toast.add({ severity: 'success', detail: t('common.message.settings_saved'), life: 3000 });
   } catch (error) {
     toast.add({ severity: 'error', detail: error, life: 3000 });
   }

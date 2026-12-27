@@ -12,13 +12,13 @@
         </svg>
       </CuiHoldDial>
 
-      <span v-if="interactive" class="text-xs text-muted">{{ t(`components.sensor_tile.${active ? 'tap_to_silence' : 'hold_to_sound'}`) }}</span>
+      <span v-if="interactive" class="text-xs text-muted">{{ t(`sensor_controls.siren.${active ? 'tap_to_silence' : 'hold_to_sound'}`) }}</span>
 
       <CuiLevelBar
         v-if="hasVolume && !disabled"
         class="w-full"
         :value="ratio"
-        :label="`${Math.round(ratio * 100)} %`"
+        :label="formatPercent(ratio)"
         :aria-label="propertyLabel(SirenProperty.Volume)"
         :color
         :disabled="!interactive"
@@ -27,7 +27,7 @@
       />
       <div v-else-if="hasVolume" class="flex flex-col gap-1 w-full">
         <span class="text-xs font-medium text-muted">{{ propertyLabel(SirenProperty.Volume) }}</span>
-        <span class="text-sm font-semibold tabular-nums">{{ Math.round(ratio * 100) }} %</span>
+        <span class="text-sm font-semibold tabular-nums">{{ formatPercent(ratio) }}</span>
       </div>
 
       <CuiTileHistoryTimeline :sensor :property="SirenProperty.Active" />
@@ -38,6 +38,7 @@
 <script setup lang="ts">
 import { SirenProperty } from '@camera.ui/sdk';
 
+import { formatPercent } from '@/common/format.js';
 import { sensorIcon } from '@/common/sensorDisplay.js';
 
 import CuiHoldDial from '../frame/CuiHoldDial.vue';

@@ -184,7 +184,7 @@ export const useInstanceStore = defineStore('instances', () => {
     const url = activeId.value === null ? (getConnection().target.value?.endpoint.url ?? slot?.url ?? window.location.origin) : (slot?.url ?? window.location.origin);
     return {
       id: 'home',
-      name: t('navigation.home'),
+      name: t('navigation.page.home'),
       url,
       hasCredentials: false,
       favorite: false,
@@ -342,12 +342,12 @@ export const useInstanceStore = defineStore('instances', () => {
         }
         if (reachability === 'blocked') {
           log.warn('[switch]', `target blocks this page — ${target.url}`);
-          notice = { severity: 'warn', detail: t('instances.blocked', { name: target.name, origin: window.location.origin }), life: 10_000 };
+          notice = { severity: 'warn', detail: t('servers.switch.not_allowed', { name: target.name, origin: window.location.origin }), life: 10_000 };
           return;
         }
         if (reachability === 'offline') {
           log.warn('[switch]', `target unreachable — ${target.url}`);
-          notice = { severity: 'warn', detail: t('instances.unreachable', { name: target.name }), life: 3000 };
+          notice = { severity: 'warn', detail: t('servers.switch.unreachable', { name: target.name }), life: 3000 };
           return;
         }
       }
@@ -466,7 +466,7 @@ export const useInstanceStore = defineStore('instances', () => {
       const msg = err instanceof Error ? err.message : String(err);
       if (msg === 'switch_timeout') {
         log.error('[switch]', `TIMEOUT after ${SWITCH_TIMEOUT_MS}ms`);
-        notice = { severity: 'error', detail: t('instances.switch_timeout', { name: switchTargetName.value ?? '' }), life: 3000 };
+        notice = { severity: 'error', detail: t('servers.switch.timed_out', { name: switchTargetName.value ?? '' }), life: 3000 };
       } else {
         log.error('[switch]', 'failed', err);
         notice = { severity: 'error', detail: err, life: 3000 };
@@ -527,8 +527,8 @@ export const useInstanceStore = defineStore('instances', () => {
       };
       dialog.openComponentDialog(InstanceTwoFactorPrompt, {
         data: {
-          title: t('instances.two_factor_title'),
-          confirmText: t('views.login.2fa_verify'),
+          title: t('servers.two_factor.title'),
+          confirmText: t('login.two_factor.verify'),
           contentProps: { instanceName },
         },
         onConfirm: async (code: string | null) => settle(code ?? null),
@@ -547,7 +547,7 @@ export const useInstanceStore = defineStore('instances', () => {
         if (!isRequires2fa(result)) return result;
       } catch (err) {
         log.warn('[2fa]', 'verification failed', err);
-        toast.add({ severity: 'error', detail: t('instances.two_factor_failed'), life: 3000 });
+        toast.add({ severity: 'error', detail: t('servers.two_factor.failed'), life: 3000 });
       }
     }
   }
@@ -556,7 +556,7 @@ export const useInstanceStore = defineStore('instances', () => {
     const userData = await run2FALogin(id, name);
     if (!userData) return false;
 
-    toast.add({ severity: 'success', detail: t('instances.two_factor_completed', { name }), life: 3000 });
+    toast.add({ severity: 'success', detail: t('servers.two_factor.completed', { name }), life: 3000 });
     await fetchInstances().catch(() => {});
     return true;
   }
@@ -572,9 +572,9 @@ export const useInstanceStore = defineStore('instances', () => {
       };
       dialog.openTextDialog({
         data: {
-          title: t('instances.insecure_handoff_title'),
-          confirmText: t('instances.insecure_handoff_confirm'),
-          contentText: t('instances.insecure_handoff_message', { name }),
+          title: t('servers.switch.unencrypted_title'),
+          confirmText: t('common.action.continue'),
+          contentText: t('servers.switch.unencrypted_description', { name }),
           confirmButtonProps: { severity: 'danger' },
         },
         onConfirm: () => settle(true),

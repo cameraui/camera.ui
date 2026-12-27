@@ -15,7 +15,7 @@ const { statusWithPlacement } = usePlacementLabel();
 
 const pluginsSocket = usePluginsSocket(props.pluginName);
 
-const statusTooltip = computed(() => statusWithPlacement(t(`components.plugin_card.status_${pluginsSocket.status.value}`), pluginsSocket.placement.value));
+const statusTooltip = computed(() => statusWithPlacement(t(`plugins.status.${pluginsSocket.status.value}`), pluginsSocket.placement.value));
 
 onBeforeMount(() => {
   pluginsSocket.connect();

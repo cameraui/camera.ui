@@ -37,9 +37,7 @@
     </div>
 
     <div v-if="noEvents && !isLoading && !needsMoreEvents" class="absolute top-[50px] left-[50%] translate-x-[-50%] z-2 px-3 py-2 text-shadow-md">
-      <span class="text-sm text-color font-medium">{{
-        eventsUnavailable ? $t('components.camera_events.events_unavailable') : $t('components.camera_events.no_events')
-      }}</span>
+      <span class="text-sm text-color font-medium">{{ eventsUnavailable ? $t('cameras.event.unavailable') : $t('cameras.event.empty') }}</span>
     </div>
 
     <div v-if="!isAtStart && bleedLeft > 0" class="absolute pointer-events-none z-1" :style="fadeStyle" />

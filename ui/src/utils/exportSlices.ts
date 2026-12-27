@@ -1,3 +1,5 @@
+import { formatUnit } from '@/common/format.js';
+
 import type { NvrExportSlice } from '@camera.ui/nvr';
 
 export const EXPORT_DAY_MS = 24 * 60 * 60 * 1000;
@@ -18,11 +20,10 @@ export function exportDaySlices(startMs: number, endMs: number): NvrExportSlice[
 }
 
 export function formatExportSize(bytes: number): string {
-  if (bytes <= 0) return '0 MB';
   const mb = bytes / 1_000_000;
-  if (mb < 1000) return `${mb < 10 ? mb.toFixed(1) : Math.round(mb)} MB`;
+  if (mb < 1000) return formatUnit(mb, 'megabyte', 'short', mb < 10 ? 1 : 0);
   const gb = bytes / 1_000_000_000;
-  return `${gb.toFixed(gb < 10 ? 1 : 0)} GB`;
+  return formatUnit(gb, 'gigabyte', 'short', gb < 10 ? 1 : 0);
 }
 
 function dayKey(day: Date): string {

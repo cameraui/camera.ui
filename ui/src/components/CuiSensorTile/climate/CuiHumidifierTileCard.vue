@@ -4,7 +4,7 @@
     :icon
     :title="name"
     :value="cardValue"
-    :caption="dragging ? t('components.sensor_tile.target') : stateText"
+    :caption="dragging ? t('sensor_controls.tile.target') : stateText"
     :color
     :active="on"
     :fill="on ? ratio : 0"

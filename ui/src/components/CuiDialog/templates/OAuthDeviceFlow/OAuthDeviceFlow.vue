@@ -2,13 +2,13 @@
   <div class="flex flex-col">
     <Transition name="fade" mode="out-in">
       <div v-if="isPairing" key="pairing" class="flex flex-col gap-4">
-        <Message severity="secondary" variant="simple" size="small">{{ $t('components.oauth.register_server_first') }}</Message>
+        <Message severity="secondary" variant="simple" size="small">{{ $t('plugins.sign_in.register_first') }}</Message>
         <CuiServerPairing stacked />
       </div>
 
       <div v-else-if="state.status === 'disconnected'" key="intro" class="flex flex-col gap-4">
         <Message severity="secondary" variant="simple" size="small">
-          {{ $t('components.oauth.intro', { idp: metadata?.idpDisplayName ?? 'cameraui.com' }) }}
+          {{ $t('plugins.sign_in.description', { provider: metadata?.idpDisplayName ?? 'cameraui.com' }) }}
         </Message>
 
         <ul v-if="requestedScopes.length" class="flex flex-col gap-1.5 list-disc pl-5 text-sm text-muted">
@@ -22,18 +22,12 @@
         <CuiQRCode v-if="state.verificationUriComplete" :value="state.verificationUriComplete" :size="184" :logo-size="36" />
 
         <div class="flex flex-col items-center gap-2 w-full max-w-sm">
-          <span class="text-sm text-muted">{{ $t('components.oauth.enter_code_at') }}</span>
+          <span class="text-sm text-muted">{{ $t('plugins.sign_in.enter_code') }}</span>
           <InputGroup>
             <InputText :model-value="state.verificationUri" readonly class="font-mono text-sm" />
             <CuiCopyAddon :value="verificationLink" />
             <InputGroupAddon>
-              <Button
-                v-tooltip="{ value: $t('components.form.button.open_in_browser') }"
-                type="button"
-                severity="secondary"
-                text
-                @click="$router.absUrl(verificationLink)"
-              >
+              <Button v-tooltip="{ value: $t('common.action.open_in_browser') }" type="button" severity="secondary" text @click="$router.absUrl(verificationLink)">
                 <template #icon>
                   <OpenIcon />
                 </template>
@@ -48,13 +42,13 @@
 
         <div class="flex items-center gap-2 text-muted">
           <ProgressSpinner class="w-4 h-4 m-0" stroke-width="5" />
-          <span class="text-sm">{{ $t('components.oauth.waiting') }}</span>
+          <span class="text-sm">{{ $t('plugins.sign_in.waiting') }}</span>
         </div>
       </div>
 
       <div v-else-if="state.status === 'connected'" key="connected" class="flex flex-col items-center gap-3 py-2 text-center">
         <i-mdi:cloud-check class="text-green-500 w-10 h-10" />
-        <span class="text-sm">{{ $t('components.oauth.connected_as', { email: state.userEmail || '—' }) }}</span>
+        <span class="text-sm">{{ $t('plugins.sign_in.connected_as', { email: state.userEmail || '—' }) }}</span>
       </div>
 
       <div v-else-if="state.status === 'error'" key="error" class="flex flex-col items-center gap-3 py-2 text-center">
@@ -85,13 +79,13 @@ const verificationLink = computed(() => state.value.verificationUriComplete || s
 function errorText(code?: string, message?: string): string {
   switch (code) {
     case 'access_denied':
-      return t('components.oauth.error_access_denied');
+      return t('plugins.sign_in.denied');
     case 'expired_token':
-      return t('components.oauth.error_expired');
+      return t('plugins.sign_in.code_expired');
     case 'server_not_paired':
-      return t('components.oauth.error_server_not_paired');
+      return t('plugins.sign_in.server_not_registered');
     default:
-      return message || t('components.oauth.error_generic');
+      return message || t('plugins.sign_in.failed');
   }
 }
 

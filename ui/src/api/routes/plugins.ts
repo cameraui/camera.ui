@@ -228,11 +228,6 @@ export async function uninstallPluginFn({ pluginName, removeStorage }: { pluginN
   return response.data;
 }
 
-export async function uninstallPluginsFn(): Promise<AckResponse> {
-  const response: AxiosResponse<AckResponse> = await api.delete('/plugins', { timeout: PLUGIN_UNINSTALL_TIMEOUT_MS });
-  return response.data;
-}
-
 export class PluginsQuery {
   private _queryClient = useQueryClient();
   private t = i18n.global.t;
@@ -341,10 +336,6 @@ export class PluginsQuery {
     },
     {
       name: 'uninstallPluginQuery',
-      enabled: true,
-    },
-    {
-      name: 'uninstallPluginsQuery',
       enabled: true,
     },
     {
@@ -503,7 +494,7 @@ export class PluginsQuery {
       mutationFn: patchPluginConfigFn,
       onSuccess: async (_data, variables) => {
         await this._queryClient.refetchQueries({ queryKey: ['plugins', variables.pluginName] });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.plugin_config_updated'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('common.message.settings_saved'), life: 3000 });
       },
     });
   }
@@ -513,7 +504,7 @@ export class PluginsQuery {
       mutationFn: startPluginFn,
       onSuccess: async (_data, variables) => {
         await this._queryClient.refetchQueries({ queryKey: ['plugins', variables.pluginName] });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.plugin_started'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('plugins.message.started'), life: 3000 });
       },
     });
   }
@@ -523,7 +514,7 @@ export class PluginsQuery {
       mutationFn: stopPluginFn,
       onSuccess: async (_data, variables) => {
         await this._queryClient.refetchQueries({ queryKey: ['plugins', variables.pluginName] });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.plugin_stopped'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('plugins.message.stopped'), life: 3000 });
       },
     });
   }
@@ -536,7 +527,7 @@ export class PluginsQuery {
         await this._queryClient.refetchQueries({ queryKey: ['pluginsList'] });
         this.toast.add({
           severity: 'success',
-          detail: this.t(onWorker ? 'components.toast.plugin_restarting_on_worker' : 'components.toast.plugin_restarted'),
+          detail: this.t(onWorker ? 'plugins.message.restarting_on_worker' : 'plugins.message.restarted'),
           life: 3000,
         });
       },
@@ -567,7 +558,7 @@ export class PluginsQuery {
       onSuccess: async (_data, variables) => {
         await this._queryClient.refetchQueries({ queryKey: ['pluginsList'] });
         await this._queryClient.refetchQueries({ queryKey: ['plugins', variables.pluginName] });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.plugin_enabled'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('plugins.message.enabled'), life: 3000 });
       },
     });
   }
@@ -578,7 +569,7 @@ export class PluginsQuery {
       onSuccess: async (_data, variables) => {
         await this._queryClient.refetchQueries({ queryKey: ['pluginsList'] });
         await this._queryClient.refetchQueries({ queryKey: ['plugins', variables.pluginName] });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.plugin_disabled'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('plugins.message.disabled'), life: 3000 });
       },
     });
   }
@@ -590,18 +581,7 @@ export class PluginsQuery {
         await this._queryClient.refetchQueries({ queryKey: ['pluginsList'] });
         await this._queryClient.refetchQueries({ queryKey: ['pluginsSearch'] });
         await this._queryClient.refetchQueries({ queryKey: ['pluginsProgress'] });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.plugin_removed'), life: 3000 });
-      },
-    });
-  }
-
-  public uninstallPluginsQuery() {
-    return useMutation({
-      mutationFn: uninstallPluginsFn,
-      onSuccess: async () => {
-        await this._queryClient.refetchQueries({ queryKey: ['pluginsList'] });
-        await this._queryClient.refetchQueries({ queryKey: ['pluginsSearch'] });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.plugins_removed'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('plugins.message.removed', { count: 1 }), life: 3000 });
       },
     });
   }
@@ -619,7 +599,7 @@ export class PluginsQuery {
       mutationFn: clearLogFn,
       onSuccess: async (_data, variables) => {
         await this._queryClient.refetchQueries({ queryKey: ['logs', variables.pluginName], exact: true });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.log_cleared'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('logs.page.cleared'), life: 3000 });
       },
     });
   }
@@ -639,6 +619,6 @@ export class PluginsQuery {
     await this._queryClient.refetchQueries({ queryKey: ['plugins'] });
     await this._queryClient.refetchQueries({ queryKey: ['pluginsSearch'] });
     await this._queryClient.refetchQueries({ queryKey: ['pluginsProgress'] });
-    this.toast.add({ severity: 'success', detail: this.t('components.toast.plugin_installed'), life: 3000 });
+    this.toast.add({ severity: 'success', detail: this.t('plugins.message.installed'), life: 3000 });
   }
 }

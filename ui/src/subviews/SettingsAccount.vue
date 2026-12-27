@@ -11,12 +11,12 @@
               </label>
             </div>
 
-            <span class="card-title">{{ $t('views.settings.profile') }}</span>
+            <span class="card-title">{{ $t('account.profile.title') }}</span>
             <Card class="cui-card">
               <template #content>
                 <div class="flex flex-col gap-6">
                   <Field v-slot="{ field, errors }" :model-value="user?.username" name="username" as="div" class="flex flex-col field-gap">
-                    <label for="username" class="cui-label">{{ $t('components.form.label.username') }}</label>
+                    <label for="username" class="cui-label">{{ $t('common.field.username') }}</label>
                     <InputGroup>
                       <InputText v-bind="field" :invalid="errors.length > 0" type="text" />
                     </InputGroup>
@@ -30,12 +30,12 @@
           </div>
 
           <div>
-            <span class="card-title">{{ $t('views.settings.password') }}</span>
+            <span class="card-title">{{ $t('common.field.password') }}</span>
             <Card class="cui-card">
               <template #content>
                 <div class="flex flex-col gap-6">
                   <Field v-slot="{ field, errors }" name="password" as="div" class="flex flex-col field-gap">
-                    <label for="password" class="cui-label">{{ $t('components.form.label.new_password') }}</label>
+                    <label for="password" class="cui-label">{{ $t('account.password.new') }}</label>
                     <InputGroup>
                       <Password :invalid="errors.length > 0" v-bind="field" :feedback="false" toggle-mask />
                     </InputGroup>
@@ -45,7 +45,7 @@
                   </Field>
 
                   <Field v-slot="{ field, errors }" name="passwordConfirm" as="div" class="flex flex-col field-gap">
-                    <label for="passwordConfirm" class="cui-label">{{ $t('components.form.label.new_password_confirm') }}</label>
+                    <label for="passwordConfirm" class="cui-label">{{ $t('account.password.confirm') }}</label>
                     <InputGroup>
                       <Password :invalid="errors.length > 0" v-bind="field" :feedback="false" toggle-mask />
                     </InputGroup>
@@ -69,28 +69,22 @@
             </label>
           </div>
 
-          <span class="card-title">{{ $t('views.settings.profile') }}</span>
+          <span class="card-title">{{ $t('account.profile.title') }}</span>
           <Card class="cui-card">
             <template #content>
               <div class="flex flex-col gap-6">
-                <span class="text-sm pr-24">{{ $t('views.settings.profile_info') }}</span>
+                <span class="text-sm pr-24">{{ $t('account.profile.description') }}</span>
 
                 <div class="flex flex-col field-gap">
-                  <label class="cui-label">{{ $t('components.form.label.username') }}</label>
+                  <label class="cui-label">{{ $t('common.field.username') }}</label>
                   <InputGroup>
                     <InputText :model-value="user?.username" readonly type="text" />
                   </InputGroup>
                 </div>
 
                 <div v-if="!isIngress" class="flex gap-2 justify-end">
-                  <Button
-                    v-if="!isProxy"
-                    severity="secondary"
-                    class="cui-button-medium"
-                    :label="$t('components.form.button.change_username')"
-                    @click="openUsernameDialog"
-                  />
-                  <Button severity="secondary" class="cui-button-medium" :label="$t('components.form.button.change_password')" @click="openPasswordDialog" />
+                  <Button v-if="!isProxy" severity="secondary" class="cui-button-medium" :label="$t('account.profile.change_username')" @click="openUsernameDialog" />
+                  <Button severity="secondary" class="cui-button-medium" :label="$t('account.password.change')" @click="openPasswordDialog" />
                 </div>
               </div>
             </template>
@@ -98,7 +92,7 @@
         </div>
 
         <div>
-          <span class="card-title">{{ $t('views.settings.security.title') }}</span>
+          <span class="card-title">{{ $t('account.two_factor.title') }}</span>
           <Card class="cui-card">
             <template #content>
               <div v-if="is2FALoading" class="flex justify-center py-6">
@@ -108,15 +102,15 @@
               <Transition v-else name="fade" mode="out-in">
                 <div v-if="!twoFactorStatus?.enabled && !setupData && !setupLoading" key="initial" class="flex flex-col gap-6">
                   <div class="flex flex-col gap-1">
-                    <span class="tfa-row-title">{{ $t('views.settings.security.2fa_title') }}</span>
-                    <span class="tfa-row-description">{{ $t('views.settings.security.2fa_description') }}</span>
+                    <span class="tfa-row-title">{{ $t('account.two_factor.title') }}</span>
+                    <span class="tfa-row-description">{{ $t('account.two_factor.description') }}</span>
                   </div>
-                  <Button class="cui-button-medium ml-auto" :label="$t('views.settings.security.setup_2fa')" @click="startSetup" />
+                  <Button class="cui-button-medium ml-auto" :label="$t('account.two_factor.set_up')" @click="startSetup" />
                 </div>
 
                 <div v-else-if="!twoFactorStatus?.enabled && setupLoading" key="loading" class="flex flex-col items-center py-8 gap-3">
                   <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
-                  <span class="text-sm text-muted">{{ $t('views.settings.security.generating_qr') }}</span>
+                  <span class="text-sm text-muted">{{ $t('account.two_factor.loading_code') }}</span>
                 </div>
 
                 <div v-else-if="!twoFactorStatus?.enabled && setupData" key="setup" class="tfa-setup">
@@ -124,12 +118,12 @@
                     <a :href="otpauthUri">
                       <CuiQRCode :value="otpauthUri" :size="160" :logo-size="36" />
                     </a>
-                    <p class="text-sm text-muted text-center mt-3">{{ $t('views.settings.security.scan_qr') }}</p>
+                    <p class="text-sm text-muted text-center mt-3">{{ $t('account.two_factor.scan_code') }}</p>
                   </div>
 
                   <div class="flex flex-col gap-5 flex-1">
                     <div class="flex flex-col field-gap">
-                      <label class="cui-label">{{ $t('views.settings.security.manual_entry') }}</label>
+                      <label class="cui-label">{{ $t('account.two_factor.manual_code') }}</label>
                       <InputGroup>
                         <InputText :model-value="setupData?.secret" readonly class="font-mono text-sm" />
                         <CuiCopyAddon :value="setupData?.secret" />
@@ -137,15 +131,15 @@
                     </div>
 
                     <div class="flex flex-col field-gap">
-                      <label class="cui-label">{{ $t('views.settings.security.enter_code') }}</label>
+                      <label class="cui-label">{{ $t('account.two_factor.enter_code') }}</label>
                       <InputOtp v-model="setupCode" :length="6" integer-only />
                     </div>
 
                     <div class="flex gap-2 justify-end">
-                      <Button severity="secondary" class="cui-button-medium" :label="$t('components.form.button.cancel')" @click="cancelSetup" />
+                      <Button severity="secondary" class="cui-button-medium" :label="$t('common.action.cancel')" @click="cancelSetup" />
                       <Button
                         class="cui-button-medium"
-                        :label="$t('views.settings.security.enable_2fa')"
+                        :label="$t('account.two_factor.enable')"
                         :loading="enableLoading"
                         :disabled="setupCode.length < 6"
                         @click="enable2FA"
@@ -160,22 +154,22 @@
                       <i-mdi:shield-check class="w-5 h-5" />
                     </div>
                     <div class="tfa-row-content">
-                      <span class="tfa-row-title">{{ $t('views.settings.security.2fa_enabled') }}</span>
+                      <span class="tfa-row-title">{{ $t('account.two_factor.enabled') }}</span>
                     </div>
                   </div>
 
                   <div v-if="twoFactorStatus?.backupCodesCount !== undefined" class="tfa-backup-info">
                     <i-mdi:key class="w-4 h-4" />
                     <span>{{
-                      $t('views.settings.security.backup_codes_remaining', {
+                      $t('account.two_factor.backup_code_count', {
                         count: twoFactorStatus.backupCodesCount,
                       })
                     }}</span>
                   </div>
 
                   <div class="flex gap-2 justify-end">
-                    <Button severity="secondary" class="cui-button-medium" :label="$t('views.settings.security.regenerate_backup')" @click="openRegenerateDialog" />
-                    <Button severity="danger" outlined class="cui-button-medium" :label="$t('views.settings.security.disable_2fa')" @click="openDisableDialog" />
+                    <Button severity="secondary" class="cui-button-medium" :label="$t('account.two_factor.renew_backup_codes')" @click="openRegenerateDialog" />
+                    <Button severity="danger" outlined class="cui-button-medium" :label="$t('account.two_factor.disable')" @click="openDisableDialog" />
                   </div>
                 </div>
               </Transition>
@@ -184,10 +178,10 @@
         </div>
 
         <div v-if="biometricCardVisible">
-          <span class="card-title">{{ $t('views.settings.biometric.title') }}</span>
+          <span class="card-title">{{ $t('account.biometric.title') }}</span>
           <Card class="cui-card">
             <template #content>
-              <CuiToggleRow plain :label="$t('views.settings.biometric.label')" :hint="$t('views.settings.biometric.description')">
+              <CuiToggleRow plain :label="$t('account.biometric.enable')" :hint="$t('account.biometric.enable_hint')">
                 <ToggleSwitch :model-value="biometricEnabled" :loading="biometricToggling" @update:model-value="onToggleBiometric" />
               </CuiToggleRow>
             </template>
@@ -195,11 +189,11 @@
         </div>
 
         <div v-if="apiTokensVisible">
-          <span class="card-title">{{ $t('views.settings.api_tokens.title') }}</span>
+          <span class="card-title">{{ $t('account.token.title') }}</span>
           <Card class="cui-card">
             <template #content>
               <div class="flex flex-col gap-6">
-                <span class="text-sm">{{ $t('views.settings.api_tokens.info') }}</span>
+                <span class="text-sm">{{ $t('account.token.description') }}</span>
 
                 <CuiDataTable ref="tokensTableRef" :value="apiTokens ?? []" data-key="id" :loading="apiTokensLoading" :pt="CUI_DATA_TABLE_PT" striped-rows scrollable>
                   <template #loading>
@@ -207,16 +201,10 @@
                   </template>
 
                   <template #empty>
-                    <span class="text-muted text-sm">{{ $t('views.settings.api_tokens.empty') }}</span>
+                    <span class="text-muted text-sm">{{ $t('account.token.empty') }}</span>
                   </template>
 
-                  <Column
-                    field="name"
-                    sortable
-                    :header="$t('views.settings.api_tokens.name_label')"
-                    header-class="p-2 h-7 min-h-7 max-h-7"
-                    class="p-2 h-7 min-h-7 max-h-7"
-                  >
+                  <Column field="name" sortable :header="$t('common.field.name')" header-class="p-2 h-7 min-h-7 max-h-7" class="p-2 h-7 min-h-7 max-h-7">
                     <template #body="{ data }">
                       <div class="flex items-center gap-3" :data-row-id="data.id">
                         <KeyIcon class="cui-session-icon" />
@@ -228,16 +216,10 @@
                     </template>
                   </Column>
 
-                  <Column
-                    field="last_seen_at"
-                    sortable
-                    :header="$t('views.settings.api_tokens.last_used')"
-                    header-class="p-2 h-7 min-h-7 max-h-7"
-                    class="p-2 h-7 min-h-7 max-h-7"
-                  >
+                  <Column field="last_seen_at" sortable :header="$t('account.token.last_used')" header-class="p-2 h-7 min-h-7 max-h-7" class="p-2 h-7 min-h-7 max-h-7">
                     <template #body="{ data }">
                       <span class="text-xs text-muted">
-                        {{ data.last_seen_at > data.created_at ? formatRelativeTime(data.last_seen_at) : $t('views.settings.api_tokens.never') }}
+                        {{ data.last_seen_at > data.created_at ? formatRelativeTime(data.last_seen_at) : $t('common.time.never') }}
                       </span>
                     </template>
                   </Column>
@@ -252,12 +234,7 @@
                 </CuiDataTable>
 
                 <div class="flex flex-row items-end justify-end gap-2">
-                  <Button
-                    :loading="createTokenLoading"
-                    class="cui-button-medium mr-4 md:mr-0"
-                    :label="$t('views.settings.api_tokens.create')"
-                    @click="onCreateApiToken"
-                  />
+                  <Button :loading="createTokenLoading" class="cui-button-medium mr-4 md:mr-0" :label="$t('account.token.create')" @click="onCreateApiToken" />
                 </div>
               </div>
             </template>
@@ -265,38 +242,26 @@
         </div>
 
         <div v-if="connectedApps?.length">
-          <span class="card-title">{{ $t('views.settings.connected_apps.title') }}</span>
+          <span class="card-title">{{ $t('account.app.title') }}</span>
           <Card class="cui-card">
             <template #content>
               <div class="flex flex-col gap-6">
-                <span class="text-sm">{{ $t('views.settings.connected_apps.info') }}</span>
+                <span class="text-sm">{{ $t('account.app.description') }}</span>
 
                 <CuiDataTable ref="appsTableRef" :value="connectedApps" data-key="id" :pt="CUI_DATA_TABLE_PT" striped-rows scrollable>
-                  <Column
-                    field="name"
-                    sortable
-                    :header="$t('views.settings.connected_apps.name_label')"
-                    header-class="p-2 h-7 min-h-7 max-h-7"
-                    class="p-2 h-7 min-h-7 max-h-7"
-                  >
+                  <Column field="name" sortable :header="$t('common.noun.app')" header-class="p-2 h-7 min-h-7 max-h-7" class="p-2 h-7 min-h-7 max-h-7">
                     <template #body="{ data }">
                       <div class="flex items-center gap-3" :data-row-id="data.id">
                         <i-mdi:connection class="cui-session-icon" />
                         <div class="flex flex-col min-w-0">
-                          <span class="text-sm font-semibold text-color truncate">{{ data.name || $t('views.settings.connected_apps.unnamed') }}</span>
+                          <span class="text-sm font-semibold text-color truncate">{{ data.name || $t('login.authorize.unnamed_app') }}</span>
                           <span class="text-xs text-muted truncate font-mono">{{ data.redirect.host }}</span>
                         </div>
                       </div>
                     </template>
                   </Column>
 
-                  <Column
-                    field="last_used_at"
-                    sortable
-                    :header="$t('views.settings.connected_apps.last_used')"
-                    header-class="p-2 h-7 min-h-7 max-h-7"
-                    class="p-2 h-7 min-h-7 max-h-7"
-                  >
+                  <Column field="last_used_at" sortable :header="$t('account.token.last_used')" header-class="p-2 h-7 min-h-7 max-h-7" class="p-2 h-7 min-h-7 max-h-7">
                     <template #body="{ data }">
                       <span class="text-xs text-muted">{{ formatRelativeTime(data.last_used_at) }}</span>
                     </template>
@@ -316,11 +281,11 @@
         </div>
 
         <div>
-          <span class="card-title">{{ $t('views.settings.active_sessions.title') }}</span>
+          <span class="card-title">{{ $t('account.session.title') }}</span>
           <Card class="cui-card">
             <template #content>
               <div class="flex flex-col gap-6">
-                <span class="text-sm">{{ $t('views.settings.active_sessions.info') }}</span>
+                <span class="text-sm">{{ $t('account.session.description') }}</span>
 
                 <CuiDataTable ref="sessionsTableRef" :value="sessions ?? []" data-key="id" :loading="sessionsLoading" :pt="CUI_DATA_TABLE_PT" striped-rows scrollable>
                   <template #loading>
@@ -328,14 +293,14 @@
                   </template>
 
                   <template #empty>
-                    <span class="text-muted text-sm">{{ $t('views.settings.active_sessions.empty') }}</span>
+                    <span class="text-muted text-sm">{{ $t('account.session.empty') }}</span>
                   </template>
 
                   <Column
                     field="device"
                     sortable
                     sort-field="device.name"
-                    :header="$t('views.settings.title_device')"
+                    :header="$t('common.field.device')"
                     header-class="p-2 h-7 min-h-7 max-h-7"
                     class="p-2 h-7 min-h-7 max-h-7"
                   >
@@ -345,7 +310,7 @@
                         <div class="flex flex-col min-w-0">
                           <div class="flex items-center gap-2">
                             <span class="text-sm font-semibold text-color truncate">{{ data.device.name }}</span>
-                            <Tag v-if="data.is_current" severity="success" :value="$t('views.settings.active_sessions.this_device')" class="cui-session-tag" />
+                            <Tag v-if="data.is_current" severity="success" :value="$t('common.field.this_device')" class="cui-session-tag" />
                           </div>
                           <span class="text-xs text-muted truncate">{{ data.device.ip || '—' }}</span>
                         </div>
@@ -368,7 +333,7 @@
                     outlined
                     :loading="revokeAllLoading"
                     class="cui-button-medium mr-4 md:mr-0"
-                    :label="$t('views.settings.active_sessions.revoke_all_others', { count: otherSessionsCount })"
+                    :label="$t('account.session.sign_out_count', { count: otherSessionsCount })"
                     @click="onRevokeOthers"
                   />
                 </div>
@@ -397,7 +362,8 @@ import { AuthQuery } from '@/api/routes/auth.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
 import { isHaIngress, isProxySignIn } from '@/common/base.js';
 import { entryRowId } from '@/common/entryMenu.js';
-import { formatRelativeTime, readImgUpload } from '@/common/utils.js';
+import { formatRelativeTime } from '@/common/format.js';
+import { readImgUpload } from '@/common/utils.js';
 import { CUI_DATA_TABLE_PT } from '@/components/CuiDataTable/types.js';
 import { checkBiometryAvailable, clearCredentials, hasStoredCredentials } from '@/composables/useBiometricCredentials.js';
 import { getServerKey } from '@/connection/index.js';
@@ -504,7 +470,7 @@ function tokenMenuItems(entry: HTMLElement): MenuItem[] {
   return [
     {
       key: 'revoke',
-      label: t('views.settings.api_tokens.revoke'),
+      label: t('common.action.revoke'),
       icon: TrashIcon,
       disabled: revokingTokenId.value === token.id,
       buttonProps: { severity: 'danger' },
@@ -519,7 +485,7 @@ function appMenuItems(entry: HTMLElement): MenuItem[] {
   return [
     {
       key: 'disconnect',
-      label: t('views.settings.connected_apps.disconnect'),
+      label: t('common.action.disconnect'),
       icon: DisconnectIcon,
       disabled: removingAppId.value === app.id,
       buttonProps: { severity: 'danger' },
@@ -534,7 +500,7 @@ function sessionMenuItems(entry: HTMLElement): MenuItem[] {
   return [
     {
       key: 'revoke',
-      label: t('views.settings.active_sessions.revoke'),
+      label: t('account.session.sign_out'),
       icon: LogoutIcon,
       disabled: revokingId.value === session.id,
       buttonProps: { severity: 'danger' },
@@ -562,8 +528,8 @@ async function onRevoke(id: string): Promise<void> {
 function onCreateApiToken(): void {
   dialog.openComponentDialog<CreateApiTokenProps>(CreateApiTokenDialog, {
     data: {
-      title: t('views.settings.api_tokens.create'),
-      confirmText: t('views.settings.api_tokens.create_confirm'),
+      title: t('account.token.create'),
+      confirmText: t('common.action.create'),
       contentProps: {
         existingNames: (apiTokens.value ?? []).map((token) => token.name),
       },
@@ -583,12 +549,12 @@ function onCreateApiToken(): void {
 function openApiTokenCreatedDialog(token: string): void {
   dialog.openComponentDialog<SecretCreatedProps>(SecretCreatedDialog, {
     data: {
-      title: t('views.settings.api_tokens.created_title'),
-      confirmText: t('components.form.button.close'),
+      title: t('account.token.created'),
+      confirmText: t('common.action.close'),
       hideCancelButton: true,
       contentProps: {
         secret: token,
-        warning: t('views.settings.api_tokens.created_warning'),
+        warning: t('account.token.created_warning'),
       },
     },
   });
@@ -597,9 +563,9 @@ function openApiTokenCreatedDialog(token: string): void {
 function onRevokeApiToken(token: ApiTokenInfo): void {
   dialog.openTextDialog({
     data: {
-      title: t('views.settings.api_tokens.revoke_title'),
-      contentText: t('views.settings.api_tokens.revoke_confirm', { name: token.name }),
-      confirmText: t('views.settings.api_tokens.revoke'),
+      title: t('account.token.revoke'),
+      contentText: t('account.token.revoke_confirm', { name: token.name }),
+      confirmText: t('common.action.revoke'),
       confirmButtonProps: { severity: 'danger' },
     },
     onConfirm: async () => {
@@ -618,9 +584,9 @@ function onRevokeApiToken(token: ApiTokenInfo): void {
 function onRemoveConnectedApp(app: ConnectedAppInfo): void {
   dialog.openTextDialog({
     data: {
-      title: t('views.settings.connected_apps.disconnect_title'),
-      contentText: t('views.settings.connected_apps.disconnect_confirm', { name: app.name || t('views.settings.connected_apps.unnamed') }),
-      confirmText: t('views.settings.connected_apps.disconnect'),
+      title: t('account.app.disconnect'),
+      contentText: app.name ? t('account.app.disconnect_confirm', { name: app.name }) : t('account.app.disconnect_unnamed_confirm'),
+      confirmText: t('common.action.disconnect'),
       confirmButtonProps: { severity: 'danger' },
     },
     onConfirm: async () => {
@@ -639,9 +605,9 @@ function onRemoveConnectedApp(app: ConnectedAppInfo): void {
 function onRevokeOthers(): void {
   dialog.openTextDialog({
     data: {
-      title: t('views.settings.active_sessions.revoke_others_title'),
-      contentText: t('views.settings.active_sessions.revoke_others_confirm', { count: otherSessionsCount.value }),
-      confirmText: t('views.settings.active_sessions.revoke'),
+      title: t('account.session.sign_out_others'),
+      contentText: t('account.session.sign_out_others_confirm', { count: otherSessionsCount.value }),
+      confirmText: t('account.session.sign_out'),
       confirmButtonProps: { severity: 'danger' },
     },
     onConfirm: async () => {
@@ -670,8 +636,8 @@ async function startSetup(): Promise<void> {
 
   dialog.openComponentDialog<TwoFactorSetupProps>(TwoFactorSetupDialog, {
     data: {
-      title: t('views.settings.security.setup_2fa'),
-      confirmText: t('components.form.button.next'),
+      title: t('account.two_factor.set_up'),
+      confirmText: t('common.action.next'),
       contentProps: {
         onSetup: (secret: string) => {
           setupData.value = { secret };
@@ -690,7 +656,7 @@ async function enable2FA(): Promise<void> {
   try {
     const response = await enable2FAFn({ code: setupCode.value });
     cancelSetup();
-    toast.add({ severity: 'success', detail: t('views.settings.security.2fa_enabled_success'), life: 3000 });
+    toast.add({ severity: 'success', detail: t('account.two_factor.turned_on'), life: 3000 });
 
     openBackupCodesDialog(response.backupCodes);
   } catch (error: any) {
@@ -701,8 +667,8 @@ async function enable2FA(): Promise<void> {
 function openDisableDialog(): void {
   dialog.openComponentDialog<TwoFactorDisableProps>(TwoFactorDisableDialog, {
     data: {
-      title: t('views.settings.security.disable_2fa'),
-      confirmText: t('views.settings.security.disable_2fa'),
+      title: t('account.two_factor.disable'),
+      confirmText: t('account.two_factor.disable'),
       confirmButtonProps: { severity: 'danger' },
       contentProps: {},
     },
@@ -712,8 +678,8 @@ function openDisableDialog(): void {
 function openRegenerateDialog(): void {
   dialog.openComponentDialog<TwoFactorRegenerateProps>(TwoFactorRegenerateDialog, {
     data: {
-      title: t('views.settings.security.regenerate_backup'),
-      confirmText: t('views.settings.security.regenerate_backup'),
+      title: t('account.two_factor.renew_backup_codes'),
+      confirmText: t('account.two_factor.renew_backup_codes'),
       contentProps: {
         onBackupCodesGenerated: (codes: string[]) => {
           openBackupCodesDialog(codes);
@@ -726,8 +692,8 @@ function openRegenerateDialog(): void {
 function openBackupCodesDialog(codes: string[]): void {
   dialog.openComponentDialog<TwoFactorBackupCodesProps>(TwoFactorBackupCodesDialog, {
     data: {
-      title: t('views.settings.security.backup_codes'),
-      confirmText: t('components.form.button.close'),
+      title: t('account.two_factor.backup_codes'),
+      confirmText: t('common.action.close'),
       hideCancelButton: true,
       contentProps: {
         backupCodes: codes,
@@ -739,8 +705,8 @@ function openBackupCodesDialog(codes: string[]): void {
 function openUsernameDialog(): void {
   dialog.openComponentDialog<ChangeUsernameProps>(ChangeUsernameDialog, {
     data: {
-      title: t('components.form.button.change_username'),
-      confirmText: t('components.form.button.save'),
+      title: t('account.profile.change_username'),
+      confirmText: t('common.action.save'),
       contentProps: {},
     },
   });
@@ -749,8 +715,8 @@ function openUsernameDialog(): void {
 function openPasswordDialog(): void {
   dialog.openComponentDialog<ChangePasswordProps>(ChangePasswordDialog, {
     data: {
-      title: t('components.form.button.change_password'),
-      confirmText: t('components.form.button.save'),
+      title: t('account.password.change'),
+      confirmText: t('common.action.save'),
       contentProps: {},
     },
   });
@@ -767,7 +733,7 @@ async function changeInput(event: any): Promise<void> {
 
   try {
     await authStore.updateUser(undefined, formData);
-    toast.add({ severity: 'success', detail: t('components.toast.profile_updated'), life: 3000 });
+    toast.add({ severity: 'success', detail: t('account.profile.updated'), life: 3000 });
   } catch {
     // the mutation already shows the error
     avatarSrc.value = previous;
@@ -785,14 +751,14 @@ async function onToggleBiometric(next: boolean): Promise<void> {
   if (next === biometricEnabled.value) return;
   // enabling needs fresh credentials, the password is not kept after login
   if (next) {
-    toast.add({ severity: 'info', detail: t('views.settings.biometric.enable_hint'), life: 3000 });
+    toast.add({ severity: 'info', detail: t('account.biometric.sign_in_again'), life: 3000 });
     return;
   }
   biometricToggling.value = true;
   try {
     await clearCredentials(getServerKey());
     biometricEnabled.value = false;
-    toast.add({ severity: 'success', detail: t('views.settings.biometric.cleared'), life: 3000 });
+    toast.add({ severity: 'success', detail: t('account.biometric.credentials_removed'), life: 3000 });
   } finally {
     biometricToggling.value = false;
   }

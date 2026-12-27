@@ -1,19 +1,19 @@
 <template>
   <div class="flex flex-col gap-4">
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.geofence_zone_name') }}</label>
+      <label class="cui-label">{{ t('automation_triggers.geofence.zone_name') }}</label>
       <InputText
         :model-value="data.zoneName"
-        :placeholder="t('components.automation_nodes.geofence_zone_name_placeholder')"
+        :placeholder="t('automation_triggers.geofence.zone_name_placeholder')"
         class="w-full"
         @update:model-value="update('zoneName', $event)"
       />
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.geofence_map_hint') }}</label>
+      <label class="cui-label">{{ t('automation_triggers.geofence.map_hint') }}</label>
       <div ref="mapContainerRef" class="rounded-lg overflow-hidden border-[1px] border-color" style="height: 220px"></div>
-      <Button severity="secondary" :label="t('components.automation_nodes.geofence_use_my_location')" class="cui-button-small w-full" @click="useMyLocation">
+      <Button severity="secondary" :label="t('automation_triggers.geofence.use_my_location')" class="cui-button-small w-full" @click="useMyLocation">
         <template #icon>
           <i-mdi:crosshairs-gps class="w-4 h-4" />
         </template>
@@ -21,17 +21,17 @@
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.geofence_latitude') }}</label>
+      <label class="cui-label">{{ t('common.field.latitude') }}</label>
       <InputNumber :model-value="data.latitude" :min-fraction-digits="4" :max-fraction-digits="6" class="w-full" @update:model-value="onLatChange" />
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.geofence_longitude') }}</label>
+      <label class="cui-label">{{ t('common.field.longitude') }}</label>
       <InputNumber :model-value="data.longitude" :min-fraction-digits="4" :max-fraction-digits="6" class="w-full" @update:model-value="onLonChange" />
     </div>
 
     <div class="flex flex-col gap-3">
-      <label class="cui-label">{{ t('components.automation_nodes.geofence_radius') }}</label>
+      <label class="cui-label">{{ t('automation_triggers.geofence.radius') }}</label>
       <Slider
         :model-value="shownRadius"
         :min="radiusRange.min"
@@ -51,7 +51,7 @@
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.geofence_event') }}</label>
+      <label class="cui-label">{{ t('automation_triggers.geofence.event') }}</label>
       <Select
         :model-value="data.event || 'both'"
         :options="eventOptions"
@@ -63,30 +63,30 @@
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.geofence_users') }}</label>
+      <label class="cui-label">{{ t('automation_triggers.geofence.users') }}</label>
       <MultiSelect
         :model-value="data.users"
         :options="userOptions"
         option-label="label"
         option-value="value"
-        :placeholder="t('components.automation_nodes.geofence_users_placeholder')"
+        :placeholder="t('automation_triggers.geofence.users_placeholder')"
         class="w-full"
         @update:model-value="update('users', $event)"
       />
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('components.automation_nodes.geofence_users_hint') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_triggers.geofence.users_hint') }}</Message>
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.geofence_url') }}</label>
+      <label class="cui-label">{{ t('automation_triggers.geofence.url') }}</label>
       <InputGroup>
         <InputText :model-value="locationUrl" readonly class="font-mono text-xs" />
         <CuiCopyAddon :value="locationUrl" />
       </InputGroup>
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('components.automation_nodes.geofence_url_hint') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_triggers.geofence.url_hint') }}</Message>
     </div>
 
     <div v-if="userSecretEntries.length" class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.geofence_secret') }}</label>
+      <label class="cui-label">{{ t('automation_triggers.geofence.secrets') }}</label>
       <div v-for="[username, secret] in userSecretEntries" :key="username" class="flex flex-col gap-1">
         <span class="text-xs text-muted font-medium">{{ username }}</span>
         <InputGroup>
@@ -94,11 +94,11 @@
           <CuiCopyAddon :value="secret" />
         </InputGroup>
       </div>
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('components.automation_nodes.geofence_secret_hint') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_triggers.geofence.secrets_hint') }}</Message>
     </div>
     <div v-else class="cui-banner cui-banner-warn">
       <i-mdi:information-outline class="w-5 h-5 shrink-0" />
-      <span>{{ t('components.automation_nodes.geofence_secret_save_hint') }}</span>
+      <span>{{ t('automation_triggers.geofence.secrets_missing') }}</span>
     </div>
   </div>
 </template>
@@ -133,9 +133,9 @@ const RADIUS_RANGES = {
 };
 
 const eventOptions = [
-  { label: t('components.automation_nodes.geofence_event_enter'), value: 'enter' },
-  { label: t('components.automation_nodes.geofence_event_leave'), value: 'leave' },
-  { label: t('components.automation_nodes.geofence_event_both'), value: 'both' },
+  { label: t('automation_triggers.geofence.event_enter'), value: 'enter' },
+  { label: t('automation_triggers.geofence.event_leave'), value: 'leave' },
+  { label: t('automation_triggers.geofence.event_both'), value: 'both' },
 ];
 
 const mapContainerRef = useTemplateRef<HTMLDivElement>('mapContainerRef');
@@ -215,8 +215,8 @@ function onRadiusChange(val: number | null) {
 function locationUnavailable() {
   toast.add({
     severity: 'error',
-    summary: t('components.toast.title_error'),
-    detail: t('components.automation_nodes.geofence_location_error'),
+    summary: t('common.severity.error'),
+    detail: t('automation_triggers.geofence.location_unavailable'),
     life: 4000,
   });
 }

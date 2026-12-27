@@ -3,23 +3,23 @@
     <template v-if="phase === 'ready'">
       <dl v-if="summary" class="backup-restore__facts grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2">
         <template v-if="summary.createdAt">
-          <dt class="text-muted">{{ $t('restore.summary_created') }}</dt>
-          <dd>{{ new Date(summary.createdAt).toLocaleString() }}</dd>
+          <dt class="text-muted">{{ $t('backup.list.created') }}</dt>
+          <dd>{{ formatDateTime(summary.createdAt) }}</dd>
         </template>
-        <dt class="text-muted">{{ $t('restore.summary_system') }}</dt>
-        <dd>{{ $t('restore.summary_version', { version: summary.version, platform: humanizeOs(summary.platform ?? '') }) }}</dd>
-        <dt class="text-muted">{{ $t('restore.summary_cameras') }}</dt>
+        <dt class="text-muted">{{ $t('common.noun.system') }}</dt>
+        <dd>{{ $t('backup.summary.version', { version: summary.version, platform: humanizeOs(summary.platform ?? '') }) }}</dd>
+        <dt class="text-muted">{{ $t('common.noun.cameras') }}</dt>
         <dd>{{ summary.cameras }}</dd>
-        <dt class="text-muted">{{ $t('restore.summary_plugins') }}</dt>
+        <dt class="text-muted">{{ $t('common.noun.plugins') }}</dt>
         <dd>{{ plugins.length }}</dd>
         <template v-if="summary.accounts.length">
-          <dt class="text-muted">{{ $t('restore.summary_accounts') }}</dt>
+          <dt class="text-muted">{{ $t('backup.summary.accounts') }}</dt>
           <dd class="font-semibold select-text break-words">{{ summary.accounts.map((account) => account.username).join(', ') }}</dd>
         </template>
       </dl>
 
       <div v-if="summary?.suggestedMode" class="flex flex-col gap-3">
-        <span id="restoreModeLabel" class="cui-label">{{ $t('restore.mode_title') }}</span>
+        <span id="restoreModeLabel" class="cui-label">{{ $t('backup.mode.title') }}</span>
         <div class="grid sm:grid-cols-2 gap-2" role="radiogroup" aria-labelledby="restoreModeLabel">
           <button
             v-for="option in RESTORE_MODES"
@@ -32,10 +32,10 @@
             @click="mode = option"
           >
             <span class="font-semibold">
-              {{ $t(`restore.mode_${option}`) }}
-              <span v-if="summary.suggestedMode === option" class="text-xs font-normal text-muted">{{ $t('restore.mode_suggested') }}</span>
+              {{ $t(`backup.mode_name.${option}`) }}
+              <span v-if="summary.suggestedMode === option" class="text-xs font-normal text-muted">{{ $t('backup.mode.suggested') }}</span>
             </span>
-            <span class="text-xs text-muted">{{ $t(`restore.mode_${option}_hint`) }}</span>
+            <span class="text-xs text-muted">{{ $t(`backup.mode_hint.${option}`) }}</span>
           </button>
         </div>
         <Message v-for="warning in modeWarnings" :key="warning" severity="warn" variant="simple" size="small">{{ warning }}</Message>
@@ -43,20 +43,20 @@
       </div>
 
       <div v-if="notes.length" class="flex flex-col gap-3">
-        <span class="cui-label">{{ $t('restore.summary_notes') }}</span>
+        <span class="cui-label">{{ $t('backup.summary.notes') }}</span>
         <div v-for="note in notes" :key="note.key" class="flex flex-col gap-0.5 min-w-0">
           <span class="font-medium break-all select-text">{{ note.label }}</span>
           <span v-for="(line, index) in note.lines" :key="index" class="text-xs text-muted select-text break-words">{{ line }}</span>
         </div>
       </div>
 
-      <span class="text-xs text-muted">{{ $t('restore.summary_replace') }}</span>
+      <span class="text-xs text-muted">{{ $t('backup.restore.replaces_setup') }}</span>
     </template>
 
     <template v-else-if="phase === 'key'">
-      <span>{{ keyProblem === 'backup-key-wrong' ? $t('restore.key_wrong') : $t('restore.key_required') }}</span>
+      <span>{{ keyProblem === 'backup-key-wrong' ? $t('backup.key.wrong') : $t('backup.key.required') }}</span>
       <div class="flex flex-col field-gap">
-        <label for="restoreBackupKey" class="cui-label">{{ $t('restore.key_label') }}</label>
+        <label for="restoreBackupKey" class="cui-label">{{ $t('backup.key.title') }}</label>
         <InputText
           id="restoreBackupKey"
           v-model="backupKey"
@@ -66,10 +66,10 @@
           :invalid="keyProblem === 'backup-key-wrong'"
           @keyup.enter="openWithKey"
         />
-        <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('restore.key_hint') }}</Message>
+        <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('backup.key.find_hint') }}</Message>
       </div>
       <input ref="keyFileRef" type="file" accept=".txt,text/plain" class="hidden" @change="readKeyFile" />
-      <Button severity="secondary" text size="small" class="self-start" :label="$t('restore.key_file')" @click="keyFileRef?.click()" />
+      <Button severity="secondary" text size="small" class="self-start" :label="$t('backup.key.open_file')" @click="keyFileRef?.click()" />
     </template>
 
     <div v-else class="flex flex-col items-center gap-4 py-4 my-auto text-center">
@@ -79,9 +79,9 @@
         <span>{{ resultText }}</span>
         <span v-if="status?.error" class="text-xs text-muted select-text">{{ status.error }}</span>
         <template v-if="succeeded && summary?.cloud">
-          <span class="text-xs text-muted">{{ $t('restore.result_cloud') }}</span>
+          <span class="text-xs text-muted">{{ $t('backup.result.cloud_hint') }}</span>
           <span v-if="status?.kind === 'undo' || plugins.some((plugin) => plugin.name === NVR_PLUGIN_NAME)" class="text-xs text-muted">{{
-            $t('restore.result_nvr')
+            $t('backup.result.nvr_hint')
           }}</span>
         </template>
 
@@ -90,13 +90,13 @@
             <span class="font-semibold">{{ plugin.name }}</span>
             <span v-if="plugin.error" class="text-muted">: {{ plugin.error }}</span>
           </span>
-          <span class="text-xs text-muted">{{ $t('restore.result_problems_hint') }}</span>
+          <span class="text-xs text-muted">{{ $t('backup.result.plugins_missing_hint') }}</span>
         </div>
       </template>
 
       <template v-else>
         <span class="text-muted">{{ phaseText }}</span>
-        <span v-if="phase === 'moving' && pull?.source" class="text-xs text-muted select-text">{{ $t('restore.move_from', { source: pull.source }) }}</span>
+        <span v-if="phase === 'moving' && pull?.source" class="text-xs text-muted select-text">{{ $t('backup.move.from_source', { source: pull.source }) }}</span>
 
         <ProgressBar v-if="phase === 'uploading'" :value="uploadPercent" class="w-full" />
         <ProgressBar v-else-if="phase === 'moving' && pull?.state === 'receiving'" :value="movePercent" class="w-full" />
@@ -111,7 +111,7 @@
           </div>
         </div>
 
-        <span class="text-xs text-muted">{{ $t('restore.dont_close') }}</span>
+        <span class="text-xs text-muted">{{ $t('backup.progress.keep_open') }}</span>
       </template>
     </div>
   </div>
@@ -122,7 +122,8 @@ import InlineSvg from 'vue-inline-svg';
 
 import { NVR_PLUGIN_NAME } from '@/common/constants.js';
 import { describePlatform, humanizeOs } from '@/common/platformLabels.js';
-import { formatBytes, getImageUrl } from '@/common/utils.js';
+import { formatBytes, formatDateTime } from '@/common/format.js';
+import { getImageUrl } from '@/common/utils.js';
 import { BACKUP_KEY_PATTERN, MOVE_PHASES, RESTORE_MODES } from './types.js';
 
 import type { DialogRefProps } from '@/composables/useCuiDialog.js';
@@ -152,9 +153,9 @@ const modeWarnings = computed(() => {
   if (mode.value !== 'move' || !current) return [];
 
   const warnings: string[] = [];
-  if (current.sourceRunning?.length) warnings.push(t('restore.move_source_running', { address: current.sourceRunning.join(', ') }));
+  if (current.sourceRunning?.length) warnings.push(t('backup.mode.old_server_running', { address: current.sourceRunning.join(', ') }));
   if (current.sourceUnchecked) {
-    warnings.push(t(current.sourceUnchecked === 'local-network' ? 'restore.move_source_unchecked_local_network' : 'restore.move_source_unchecked_network'));
+    warnings.push(t(current.sourceUnchecked === 'local-network' ? 'backup.mode.local_network_blocked' : 'backup.mode.old_server_unchecked'));
   }
   return warnings;
 });
@@ -162,8 +163,8 @@ const modeWarnings = computed(() => {
 const modeHints = computed(() => {
   const current = summary.value;
   if (!current) return [];
-  if (mode.value === 'move' && !current.certificate) return [t('restore.move_no_certificate')];
-  if (mode.value === 'copy' && current.workers) return [t('restore.copy_workers', { count: current.workers })];
+  if (mode.value === 'move' && !current.certificate) return [t('backup.mode.pair_again')];
+  if (mode.value === 'copy' && current.workers) return [t('backup.summary.workers_stay', { count: current.workers })];
   return [];
 });
 
@@ -174,11 +175,13 @@ const notes = computed<BackupRestoreNote[]>(() => {
     const lines = pluginLines(plugin);
     return lines.length ? [{ key: `plugin:${plugin.name}`, label: plugin.name, lines }] : [];
   });
-  const missing = (current?.pluginsNotInBackup ?? []).map((name) => ({ key: `missing:${name}`, label: name, lines: [t('restore.plugin_not_in_backup')] }));
+  const missing = (current?.pluginsNotInBackup ?? []).map((name) => ({ key: `missing:${name}`, label: name, lines: [t('backup.plugin.not_in_backup')] }));
   const platform = (current?.platformChanges ?? []).map((change) => ({
     key: `platform:${change.setting}`,
     label: change.setting,
-    lines: [change.to === undefined ? t('restore.platform_dropped', change) : t('restore.platform_change', change)],
+    lines: [
+      change.to === undefined ? t('backup.summary.setting_dropped', { from: change.from }) : t('backup.summary.setting_changed', { from: change.from, to: change.to }),
+    ],
   }));
   // on the same server these folders stay where they are
   const folders = current?.sameServer ? [] : (current?.excluded ?? []);
@@ -186,8 +189,11 @@ const notes = computed<BackupRestoreNote[]>(() => {
     ? [
         {
           key: 'excluded',
-          label: t('restore.summary_excluded'),
-          lines: [...folders.map((folder) => (folder.size === undefined ? folder.path : `${folder.path} (${formatBytes(folder.size)})`)), t('restore.excluded_hint')],
+          label: t('backup.summary.excluded_folders'),
+          lines: [
+            ...folders.map((folder) => (folder.size === undefined ? folder.path : `${folder.path} (${formatBytes(folder.size)})`)),
+            t('backup.summary.excluded_folders_hint'),
+          ],
         },
       ]
     : [];
@@ -196,83 +202,83 @@ const notes = computed<BackupRestoreNote[]>(() => {
 });
 
 const title = computed(() => {
-  if (phase.value === 'key') return t('restore.title_key');
-  if (status.value?.kind === 'undo') return t('restore.title_undo');
-  if (phase.value === 'moving') return t('restore.title_move');
-  if (phase.value === 'ready') return t('restore.title_ready');
-  return t('restore.title');
+  if (phase.value === 'key') return t('backup.key.required_title');
+  if (status.value?.kind === 'undo') return t('backup.restore.undo_title');
+  if (phase.value === 'moving') return t('backup.move.receive_title');
+  if (phase.value === 'ready') return t('backup.restore.confirm_title');
+  return t('backup.restore.running_title');
 });
 
 const buttons = computed<{ cancel?: string; confirm?: string; disabled?: boolean }>(() => {
-  const cancelText = t('components.form.button.cancel');
+  const cancelText = t('common.action.cancel');
 
   switch (phase.value) {
     case 'ready':
-      return { cancel: cancelText, confirm: t('restore.confirm') };
+      return { cancel: cancelText, confirm: t('common.action.restore') };
     case 'key':
-      return { cancel: cancelText, confirm: t('restore.key_open'), disabled: !backupKey.value.trim() };
+      return { cancel: cancelText, confirm: t('backup.key.open_backup'), disabled: !backupKey.value.trim() };
     case 'uploading':
     case 'moving':
       return { cancel: cancelText };
     case 'finished':
-      return { confirm: succeeded.value ? t('restore.to_login') : t('components.form.button.close') };
+      return { confirm: succeeded.value ? t('login.sign_in.submit') : t('common.action.close') };
     default:
       return {};
   }
 });
 
 const phaseText = computed(() => {
-  if (phase.value === 'uploading') return t('restore.phase_uploading');
-  if (phase.value === 'moving') return t(`restore.phase_move_${MOVE_PHASES.has(pull.value?.state ?? '') ? pull.value!.state : 'connecting'}`);
-  if (phase.value === 'checking') return t('restore.phase_checking');
+  if (phase.value === 'uploading') return t('backup.progress.uploading');
+  if (phase.value === 'moving') return t(`backup.move_progress.${MOVE_PHASES.find((state) => state === pull.value?.state) ?? 'connecting'}`);
+  if (phase.value === 'checking') return t('backup.progress.checking');
 
   switch (status.value?.state) {
     case 'confirmed':
-      return t('restore.phase_restarting');
+      return t('backup.progress.restarting');
     case 'applied':
-      return plugins.value.some((plugin) => plugin.state === 'pending') ? t('restore.phase_plugins') : t('restore.phase_starting');
+      return plugins.value.some((plugin) => plugin.state === 'pending') ? t('backup.progress.installing_plugins') : t('backup.progress.starting');
     default:
-      return t('restore.phase_restoring');
+      return t('backup.progress.restoring');
   }
 });
 
 const resultText = computed(() => {
   switch (status.value?.state) {
     case 'done':
-      return status.value.kind === 'undo' ? t('restore.result_undone') : t('restore.result_done');
+      return status.value.kind === 'undo' ? t('backup.result.undone') : t('backup.result.done');
     case 'done-with-problems':
-      return t('restore.result_problems');
+      return t('backup.result.plugins_missing');
     case 'failed':
-      return t('restore.result_failed');
+      return t('backup.result.failed');
     case 'rolled-back':
-      return t('restore.result_rolled_back');
+      return t('backup.result.rolled_back');
     default:
-      return t('restore.result_unknown');
+      return t('backup.result.unknown');
   }
 });
 
 function pluginLines(plugin: RestorePluginResult): string[] {
-  if (plugin.note === 'unavailable') return [t('restore.plugin_unavailable', { reason: pluginReason(plugin) })];
+  if (plugin.note === 'unavailable') return [t('backup.plugin.unavailable'), ...pluginReasons(plugin)];
 
   const lines: string[] = [];
-  if (plugin.installVersion) lines.push(t('restore.plugin_version', { version: plugin.installVersion, saved: plugin.version }));
+  if (plugin.installVersion) lines.push(t('backup.plugin.other_version', { version: plugin.installVersion, saved: plugin.version }));
   if (plugin.worker && mode.value === 'move') {
-    lines.push(t('restore.plugin_worker', { worker: plugin.worker }));
+    lines.push(t('backup.plugin.stays_on_worker', { worker: plugin.worker }));
     return lines;
   }
-  if (plugin.worker) lines.push(t('restore.plugin_worker_copy', { worker: plugin.worker }));
-  if (plugin.note === 'platform') lines.push(t('restore.plugin_platform', { reason: pluginReason(plugin) }));
+  if (plugin.worker) lines.push(t('backup.plugin.left_on_worker', { worker: plugin.worker }));
+  if (plugin.note === 'platform') lines.push(t('backup.plugin.unsupported'), ...pluginReasons(plugin));
   return lines;
 }
 
-function pluginReason({ issue, note, reason }: RestorePluginResult): string {
-  if (!issue) return reason ?? '';
+function pluginReasons({ issue, note, reason }: RestorePluginResult): string[] {
+  if (!issue) return reason ? [reason] : [];
   const text =
     issue.code === 'platform'
-      ? t('restore.plugin_issue.platform', { platform: describePlatform(issue.os, issue.cpu, issue.libc) })
-      : t(`restore.plugin_issue.${issue.code.replaceAll('-', '_')}`, issue);
+      ? t('backup.plugin_issue.platform', { platform: describePlatform(issue.os, issue.cpu, issue.libc) })
+      : t(`backup.plugin_issue.${issue.code}`, issue);
   const searched = issue.code !== 'not-in-registry' && issue.code !== 'local';
-  return note === 'unavailable' && searched ? `${text} ${t('restore.plugin_issue.no_other_version')}` : text;
+  return note === 'unavailable' && searched ? [text, t('backup.plugin.no_other_version')] : [text];
 }
 
 async function openWithKey(): Promise<void> {
@@ -287,7 +293,7 @@ async function readKeyFile(event: Event): Promise<void> {
 
   const match = (await file.text()).match(BACKUP_KEY_PATTERN);
   if (!match) {
-    toast.add({ severity: 'error', detail: t('restore.key_file_invalid'), life: 5000 });
+    toast.add({ severity: 'error', detail: t('backup.key.file_invalid'), life: 5000 });
     return;
   }
   backupKey.value = match[0].toUpperCase();

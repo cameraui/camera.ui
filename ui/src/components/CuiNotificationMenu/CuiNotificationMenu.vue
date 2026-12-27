@@ -20,21 +20,21 @@
       <div v-else-if="!notificationsEnabled" class="flex flex-col items-center text-center gap-3 py-6 px-2">
         <i-mdi:bell-off-outline class="w-8 h-8 text-muted" />
         <div>
-          <h3 class="text-sm font-semibold text-color">{{ $t('components.notification_menu.disabled') }}</h3>
-          <p class="text-xs text-muted mt-1">{{ $t('components.notification_menu.disabled_hint') }}</p>
+          <h3 class="text-sm font-semibold text-color">{{ $t('notification_center.list.disabled') }}</h3>
+          <p class="text-xs text-muted mt-1">{{ $t('notification_center.list.disabled_hint') }}</p>
         </div>
-        <Button class="cui-button-small" :label="$t('components.notification_menu.open_settings')" @click="goToSettings" />
+        <Button class="cui-button-small" :label="$t('common.action.open_settings')" @click="goToSettings" />
       </div>
 
       <template v-else>
         <div class="flex justify-between items-center mb-4 h-9">
           <div class="flex items-center gap-2">
-            <h3 class="text-base font-semibold">{{ $t('components.notification_menu.notifications') }}</h3>
+            <h3 class="text-base font-semibold">{{ $t('common.noun.notifications') }}</h3>
             <Badge v-if="unreadCount" class="rounded-full text-xs p-1" :value="unreadCount > 99 ? '99+' : String(unreadCount)" />
           </div>
           <div class="flex items-center gap-1">
             <Button
-              v-tooltip.left="{ value: mutedUntil ? $t('components.notification_mute.unmute') : $t('components.notification_mute.mute_hours', { count: 1 }, 1) }"
+              v-tooltip.left="{ value: mutedUntil ? $t('quick_actions.mute.unmute') : $t('quick_actions.mute.for_hours', { count: 1 }) }"
               severity="secondary"
               text
               rounded
@@ -48,7 +48,7 @@
             </Button>
             <Button
               v-if="unreadCount"
-              v-tooltip.left="{ value: $t('components.notification_menu.mark_all_read') }"
+              v-tooltip.left="{ value: $t('notification_center.list.mark_all_read') }"
               severity="secondary"
               text
               rounded
@@ -62,7 +62,7 @@
             <Button
               v-if="notifications.length"
               ref="clearButtonRef"
-              v-tooltip.left="{ value: $t('components.notification_menu.clear_notifications') }"
+              v-tooltip.left="{ value: $t('notification_center.list.clear_bell') }"
               severity="danger"
               text
               rounded
@@ -83,20 +83,20 @@
             v-for="notification in notifications"
             :key="notification.id"
             :notification
-            :time="formatTimestamp(notification.createdAt)"
+            :time="formatRelativeTime(notification.createdAt, undefined, 'narrow')"
             @open="openDialog"
           />
         </div>
 
         <div v-if="notifications.length === 0" class="text-center py-8 text-muted text-sm">
-          {{ $t('components.notification_menu.no_notifications') }}
+          {{ $t('notification_center.list.empty') }}
         </div>
 
         <Button
           severity="secondary"
           text
           class="cui-notification-all cui-button w-full justify-center text-sm"
-          :label="$t('components.notification_menu.show_all')"
+          :label="$t('notification_center.list.show_all')"
           @click="goToAll"
         />
       </template>
@@ -122,6 +122,7 @@ import { Severity } from '@camera.ui/sdk';
 import TrashIcon from '~icons/mdi/delete-outline';
 
 import { entryMenu } from '@/common/entryMenu.js';
+import { formatRelativeTime } from '@/common/format.js';
 import { NotificationsQuery } from '@/api/routes/notifications.js';
 import CuiNotificationDetail from '@/components/CuiNotificationDetail/CuiNotificationDetail.vue';
 import CuiPopoverSheet from '@/components/CuiPopoverSheet/CuiPopoverSheet.vue';
@@ -187,7 +188,7 @@ useEntryMenu(listRef, {
 });
 
 useEntryMenu(clearButtonRef, {
-  items: () => [{ key: 'delete-all', label: t('components.notification_menu.delete_all'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: deleteAll }],
+  items: () => [{ key: 'delete-all', label: t('notification_center.list.delete_all'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: deleteAll }],
 });
 
 function withNotification(entry: HTMLElement, action: (notification: StoredNotification) => void) {
@@ -211,20 +212,6 @@ function goToAll() {
 function goToSettings() {
   notificationsMenuRef.value?.hide();
   router.push({ path: '/settings/notifications' });
-}
-
-function formatTimestamp(timestamp: number): string {
-  const diff = Date.now() - timestamp;
-  const minutes = Math.floor(diff / (1000 * 60));
-  const hours = Math.floor(diff / (1000 * 60 * 60));
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-
-  if (minutes < 60) return `${minutes}${t('components.notification_menu.short_minutes')}`;
-  if (hours < 24) return `${hours}${t('components.notification_menu.short_hours')}`;
-  if (days < 7) return `${days}${t('components.notification_menu.short_days')}`;
-  if (days < 30) return `${Math.floor(days / 7)}${t('components.notification_menu.short_weeks')}`;
-  if (days < 365) return `${Math.floor(days / 30)}${t('components.notification_menu.short_months')}`;
-  return `${Math.floor(days / 365)}${t('components.notification_menu.short_years')}`;
 }
 
 function removeNotification(notification: StoredNotification) {
@@ -294,8 +281,8 @@ function openDialog(notification: StoredNotification) {
 function buildElectronUpdateNotification(): StoredNotification {
   return {
     id: 'electron-update',
-    title: 'Update',
-    body: 'New camera.ui app update available',
+    title: t('notification_center.list.app_update_title'),
+    body: t('notification_center.list.app_update_body'),
     severity: Severity.Info,
     deepLink: '/updates',
     tag: 'electron-update',

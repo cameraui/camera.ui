@@ -146,6 +146,7 @@ import WindowOpenIcon from '~icons/mdi/window-open';
 import WindowShutterIcon from '~icons/mdi/window-shutter';
 import WindowShutterOpenIcon from '~icons/mdi/window-shutter-open';
 
+import { formatNumber } from '@/common/format.js';
 import { shownValue } from '@/common/units.js';
 import { i18n } from '@/i18n/index.js';
 
@@ -181,15 +182,17 @@ const SECURITY_TONES: Partial<Record<SecuritySystemState, Tone>> = {
   [SecuritySystemState.AlarmTriggered]: 'alarm',
 };
 
+const DETECTION_STATES = ['idle', 'detected'] as const;
+
 const DOMAIN_LOOKS: Record<SensorDomain, SensorLook> = {
   [SensorDomain.Binary]: { icon: BinaryIcon, activeIcon: BinaryActiveIcon, states: ['clear', 'detected'], tone: 'warn' },
   [SensorDomain.Measurement]: { icon: MeasurementIcon },
   [SensorDomain.Switch]: { icon: SwitchIcon, activeIcon: SwitchOnIcon, states: ['off', 'on'], tone: 'ok' },
   [SensorDomain.Light]: { icon: LightIcon, activeIcon: LightOnIcon, states: ['off', 'on'], tone: 'light' },
   [SensorDomain.Siren]: { icon: SirenOffIcon, activeIcon: SirenIcon, states: ['off', 'on'], tone: 'alarm' },
-  [SensorDomain.Lock]: { icon: UnlockedIcon, activeIcon: LockedIcon, states: ['unlocked', 'locked'], tone: 'ok' },
+  [SensorDomain.Lock]: { icon: UnlockedIcon, activeIcon: LockedIcon, states: ['unsecured', 'secured'], tone: 'ok' },
   [SensorDomain.Cover]: { icon: WindowShutterIcon, activeIcon: WindowShutterOpenIcon, states: ['closed', 'open'], tone: 'warn' },
-  [SensorDomain.Climate]: { icon: ThermostatIcon, states: ['off', 'on'], tone: 'warn' },
+  [SensorDomain.Climate]: { icon: ThermostatIcon, states: ['off', 'heat'], tone: 'warn' },
   [SensorDomain.Fan]: { icon: FanOffIcon, activeIcon: FanIcon, states: ['off', 'on'], tone: 'info' },
   [SensorDomain.Valve]: { icon: ValveIcon, activeIcon: ValveOpenIcon, states: ['closed', 'open'], tone: 'info' },
   [SensorDomain.Scene]: { icon: SceneIcon, activeIcon: SceneActiveIcon, states: ['ready', 'running'], tone: 'info' },
@@ -199,18 +202,18 @@ const DOMAIN_LOOKS: Record<SensorDomain, SensorLook> = {
   [SensorDomain.Vacuum]: { icon: VacuumOffIcon, activeIcon: VacuumIcon, states: ['docked', 'cleaning'], tone: 'info' },
   [SensorDomain.LawnMower]: { icon: LawnMowerOffIcon, activeIcon: LawnMowerIcon, states: ['docked', 'mowing'], tone: 'ok' },
   [SensorDomain.MediaPlayer]: { icon: TelevisionOffIcon, activeIcon: TelevisionIcon, states: ['off', 'on'], tone: 'info' },
-  [SensorDomain.Alarm]: { icon: SecuritySystemIcon, states: ['disarmed', 'armed_home'], tone: 'ok' },
+  [SensorDomain.Alarm]: { icon: SecuritySystemIcon, states: ['disarmed', 'stay_arm'], tone: 'ok' },
   [SensorDomain.Event]: { icon: ButtonIcon, tone: 'info' },
   [SensorDomain.Text]: { icon: DisplayIcon, activeIcon: DisplayActiveIcon, tone: 'info' },
 };
 
 const TYPE_LOOKS: Partial<Record<SensorType, Partial<SensorLook>>> = {
-  [SensorType.Motion]: { icon: MotionIcon, tone: 'warn' },
-  [SensorType.Object]: { icon: ObjectIcon, tone: 'warn' },
-  [SensorType.Audio]: { icon: AudioIcon, tone: 'warn' },
-  [SensorType.Face]: { icon: FaceIcon, tone: 'warn' },
-  [SensorType.LicensePlate]: { icon: LicensePlateIcon, tone: 'warn' },
-  [SensorType.Classifier]: { icon: ClassifierIcon, tone: 'warn' },
+  [SensorType.Motion]: { icon: MotionIcon, states: DETECTION_STATES, tone: 'warn' },
+  [SensorType.Object]: { icon: ObjectIcon, states: DETECTION_STATES, tone: 'warn' },
+  [SensorType.Audio]: { icon: AudioIcon, states: DETECTION_STATES, tone: 'warn' },
+  [SensorType.Face]: { icon: FaceIcon, states: DETECTION_STATES, tone: 'warn' },
+  [SensorType.LicensePlate]: { icon: LicensePlateIcon, states: DETECTION_STATES, tone: 'warn' },
+  [SensorType.Classifier]: { icon: ClassifierIcon, states: DETECTION_STATES, tone: 'warn' },
   [SensorType.FaceEmbedder]: { icon: FaceEmbedderIcon },
   [SensorType.PersonEmbedder]: { icon: PersonEmbedderIcon },
   [SensorType.Segmenter]: { icon: SegmenterIcon },
@@ -221,8 +224,8 @@ const TYPE_LOOKS: Partial<Record<SensorType, Partial<SensorLook>>> = {
   [SensorType.Occupancy]: { icon: EmptyIcon, activeIcon: OccupiedIcon, states: ['empty', 'occupied'], tone: 'info' },
   [SensorType.Presence]: { icon: EmptyIcon, activeIcon: OccupiedIcon, states: ['away', 'home'], tone: 'info' },
   [SensorType.Outlet]: { icon: OutletIcon, activeIcon: OutletOnIcon },
-  [SensorType.Smoke]: { icon: SmokeIcon, activeIcon: SmokeAlertIcon, states: ['no_smoke', 'smoke'], tone: 'alarm' },
-  [SensorType.Leak]: { icon: LeakIcon, activeIcon: LeakAlertIcon, states: ['no_leak', 'leak'], tone: 'info' },
+  [SensorType.Smoke]: { icon: SmokeIcon, activeIcon: SmokeAlertIcon, tone: 'alarm' },
+  [SensorType.Leak]: { icon: LeakIcon, activeIcon: LeakAlertIcon, tone: 'info' },
   [SensorType.Gas]: { icon: GasIcon, activeIcon: GasIcon, tone: 'alarm' },
   [SensorType.CarbonMonoxide]: { icon: CoIcon, activeIcon: CoIcon, tone: 'alarm' },
   [SensorType.Heat]: { icon: FireIcon, activeIcon: FireIcon, tone: 'alarm' },
@@ -233,7 +236,7 @@ const TYPE_LOOKS: Partial<Record<SensorType, Partial<SensorLook>>> = {
   [SensorType.Power]: { icon: PowerOffIcon, activeIcon: PowerIcon, states: ['off', 'on'], tone: 'ok' },
   [SensorType.Doorbell]: { icon: DoorbellIcon, activeIcon: DoorbellIcon, states: ['ready', 'ringing'], tone: 'info' },
   [SensorType.Garage]: { icon: GarageIcon, activeIcon: GarageOpenIcon },
-  [SensorType.GlassBreak]: { icon: GlassIcon, activeIcon: GlassBreakIcon, states: ['clear', 'glass_break'], tone: 'alarm' },
+  [SensorType.GlassBreak]: { icon: GlassIcon, activeIcon: GlassBreakIcon, tone: 'alarm' },
   [SensorType.Access]: { icon: AccessIcon, tone: 'ok' },
   [SensorType.Chime]: { icon: ChimeIcon, activeIcon: ChimeRingIcon, states: ['off', 'ringing'], tone: 'info' },
   [SensorType.AirQuality]: { icon: AirQualityIcon },
@@ -275,16 +278,13 @@ const CONTACT_KIND_ICONS: Record<ContactKind, readonly [closed: Component, open:
   [ContactKind.Window]: [WindowClosedIcon, WindowOpenIcon],
 };
 
-const DETECTION_STATES = ['idle', 'detected'] as const;
-const decimalFormats = new Map<string, Intl.NumberFormat>();
-
 export function sensorTypeIcon(type: string, active = false): Component {
   const look = lookOf(type);
   return active && look.activeIcon ? look.activeIcon : look.icon;
 }
 
 export function sensorStateIcon(type: string, state: string): Component {
-  if (type === SensorType.Lock && state === 'jammed') return LockAlertIcon;
+  if (type === SensorType.Lock) return state === 'jammed' ? LockAlertIcon : sensorTypeIcon(type, state !== 'unlocked');
   return sensorTypeIcon(type, state !== lookOf(type).states?.[0]);
 }
 
@@ -369,8 +369,12 @@ export function sensorReadTone(type: string, read: ReadProperty): Record<string,
 }
 
 export function sensorStateKey(type: string, active: boolean): string {
-  const states = lookOf(type).states ?? DETECTION_STATES;
-  return `components.sensor_state.${states[active ? 1 : 0]}`;
+  const states = lookOf(type).states;
+  return states ? `sensor_states.${type}.${states[active ? 1 : 0]}` : 'sensor_states.shared.ready';
+}
+
+export function sensorValueKey(type: string, spec: SensorPropertySpec | undefined, name: string): string {
+  return `${spec?.command ? 'sensor_controls' : 'sensor_states'}.${type}.${name}`;
 }
 
 export function sensorStatus(type: string, sensor: AnySensor | undefined, t: (key: string) => string): string {
@@ -378,22 +382,22 @@ export function sensorStatus(type: string, sensor: AnySensor | undefined, t: (ke
   const value = sensor && semantics ? sensor.getProperty(semantics.stateProperty) : undefined;
   const zone = type === SensorType.Presence && value === false ? sensor?.getProperty(PresenceProperty.Zone) : undefined;
   if (typeof zone === 'string' && zone) return zone;
-  if (semantics?.domain === SensorDomain.Measurement) return sensorReading(sensor) ?? namedState(value, t) ?? '--';
-  if (semantics?.domain === SensorDomain.Event) return namedState(value, t) ?? t('components.sensor_state.idle');
+  if (semantics?.domain === SensorDomain.Measurement) return sensorReading(sensor) ?? namedState(type, value, t) ?? '--';
+  if (semantics?.domain === SensorDomain.Event) return namedState(type, value, t) ?? t(`sensor_states.${type}.idle`);
   if (semantics?.domain === SensorDomain.Text) return typeof value === 'string' && value ? value : '--';
   if (sensor && semantics?.climate) return climateStatus(sensor, semantics.climate, t);
   if (sensor && semantics?.humidifier) return humidifierStatus(sensor, semantics.humidifier, value === true, t);
   if (sensor && semantics?.domain === SensorDomain.AirPurifier) return purifierStatus(sensor, value === true, t);
   if (sensor && ROBOT_TYPES.has(type)) return valueName(sensor, VacuumProperty.Activity, t) ?? '--';
   if (sensor && type === SensorType.MediaPlayer) return mediaPlayerStatus(sensor, t);
-  if (type === SensorType.Lock && sensor?.getProperty(LockProperty.CurrentState) === LockState.Jammed) return t('components.sensor_state.jammed');
+  if (type === SensorType.Lock && sensor?.getProperty(LockProperty.CurrentState) === LockState.Jammed) return t('sensor_states.lock.jammed');
   const speed = semantics?.fan?.speed;
   if (sensor && speed && value === true && sensorOffers(sensor, speed)) {
-    return `${t('components.sensor_state.on')} · ${formatMeasurement(Number(sensor.getProperty(speed)), sensorPropertySpec(sensor, speed))}`;
+    return `${t(`sensor_states.${type}.on`)} · ${formatMeasurement(Number(sensor.getProperty(speed)), sensorPropertySpec(sensor, speed))}`;
   }
-  if (sensor && semantics?.states && NAMED_STATE_DOMAINS.has(semantics.domain)) {
-    const name = Object.entries(semantics.states).find(([, state]) => state === value)?.[0];
-    if (name) return t(`components.sensor_state.${name}`);
+  if (sensor && semantics && NAMED_STATE_DOMAINS.has(semantics.domain)) {
+    const name = Object.entries(sensorMeta(type)?.properties[semantics.stateProperty]?.values ?? {}).find(([, state]) => state === value)?.[0];
+    if (name) return t(`sensor_states.${type}.${name}`);
   }
   return t(sensorStateKey(type, sensor ? sensorActive(type, readFrom(sensor)) : false));
 }
@@ -407,8 +411,8 @@ export function sensorReading(sensor: AnySensor | undefined): string | undefined
 
 export function sensorPropertyLabelKey(type: string, property: string): string {
   // a type can name a shared property its own way, an air quality level is no battery level
-  const own = `sensor_property_${type}_${property}`;
-  return i18n.global.te(`components.automation_nodes.${own}`) ? own : `sensor_property_${property}`;
+  const own = `sensor_types.property.${type}_${property}`;
+  return i18n.global.te(own) ? own : `sensor_types.property.${property}`;
 }
 
 export function sensorValueLabel(type: string, property: string, value: unknown, spec: SensorPropertySpec | undefined): string {
@@ -416,19 +420,20 @@ export function sensorValueLabel(type: string, property: string, value: unknown,
   const { t, te } = i18n.global;
   if (typeof value === 'boolean') {
     const isState = property === (sensorMeta(type)?.semantics?.stateProperty ?? 'detected');
-    return t(isState ? sensorStateKey(type, value) : `components.sensor_state.${value ? 'on' : 'off'}`);
+    return t(isState ? sensorStateKey(type, value) : `sensor_states.shared.${value ? 'on' : 'off'}`);
   }
   if (typeof value === 'number' && spec?.type === 'number') return formatMeasurement(value, spec);
   const choice = spec?.choices?.find((entry) => entry.value === value);
   if (choice) return choice.label;
   const name = spec?.type === 'enum' ? Object.entries(spec.values ?? {}).find(([, wire]) => wire === value)?.[0] : undefined;
-  const key = name ? `components.automation_nodes.${type}_state_${name}` : '';
+  const key = name ? sensorValueKey(type, spec, name) : '';
   return key && te(key) ? t(key) : String(value);
 }
 
 export function formatMeasurement(value: number, spec: SensorPropertySpec | undefined, fallbackDecimals?: number): string {
   const shown = shownValue(value, spec?.unit);
   const decimals = spec?.step ? decimalsOf(spec.step) : (fallbackDecimals ?? (Number.isInteger(shown.value) ? 0 : 1));
+  if (shown.unit === '%') return formatNumber(shown.value / 100, { style: 'percent', minimumFractionDigits: decimals, maximumFractionDigits: decimals });
   const text = decimalText(shown.value, decimals);
   return shown.unit ? `${text} ${shown.unit}` : text;
 }
@@ -444,14 +449,7 @@ export function sensorPropertySpec(sensor: AnySensor, property: string): SensorP
 }
 
 export function decimalText(value: number, decimals: number): string {
-  const locale = i18n.global.locale.value;
-  const key = `${locale}:${decimals}`;
-  let format = decimalFormats.get(key);
-  if (!format) {
-    format = new Intl.NumberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: false });
-    decimalFormats.set(key, format);
-  }
-  return format.format(value);
+  return formatNumber(value, { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: false });
 }
 
 export function decimalsOf(step: number): number {
@@ -484,14 +482,14 @@ function humidifierStatus(sensor: AnySensor, humidifier: SensorHumidifier, on: b
   const { action, current } = humidifier;
   const doing = on && action && sensorOffers(sensor, action) ? valueName(sensor, action, t) : undefined;
   const reading = current && sensorOffers(sensor, current) ? propertyReading(sensor, current) : undefined;
-  return [doing ?? t(`components.sensor_state.${on ? 'on' : 'off'}`), reading].filter(Boolean).join(' · ');
+  return [doing ?? t(`sensor_states.humidifier.${on ? 'on' : 'off'}`), reading].filter(Boolean).join(' · ');
 }
 
 function purifierStatus(sensor: AnySensor, on: boolean, t: (key: string) => string): string {
   const doing = on && sensorOffers(sensor, AirPurifierProperty.State) ? valueName(sensor, AirPurifierProperty.State, t) : undefined;
   const speed = on && sensorOffers(sensor, AirPurifierProperty.Speed) ? propertyReading(sensor, AirPurifierProperty.Speed) : undefined;
-  const filter = sensor.getProperty(AirPurifierProperty.FilterChange) === true ? t('components.sensor_state.change_filter') : undefined;
-  return [doing ?? t(`components.sensor_state.${on ? 'on' : 'off'}`), speed, filter].filter(Boolean).join(' · ');
+  const filter = sensor.getProperty(AirPurifierProperty.FilterChange) === true ? t('sensor_states.airPurifier.change_filter') : undefined;
+  return [doing ?? t(`sensor_states.airPurifier.${on ? 'on' : 'off'}`), speed, filter].filter(Boolean).join(' · ');
 }
 
 function mediaPlayerStatus(sensor: AnySensor, t: (key: string) => string): string {
@@ -505,8 +503,7 @@ function mediaPlayerStatus(sensor: AnySensor, t: (key: string) => string): strin
 }
 
 function valueName(sensor: AnySensor, property: string, t: (key: string) => string): string | undefined {
-  const value = sensor.getProperty(property);
-  return typeof value === 'string' && value ? t(`components.automation_nodes.${sensor.type}_state_${value}`) : undefined;
+  return namedState(sensor.type, sensor.getProperty(property), t);
 }
 
 function propertyReading(sensor: AnySensor, property: string): string | undefined {
@@ -514,8 +511,8 @@ function propertyReading(sensor: AnySensor, property: string): string | undefine
   return typeof value === 'number' ? formatMeasurement(value, sensorPropertySpec(sensor, property)) : undefined;
 }
 
-function namedState(value: unknown, t: (key: string) => string): string | undefined {
-  return typeof value === 'string' && value ? t(`components.sensor_state.${value}`) : undefined;
+function namedState(type: string, value: unknown, t: (key: string) => string): string | undefined {
+  return typeof value === 'string' && value ? t(`sensor_states.${type}.${value}`) : undefined;
 }
 
 function toneStyle(tone: Tone | undefined): Record<string, string> {

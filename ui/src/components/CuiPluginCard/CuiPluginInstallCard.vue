@@ -14,7 +14,7 @@
               </Badge>
               <CuiImage
                 :src="install.info?.logo ?? pluginLogo"
-                alt="Plugin icon"
+                :alt="$t('plugins.card.icon')"
                 class="block rounded-full overflow-hidden w-full h-full"
                 image-container-class="w-full h-full"
               />
@@ -35,7 +35,7 @@
       <template #footer>
         <div class="flex items-center gap-2 h-8">
           <Tag v-if="install.info?.version" severity="secondary" :value="`v${install.info.version}`" class="text-xs" rounded />
-          <span class="ml-auto text-sm" :class="failed ? 'text-red-500' : 'text-muted'">{{ $t(`views.plugins.install_${install.status}`) }}</span>
+          <span class="ml-auto text-sm" :class="failed ? 'text-red-500' : 'text-muted'">{{ $t(`plugins.install_status.${install.status}`) }}</span>
           <CuiPluginInstallStatus :install />
           <CuiPluginInstallActions :install />
         </div>

@@ -23,7 +23,7 @@ export function useCameraNames() {
   const { data } = camerasQuery.getCamerasQuery({ page: 1, pageSize: -1 });
 
   function cameraName(id: string): string | undefined {
-    if (id === EVENT_CAMERA) return t('components.automation_nodes.camera_of_event');
+    if (id === EVENT_CAMERA) return t('automations.step.camera_of_event');
     return data.value?.result?.find((c) => c._id === id)?.name;
   }
 
@@ -37,7 +37,7 @@ export function useActionCameraOptions(nodeId: MaybeRefOrGetter<string>) {
 
   return computed(() =>
     variables.value.some((variable) => variable.template === EVENT_CAMERA)
-      ? [{ label: t('components.automation_nodes.camera_of_event'), value: EVENT_CAMERA }, ...cameraOptions.value]
+      ? [{ label: t('automations.step.camera_of_event'), value: EVENT_CAMERA }, ...cameraOptions.value]
       : cameraOptions.value,
   );
 }
@@ -63,7 +63,7 @@ export function useCameraOptions() {
       sensors.value
         .filter((s) => filter?.(s) ?? true)
         .map((s) => {
-          const typeLabel = t(`components.camera_options.sensor_type_${s.type}`);
+          const typeLabel = t(`sensor_types.type.${s.type}`);
           const cameraNames = s.assignedCameraIds.value
             .map((id) => cameras.value.find((c) => c._id === id)?.name)
             .filter(Boolean)
@@ -86,7 +86,7 @@ export function useCameraOptions() {
   function getPropertiesForSensor(sensorType: string, mode: 'observable' | 'writable' = 'observable') {
     const names = mode === 'writable' ? getWritableSensorProperties(sensorType) : getObservableSensorProperties(sensorType);
     return names.map((prop) => ({
-      label: t(`components.automation_nodes.${sensorPropertyLabelKey(sensorType, prop)}`),
+      label: t(sensorPropertyLabelKey(sensorType, prop)),
       value: prop,
     }));
   }

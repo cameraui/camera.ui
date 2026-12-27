@@ -7,7 +7,7 @@
       type="button"
       class="cui-camera-switch__dot"
       :class="{ 'cui-camera-switch__dot--active': camera._id === shownId, 'cui-camera-switch__dot--timed': timed && camera._id === shownId }"
-      :aria-label="t('views.home_dashboard.show_camera', { name: camera.name })"
+      :aria-label="t('home.page.show_device', { name: camera.name })"
       :aria-pressed="camera._id === shownId"
       @click="emit('show', camera._id)"
     />

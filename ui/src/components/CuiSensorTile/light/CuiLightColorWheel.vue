@@ -5,11 +5,11 @@
       class="color-wheel"
       :class="{ 'color-wheel--disabled': disabled }"
       role="slider"
-      :aria-label="t('components.sensor_tile.color')"
+      :aria-label="t('sensor_types.property.color')"
       aria-valuemin="0"
       aria-valuemax="360"
       :aria-valuenow="color.hue"
-      :aria-valuetext="`${color.hue}°, ${color.saturation} %`"
+      :aria-valuetext="colorText(color)"
       :aria-disabled="disabled"
       :tabindex="disabled ? -1 : 0"
       @keydown="onKey"
@@ -25,7 +25,7 @@
         class="color-swatch"
         :class="{ 'color-swatch--active': isCurrent(swatch) }"
         :style="{ background: lightColorCss(swatch) }"
-        :aria-label="`${t('components.sensor_tile.color')} ${swatch.hue}°, ${swatch.saturation} %`"
+        :aria-label="`${t('sensor_types.property.color')} ${colorText(swatch)}`"
         :disabled
         @click="emit('commit', swatch)"
       />
@@ -34,6 +34,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatPercent, formatUnit } from '@/common/format.js';
 import { lightColorCss } from '@/common/lightColor.js';
 
 import { usePointerDrag } from '../usePointerDrag.js';
@@ -92,6 +93,10 @@ function colorAt(event: PointerEvent): LightColor {
   const hue = Math.round(((Math.atan2(y, x) * 180) / Math.PI + 360) % 360);
   const saturation = Math.round(Math.min(Math.hypot(x, y) / (rect.width / 2), 1) * 100);
   return { hue, saturation };
+}
+
+function colorText({ hue, saturation }: LightColor): string {
+  return `${formatUnit(hue, 'degree', 'narrow')}, ${formatPercent(saturation / 100)}`;
 }
 
 function isCurrent(swatch: LightColor): boolean {

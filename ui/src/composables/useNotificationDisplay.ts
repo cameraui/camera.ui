@@ -12,6 +12,7 @@ import PluginIcon from '~icons/mdi/puzzle-outline';
 import SystemIcon from '~icons/mdi/server-outline';
 import AssistantIcon from '~icons/tabler/sparkles';
 
+import { formatMoment, formatTime } from '@/common/format.js';
 import { sensorStateIcon } from '@/common/sensorDisplay.js';
 import { notificationImageUrl } from '@/common/utils.js';
 
@@ -23,20 +24,20 @@ import type { MenuItem } from '@/components/CuiMenu/types.js';
 const DAY = 24 * 60 * 60_000;
 
 export function useNotificationDisplay() {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const { openTextDialog } = useCuiDialog();
 
   function sourceOf(item: StoredNotification): { icon: Component; label: string } {
     const pluginId = notificationPluginId(item);
-    if (item.source.kind === 'automation') return { icon: AutomationIcon, label: item.sourceName ?? t('views.notifications.source_automation') };
+    if (item.source.kind === 'automation') return { icon: AutomationIcon, label: item.sourceName ?? t('common.noun.automation') };
     if (item.source.kind === 'sensor') {
       const { sensorType, state } = item.data ?? {};
       const icon = typeof sensorType === 'string' && typeof state === 'string' ? sensorStateIcon(sensorType, state) : SensorIcon;
-      return { icon, label: item.sourceName ?? t('views.notifications.source_sensor') };
+      return { icon, label: item.sourceName ?? t('common.noun.sensor') };
     }
-    if (item.source.id === 'assistant') return { icon: AssistantIcon, label: t('views.notifications.source_assistant') };
+    if (item.source.id === 'assistant') return { icon: AssistantIcon, label: t('common.noun.assistant') };
     if (pluginId) return { icon: notificationCameraId(item) ? CameraIcon : PluginIcon, label: item.sourceName ?? pluginId };
-    return { icon: SystemIcon, label: t('views.notifications.source_system') };
+    return { icon: SystemIcon, label: t('common.noun.system') };
   }
 
   function cameraNameOf(item: StoredNotification): string | undefined {
@@ -56,11 +57,12 @@ export function useNotificationDisplay() {
     const { count, lastAt, messages } = item.log;
     const summary = occurrenceLabel(count, lastAt);
     const others = messages.length - 1;
-    return others ? `${summary} · ${t('views.notifications.log_other', { count: others }, others)}` : summary;
+    return others ? `${summary} · ${t('notification_center.list.other_messages', { count: others })}` : summary;
   }
 
   function occurrenceLabel(count: number, lastAt: number): string {
-    return t('views.notifications.log_count', { count, time: formatTime(lastAt) }, count);
+    const time = formatTime(lastAt);
+    return count === 1 ? t('notification_center.list.reported_once', { time }) : t('notification_center.list.reported_repeatedly', { count, time });
   }
 
   function showsSource(item: StoredNotification): boolean {
@@ -111,9 +113,9 @@ export function useNotificationDisplay() {
   }
 
   function severityLabel(item: StoredNotification): string | undefined {
-    if (isAlarm(item)) return t('components.notification_menu.alarm');
-    if (shownSeverity(item) === Severity.Warn) return t('components.notification_menu.warn');
-    if (isError(item)) return t('components.notification_menu.error');
+    if (isAlarm(item)) return t('notification_center.list.alarm');
+    if (shownSeverity(item) === Severity.Warn) return t('common.severity.warning');
+    if (isError(item)) return t('common.severity.error');
     return undefined;
   }
 
@@ -136,37 +138,29 @@ export function useNotificationDisplay() {
 
   function dayLabel(timestamp: number): string {
     const day = new Date(timestamp).toDateString();
-    if (day === new Date().toDateString()) return t('views.notifications.today');
-    if (day === new Date(Date.now() - DAY).toDateString()) return t('views.notifications.yesterday');
-    return new Intl.DateTimeFormat(locale.value, { weekday: 'long', day: 'numeric', month: 'long' }).format(timestamp);
-  }
-
-  function formatTime(timestamp: number): string {
-    return new Intl.DateTimeFormat(locale.value, { hour: '2-digit', minute: '2-digit' }).format(timestamp);
-  }
-
-  function formatDateTime(timestamp: number): string {
-    return new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }).format(timestamp);
+    if (day === new Date().toDateString()) return t('common.time.today');
+    if (day === new Date(Date.now() - DAY).toDateString()) return t('common.time.yesterday');
+    return formatMoment(timestamp, { weekday: 'long', day: 'numeric', month: 'long' });
   }
 
   function entryItems(item: StoredNotification, actions: { toggleSeen: (item: StoredNotification) => void; remove: (item: StoredNotification) => void }): MenuItem[] {
     return [
       {
         key: 'seen',
-        label: item.seenAt == null ? t('components.notification_menu.mark_read') : t('views.notifications.mark_unread'),
+        label: item.seenAt == null ? t('notification_center.list.mark_read') : t('notification_center.list.mark_unread'),
         icon: CheckIcon,
         onClick: () => actions.toggleSeen(item),
       },
-      { key: 'delete', label: t('components.notification_menu.delete'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => actions.remove(item) },
+      { key: 'delete', label: t('common.action.delete'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => actions.remove(item) },
     ];
   }
 
   function confirmDeleteAll(onConfirm: () => void): void {
     openTextDialog({
       data: {
-        title: t('views.notifications.delete_all'),
-        contentText: t('views.notifications.delete_all_confirm'),
-        confirmText: t('components.form.tooltip.delete'),
+        title: t('notification_center.list.delete_all'),
+        contentText: t('notification_center.list.delete_all_confirm'),
+        confirmText: t('common.action.delete'),
         confirmButtonProps: { severity: 'danger' },
       },
       onConfirm,
@@ -194,7 +188,5 @@ export function useNotificationDisplay() {
     severityTextClass,
     tileClass,
     dayLabel,
-    formatTime,
-    formatDateTime,
   };
 }

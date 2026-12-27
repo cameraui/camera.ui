@@ -100,10 +100,10 @@
             </div>
 
             <template v-if="activeTab === 'lines'">
-              <p class="cui-input-hint w-full self-stretch text-pretty">{{ $t('components.zone_editor.lines_hint') }}</p>
+              <p class="cui-input-hint w-full self-stretch text-pretty">{{ $t('zones.tab.lines_hint') }}</p>
 
               <div class="flex flex-col field-gap w-full">
-                <label :for="`line[${selectedLine}].name`" class="cui-label">{{ $t('components.form.label.name') }}</label>
+                <label :for="`line[${selectedLine}].name`" class="cui-label">{{ $t('common.field.name') }}</label>
                 <InputGroup>
                   <InputText
                     :model-value="detectionLines[selectedLine]?.name"
@@ -126,8 +126,8 @@
 
               <div class="flex flex-col field-gap w-full">
                 <label :for="`line[${selectedLine}].labels`" class="cui-label inline-flex items-center gap-1">
-                  {{ $t('components.form.label.labels') }}
-                  <span v-tooltip="{ value: $t('components.zone_editor.line_labels_info') }" class="inline-flex shrink-0">
+                  {{ $t('zones.editor.labels') }}
+                  <span v-tooltip="{ value: $t('zones.line.labels_hint') }" class="inline-flex shrink-0">
                     <i-mdi:information-outline class="w-3.5 h-3.5 text-muted-color" />
                   </span>
                 </label>
@@ -155,8 +155,8 @@
 
               <div class="flex flex-col field-gap w-full">
                 <label :for="`line[${selectedLine}].direction`" class="cui-label inline-flex items-center gap-1">
-                  {{ $t('components.zone_editor.line_direction') }}
-                  <span v-tooltip="{ value: $t('components.zone_editor.line_direction_info') }" class="inline-flex shrink-0">
+                  {{ $t('zones.line.direction') }}
+                  <span v-tooltip="{ value: $t('zones.line.direction_hint') }" class="inline-flex shrink-0">
                     <i-mdi:information-outline class="w-3.5 h-3.5 text-muted-color" />
                   </span>
                 </label>
@@ -178,7 +178,7 @@
               </div>
 
               <div class="flex flex-col field-gap w-full">
-                <label :for="`line[${selectedLine}].color`" class="cui-label">{{ $t('components.form.label.color') }}</label>
+                <label :for="`line[${selectedLine}].color`" class="cui-label">{{ $t('zones.editor.color') }}</label>
                 <InputGroup>
                   <InputText :model-value="detectionLines[selectedLine]?.color" :loading="isLoading" readonly type="text" />
                   <InputGroupAddon>
@@ -194,7 +194,7 @@
 
               <div class="flex flex-row h-[50px] rounded-full overflow-hidden justify-self-center max-w-max border-[1px] border-color-inner mt-auto">
                 <Button
-                  v-tooltip.top="{ value: $t('components.form.tooltip.new') }"
+                  v-tooltip.top="{ value: $t('zones.editor.new') }"
                   :loading="isLoading"
                   severity="secondary"
                   class="!rounded-none !h-full w-[60px]"
@@ -206,7 +206,7 @@
                 </Button>
 
                 <Button
-                  v-tooltip.top="{ value: $t('components.form.tooltip.delete_line') }"
+                  v-tooltip.top="{ value: $t('zones.editor.delete_line') }"
                   :loading="isLoading"
                   :disabled="!detectionLines.length || selectedLine < 0"
                   severity="secondary"
@@ -221,10 +221,10 @@
             </template>
 
             <template v-if="activeTab !== 'lines'">
-              <p class="cui-input-hint w-full self-stretch text-pretty">{{ $t(`components.zone_editor.${activeTab}_hint`) }}</p>
+              <p class="cui-input-hint w-full self-stretch text-pretty">{{ $t(`zones.tab.${activeTab}_hint`) }}</p>
 
               <div class="flex flex-col field-gap w-full">
-                <label :for="`zone[${selectedZone}].name`" class="cui-label">{{ $t('components.form.label.name') }}</label>
+                <label :for="`zone[${selectedZone}].name`" class="cui-label">{{ $t('common.field.name') }}</label>
                 <InputGroup>
                   <InputText
                     :model-value="polygons[selectedZone]?.name"
@@ -247,8 +247,8 @@
 
               <div v-if="tabHasLabels" class="flex flex-col field-gap w-full">
                 <label :for="`zone[${selectedZone}].labels`" class="cui-label inline-flex items-center gap-1">
-                  {{ $t('components.form.label.labels') }}
-                  <span v-tooltip="{ value: $t(`components.zone_editor.${activeTab}_labels_info`) }" class="inline-flex shrink-0">
+                  {{ $t('zones.editor.labels') }}
+                  <span v-tooltip="{ value: $t(`zones.${activeTab}.labels_hint`) }" class="inline-flex shrink-0">
                     <i-mdi:information-outline class="w-3.5 h-3.5 text-muted-color" />
                   </span>
                 </label>
@@ -281,15 +281,15 @@
 
                 <Transition name="fade">
                   <p v-if="undetectedAlertLabels.length" class="cui-input-hint text-pretty">
-                    {{ $t('components.zone_editor.alert_conflict', { labels: undetectedAlertLabels.join(', ') }) }}
+                    {{ $t('zones.alert.conflict', { labels: formatList(undetectedAlertLabels.map((label) => $t(eventKindKey(label)))) }) }}
                   </p>
                 </Transition>
               </div>
 
               <div v-if="activeTab === 'alert' && alertZones[selectedZone]?.faces" class="flex flex-col field-gap w-full">
                 <label :for="`zone[${selectedZone}].faces`" class="cui-label inline-flex items-center gap-1">
-                  {{ $t('components.zone_editor.alert_faces') }}
-                  <span v-tooltip="{ value: $t('components.zone_editor.alert_faces_info') }" class="inline-flex shrink-0">
+                  {{ $t('common.noun.faces') }}
+                  <span v-tooltip="{ value: $t('zones.alert.faces_hint') }" class="inline-flex shrink-0">
                     <i-mdi:information-outline class="w-3.5 h-3.5 text-muted-color" />
                   </span>
                 </label>
@@ -317,8 +317,8 @@
 
               <div v-if="activeTab === 'alert' && alertZones[selectedZone]?.plates" class="flex flex-col field-gap w-full">
                 <label :for="`zone[${selectedZone}].plates`" class="cui-label inline-flex items-center gap-1">
-                  {{ $t('components.zone_editor.alert_plates') }}
-                  <span v-tooltip="{ value: $t('components.zone_editor.alert_plates_info') }" class="inline-flex shrink-0">
+                  {{ $t('zones.alert.plates') }}
+                  <span v-tooltip="{ value: $t('zones.alert.plates_hint') }" class="inline-flex shrink-0">
                     <i-mdi:information-outline class="w-3.5 h-3.5 text-muted-color" />
                   </span>
                 </label>
@@ -327,7 +327,7 @@
                     :model-value="alertZones[selectedZone]?.plates ?? []"
                     multiple
                     :typeahead="false"
-                    :placeholder="$t('components.zone_editor.alert_plates_placeholder')"
+                    :placeholder="$t('zones.alert.plates_placeholder')"
                     class="w-full"
                     @update:model-value="
                       (e) => {
@@ -341,8 +341,8 @@
 
               <div v-if="activeTab === 'privacy'" class="flex flex-col field-gap w-full">
                 <label :for="`zone[${selectedZone}].dropDetections`" class="cui-label inline-flex items-center gap-1">
-                  {{ $t('components.zone_editor.privacy_drop') }}
-                  <span v-tooltip="{ value: $t('components.zone_editor.privacy_drop_info') }" class="inline-flex shrink-0">
+                  {{ $t('zones.privacy.detections') }}
+                  <span v-tooltip="{ value: $t('zones.privacy.detections_hint') }" class="inline-flex shrink-0">
                     <i-mdi:information-outline class="w-3.5 h-3.5 text-muted-color" />
                   </span>
                 </label>
@@ -365,8 +365,8 @@
 
               <div v-if="activeTab === 'privacy'" class="flex flex-col field-gap w-full">
                 <label for="privacyFallback" class="cui-label inline-flex items-center gap-1">
-                  {{ $t('components.zone_editor.privacy_fallback') }}
-                  <span v-tooltip="{ value: $t('components.zone_editor.privacy_fallback_info') }" class="inline-flex shrink-0">
+                  {{ $t('zones.privacy.fallback') }}
+                  <span v-tooltip="{ value: $t('zones.privacy.fallback_hint') }" class="inline-flex shrink-0">
                     <i-mdi:information-outline class="w-3.5 h-3.5 text-muted-color" />
                   </span>
                 </label>
@@ -377,8 +377,8 @@
 
               <div v-if="activeTab === 'object' || activeTab === 'alert'" class="flex flex-col field-gap w-full">
                 <label :for="`zone[${selectedZone}].match`" class="cui-label inline-flex items-center gap-1">
-                  {{ $t('components.zone_editor.zone_match') }}
-                  <span v-tooltip="{ value: $t(`components.zone_editor.${activeTab}_match_info`) }" class="inline-flex shrink-0">
+                  {{ $t('zones.match.title') }}
+                  <span v-tooltip="{ value: $t(`zones.${activeTab}.match_hint`) }" class="inline-flex shrink-0">
                     <i-mdi:information-outline class="w-3.5 h-3.5 text-muted-color" />
                   </span>
                 </label>
@@ -396,7 +396,7 @@
               </div>
 
               <div v-if="activeTab !== 'privacy'" class="flex flex-col field-gap w-full">
-                <label :for="`zone[${selectedZone}].color`" class="cui-label">{{ $t('components.form.label.color') }}</label>
+                <label :for="`zone[${selectedZone}].color`" class="cui-label">{{ $t('zones.editor.color') }}</label>
                 <InputGroup>
                   <InputText :model-value="colouredZone(selectedZone)?.color" :loading="isLoading" readonly type="text" />
                   <InputGroupAddon>
@@ -418,7 +418,7 @@
               <div class="flex flex-row h-[50px] rounded-full overflow-hidden justify-self-center max-w-max border-[1px] border-color-inner mt-auto">
                 <Button
                   v-if="!customizing"
-                  v-tooltip.top="{ value: $t('components.form.tooltip.new') }"
+                  v-tooltip.top="{ value: $t('zones.editor.new') }"
                   :loading="isLoading"
                   severity="secondary"
                   class="!rounded-none !h-full w-[60px]"
@@ -431,7 +431,7 @@
 
                 <Button
                   v-else
-                  v-tooltip.top="{ value: $t('components.form.tooltip.finish') }"
+                  v-tooltip.top="{ value: $t('common.action.finish') }"
                   :disabled="Boolean(currentZone !== undefined && polygons[currentZone]?.points?.length < 3)"
                   :loading="isLoading"
                   severity="secondary"
@@ -444,7 +444,7 @@
                 </Button>
 
                 <Button
-                  v-tooltip.top="{ value: $t('components.form.tooltip.edit') }"
+                  v-tooltip.top="{ value: $t('common.action.edit') }"
                   :loading="isLoading"
                   :disabled="!polygons.length || selectedZone < 0 || customizing"
                   severity="secondary"
@@ -457,7 +457,7 @@
                 </Button>
 
                 <Button
-                  v-tooltip.top="{ value: $t('components.form.tooltip.delete_zone') }"
+                  v-tooltip.top="{ value: $t('zones.editor.delete_zone') }"
                   :loading="isLoading"
                   :disabled="!polygons.length || selectedZone < 0"
                   severity="secondary"
@@ -470,7 +470,7 @@
                 </Button>
 
                 <Button
-                  v-tooltip.top="{ value: $t('components.form.tooltip.undo') }"
+                  v-tooltip.top="{ value: $t('common.action.undo') }"
                   :loading="isLoading"
                   :disabled="!polygons.length"
                   severity="secondary"
@@ -483,7 +483,7 @@
                 </Button>
 
                 <Button
-                  v-tooltip.top="{ value: $t('components.form.tooltip.clear') }"
+                  v-tooltip.top="{ value: $t('common.action.clear') }"
                   :loading="isLoading"
                   :disabled="!polygons.length"
                   severity="secondary"
@@ -509,7 +509,8 @@ import { DETECTION_LABELS } from '@camera.ui/sdk';
 import Draggabilly from 'draggabilly';
 
 import { CamerasQuery } from '@/api/routes/cameras.js';
-import { detectionLabelKey } from '@/common/eventLabels.js';
+import { eventKindKey } from '@/common/eventLabels.js';
+import { formatList } from '@/common/format.js';
 import { deepToRaw } from '@/common/utils.js';
 import { centerInScroller } from '@/utils/scrollCenter.js';
 import { cameraCreatePatchLines, cameraCreatePatchObjectZones } from '@/schemas/cameras.schema.js';
@@ -648,11 +649,11 @@ const playgroundStyle = computed(() => {
 });
 
 const tabOptions = computed(() => [
-  { label: t('components.zone_editor.tab_motion'), value: 'motion' as const },
-  { label: t('components.zone_editor.tab_object'), value: 'object' as const },
-  { label: t('components.zone_editor.tab_alert'), value: 'alert' as const },
-  { label: t('components.zone_editor.tab_privacy'), value: 'privacy' as const },
-  { label: t('components.zone_editor.tab_lines'), value: 'lines' as const },
+  { label: t('zones.tab.motion'), value: 'motion' as const },
+  { label: t('zones.tab.object'), value: 'object' as const },
+  { label: t('zones.tab.alert'), value: 'alert' as const },
+  { label: t('zones.tab.privacy'), value: 'privacy' as const },
+  { label: t('zones.tab.lines'), value: 'lines' as const },
 ]);
 
 const spatialLabelOptions = computed<LabelGroup[]>(() => {
@@ -662,8 +663,8 @@ const spatialLabelOptions = computed<LabelGroup[]>(() => {
 
   return [
     {
-      label: t('components.zone_editor.base_labels'),
-      items: filteredLabels.map((label) => ({ label: t(detectionLabelKey(label)), value: label })),
+      label: t('zones.object.base_labels'),
+      items: filteredLabels.map((label) => ({ label: t(eventKindKey(label)), value: label })),
     },
   ];
 });
@@ -673,10 +674,10 @@ const lineLabelOptions = spatialLabelOptions;
 const objectLabelOptions = computed<LabelGroup[]>(() => [
   ...spatialLabelOptions.value,
   {
-    label: t('components.zone_editor.identify_group'),
+    label: t('zones.object.identification'),
     items: [
-      { label: t('components.zone_editor.identify_faces'), value: 'face' },
-      { label: t('components.zone_editor.identify_plates'), value: 'license_plate' },
+      { label: t('zones.object.recognize_faces'), value: 'face' },
+      { label: t('zones.object.read_plates'), value: 'license_plate' },
     ],
   },
 ]);
@@ -684,10 +685,10 @@ const objectLabelOptions = computed<LabelGroup[]>(() => [
 const alertLabelOptions = computed<LabelGroup[]>(() => [
   ...spatialLabelOptions.value,
   {
-    label: t('components.zone_editor.alert_attributes'),
+    label: t('zones.alert.attributes'),
     items: [
-      { label: t('components.zone_editor.alert_faces'), value: ALERT_FACES },
-      { label: t('components.zone_editor.alert_plates'), value: ALERT_PLATES },
+      { label: t('common.noun.faces'), value: ALERT_FACES },
+      { label: t('zones.alert.plates'), value: ALERT_PLATES },
     ],
   },
 ]);
@@ -702,36 +703,36 @@ const alertLabelModel = computed<string[]>(() => {
 });
 
 const faceOptions = computed(() => [
-  { label: t('components.zone_editor.alert_face_unknown'), value: FACE_UNKNOWN },
-  { label: t('components.zone_editor.alert_face_any_known'), value: FACE_ANY_KNOWN },
+  { label: t('zones.alert.faces_unknown'), value: FACE_UNKNOWN },
+  { label: t('zones.alert.faces_known'), value: FACE_ANY_KNOWN },
   ...faceStore.knownFaces.value.map((face) => ({ label: face.name, value: face.name })),
 ]);
 
 const alertMatchOptions = computed(() => [
-  { label: t('components.zone_editor.match_anchor'), value: 'anchor' as const },
-  { label: t('components.zone_editor.match_intersect'), value: 'intersect' as const },
-  { label: t('components.zone_editor.match_contain'), value: 'contain' as const },
+  { label: t('zones.match.anchor'), value: 'anchor' as const },
+  { label: t('zones.match.intersect'), value: 'intersect' as const },
+  { label: t('zones.match.contain'), value: 'contain' as const },
 ]);
 
 const objectMatchOptions = computed(() => [
-  { label: t('components.zone_editor.match_intersect'), value: 'intersect' as const },
-  { label: t('components.zone_editor.match_contain'), value: 'contain' as const },
+  { label: t('zones.match.intersect'), value: 'intersect' as const },
+  { label: t('zones.match.contain'), value: 'contain' as const },
 ]);
 
 const lineDirectionOptions = computed(() => [
-  { label: `A ↔ B  ${t('components.zone_editor.line_direction_both')}`, value: 'both' as const },
+  { label: t('zones.line.direction_both'), value: 'both' as const },
   { label: 'A → B', value: 'a-to-b' as const },
   { label: 'B → A', value: 'b-to-a' as const },
 ]);
 
 const privacyFallbackOptions = computed(() => [
-  { label: t('components.zone_editor.privacy_fallback_send'), value: 'send' as const },
-  { label: t('components.zone_editor.privacy_fallback_drop'), value: 'drop' as const },
+  { label: t('zones.privacy.fallback_send'), value: 'send' as const },
+  { label: t('zones.privacy.fallback_drop'), value: 'drop' as const },
 ]);
 
 const privacyDropOptions = computed(() => [
-  { label: t('components.zone_editor.privacy_drop_on'), value: true },
-  { label: t('components.zone_editor.privacy_drop_off'), value: false },
+  { label: t('zones.privacy.detections_dropped'), value: true },
+  { label: t('zones.privacy.detections_kept'), value: false },
 ]);
 
 const isLoading = computed(() => Boolean(dialogRefProps.loading?.value || patchZoneConfigLoading.value));
@@ -1256,7 +1257,7 @@ async function onConfirm(): Promise<void | null> {
   const incomplete = [...motionZones.value, ...objectZones.value, ...privacyZones.value, ...alertZones.value].filter((zone) => zone.points.length < 3);
 
   if (incomplete.length) {
-    toast.add({ severity: 'error', detail: t('components.toast.zone_incomplete', { zones: incomplete.map((zone) => zone.name).join(', ') }), life: 5000 });
+    toast.add({ severity: 'error', detail: t('zones.editor.incomplete', { zones: formatList(incomplete.map((zone) => zone.name)) }), life: 5000 });
     return null;
   }
 

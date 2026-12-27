@@ -7,7 +7,7 @@
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.form.label.aspect_ratio') }}</label>
+      <label class="cui-label">{{ t('camera_settings.view.aspect_ratio') }}</label>
 
       <SelectButton
         :model-value="isPreset ? value : null"
@@ -20,7 +20,7 @@
     </div>
 
     <div class="flex flex-col field-gap">
-      <label for="aspect-ratio-custom" class="cui-label">{{ t('components.form.label.aspect_ratio_custom') }}</label>
+      <label for="aspect-ratio-custom" class="cui-label">{{ t('camera_settings.view.aspect_ratio_custom') }}</label>
 
       <InputGroup>
         <InputText id="aspect-ratio-custom" v-model.trim="value" :invalid="Boolean(errorMessage)" placeholder="16:9" spellcheck="false" @keydown.enter.prevent />
@@ -35,6 +35,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatNumber } from '@/common/format.js';
 import CuiCameraSnapshot from '@/components/CuiCameraSnapshot/CuiCameraSnapshot.vue';
 
 import type { CustomDialogComponent, DialogRefProps } from '@/composables/useCuiDialog.js';
@@ -63,12 +64,12 @@ const isPreset = computed(() => props.presets.includes(value.value));
 
 const errorMessage = computed(() => {
   if (parsed.value) return '';
-  return value.value.trim() === '' ? t('components.form.hint.aspect_ratio_required') : t('components.form.hint.aspect_ratio_invalid');
+  return value.value.trim() === '' ? t('camera_settings.view.aspect_ratio_required') : t('common.validation.aspect_ratio');
 });
 
 const hint = computed(() => {
-  if (!parsed.value || isPreset.value) return t('components.form.hint.aspect_ratio');
-  return t('components.form.hint.aspect_ratio_custom', { ratio: (parsed.value.w / parsed.value.h).toFixed(2) });
+  if (!parsed.value || isPreset.value) return t('camera_settings.view.aspect_ratio_hint');
+  return t('camera_settings.view.aspect_ratio_applied', { ratio: formatNumber(parsed.value.w / parsed.value.h, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) });
 });
 
 const ratioBoxStyle = computed(() => {

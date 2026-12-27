@@ -38,10 +38,12 @@ Thanks for your interest in contributing to camera.ui. Before you submit somethi
 
 ### i18n
 
-All user-facing strings in the UI must go through i18n. The locale files live in [`ui/src/i18n/locales`](./ui/src/i18n/locales):
+All user-facing strings in the UI must go through i18n. The texts live in the package [`@camera.ui/locales`](https://github.com/cameraui/locales), one file per topic:
 
-- Add new strings to **both** `en.ts` and `de.ts`. The German locale is type-checked against the English one, so a missing key breaks the build. If you can't translate a string, use the English text in `de.ts` and we'll translate it.
-- New languages are welcome: copy `en.ts`, translate, and register the locale in `languages.ts`.
+- Use the text that is already there when it means the same thing. A new text goes into that package first, its [CONTRIBUTING](https://github.com/cameraui/locales/blob/main/CONTRIBUTING.md) explains the names.
+- `npm run check:texts` in `ui/` finds names without a text and missing placeholders.
+- Dates, numbers, sizes and durations go through `ui/src/common/format.ts`, they follow the chosen language.
+- Translations and new languages are welcome there too, no code needed.
 
 ## Development Setup
 

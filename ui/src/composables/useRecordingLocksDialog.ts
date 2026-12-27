@@ -13,9 +13,9 @@ export function useRecordingLocksDialog({ list, update, unlock }: UseRecordingLo
   function openRecordingLocks(lockIds?: string[]): void {
     dialog.openComponentDialog<RecordingLocksProps>(RecordingLocksDialog, {
       data: {
-        title: t('components.timeline.locked_recordings'),
+        title: t('recordings.lock.title'),
         hideConfirmButton: true,
-        cancelText: t('components.form.button.close'),
+        cancelText: t('common.action.close'),
         contentProps: { lockIds, list, update, unlock, onJump },
       },
       dialogSize: RECORDING_LOCKS_DIALOG_SIZE,

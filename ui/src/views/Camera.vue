@@ -91,9 +91,9 @@
             </div>
             <Tabs v-else v-model:value="cameraTab" lazy class="h-full flex flex-col">
               <TabList class="shrink-0">
-                <Tab value="0" class="pt-0 text-sm">{{ $t('views.camera.recordings') }}</Tab>
-                <Tab value="1" class="pt-0 text-sm">{{ $t('views.camera.cameras') }}</Tab>
-                <Tab v-if="hasPermission(undefined, 'admin')" value="2" class="pt-0 text-sm">{{ $t('views.camera.shares') }}</Tab>
+                <Tab value="0" class="pt-0 text-sm">{{ $t('common.noun.recordings') }}</Tab>
+                <Tab value="1" class="pt-0 text-sm">{{ $t('common.noun.cameras') }}</Tab>
+                <Tab v-if="hasPermission(undefined, 'admin')" value="2" class="pt-0 text-sm">{{ $t('cameras.share.title') }}</Tab>
               </TabList>
 
               <TabPanels class="camera-tab-panels px-0 pb-0 flex-1 min-h-0">
@@ -149,9 +149,9 @@
     <CuiBottomSheet v-if="recordingsInSheet && isContentReady" v-model="showMobileSheet" height="70vh" max-height="85vh">
       <Tabs :key="cameraName" v-model:value="cameraTab" lazy class="h-full flex flex-col">
         <TabList class="shrink-0 w-full mt-5">
-          <Tab value="0" class="pt-0 text-sm flex-1">{{ $t('views.camera.recordings') }}</Tab>
-          <Tab value="1" class="pt-0 text-sm flex-1">{{ $t('views.camera.cameras') }}</Tab>
-          <Tab v-if="hasPermission(undefined, 'admin')" value="2" class="pt-0 text-sm flex-1">{{ $t('views.camera.shares') }}</Tab>
+          <Tab value="0" class="pt-0 text-sm flex-1">{{ $t('common.noun.recordings') }}</Tab>
+          <Tab value="1" class="pt-0 text-sm flex-1">{{ $t('common.noun.cameras') }}</Tab>
+          <Tab v-if="hasPermission(undefined, 'admin')" value="2" class="pt-0 text-sm flex-1">{{ $t('cameras.share.title') }}</Tab>
         </TabList>
         <TabPanels class="mobile-sheet-panels px-0 pb-0 flex-1 min-h-0">
           <TabPanel value="0" class="h-full !overflow-hidden">
@@ -191,7 +191,6 @@
         :transparent="horizontalTimeline"
         :dark-mode="cameraCardIsFullscreen"
         :overlay-class="cameraCardIsFullscreen ? 'timeline-overlay !z-0' : undefined"
-        :locale-settings="timelineLocaleSettings"
         :trim-mode="!!trimMode"
         :trim-variant="trimMode"
         :export-available="true"
@@ -215,7 +214,7 @@
           <div class="flex gap-2 items-center empty:hidden" :class="horizontalTimeline ? 'flex-row-reverse' : 'flex-col-reverse'">
             <Button
               v-if="phoneLayout && !trimMode"
-              v-tooltip.left="{ value: $t('components.player.intercom') }"
+              v-tooltip.left="{ value: $t('live.player.two_way_audio') }"
               rounded
               severity="primary"
               :disabled="cameraCardRef?.micButtonDisabled ?? true"
@@ -230,7 +229,7 @@
 
             <Button
               v-if="recordingsInSheet && !cameraCardIsFullscreen && !trimMode"
-              v-tooltip.left="{ value: $t('components.player.more') }"
+              v-tooltip.left="{ value: $t('common.action.more') }"
               rounded
               severity="secondary"
               class="shadow-md pointer-events-auto w-[42px] h-[42px]"
@@ -243,7 +242,7 @@
 
             <Button
               v-if="phoneLayout && assistantReady && !cameraCardIsFullscreen && !trimMode"
-              v-tooltip.left="{ value: $t('components.player.ask_assistant') }"
+              v-tooltip.left="{ value: $t('assistant.chat.ask') }"
               rounded
               severity="secondary"
               class="shadow-md pointer-events-auto w-[42px] h-[42px]"
@@ -260,7 +259,7 @@
 
             <Button
               v-if="trimMode === 'delete'"
-              v-tooltip.left="{ value: $t('components.player.delete_selection') }"
+              v-tooltip.left="{ value: $t('recordings.delete.selection') }"
               rounded
               severity="danger"
               :loading="rangeDeleting"
@@ -275,7 +274,7 @@
 
             <template v-if="horizontalTimeline && timelineSegment === 'timeline'">
               <Button
-                v-tooltip.left="{ value: $t('components.form.tooltip.zoom_in') }"
+                v-tooltip.left="{ value: $t('common.action.zoom_in') }"
                 rounded
                 severity="secondary"
                 :disabled="(cuiTimelineRef?.zoomLevel ?? 0) >= 8"
@@ -288,7 +287,7 @@
                 </template>
               </Button>
               <Button
-                v-tooltip.left="{ value: $t('components.form.tooltip.zoom_out') }"
+                v-tooltip.left="{ value: $t('common.action.zoom_out') }"
                 rounded
                 severity="secondary"
                 :disabled="(cuiTimelineRef?.zoomLevel ?? 0) <= 0"
@@ -345,7 +344,6 @@ const log = useLogger();
 const toast = useCuiToast();
 const dialog = useCuiDialog();
 const i18n = useI18n();
-const timelineLocaleSettings = useTimelineLocale();
 const route = useRoute();
 const router = useRouter();
 const assistantActions = useAssistantActions();
@@ -558,8 +556,8 @@ function confirmRangeDelete() {
   if (locked.length) {
     dialog.openComponentDialog<DeleteRangeProps>(DeleteRangeDialog, {
       data: {
-        title: i18n.t('components.dialog.title.confirm'),
-        confirmText: i18n.t('components.form.button.remove'),
+        title: i18n.t('common.message.confirm'),
+        confirmText: i18n.t('common.action.remove'),
         confirmButtonProps: { severity: 'danger' },
         contentProps: { lockedRanges: locked.map((lock) => lockRangeLabel(lock.startMs, lock.endMs)) },
       },
@@ -570,9 +568,9 @@ function confirmRangeDelete() {
 
   dialog.openTextDialog({
     data: {
-      title: i18n.t('components.dialog.title.confirm'),
-      contentText: i18n.t('components.player.delete_range_confirm'),
-      confirmText: i18n.t('components.form.button.remove'),
+      title: i18n.t('common.message.confirm'),
+      contentText: i18n.t('recordings.delete.range_confirm'),
+      confirmText: i18n.t('common.action.remove'),
       confirmButtonProps: {
         severity: 'danger',
       },
@@ -591,12 +589,12 @@ async function onRangeDelete(includeLocked = false) {
   try {
     const result = await eventStore.deleteRange(cameraId.value, tl.trimStartMs, tl.trimEndMs, includeLocked);
     if (result.endMs > result.startMs) {
-      toast.add({ severity: 'success', detail: i18n.t('components.player.delete_range_done'), life: 4000 });
+      toast.add({ severity: 'success', detail: i18n.t('recordings.delete.range_deleted'), life: 4000 });
       trimMode.value = undefined;
     } else if (tl.trimEndMs > Date.now() - 3 * 60_000) {
-      toast.add({ severity: 'info', detail: i18n.t('components.player.delete_range_too_recent'), life: 5000 });
+      toast.add({ severity: 'info', detail: i18n.t('recordings.delete.range_too_recent'), life: 5000 });
     } else {
-      toast.add({ severity: 'info', detail: i18n.t('components.player.delete_range_nothing'), life: 4000 });
+      toast.add({ severity: 'info', detail: i18n.t('recordings.delete.range_empty'), life: 4000 });
     }
   } catch (error) {
     log.error('Range delete failed:', error);
@@ -613,7 +611,7 @@ async function onRangeLock(durationMs: number) {
   rangeLocking.value = true;
   try {
     await recordingLocks.lock(Math.floor(tl.trimStartMs), Math.ceil(tl.trimEndMs), durationMs);
-    toast.add({ severity: 'success', detail: i18n.t('components.player.lock_range_done'), life: 4000 });
+    toast.add({ severity: 'success', detail: i18n.t('recordings.lock.range_locked'), life: 4000 });
     trimMode.value = undefined;
   } catch (error) {
     log.error('Range lock failed:', error);

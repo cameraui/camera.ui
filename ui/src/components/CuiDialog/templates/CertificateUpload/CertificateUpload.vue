@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-6">
-    <span class="text-sm text-muted">{{ $t('views.settings.certificate_upload_info') }}</span>
+    <span class="text-sm text-muted">{{ $t('system.certificate_upload.description') }}</span>
 
     <div v-for="slot in slots" :key="slot.key">
       <label class="cui-label mb-1">{{ slot.label }}</label>
@@ -19,7 +19,7 @@
           <span class="truncate">{{ files[slot.key]!.name }}</span>
         </div>
       </div>
-      <span v-if="slot.optional" class="text-xs text-muted">{{ $t('views.settings.certificate_chain_hint') }}</span>
+      <span v-if="slot.optional" class="text-xs text-muted">{{ $t('system.certificate_upload.chain_optional') }}</span>
     </div>
 
     <input ref="fileInput" type="file" accept=".pem,.crt,.cer,.key" class="hidden" @change="onSelect" />
@@ -43,9 +43,9 @@ const error = ref('');
 let active: SlotKey = 'cert';
 
 const slots = computed(() => [
-  { key: 'cert' as const, label: t('views.settings.certificate_file'), hint: t('views.settings.certificate_file_hint'), optional: false },
-  { key: 'key' as const, label: t('views.settings.certificate_key_file'), hint: t('views.settings.certificate_key_file_hint'), optional: false },
-  { key: 'chain' as const, label: t('views.settings.certificate_chain_file'), hint: t('views.settings.certificate_chain_file_hint'), optional: true },
+  { key: 'cert' as const, label: t('system.certificate_upload.certificate'), hint: t('system.certificate_upload.certificate_hint'), optional: false },
+  { key: 'key' as const, label: t('system.certificate_upload.key'), hint: t('system.certificate_upload.key_hint'), optional: false },
+  { key: 'chain' as const, label: t('system.certificate_upload.chain'), hint: t('system.certificate_upload.chain_hint'), optional: true },
 ]);
 
 function pick(slot: SlotKey): void {
@@ -66,7 +66,7 @@ function drop(slot: SlotKey, event: DragEvent): void {
 
 function take(slot: SlotKey, file: File): void {
   if (file.size > MAX_SIZE) {
-    error.value = t('views.settings.certificate_file_too_large');
+    error.value = t('system.certificate_upload.file_too_large');
     return;
   }
   error.value = '';
@@ -79,7 +79,7 @@ defineExpose<CustomDialogComponent>({
   onConfirm: async (): Promise<CertificateUploadResult | null> => {
     const { cert, key, chain } = files.value;
     if (!cert || !key) {
-      error.value = t('views.settings.certificate_missing_files');
+      error.value = t('system.certificate_upload.files_missing');
       return null;
     }
     return { cert, key, chain: chain ?? undefined };

@@ -17,7 +17,7 @@
       :value="percent"
       :style="{ '--level': `${percent}%` }"
       :disabled="!interactive"
-      :aria-label="t('views.home_dashboard.groups.media.volume_of', { name: sensor.displayName.value })"
+      :aria-label="t('home_groups.media.volume_of', { name: sensor.displayName.value })"
       @pointerdown="dragging = true"
       @pointerup="dragging = false"
       @pointercancel="dragging = false"
@@ -52,7 +52,7 @@ const online = computed(() => props.sensor.online.value);
 const interactive = computed(() => !props.disabled && online.value);
 const icon = computed(() => sensorIcon(props.sensor.type, props.sensor));
 const detail = computed(() => {
-  if (!online.value) return t('connection.offline');
+  if (!online.value) return t('common.state.offline');
   if (note.value) return note.value;
   return (playing.value ? nowPlaying(props.sensor) : undefined) ?? stateWord.value;
 });

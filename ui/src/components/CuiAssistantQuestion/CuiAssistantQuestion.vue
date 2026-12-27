@@ -21,11 +21,11 @@
 
     <div v-if="question.kind === 'time_range'" class="flex flex-col sm:flex-row gap-2">
       <div class="flex flex-1 flex-col gap-1">
-        <label :for="`question-from-${question.toolCallId}`" class="text-xs text-muted">{{ $t('views.assistant.question_from') }}</label>
+        <label :for="`question-from-${question.toolCallId}`" class="text-xs text-muted">{{ $t('recordings.export.from') }}</label>
         <InputText :id="`question-from-${question.toolCallId}`" v-model="from" type="datetime-local" fluid size="small" />
       </div>
       <div class="flex flex-1 flex-col gap-1">
-        <label :for="`question-to-${question.toolCallId}`" class="text-xs text-muted">{{ $t('views.assistant.question_to') }}</label>
+        <label :for="`question-to-${question.toolCallId}`" class="text-xs text-muted">{{ $t('recordings.export.to') }}</label>
         <InputText :id="`question-to-${question.toolCallId}`" v-model="to" type="datetime-local" fluid size="small" />
       </div>
     </div>
@@ -36,25 +36,17 @@
         v-model="text"
         class="flex-1 min-w-0"
         size="small"
-        :placeholder="$t('views.assistant.question_placeholder')"
+        :placeholder="$t('assistant.question.placeholder')"
         @keydown.enter.prevent="submit"
       />
       <span v-else class="flex-1" />
-      <Button
-        type="button"
-        severity="secondary"
-        text
-        class="cui-button-small"
-        :disabled="!canResolve || busy"
-        :label="$t('views.assistant.question_skip')"
-        @click="emit('skip')"
-      />
+      <Button type="button" severity="secondary" text class="cui-button-small" :disabled="!canResolve || busy" :label="$t('common.action.skip')" @click="emit('skip')" />
       <Button
         type="button"
         class="cui-button-small"
         :disabled="!canResolve || busy || !answer"
         :loading="busy"
-        :label="$t('views.assistant.question_answer')"
+        :label="$t('assistant.question.action')"
         @click="submit"
       />
     </div>

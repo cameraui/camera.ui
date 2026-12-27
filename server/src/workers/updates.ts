@@ -4,7 +4,7 @@ import { describeUpdatePhase, reduceUpdate, startUpdate } from './lifecycle/upda
 import type { Logger } from '@camera.ui/common/logger';
 import type { WorkersService } from '../api/services/workers.service.js';
 import type { WorkerUpdate, WorkerUpdateEffect, WorkerUpdateEvent, WorkerUpdateReport } from './lifecycle/update.js';
-import type { WorkerUpdateState } from './types.js';
+import type { UpdateFailure, WorkerUpdateState } from './types.js';
 
 export interface WorkerUpdateResult {
   agentId: string;
@@ -12,6 +12,7 @@ export interface WorkerUpdateResult {
   ok: boolean;
   version?: string;
   reason?: string;
+  failure?: UpdateFailure;
 }
 
 export class WorkerUpdates {
@@ -88,12 +89,12 @@ export class WorkerUpdates {
     }
   }
 
-  public abort(agentId: string, reason: string): void {
+  public abort(agentId: string, reason: string, failure: UpdateFailure): void {
     const item = this.items.get(agentId);
     this.items.delete(agentId);
     this.reported.delete(agentId);
     if (item) {
-      this.finish(agentId, item.target, { type: 'failed', reason });
+      this.finish(agentId, item.target, { type: 'failed', reason, failure });
     }
     this.results.delete(agentId);
   }
@@ -109,7 +110,7 @@ export class WorkerUpdates {
       return { ...base, updating: true, phase: describeUpdatePhase(item), target: item.target };
     }
     if (result) {
-      return result.ok ? base : { ...base, error: result.reason, phase: 'failed', target: result.target };
+      return result.ok ? base : { ...base, error: result.reason, failure: result.failure, phase: 'failed', target: result.target };
     }
     return { ...base, error: reported?.error };
   }
@@ -145,7 +146,7 @@ export class WorkerUpdates {
   private finish(agentId: string, target: string, effect: Exclude<WorkerUpdateEffect, { type: 'changed' }>): void {
     this.persist(agentId, undefined);
     const result: WorkerUpdateResult =
-      effect.type === 'done' ? { agentId, target, ok: true, version: effect.version } : { agentId, target, ok: false, reason: effect.reason };
+      effect.type === 'done' ? { agentId, target, ok: true, version: effect.version } : { agentId, target, ok: false, reason: effect.reason, failure: effect.failure };
     this.results.set(agentId, result);
 
     if (result.ok) {

@@ -1,12 +1,12 @@
 <template>
   <div class="flex flex-col">
-    <h3 class="text-base font-semibold border-b-[1px] border-color mb-3 pb-3">{{ $t('components.form.label.changelog') }}</h3>
+    <h3 class="text-base font-semibold border-b-[1px] border-color mb-3 pb-3">{{ $t('common.section.changelog') }}</h3>
 
     <div v-if="isLoading" class="flex items-center justify-center py-10">
       <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
     </div>
     <CuiMarkdownContent v-else-if="changelog" :content="changelog" />
-    <span v-else class="text-sm text-muted">{{ $t('views.updates.no_changelog') }}</span>
+    <span v-else class="text-sm text-muted">{{ $t('updates.page.no_changelog') }}</span>
   </div>
 </template>
 

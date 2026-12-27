@@ -22,13 +22,13 @@
 
     <div v-if="object" class="similar-box" :class="{ 'similar-box-outlined': object.mask }" :style="boxStyle(object.box)">
       <span class="similar-box-label" :class="{ 'similar-box-label-below': object.box.y < 0.1 }">
-        {{ status === 'ready' ? frameObjectText(object, t) : t('components.similar.reading') }}
+        {{ status === 'ready' ? frameObjectText(object, t) : t('search.picture.reading') }}
       </span>
     </div>
 
     <button v-if="continuable" type="button" class="similar-continue" @click.stop="emit('continue')">
       <i-basil:play-solid class="w-3.5 h-3.5 shrink-0" />
-      <span class="truncate">{{ t('components.similar.continue') }}</span>
+      <span class="truncate">{{ t('common.action.continue') }}</span>
     </button>
 
     <Transition name="similar-bar">
@@ -88,20 +88,20 @@ const canPick = computed(() => Boolean(props.frame) && !reading.value && status.
 const statusText = computed(() => {
   switch (status.value) {
     case 'scanning':
-      return t('components.similar.scanning');
+      return t('search.picture.detecting');
     case 'reading':
-      return t('components.similar.reading');
+      return t('search.picture.reading');
     case 'nothing':
-      return t('components.similar.no_objects');
+      return t('search.picture.empty');
     case 'noDetector':
-      return t('components.similar.no_detector');
+      return t('search.picture.no_detector');
     case 'failed':
-      return t('components.similar.failed');
+      return t('search.picture.read_failed');
     case 'ready':
-      if (object.value?.query) return t('components.similar.searching');
-      return object.value?.label === 'vehicle' ? t('components.similar.no_vehicle_notice') : t('components.similar.no_face_notice');
+      if (object.value?.query) return t('search.similar.searching');
+      return object.value?.label === 'vehicle' ? t('search.picture.vehicle_unreadable') : t('search.picture.person_unreadable');
     default:
-      return t('components.similar.pick_hint');
+      return t('search.picture.select_hint');
   }
 });
 

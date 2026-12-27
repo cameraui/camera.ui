@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col gap-6">
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ $t('views.recordings.export.cameras') }}</label>
+      <label class="cui-label">{{ $t('common.noun.cameras') }}</label>
       <MultiSelect
         v-model="selectedCameraIds"
         :options="cameras"
@@ -9,34 +9,34 @@
         option-value="id"
         display="chip"
         filter
-        :placeholder="$t('views.recordings.export.cameras_placeholder')"
+        :placeholder="$t('cameras.page.select')"
         class="w-full"
       />
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ $t('views.recordings.export.range') }}</label>
+      <label class="cui-label">{{ $t('recordings.filter.time_range') }}</label>
       <div class="grid grid-cols-1 xs:grid-cols-2 gap-3">
         <div class="flex flex-col gap-1">
-          <span class="text-xs text-muted">{{ $t('views.recordings.export.from') }}</span>
-          <DatePicker v-model="from" show-time hour-format="24" fluid :max-date="to" />
+          <span class="text-xs text-muted">{{ $t('recordings.export.from') }}</span>
+          <DatePicker v-model="from" show-time :hour-format="clockHours()" fluid :max-date="to" />
         </div>
         <div class="flex flex-col gap-1">
-          <span class="text-xs text-muted">{{ $t('views.recordings.export.to') }}</span>
-          <DatePicker v-model="to" show-time hour-format="24" fluid :min-date="from" />
+          <span class="text-xs text-muted">{{ $t('recordings.export.to') }}</span>
+          <DatePicker v-model="to" show-time :hour-format="clockHours()" fluid :min-date="from" />
         </div>
       </div>
       <Message v-if="!rangeValid" severity="error" variant="simple" size="small" class="cui-input-hint">
-        {{ $t('views.recordings.export.invalid_range') }}
+        {{ $t('recordings.export.invalid_time_range') }}
       </Message>
       <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">
-        {{ $t('views.recordings.export.range_hint') }}
+        {{ $t('recordings.export.time_range_hint') }}
       </Message>
     </div>
 
     <div class="grid grid-cols-1 xs:grid-cols-2 gap-x-6 gap-y-4">
       <div class="flex flex-col field-gap">
-        <label class="cui-label">{{ $t('views.recordings.export.quality') }}</label>
+        <label class="cui-label">{{ $t('recordings.export.quality') }}</label>
         <SelectButton
           v-model="quality"
           :options="qualityOptions"
@@ -48,16 +48,16 @@
       </div>
 
       <div class="flex flex-col field-gap">
-        <label class="cui-label">{{ $t('views.recordings.export.timelapse') }}</label>
+        <label class="cui-label">{{ $t('recordings.export.timelapse') }}</label>
         <Select v-model="timelapseInterval" :options="timelapseOptions" option-label="label" option-value="value" class="w-full" />
       </div>
     </div>
 
     <div class="flex flex-col field-gap">
       <div class="flex items-center gap-3">
-        <label class="cui-label !mb-0">{{ $t('views.recordings.export.result') }}</label>
+        <label class="cui-label !mb-0">{{ $t('common.field.result') }}</label>
         <div v-if="files.length" class="ml-auto flex items-center gap-2.5 text-sm tabular-nums">
-          <span class="font-semibold">{{ files.length }} {{ files.length === 1 ? $t('views.recordings.export.file') : $t('views.recordings.export.files') }}</span>
+          <span class="font-semibold">{{ $t('recordings.export.file_count', { count: files.length }) }}</span>
           <span class="text-muted">·</span>
           <span class="font-semibold">{{ approx }}{{ formatExportSize(totalBytes) }}</span>
           <Tag :value="files.length === 1 ? 'MP4' : 'ZIP'" severity="info" />
@@ -68,7 +68,7 @@
         <div class="flex flex-col gap-3 max-h-[240px] overflow-y-auto p-2.5">
           <div v-if="estimating && !files.length" class="flex items-center justify-center gap-2 text-muted text-sm py-6">
             <ProgressSpinner style="width: 1rem; height: 1rem" stroke-width="4" class="m-0" />
-            <span>{{ $t('views.recordings.export.estimating') }}</span>
+            <span>{{ $t('recordings.export.calculating') }}</span>
           </div>
           <div v-else-if="!files.length" class="text-center text-muted text-sm py-6">
             {{ emptyMessage }}
@@ -92,6 +92,7 @@
 <script setup lang="ts">
 import { useRecordingExport } from '@camera.ui/nvr';
 
+import { clockHours, formatTime, formatUnit } from '@/common/format.js';
 import { exportDaySlices, formatExportSize } from '@/utils/exportSlices.js';
 
 import type { CustomDialogComponent, DialogRefProps } from '@/composables/useCuiDialog.js';
@@ -116,13 +117,13 @@ const from = ref(new Date(new Date().setHours(0, 0, 0, 0)));
 const to = ref(new Date());
 
 const qualityOptions = computed(() => [
-  { label: t('views.recordings.export.quality_best'), value: 'best' },
-  { label: t('views.recordings.export.quality_smallest'), value: 'smallest' },
+  { label: t('recordings.export.quality_best'), value: 'best' },
+  { label: t('recordings.export.quality_smallest'), value: 'smallest' },
 ]);
 
 const timelapseOptions = computed(() =>
   [0, 1, 2, 5, 10, 30, 60, 120, 180, 240, 300].map((v) => ({
-    label: v === 0 ? t('views.recordings.export.timelapse_off') : v < 60 ? `${v} s` : `${v / 60} min`,
+    label: v === 0 ? t('recordings.export.timelapse_off') : v < 60 ? formatUnit(v, 'second') : formatUnit(v / 60, 'minute'),
     value: v,
   })),
 );
@@ -143,12 +144,11 @@ const files = computed<ExportRecordingsFile[]>(() =>
     const start = new Date(f.startUs / 1000);
     const end = new Date(f.endUs / 1000);
     const whole = start.getHours() === 0 && start.getMinutes() === 0 && f.endUs - f.startUs === 24 * 3600 * 1_000_000;
-    const endLabel = end.getHours() === 0 && end.getMinutes() === 0 ? '24:00' : hhmm(end);
     return {
       cameraId: f.cameraId,
       cameraName: name,
       name: `${sanitize(name)}_${f.day}${timelapse.value ? '_timelapse' : ''}.mp4`,
-      span: whole ? t('views.recordings.export.whole_day') : `${hhmm(start)}–${endLabel}`,
+      span: whole ? t('recordings.export.full_day') : `${formatTime(start)}–${formatTime(end)}`,
       bytes: timelapse.value ? f.bytes / TIMELAPSE_FACTOR : f.bytes,
     };
   }),
@@ -171,18 +171,10 @@ const grouped = computed(() => {
 const totalBytes = computed(() => files.value.reduce((a, f) => a + f.bytes, 0));
 
 const emptyMessage = computed(() => {
-  if (selectedCameraIds.value.length === 0) return t('views.recordings.export.no_cameras');
-  if (!rangeValid.value) return t('views.recordings.export.no_range');
-  return t('views.recordings.export.no_footage');
+  if (selectedCameraIds.value.length === 0) return t('recordings.export.no_cameras');
+  if (!rangeValid.value) return t('recordings.export.no_time_range');
+  return t('recordings.export.empty');
 });
-
-function pad(n: number) {
-  return String(n).padStart(2, '0');
-}
-
-function hhmm(d: Date) {
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
 
 function sanitize(name: string) {
   return name.replace(/[^a-zA-Z0-9-_]/g, '_');
@@ -209,7 +201,7 @@ async function onConfirm(): Promise<void | null> {
   if (!rangeValid.value || selectedCameraIds.value.length === 0 || daySlices.value.length === 0) return null;
 
   if (!nvrAvailable.value) {
-    toast.add({ severity: 'error', detail: t('views.recordings.export.plugin_missing'), life: 3000 });
+    toast.add({ severity: 'error', detail: t('recordings.page.plugin_not_running'), life: 3000 });
     return null;
   }
 

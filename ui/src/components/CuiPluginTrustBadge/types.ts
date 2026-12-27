@@ -2,6 +2,7 @@ import OfficialIcon from '~icons/mdi/check-decagram';
 import CommunityIcon from '~icons/mdi/account-group';
 import VerifiedIcon from '~icons/mdi/shield-check';
 
+import type { InterfaceKey } from '@camera.ui/locales/interface';
 import type { Component } from 'vue';
 
 export type PluginTrust = 'official' | 'verified' | 'community';
@@ -13,28 +14,28 @@ export interface CuiPluginTrustBadgeProps {
 
 export interface TrustMeta {
   icon: Component;
-  labelKey: string;
-  descriptionKey: string;
+  labelKey: InterfaceKey;
+  descriptionKey: InterfaceKey;
   class: string;
 }
 
 export const PLUGIN_TRUST_META: Record<PluginTrust, TrustMeta> = {
   official: {
     icon: OfficialIcon,
-    labelKey: 'components.plugin_search.trust_official',
-    descriptionKey: 'components.plugin_search.trust_official_description',
+    labelKey: 'plugins.trust.official',
+    descriptionKey: 'plugins.trust.official_description',
     class: 'cui-trust-official',
   },
   verified: {
     icon: VerifiedIcon,
-    labelKey: 'components.plugin_search.trust_verified',
-    descriptionKey: 'components.plugin_search.trust_verified_description',
+    labelKey: 'plugins.trust.verified',
+    descriptionKey: 'plugins.trust.verified_description',
     class: 'cui-trust-verified',
   },
   community: {
     icon: CommunityIcon,
-    labelKey: 'components.plugin_search.trust_community',
-    descriptionKey: 'components.plugin_search.trust_community_description',
+    labelKey: 'plugins.trust.community',
+    descriptionKey: 'plugins.trust.community_description',
     class: 'cui-trust-community',
   },
 };

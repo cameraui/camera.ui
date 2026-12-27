@@ -4,7 +4,7 @@
     :icon
     :title="name"
     :state="stateText"
-    :value="lit && hasVolume ? `${percent} %` : undefined"
+    :value="lit && hasVolume ? formatPercent(percent / 100) : undefined"
     :badge="muted ? MuteIcon : undefined"
     :badge-label="propertyLabel(MediaPlayerProperty.Muted)"
     :color
@@ -31,6 +31,7 @@
 import { MediaPlayerProperty } from '@camera.ui/sdk';
 import MuteIcon from '~icons/mdi/volume-off';
 
+import { formatPercent } from '@/common/format.js';
 import { sensorIcon } from '@/common/sensorDisplay.js';
 
 import CuiTileCard from '../frame/CuiTileCard.vue';

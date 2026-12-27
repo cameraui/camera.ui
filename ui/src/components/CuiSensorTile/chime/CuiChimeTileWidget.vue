@@ -6,7 +6,7 @@
         <CuiLevelBar
           v-else-if="hasVolume"
           :value="ratio"
-          :label="`${percent} %`"
+          :label="formatPercent(percent / 100)"
           :aria-label="propertyLabel(ChimeProperty.Volume)"
           :color
           :disabled="!interactive"
@@ -17,7 +17,7 @@
       <CuiTileAction
         show-label
         :icon="active ? StopIcon : PlayIcon"
-        :label="t(`components.sensor_tile.${active ? 'stop' : 'play'}`)"
+        :label="t(`sensor_controls.chime.${active ? 'stop' : 'play'}`)"
         :color
         :active
         :interactive
@@ -32,6 +32,7 @@ import { ChimeProperty } from '@camera.ui/sdk';
 import PlayIcon from '~icons/mdi/play';
 import StopIcon from '~icons/mdi/stop';
 
+import { formatPercent } from '@/common/format.js';
 import { sensorIcon } from '@/common/sensorDisplay.js';
 
 import CuiLevelBar from '../frame/CuiLevelBar.vue';
@@ -52,5 +53,5 @@ const { name, online, interactive } = useTileSensor(props);
 const { active, color, tones, tone, hasVolume, ratio, percent, stateText, toggle, setTone, inputVolume, commitVolume, propertyLabel } = useChime(() => props.sensor);
 
 const icon = computed(() => sensorIcon(props.sensor.type, props.sensor));
-const typeLabel = computed(() => t(`components.camera_options.sensor_type_${props.sensor.type}`));
+const typeLabel = computed(() => t(`sensor_types.type.${props.sensor.type}`));
 </script>

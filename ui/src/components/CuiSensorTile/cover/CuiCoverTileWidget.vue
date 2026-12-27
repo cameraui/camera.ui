@@ -7,7 +7,7 @@
     :color
     :active="isOpen || obstructed"
     :offline="!online"
-    :hero="hasPosition ? `${position} %` : stateText"
+    :hero="hasPosition ? formatPercent(position / 100) : stateText"
     :hero-note="hasPosition ? stateText : undefined"
     @open="emit('expand', $event)"
   >
@@ -23,9 +23,9 @@
       />
 
       <div class="cover-widget__actions">
-        <CuiTileAction :icon="OpenIcon" :label="t('components.sensor_tile.open')" :active="current === CoverState.Opening" :interactive v-on="listeners('up')" />
-        <CuiTileAction v-if="canStop" :icon="StopIcon" :label="t('components.sensor_tile.stop')" :interactive @click="stop" />
-        <CuiTileAction :icon="CloseIcon" :label="t('components.sensor_tile.close')" :active="current === CoverState.Closing" :interactive v-on="listeners('down')" />
+        <CuiTileAction :icon="OpenIcon" :label="t('sensor_controls.cover.open')" :active="current === CoverState.Opening" :interactive v-on="listeners('up')" />
+        <CuiTileAction v-if="canStop" :icon="StopIcon" :label="t('sensor_controls.cover.stop')" :interactive @click="stop" />
+        <CuiTileAction :icon="CloseIcon" :label="t('sensor_controls.cover.close')" :active="current === CoverState.Closing" :interactive v-on="listeners('down')" />
       </div>
     </template>
   </CuiTileWidget>
@@ -37,6 +37,7 @@ import CloseIcon from '~icons/lucide/chevrons-down';
 import OpenIcon from '~icons/lucide/chevrons-up';
 import StopIcon from '~icons/lucide/square';
 
+import { formatPercent } from '@/common/format.js';
 import { sensorIcon } from '@/common/sensorDisplay.js';
 
 import CuiLevelBar from '../frame/CuiLevelBar.vue';
@@ -58,7 +59,7 @@ const { kind, hasPosition, canStop, current, obstructed, position, isOpen, openR
 const { listeners } = useCoverPress(cover, () => interactive.value);
 
 const icon = computed(() => sensorIcon(props.sensor.type, props.sensor));
-const kindLabel = computed(() => t(`components.camera_options.sensor_kind_${kind.value}`));
+const kindLabel = computed(() => t(`sensor_types.kind.${kind.value}`));
 </script>
 
 <style scoped>

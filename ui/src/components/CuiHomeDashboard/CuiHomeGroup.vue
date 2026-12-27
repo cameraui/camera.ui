@@ -4,7 +4,7 @@
       v-if="own && editing"
       :model-value="name"
       class="home-group__name"
-      :aria-label="t('views.home_dashboard.group_name')"
+      :aria-label="t('home.group.name')"
       @change="rename(($event.target as HTMLInputElement).value)"
     />
     <CuiHomePager class="home-group__body" :items="sensors" :row-height="MEMBER_HEIGHT" :min-width="MEMBER_WIDTH" :item-key="(sensor) => sensor.id">
@@ -16,7 +16,7 @@
             rounded
             severity="secondary"
             class="home-group__take cui-icon-sm"
-            :aria-label="t('views.home_dashboard.group_take_out', { name: item.displayName.value })"
+            :aria-label="t('home.group.take_out', { name: item.displayName.value })"
             @click="emit('take', item.id)"
           >
             <template #icon>
@@ -50,7 +50,7 @@ const MEMBER_WIDTH = 150;
 const MEMBER_HEIGHT = 52;
 
 const activeCount = computed(() => props.sensors.filter(isSensorActive).length);
-const state = computed(() => t('views.home_dashboard.group_active', { active: activeCount.value, count: props.sensors.length }));
+const state = computed(() => t('home.group.count_on_of', { count: activeCount.value, total: props.sensors.length }));
 
 function rename(value: string) {
   const name = value.trim();

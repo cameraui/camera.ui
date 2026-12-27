@@ -1,7 +1,7 @@
 <template>
   <CuiTopNavbar :left-offset="leftOffset" animate>
     <template #left>
-      <CuiTopNavbarItem v-if="!smBreakpoint" v-tooltip.bottom="{ value: t('components.form.button.back') }" @click="goBack('/automations')">
+      <CuiTopNavbarItem v-if="!smBreakpoint" v-tooltip.bottom="{ value: t('common.action.back') }" @click="goBack('/automations')">
         <template #icon>
           <i-weui:back-filled class="w-5 h-5" />
         </template>
@@ -12,7 +12,7 @@
         v-else
         :model-value="flow.name"
         class="text-sm font-medium h-8 min-w-0 w-40 sm:w-72"
-        :placeholder="t('views.automations.flow_name_placeholder')"
+        :placeholder="t('automations.page.name_placeholder')"
         @update:model-value="$emit('update:name', String($event ?? ''))"
       />
     </template>
@@ -20,7 +20,7 @@
     <template #right>
       <ToggleSwitch :model-value="flow.enabled" class="shrink-0 mr-1" @update:model-value="$emit('toggle-enabled')" />
 
-      <CuiTopNavbarItem v-if="showHistory" v-tooltip.bottom="{ value: t('views.automations.run_history') }" @click="$emit('show-history')">
+      <CuiTopNavbarItem v-if="showHistory" v-tooltip.bottom="{ value: t('common.section.history') }" @click="$emit('show-history')">
         <template #icon>
           <i-mdi:history width="100%" height="100%" />
         </template>
@@ -64,8 +64,8 @@ const menuRef = useTemplateRef('menuRef');
 const menuItems = computed(() => [
   {
     key: 'suppressDuplicates',
-    label: t('views.automation.suppress_duplicates'),
-    description: t('views.automation.suppress_duplicates_hint'),
+    label: t('automations.option.suppress_duplicates'),
+    description: t('automations.option.suppress_duplicates_hint'),
     toggle: true,
     hide: !props.editing,
     toggleState: props.flow.suppressDuplicates,
@@ -73,8 +73,8 @@ const menuItems = computed(() => [
   },
   {
     key: 'singleExecution',
-    label: t('views.automation.single_execution'),
-    description: t('views.automation.single_execution_hint'),
+    label: t('automations.option.single_execution'),
+    description: t('automations.option.single_execution_hint'),
     toggle: true,
     hide: !props.editing,
     toggleState: props.flow.singleExecution,
@@ -82,8 +82,8 @@ const menuItems = computed(() => [
   },
   {
     key: 'restartOnTrigger',
-    label: t('views.automation.restart_on_trigger'),
-    description: t('views.automation.restart_on_trigger_hint'),
+    label: t('automations.option.restart_on_trigger'),
+    description: t('automations.option.restart_on_trigger_hint'),
     toggle: true,
     hide: !props.editing,
     toggleState: props.flow.restartOnTrigger ?? false,
@@ -91,7 +91,7 @@ const menuItems = computed(() => [
   },
   {
     key: 'delete',
-    label: t('views.automations.delete'),
+    label: t('automations.delete.action'),
     icon: TrashIcon,
     hide: !props.deletable,
     buttonProps: { severity: 'danger' },

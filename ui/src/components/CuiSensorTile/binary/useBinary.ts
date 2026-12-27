@@ -1,12 +1,12 @@
 import { ContactProperty, sensorMeta, SensorType } from '@camera.ui/sdk';
 
-import { sensorStateKey, sensorStatus, sensorToneColor, toneColor } from '@/common/sensorDisplay.js';
+import { sensorStatus, sensorToneColor, toneColor } from '@/common/sensorDisplay.js';
 
 import { BINARY_GROUPS } from './groups.js';
 
 import type { ReactiveSensor } from '@camera.ui/browser';
 
-const GENERIC_CALM = 'components.sensor_state.clear';
+const OWN_CALM_TEXT = new Set<string>([SensorType.Smoke, SensorType.Leak]);
 
 export function useBinary(sensor: () => ReactiveSensor<object>) {
   const { t } = useI18n();
@@ -21,14 +21,13 @@ export function useBinary(sensor: () => ReactiveSensor<object>) {
   const kind = computed(() => (type === SensorType.Contact ? sensor().getProperty<string>(ContactProperty.Kind) : undefined));
 
   const stateText = computed(() => {
-    if (!sensor().online.value) return t('connection.offline');
-    // "inactive" reads oddly on a calm alarm, "all clear" says what it means
-    if (alarm && !active.value && sensorStateKey(type, false) === GENERIC_CALM) return t('components.sensor_tile.all_clear');
+    if (!sensor().online.value) return t('common.state.offline');
+    if (alarm && !active.value && !OWN_CALM_TEXT.has(type)) return t('sensor_states.shared.all_clear');
     return sensorStatus(type, sensor(), t);
   });
   const headline = computed(() => {
-    if (!sensor().online.value) return t('connection.offline');
-    return kind.value ? t(`components.camera_options.sensor_kind_${kind.value}`) : t(`components.camera_options.sensor_type_${type}`);
+    if (!sensor().online.value) return t('common.state.offline');
+    return kind.value ? t(`sensor_types.kind.${kind.value}`) : t(`sensor_types.type.${type}`);
   });
 
   return { property, group, alarm, active, color, kind, stateText, headline };

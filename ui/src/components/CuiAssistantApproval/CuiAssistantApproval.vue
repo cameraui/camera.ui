@@ -3,15 +3,15 @@
     <div class="flex items-start gap-2">
       <i-mdi:shield-alert-outline class="w-5 h-5 shrink-0 text-warning mt-0.5" />
       <div class="min-w-0 flex-1">
-        <div class="font-medium text-color">{{ $t('views.assistant.approval_title', { tool: displayName }) }}</div>
-        <div class="text-muted">{{ $t('views.assistant.approval_hint') }}</div>
+        <div class="font-medium text-color">{{ $t('assistant.approval.title', { tool: displayName }) }}</div>
+        <div class="text-muted">{{ $t('assistant.approval.hint') }}</div>
         <pre v-if="argsText && !editing" class="cui-assistant-pre mt-2 max-h-40 overflow-auto rounded-lg p-2 text-xs whitespace-pre-wrap break-words font-mono">{{
           argsText
         }}</pre>
         <div v-if="editing" class="mt-2 flex flex-col gap-1">
           <Textarea v-model="draft" auto-resize rows="4" class="w-full font-mono text-xs" />
-          <Message v-if="draftError" severity="warn" variant="simple" size="small">{{ $t('views.assistant.approval_invalid_json') }}</Message>
-          <Message v-else severity="secondary" variant="simple" size="small">{{ $t('views.assistant.approval_edit_hint') }}</Message>
+          <Message v-if="draftError" severity="warn" variant="simple" size="small">{{ $t('assistant.approval.invalid_json') }}</Message>
+          <Message v-else severity="secondary" variant="simple" size="small">{{ $t('assistant.approval.edit_hint') }}</Message>
         </div>
       </div>
     </div>
@@ -24,18 +24,18 @@
         text
         class="cui-button-small mr-auto"
         :disabled="!canResolve || busy"
-        :label="editing ? $t('components.form.button.cancel') : $t('views.assistant.approval_edit')"
+        :label="editing ? $t('common.action.cancel') : $t('common.action.edit')"
         @click="toggleEdit"
       />
-      <Button severity="secondary" type="button" class="cui-button-small" :disabled="!canResolve || busy" :label="$t('views.assistant.reject')" @click="emit('reject')" />
       <Button
+        severity="secondary"
         type="button"
         class="cui-button-small"
-        :disabled="!canResolve || busy || draftError"
-        :loading="busy"
-        :label="$t('views.assistant.approve')"
-        @click="approve"
+        :disabled="!canResolve || busy"
+        :label="$t('assistant.approval.reject')"
+        @click="emit('reject')"
       />
+      <Button type="button" class="cui-button-small" :disabled="!canResolve || busy || draftError" :loading="busy" :label="$t('common.action.allow')" @click="approve" />
     </div>
   </div>
 </template>

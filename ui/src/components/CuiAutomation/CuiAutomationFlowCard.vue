@@ -11,11 +11,11 @@
         <div class="flex-1 min-w-0">
           <div class="flex items-center gap-1.5">
             <span class="font-medium text-sm truncate text-color">{{ flow.name }}</span>
-            <i-mdi:alert-circle v-if="flow.requiresUpdate" v-tooltip="t('views.automations.requires_update')" class="w-4 h-4 shrink-0 text-orange-500" />
+            <i-mdi:alert-circle v-if="flow.requiresUpdate" v-tooltip="t('automations.page.requires_update')" class="w-4 h-4 shrink-0 text-orange-500" />
           </div>
           <div class="text-xs mt-0.5" :class="lastRunFailed ? 'text-red-500' : 'text-muted'">
             <span v-tooltip.bottom="lastRunTooltip" class="block truncate">
-              {{ flow.lastRun ? `${t('views.automations.last_run')}: ${formatTime(flow.lastRun.timestamp)}` : t('views.automations.never_run') }}
+              {{ flow.lastRun ? t('automations.run.last_run', { time: formatDateTime(flow.lastRun.timestamp) }) : t('common.time.never') }}
             </span>
           </div>
         </div>
@@ -32,6 +32,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatDateTime } from '@/common/format.js';
 import { getNodeDefinition } from './nodeDefinitions.js';
 import { CATEGORY_COLORS } from './types.js';
 
@@ -59,12 +60,7 @@ const lastRunFailed = computed(() => props.flow.lastRun?.status === 'error');
 
 const lastRunTooltip = computed(() => {
   if (!props.flow.lastRun) return undefined;
-  const time = formatTime(props.flow.lastRun.timestamp);
+  const time = formatDateTime(props.flow.lastRun.timestamp);
   return { value: lastRunFailed.value && props.flow.lastRun.error ? `${time}\n${props.flow.lastRun.error}` : time };
 });
-
-function formatTime(ts: number): string {
-  const d = new Date(ts);
-  return d.toLocaleString();
-}
 </script>

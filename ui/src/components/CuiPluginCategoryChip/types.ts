@@ -7,6 +7,7 @@ import AiModelIcon from '~icons/mdi/brain';
 import UtilityIcon from '~icons/mdi/tools';
 import OtherIcon from '~icons/mdi/puzzle';
 
+import type { InterfaceKey } from '@camera.ui/locales/interface';
 import type { Component } from 'vue';
 
 export type PluginCategory = 'detection' | 'camera-source' | 'notification' | 'recording' | 'automation' | 'ai-model' | 'utility' | 'other';
@@ -17,18 +18,18 @@ export interface CuiPluginCategoryChipProps {
 
 export interface CategoryMeta {
   icon: Component;
-  labelKey: string;
+  labelKey: InterfaceKey;
 }
 
 export const PLUGIN_CATEGORY_META: Record<PluginCategory, CategoryMeta> = {
-  detection: { icon: DetectionIcon, labelKey: 'components.plugin_search.category_detection' },
-  'camera-source': { icon: CameraSourceIcon, labelKey: 'components.plugin_search.category_camera_source' },
-  notification: { icon: NotificationIcon, labelKey: 'components.plugin_search.category_notification' },
-  recording: { icon: RecordingIcon, labelKey: 'components.plugin_search.category_recording' },
-  automation: { icon: AutomationIcon, labelKey: 'components.plugin_search.category_automation' },
-  'ai-model': { icon: AiModelIcon, labelKey: 'components.plugin_search.category_ai_model' },
-  utility: { icon: UtilityIcon, labelKey: 'components.plugin_search.category_utility' },
-  other: { icon: OtherIcon, labelKey: 'components.plugin_search.category_other' },
+  detection: { icon: DetectionIcon, labelKey: 'plugins.category.detection' },
+  'camera-source': { icon: CameraSourceIcon, labelKey: 'plugins.category.camera-source' },
+  notification: { icon: NotificationIcon, labelKey: 'plugins.category.notification' },
+  recording: { icon: RecordingIcon, labelKey: 'plugins.category.recording' },
+  automation: { icon: AutomationIcon, labelKey: 'plugins.category.automation' },
+  'ai-model': { icon: AiModelIcon, labelKey: 'plugins.category.ai-model' },
+  utility: { icon: UtilityIcon, labelKey: 'plugins.category.utility' },
+  other: { icon: OtherIcon, labelKey: 'plugins.category.other' },
 };
 
 export const PLUGIN_CATEGORY_ORDER: PluginCategory[] = ['detection', 'camera-source', 'notification', 'recording', 'automation', 'ai-model', 'utility', 'other'];

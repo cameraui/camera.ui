@@ -9,7 +9,7 @@
       <template v-if="isFullscreen">
         <div class="cui-fs-actions">
           <slot name="fullscreen-actions" />
-          <Button severity="secondary" rounded class="cui-fs-button" :aria-label="$t('components.form.tooltip.fullscreen_off')" @click="toggleFs">
+          <Button severity="secondary" rounded class="cui-fs-button" :aria-label="$t('common.action.fullscreen_off')" @click="toggleFs">
             <template #icon>
               <i-mingcute:fullscreen-exit-fill class="w-5 h-5" />
             </template>

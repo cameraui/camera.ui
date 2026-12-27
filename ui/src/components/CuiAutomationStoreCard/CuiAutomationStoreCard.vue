@@ -14,7 +14,7 @@
             <CuiPluginTrustBadge trust="official" :show-label="false" class="flex-shrink-0" />
           </div>
         </div>
-        <i-mdi:star v-if="entry.featured" v-tooltip.top="{ value: $t('components.automation_store.featured') }" class="w-4 h-4 flex-shrink-0 text-primary" />
+        <i-mdi:star v-if="entry.featured" v-tooltip.top="{ value: $t('automations.store.featured') }" class="w-4 h-4 flex-shrink-0 text-primary" />
       </div>
 
       <p v-if="entry.description" class="automation-store-card-description">{{ entry.description }}</p>
@@ -35,7 +35,7 @@
       </div>
 
       <div v-if="requiredInputs.length" class="automation-store-inputs mt-auto pt-2">
-        <span class="text-muted">{{ $t('components.automation_store.needs') }}:</span>
+        <span class="text-muted">{{ $t('automations.store.needs') }}</span>
         {{ requiredInputs.join(', ') }}
       </div>
     </div>

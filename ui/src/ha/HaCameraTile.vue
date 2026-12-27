@@ -7,7 +7,7 @@
         <span class="truncate">{{ typeof camera === 'string' ? camera : camera.name }}</span>
       </span>
       <Button
-        v-tooltip.top="{ value: $t('components.player.refresh_snapshot') }"
+        v-tooltip.top="{ value: $t('live.player.refresh_snapshot') }"
         severity="secondary"
         rounded
         class="dark-mode cui-icon-md pointer-events-auto ml-auto"

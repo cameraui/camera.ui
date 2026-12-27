@@ -11,8 +11,8 @@
         @keydown.esc.prevent="editing = false"
       />
       <div class="mt-1.5 flex justify-end gap-1">
-        <Button type="button" size="small" severity="secondary" text :label="$t('components.form.button.cancel')" @click="editing = false" />
-        <Button type="button" size="small" :label="$t('views.assistant.edit_send')" :disabled="!draft.trim()" @click="saveEdit" />
+        <Button type="button" size="small" severity="secondary" text :label="$t('common.action.cancel')" @click="editing = false" />
+        <Button type="button" size="small" :label="$t('assistant.answer.send')" :disabled="!draft.trim()" @click="saveEdit" />
       </div>
     </div>
     <div
@@ -27,26 +27,18 @@
         <span v-for="(item, index) in userMedia" :key="index" class="cui-assistant-media inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs text-muted">
           <i-mdi:music-note v-if="item.kind === 'audio'" class="w-3.5 h-3.5" />
           <i-mdi:video-outline v-else class="w-3.5 h-3.5" />
-          {{ item.kind === 'audio' ? $t('views.assistant.attachment_audio') : $t('views.assistant.attachment_video') }}
+          {{ item.kind === 'audio' ? $t('assistant.composer.attachment_audio') : $t('assistant.composer.attachment_video') }}
         </span>
       </div>
     </div>
     <div v-if="!editing && !busy" class="message-actions mt-1 flex gap-0.5">
-      <Button
-        v-tooltip.top="{ value: $t('views.assistant.edit_message') }"
-        type="button"
-        severity="secondary"
-        text
-        rounded
-        class="cui-icon-md text-muted"
-        @click="startEdit"
-      >
+      <Button v-tooltip.top="{ value: $t('common.action.edit') }" type="button" severity="secondary" text rounded class="cui-icon-md text-muted" @click="startEdit">
         <template #icon>
           <i-mdi:pencil-outline class="w-3.5 h-3.5" />
         </template>
       </Button>
       <Button
-        v-tooltip.top="{ value: $t('views.assistant.branch_here') }"
+        v-tooltip.top="{ value: $t('assistant.answer.branch') }"
         type="button"
         severity="secondary"
         text
@@ -59,7 +51,7 @@
         </template>
       </Button>
       <Button
-        v-tooltip.top="{ value: $t('views.assistant.delete_exchange') }"
+        v-tooltip.top="{ value: $t('assistant.answer.delete_exchange') }"
         type="button"
         severity="secondary"
         text
@@ -77,7 +69,7 @@
   <div v-else class="cui-assistant-answer group flex flex-col">
     <div v-if="!continuation" class="mb-1.5 flex items-center gap-2 text-[12.5px] text-muted">
       <span class="cui-assistant-dot h-1.5 w-1.5 shrink-0 rounded-full" :class="{ 'cui-assistant-dot-live': working }" />
-      <span>{{ $t('views.assistant.title') }}</span>
+      <span>{{ $t('common.noun.assistant') }}</span>
     </div>
 
     <div class="flex min-w-0 flex-col gap-2.5">
@@ -103,7 +95,7 @@
           <summary class="flex cursor-pointer select-none items-center gap-2 px-3 py-2">
             <ProgressSpinner v-if="stepsRunning(entry)" class="w-4 h-4 m-0 shrink-0" stroke-width="6" />
             <i-mdi:check-circle-outline v-else class="w-4 h-4 shrink-0 text-success" />
-            <span class="shrink-0 font-medium text-color">{{ $t('views.assistant.steps', { n: entry.items.length }) }}</span>
+            <span class="shrink-0 font-medium text-color">{{ $t('assistant.answer.step_count', { count: entry.items.length }) }}</span>
             <span class="truncate text-muted">{{ entry.items.map((item) => toolDisplayName(item.part.name)).join(', ') }}</span>
           </summary>
           <div class="flex flex-col gap-2 px-2 pb-2">
@@ -124,7 +116,7 @@
           </div>
         </details>
         <details v-else-if="entry.kind === 'thinking'" class="text-xs text-muted">
-          <summary class="cursor-pointer select-none">{{ $t('views.assistant.thinking') }}</summary>
+          <summary class="cursor-pointer select-none">{{ $t('assistant.answer.thinking') }}</summary>
           <pre class="mt-1 whitespace-pre-wrap break-words">{{ entry.text }}</pre>
         </details>
       </template>
@@ -153,8 +145,8 @@
         <CuiAssistantNotice
           v-for="notice in results.notices"
           :key="`${notice.capability}:${notice.model}`"
-          :title="$t(`views.assistant.notice_${notice.capability}_title`, { model: notice.model })"
-          :text="$t(`views.assistant.notice_${notice.capability}_text`)"
+          :title="$t(`assistant.notice.${notice.capability}`, { model: notice.model })"
+          :text="$t(`assistant.notice.${notice.capability}_hint`)"
         />
         <CuiAssistantReferences v-if="results.references.length" :references="results.references" />
         <CuiAssistantSources v-if="results.sources.length" :sources="results.sources" />
@@ -162,8 +154,8 @@
     </div>
 
     <div v-if="stopped && !streaming" class="mt-2 flex items-center gap-2 text-[12.5px] text-muted">
-      <span>{{ $t(stopped === 'length' ? 'views.assistant.answer_cut' : 'views.assistant.answer_stopped') }}</span>
-      <Button type="button" size="small" severity="secondary" text :label="$t('views.assistant.continue_answer')" :disabled="busy" @click="emit('continue')">
+      <span>{{ $t(stopped === 'length' ? 'assistant.answer.cut' : 'assistant.answer.stopped') }}</span>
+      <Button type="button" size="small" severity="secondary" text :label="$t('common.action.continue')" :disabled="busy" @click="emit('continue')">
         <template #icon>
           <i-mdi:play-outline class="w-3.5 h-3.5" />
         </template>
@@ -175,15 +167,15 @@
       <div class="message-actions flex gap-0.5">
         <CuiActionButton
           v-if="answerText"
-          v-tooltip.top="{ value: $t('views.assistant.copy_answer') }"
-          :action-text="$t('views.assistant.copied')"
+          v-tooltip.top="{ value: $t('common.action.copy') }"
+          :action-text="$t('common.message.copied')"
           :icon="CopyIcon"
           icon-class="w-3.5 h-3.5"
           :button-props="{ severity: 'secondary', text: true, rounded: true, class: 'cui-icon-md text-muted' }"
           @action="copyAnswer"
         />
         <Button
-          v-tooltip.top="{ value: $t('views.assistant.regenerate') }"
+          v-tooltip.top="{ value: $t('assistant.answer.regenerate') }"
           type="button"
           severity="secondary"
           text
@@ -197,7 +189,7 @@
           </template>
         </Button>
         <Button
-          v-tooltip.top="{ value: $t('views.assistant.branch_here') }"
+          v-tooltip.top="{ value: $t('assistant.answer.branch') }"
           type="button"
           severity="secondary"
           text
@@ -211,7 +203,7 @@
           </template>
         </Button>
         <Button
-          v-tooltip.top="{ value: $t('views.assistant.delete_exchange') }"
+          v-tooltip.top="{ value: $t('assistant.answer.delete_exchange') }"
           type="button"
           severity="secondary"
           text
@@ -233,6 +225,7 @@
 import { isProviderExecutedToolCall } from '@tanstack/ai';
 import CopyIcon from '~icons/mdi/content-copy';
 
+import { formatCompactNumber, formatNumber, formatUnit } from '@/common/format.js';
 import { hapticImpact } from '@/common/haptics.js';
 import { copyToClipboard } from '@/common/utils.js';
 import { searchSources } from '@/components/CuiAssistantSources/types.js';
@@ -357,7 +350,7 @@ const results = computed(() => {
 
 const workingLabel = computed(() => {
   const last = rows.value.at(-1);
-  return last?.kind === 'tool' || last?.kind === 'steps' ? t('views.assistant.working') : t('views.assistant.thinking');
+  return last?.kind === 'tool' || last?.kind === 'steps' ? t('assistant.answer.working') : t('assistant.answer.thinking');
 });
 
 const usageLine = computed(() => {
@@ -365,34 +358,30 @@ const usageLine = computed(() => {
   if (!usage) return '';
   const seconds = usage.durationMs / 1000;
   const parts = [
-    t('views.assistant.usage_tokens', { input: compactNumber(usage.promptTokens), output: compactNumber(usage.completionTokens) }),
-    `${seconds.toFixed(1)} s`,
+    t('assistant.usage.tokens', { input: formatCompactNumber(usage.promptTokens), output: formatCompactNumber(usage.completionTokens) }),
+    formatUnit(seconds, 'second', 'narrow'),
   ];
-  if (usage.completionTokens && seconds > 0) parts.push(t('views.assistant.usage_speed', { n: Math.round(usage.completionTokens / seconds) }));
-  if (usage.costUsd !== null) parts.push(t('views.assistant.usage_cost', { cost: formatCost(usage.costUsd) }));
+  if (usage.completionTokens && seconds > 0) parts.push(t('assistant.usage.speed', { rate: formatNumber(Math.round(usage.completionTokens / seconds)) }));
+  if (usage.costUsd !== null) parts.push(t('assistant.usage.cost', { cost: formatCost(usage.costUsd) }));
   return parts.join(' · ');
 });
 
 const usageDetails = computed(() => {
   const usage = props.usage;
   if (!usage) return '';
-  const details = t('views.assistant.usage_details', {
+  const details = t('assistant.usage.details', {
     model: usage.model,
     turns: usage.iterations,
     tools: usage.toolCalls,
-    cached: compactNumber(usage.cachedTokens),
-    reasoning: compactNumber(usage.reasoningTokens),
+    cached: formatCompactNumber(usage.cachedTokens),
+    reasoning: formatCompactNumber(usage.reasoningTokens),
   });
-  return usage.webSearches ? `${details} ${t('views.assistant.usage_searches', { n: usage.webSearches })}` : details;
+  return usage.webSearches ? `${details}\n${t('assistant.usage.search_count', { count: usage.webSearches })}` : details;
 });
 
-function compactNumber(value: number): string {
-  if (value < 1000) return String(value);
-  return `${(value / 1000).toFixed(value < 10_000 ? 1 : 0)}k`;
-}
-
 function formatCost(usd: number): string {
-  return `$${usd.toFixed(usd < 0.01 ? 4 : 3)}`;
+  const digits = usd < 0.01 ? 4 : 3;
+  return formatNumber(usd, { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol', minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
 function stepsRunning(entry: { items: ToolEntry[] }): boolean {

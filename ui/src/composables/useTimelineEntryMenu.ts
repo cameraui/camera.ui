@@ -1,8 +1,9 @@
 import PlayIcon from '~icons/mdi/play-circle-outline';
 
 import { CamerasQuery } from '@/api/routes/cameras.js';
-import { detectionLabelKey } from '@/common/eventLabels.js';
-import { cameraAspectRatio, formatDate, spanProgress } from '@/common/utils.js';
+import { eventKindKey } from '@/common/eventLabels.js';
+import { formatTimeWithSeconds } from '@/common/format.js';
+import { cameraAspectRatio, spanProgress } from '@/common/utils.js';
 
 import type { CuiTimeline, TimelineEntry } from '@camera.ui/nvr';
 import type { EntryMenuPreview } from '@/components/CuiEntryMenu/types.js';
@@ -35,12 +36,12 @@ export function useTimelineEntryMenu(timeline: Readonly<ShallowRef<InstanceType<
   }
 
   function menuItems(entry: TimelineEntry | undefined): MenuItem[] {
-    return entry ? [{ key: 'jump', label: t('components.timeline.jump_to_event'), icon: PlayIcon, onClick: entry.jump }] : [];
+    return entry ? [{ key: 'jump', label: t('timeline.page.jump_to_event'), icon: PlayIcon, onClick: entry.jump }] : [];
   }
 
   function typeLabels(types: string[]): string {
     return [...new Set(types)]
-      .map(detectionLabelKey)
+      .map(eventKindKey)
       .filter((key) => te(key))
       .map((key) => t(key))
       .join(', ');
@@ -48,7 +49,7 @@ export function useTimelineEntryMenu(timeline: Readonly<ShallowRef<InstanceType<
 
   function menuPreview(entry: TimelineEntry): EntryMenuPreview | undefined {
     const camera = cameraOf(entry.cameraId);
-    const range = t('components.timeline.moment_range', { from: formatDate(entry.startMs, 'HH:mm:ss'), to: formatDate(entry.endMs, 'HH:mm:ss') });
+    const range = t('timeline.page.from_to', { from: formatTimeWithSeconds(entry.startMs), to: formatTimeWithSeconds(entry.endMs) });
     const card = {
       poster: entry.thumbnail,
       aspect: cameraAspectRatio(camera),

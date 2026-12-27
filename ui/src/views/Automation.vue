@@ -55,8 +55,8 @@
           :style="{ top: `${TOPNAVBAR_HEIGHT + 12}px` }"
         >
           <span class="w-2 h-2 rounded-full shrink-0" :class="shownRunDot" />
-          <span class="truncate">{{ t('views.automation.run_shown', { time: new Date(store.shownRun.startedAt).toLocaleTimeString() }) }}</span>
-          <Button v-tooltip="t('views.automation.run_hide')" severity="secondary" text rounded class="cui-icon-sm shrink-0" @click="store.shownRun = null">
+          <span class="truncate">{{ t('automations.editor.run_shown', { time: formatTimeWithSeconds(store.shownRun.startedAt) }) }}</span>
+          <Button v-tooltip="t('automations.editor.hide_run')" severity="secondary" text rounded class="cui-icon-sm shrink-0" @click="store.shownRun = null">
             <template #icon><i-mdi:close width="100%" height="100%" /></template>
           </Button>
         </div>
@@ -77,16 +77,16 @@
       <CuiFloatingButtonGroup :offset="fabRight" :style="{ zIndex: 15 }">
         <CuiEditBar
           :open="editing"
-          :label="hasChanges ? t('components.edit_bar.unsaved') : undefined"
+          :label="hasChanges ? t('common.state.unsaved') : undefined"
           discardable
-          :done-label="t('views.automation.save')"
+          :done-label="t('common.action.save')"
           :done-disabled="!hasChanges"
           @done="onSave"
           @discard="discardEdit"
         >
           <CuiFloatingButton
             v-if="hasManualTrigger"
-            :tooltip-props="{ value: t('views.automation.run') }"
+            :tooltip-props="{ value: t('automations.editor.run') }"
             :button-props="{ severity: 'secondary', disabled: isNew || hasChanges }"
             :icon="PlayIcon"
             :icon-props="{ width: '100%', height: '100%' }"
@@ -94,7 +94,7 @@
           />
           <CuiFloatingButton
             v-if="assistantReady"
-            :tooltip-props="{ value: t('views.automation.draft') }"
+            :tooltip-props="{ value: t('automations.draft.title') }"
             :button-props="{ severity: 'secondary' }"
             :icon="SparklesIcon"
             :icon-props="{ width: '100%', height: '100%' }"
@@ -102,7 +102,7 @@
           />
           <CuiFloatingButton
             tonal
-            :tooltip-props="{ value: t('views.automation.add_step') }"
+            :tooltip-props="{ value: t('automations.editor.add_step') }"
             :button-props="{ severity: 'secondary', 'aria-expanded': smBreakpoint ? showMobilePalette : paletteOpen }"
             :icon="PlusIcon"
             :icon-props="{ width: '100%', height: '100%' }"
@@ -111,7 +111,7 @@
         </CuiEditBar>
         <template v-if="!editing || verticalBars">
           <CuiFloatingButton
-            :tooltip-props="{ value: t('views.automation.export_blueprint') }"
+            :tooltip-props="{ value: t('automations.blueprint.export') }"
             :button-props="{ severity: 'secondary', disabled: isNew }"
             :icon="ShareIcon"
             :icon-props="{ width: '100%', height: '100%' }"
@@ -119,14 +119,14 @@
           />
           <CuiFloatingButton
             v-if="hasManualTrigger"
-            :tooltip-props="{ value: t('views.automation.run') }"
+            :tooltip-props="{ value: t('automations.editor.run') }"
             :button-props="{ severity: 'secondary', disabled: isNew || hasChanges }"
             :icon="PlayIcon"
             :icon-props="{ width: '100%', height: '100%' }"
             @click="onRun"
           />
           <CuiFloatingButton
-            :tooltip-props="{ value: t('components.form.button.edit') }"
+            :tooltip-props="{ value: t('common.action.edit') }"
             :button-props="{ severity: 'secondary', disabled: editing }"
             :icon="PencilIcon"
             :icon-props="{ width: '100%', height: '100%' }"
@@ -135,7 +135,7 @@
         </template>
       </CuiFloatingButtonGroup>
 
-      <CuiBottomSheet v-model="showMobilePalette" :lowered="paletteLowered" :title="t('views.automation.add_step')">
+      <CuiBottomSheet v-model="showMobilePalette" :lowered="paletteLowered" :title="t('automations.editor.add_step')">
         <CuiAutomationNodePalette mode="click" @node-click="onMobileAddNode" @drag-start="paletteLowered = true" @drag-end="onPaletteDragEnd" />
       </CuiBottomSheet>
     </template>
@@ -144,7 +144,7 @@
       <ProgressSpinner class="!w-8 !h-8" stroke-width="5" />
     </div>
 
-    <CuiEmptyState v-else :title="t('views.automations.not_found')" :hint="t('views.automations.not_found_hint')">
+    <CuiEmptyState v-else :title="t('automations.page.not_found')" :hint="t('automations.page.not_found_hint')">
       <template #icon>
         <i-material-symbols:automation />
       </template>
@@ -165,6 +165,7 @@ import { AutomationsQuery, getAutomationRunsFn } from '@/api/routes/automations.
 import { getSensorFn } from '@/api/routes/sensors.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
 import { stripBlueprintSecrets } from '@/common/automationBlueprint.js';
+import { formatTimeWithSeconds } from '@/common/format.js';
 import { randomLetter } from '@/common/utils.js';
 import CuiAutomationCanvas from '@/components/CuiAutomation/CuiAutomationCanvas.vue';
 import CuiAutomationNodeConfig from '@/components/CuiAutomation/CuiAutomationNodeConfig.vue';
@@ -287,7 +288,7 @@ useIntervalFn(async () => {
 function loadNewDraft() {
   draft.value = {
     _id: randomLetter(12),
-    name: t('views.automation.untitled'),
+    name: t('automations.editor.untitled'),
     enabled: false,
     nodes: [],
     edges: [],
@@ -313,7 +314,7 @@ async function prefillSensorFlow(sensorId: string) {
   const [trigger, condition, action] = [randomLetter(12), randomLetter(12), randomLetter(12)];
   draft.value = {
     ...draft.value,
-    name: t('views.automation.sensor_notification', { sensor: name }),
+    name: t('automations.editor.sensor_notification', { sensor: name }),
     nodes: [
       { id: trigger, type: 'trigger-sensor', position: { x: 0, y: 0 }, data: { type: 'trigger-sensor', sensorId, sensorType, properties: [state.property] } },
       {
@@ -370,7 +371,7 @@ async function toggleEnabled() {
     await patchFlow({ id: draft.value._id, data: { enabled: draft.value.enabled } });
   } catch {
     draft.value.enabled = !draft.value.enabled;
-    toast.add({ severity: 'error', detail: t('views.automation.save_failed'), life: 3000 });
+    toast.add({ severity: 'error', detail: t('automations.editor.save_failed'), life: 3000 });
   }
 }
 
@@ -383,9 +384,9 @@ function markDirty() {
 function openDraftDialog() {
   dialog.openComponentDialog<CuiAutomationDraftDialogProps>(CuiAutomationDraftDialog, {
     data: {
-      title: t('views.automation.draft'),
+      title: t('automations.draft.title'),
       contentProps: { onDraft: applyDraft },
-      confirmText: t('views.automation.draft_create'),
+      confirmText: t('automations.draft.create'),
     },
   });
 }
@@ -404,15 +405,15 @@ function applyDraft(result: AutomationDraft) {
     return { ...edge, id: `e-${source}-${edge.sourceHandle ?? 'out'}-${target}`, source, target };
   }) as AutomationEdge[];
 
-  if (draft.value && draft.value.name === t('views.automation.untitled')) draft.value.name = result.name;
+  if (draft.value && draft.value.name === t('automations.editor.untitled')) draft.value.name = result.name;
   canvasRef.value?.replaceAll(nodes, edges);
-  toast.add({ severity: 'success', detail: t('views.automation.draft_added'), life: 5000 });
+  toast.add({ severity: 'success', detail: t('automations.draft.added'), life: 5000 });
 }
 
 function openRunHistory() {
   dialog.openComponentDialog(CuiAutomationRunsDialog, {
     data: {
-      title: t('views.automations.run_history'),
+      title: t('common.section.history'),
       contentProps: { flowId: flowId.value },
       hideConfirmButton: true,
     },
@@ -495,10 +496,10 @@ async function onSave() {
           }
         }
       }
-      toast.add({ severity: 'success', detail: t('views.automation.saved'), life: 3000 });
+      toast.add({ severity: 'success', detail: t('automations.editor.saved'), life: 3000 });
     }
   } catch {
-    toast.add({ severity: 'error', detail: t('views.automation.save_failed'), life: 3000 });
+    toast.add({ severity: 'error', detail: t('automations.editor.save_failed'), life: 3000 });
   }
 }
 
@@ -520,13 +521,13 @@ function onNodeSelect(nodeId: string | null) {
     if (!node) return;
 
     const def = node.type ? getNodeDefinition(node.type) : undefined;
-    const label = def ? t(def.labelKey) : 'Node';
+    const label = def ? t(def.labelKey) : t('automations.editor.node');
 
     const selectedId = node.id;
     dialog.openComponentDialog<CuiAutomationMobileNodeConfigProps>(CuiAutomationMobileNodeConfig, {
       data: {
         title: label,
-        confirmText: t('views.automation.delete_node'),
+        confirmText: t('common.action.delete'),
         confirmButtonProps: { severity: 'danger' },
         contentProps: { node: { id: node.id, type: node.type, data: node.data! } },
       },
@@ -584,11 +585,11 @@ async function onRun() {
     if (result?.output && Object.keys(result.output).length > 0) {
       store.lastOutput = result.output;
     }
-    toast.add({ severity: 'success', detail: t('views.automation.triggered'), life: 3000 });
+    toast.add({ severity: 'success', detail: t('automations.editor.triggered'), life: 3000 });
     const runs = await getAutomationRunsFn({ id: draft.value._id }).catch(() => undefined);
     store.shownRun = runs?.[0] ?? null;
   } catch {
-    toast.add({ severity: 'error', detail: t('views.automation.trigger_failed'), life: 3000 });
+    toast.add({ severity: 'error', detail: t('automations.editor.trigger_failed'), life: 3000 });
   }
 }
 
@@ -611,9 +612,9 @@ function onExportBlueprint() {
 function confirmClearFlow() {
   dialog.openTextDialog({
     data: {
-      title: t('views.automation.clear'),
-      contentText: t('views.automation.clear_confirm'),
-      confirmText: t('views.automation.clear'),
+      title: t('common.action.clear'),
+      contentText: t('automations.editor.clear_confirm'),
+      confirmText: t('common.action.clear'),
       confirmButtonProps: { severity: 'danger' },
     },
     onConfirm: async () => {
@@ -633,9 +634,9 @@ function confirmDeleteFlow() {
   const id = draft.value._id;
   dialog.openTextDialog({
     data: {
-      title: t('views.automations.delete'),
-      contentText: t('views.automations.delete_confirm'),
-      confirmText: t('views.automations.delete'),
+      title: t('automations.delete.action'),
+      contentText: t('automations.delete.confirm'),
+      confirmText: t('automations.delete.action'),
       confirmButtonProps: { severity: 'danger' },
     },
     onConfirm: async () => {
@@ -694,9 +695,9 @@ onBeforeRouteLeave((to) => {
   if (!hasChanges.value || leaveConfirmed) return true;
   dialog.openTextDialog({
     data: {
-      title: t('views.automation.unsaved_title'),
-      contentText: t('views.automation.unsaved_message'),
-      confirmText: t('views.automation.discard'),
+      title: t('automations.editor.unsaved_title'),
+      contentText: t('automations.editor.unsaved_message'),
+      confirmText: t('common.action.discard'),
       confirmButtonProps: { severity: 'danger' },
     },
     onConfirm: async () => {

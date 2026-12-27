@@ -1,22 +1,22 @@
 <template>
   <div v-if="hasChoice">
-    <span class="card-title">{{ $t('views.settings.recordings.slots_title') }}</span>
+    <span class="card-title">{{ $t('nvr.license.slots') }}</span>
     <Card class="cui-card">
       <template #content>
         <div class="flex flex-col gap-4">
-          <span class="text-sm">{{ $t('views.settings.recordings.slots_info') }}</span>
+          <span class="text-sm">{{ $t('nvr.license.slots_hint') }}</span>
 
           <div class="flex max-h-96 flex-col divide-y divide-(--border-color) overflow-y-auto pr-2">
             <div v-for="(cameraId, index) in order" :key="cameraId" class="flex items-center gap-3 py-2 text-sm">
               <span class="min-w-0 flex-1 truncate font-medium text-color">{{ cameraNames.get(cameraId) ?? cameraId }}</span>
               <Tag
                 :severity="index < slotCount ? 'success' : 'warn'"
-                :value="index < slotCount ? $t('views.settings.recordings.slot_used') : $t('views.settings.recordings.slot_waiting')"
+                :value="index < slotCount ? $t('nvr.license.slot_used') : $t('nvr.license.slot_waiting')"
                 class="text-[10px] shrink-0"
               />
               <div class="flex shrink-0">
                 <Button
-                  v-tooltip.top="{ value: $t('views.settings.recordings.slot_move_top') }"
+                  v-tooltip.top="{ value: $t('nvr.license.move_top') }"
                   type="button"
                   severity="secondary"
                   text
@@ -30,7 +30,7 @@
                   </template>
                 </Button>
                 <Button
-                  v-tooltip.top="{ value: $t('views.settings.recordings.slot_move_up') }"
+                  v-tooltip.top="{ value: $t('nvr.license.move_up') }"
                   type="button"
                   severity="secondary"
                   text
@@ -44,7 +44,7 @@
                   </template>
                 </Button>
                 <Button
-                  v-tooltip.top="{ value: $t('views.settings.recordings.slot_move_down') }"
+                  v-tooltip.top="{ value: $t('nvr.license.move_down') }"
                   type="button"
                   severity="secondary"
                   text

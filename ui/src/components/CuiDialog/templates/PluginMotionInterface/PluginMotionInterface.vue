@@ -1,6 +1,6 @@
 <template>
   <div>
-    <video ref="videoPlayerRef" controls class="max-w-full max-h-[60vh] w-auto mx-auto">Your browser does not support the video tag.</video>
+    <video ref="videoPlayerRef" controls class="max-w-full max-h-[60vh] w-auto mx-auto">{{ $t('detection.test.video_unsupported') }}</video>
   </div>
 </template>
 

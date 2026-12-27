@@ -1,7 +1,7 @@
 <template>
   <Form ref="formRef" class="flex flex-col gap-6" :validation-schema="schema" :initial-values="viewForm">
     <Field v-slot="{ field, errors }" v-model.trim="viewForm.name" name="name" as="div" class="flex flex-col field-gap">
-      <label for="name" class="cui-label">{{ $t('components.form.label.name') }}</label>
+      <label for="name" class="cui-label">{{ $t('common.field.name') }}</label>
       <InputGroup>
         <InputText v-bind="field" :invalid="errors.length > 0" :loading="isLoading" type="text" />
       </InputGroup>
@@ -15,11 +15,11 @@
 
     <div class="flex flex-col gap-6 justify-center">
       <Transition name="fade">
-        <span v-if="noViewSelected" class="text-red-500 text-center mb-5">{{ $t('components.form.error.no_view_selected') }}</span>
+        <span v-if="noViewSelected" class="text-red-500 text-center mb-5">{{ $t('live.view.size_required') }}</span>
       </Transition>
 
       <div class="md:max-h-[450px] overflow-y-auto">
-        <label class="block cui-label mb-3">{{ $t('components.form.label.views') }}</label>
+        <label class="block cui-label mb-3">{{ $t('live.view.size') }}</label>
         <div class="view-select-container">
           <div v-for="i in availableViews" :key="i" class="view-select-item w-full" @click="viewForm.viewSize = i">
             <div class="view-select-item-icon w-full p-3" :class="{ 'selected-view': viewForm.viewSize === i }">
@@ -27,7 +27,7 @@
             </div>
 
             <span class="view-select-item-label text-muted mt-3 px-2 py-1 cui-rounded-corners" :class="{ 'selected-view-label': viewForm.viewSize === i }">{{
-              $t('views.camview.camera_count', { count: i }, i)
+              $t('cameras.page.count', { count: i })
             }}</span>
           </div>
         </div>
@@ -67,8 +67,8 @@ const schema = userPreferencesCamviewViewsLayoutSchema.extend({
   name: z
     .string()
     .trim()
-    .min(1, t('components.form.error.name_required'))
-    .refine((name) => isEditing.value || !views.value.some((view) => view.name === name), t('components.form.error.view_name_taken')),
+    .min(1, t('live.view.name_required'))
+    .refine((name) => isEditing.value || !views.value.some((view) => view.name === name), t('live.view.name_taken')),
 });
 
 const isLoading = computed(() => Boolean(dialogRefProps.loading?.value));

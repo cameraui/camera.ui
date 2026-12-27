@@ -19,11 +19,16 @@ export function useSensorSettings(sensor: () => ReactiveSensor<object>) {
     const configuration = sensorMeta(sensor().type)?.semantics?.configuration ?? [];
     return toggles.value
       .filter((toggle) => toggle.value && !configuration.includes(toggle.property))
-      .map((toggle) => (te(`components.sensor_state.${toggle.property}`) ? t(`components.sensor_state.${toggle.property}`) : toggle.label));
+      .map((toggle) => (te(stateKey(toggle.property)) ? t(stateKey(toggle.property)) : toggle.label));
   });
 
+  // only a few flags have words of their own
+  function stateKey(property: string): string {
+    return `sensor_states.${sensor().type}.${property}`;
+  }
+
   function propertyLabel(property: string): string {
-    return t(`components.automation_nodes.${sensorPropertyLabelKey(sensor().type, property)}`);
+    return t(sensorPropertyLabelKey(sensor().type, property));
   }
 
   function choices(property: string): TileOption[] {

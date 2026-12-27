@@ -54,21 +54,21 @@ export function useMeasurement(sensor: () => ReactiveSensor<object>) {
   });
 
   const word = computed(() => {
-    if (isAirQuality) return level.value < 0 ? undefined : t(`components.automation_nodes.${type}_state_${AIR_LEVELS[level.value]}`);
-    if (charging.value && SHOWN_CHARGING.has(charging.value)) return t(`components.automation_nodes.${type}_state_${charging.value.toLowerCase()}`);
-    if (low.value) return t('components.sensor_tile.battery_low');
-    return zone.value?.word ? t(`components.sensor_tile.${zone.value.word}`) : undefined;
+    if (isAirQuality) return level.value < 0 ? undefined : t(`sensor_states.${type}.${AIR_LEVELS[level.value]}`);
+    if (charging.value && SHOWN_CHARGING.has(charging.value)) return t(`sensor_states.${type}.${charging.value.toLowerCase()}`);
+    if (low.value) return t('sensor_states.battery.low');
+    return zone.value?.word ? t(`sensor_states.${type}.${zone.value.word}`) : undefined;
   });
   const caption = computed(() => (isAirQuality && readingProperty.value ? [propertyLabel(readingProperty.value), word.value].filter(Boolean).join(' · ') : word.value));
-  const cardState = computed(() => (sensor().online.value ? (word.value ?? '--') : t('connection.offline')));
-  const headline = computed(() => (sensor().online.value ? t(`components.camera_options.sensor_type_${type}`) : t('connection.offline')));
+  const cardState = computed(() => (sensor().online.value ? (word.value ?? '--') : t('common.state.offline')));
+  const headline = computed(() => (sensor().online.value ? t(`sensor_types.type.${type}`) : t('common.state.offline')));
 
   const zoneViews = computed<MeasurementZoneView[] | undefined>(() => {
     if (!scale?.zones) return undefined;
     let from = 0;
     return scale.zones.map((entry) => {
       const to = scaleRatio(entry.upTo, scale);
-      const view = { from, to, color: zoneColor(entry), label: entry.word && t(`components.sensor_tile.${entry.word}`), active: entry === zone.value };
+      const view = { from, to, color: zoneColor(entry), label: entry.word && t(`sensor_states.${type}.${entry.word}`), active: entry === zone.value };
       from = to;
       return view;
     });

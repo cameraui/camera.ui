@@ -10,9 +10,9 @@
   >
     <div class="flex h-full min-h-0 flex-col" :style="{ width: `${ASSISTANT_SIDEBAR_WIDTH}px` }">
       <div class="flex items-center gap-2 px-3 pt-3 pb-1">
-        <span class="pl-1 text-sm font-semibold text-color">{{ $t('views.assistant.conversations') }}</span>
+        <span class="pl-1 text-sm font-semibold text-color">{{ $t('assistant.conversation.title') }}</span>
         <Button
-          v-tooltip.bottom="{ value: $t('views.assistant.new_conversation') }"
+          v-tooltip.bottom="{ value: $t('assistant.conversation.new') }"
           type="button"
           severity="secondary"
           text
@@ -26,7 +26,7 @@
         </Button>
         <Button
           v-if="collapsible"
-          v-tooltip.bottom="{ value: $t('views.assistant.hide_sidebar') }"
+          v-tooltip.bottom="{ value: $t('assistant.conversation.hide') }"
           type="button"
           severity="secondary"
           text
@@ -44,7 +44,7 @@
         <InputIcon>
           <i-carbon:search class="w-4 h-4" />
         </InputIcon>
-        <InputText v-model="search" :placeholder="$t('views.assistant.search_placeholder')" class="w-full" />
+        <InputText v-model="search" :placeholder="$t('assistant.conversation.search')" class="w-full" />
       </IconField>
 
       <div v-if="loading" class="flex justify-center py-6">
@@ -52,12 +52,12 @@
       </div>
 
       <div v-else-if="!groups.length" class="px-4 py-6 text-[13px] text-muted">
-        {{ search ? $t('views.assistant.no_matches') : $t('views.assistant.no_conversations') }}
+        {{ search ? $t('assistant.conversation.no_matches') : $t('assistant.conversation.empty') }}
       </div>
 
       <div v-else ref="listRef" class="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-3">
         <template v-for="group in groups" :key="group.key">
-          <span class="cui-assistant-group px-2 pt-3.5 pb-1 text-[11.5px] font-medium text-muted">{{ $t(`views.assistant.group_${group.key}`) }}</span>
+          <span class="cui-assistant-group px-2 pt-3.5 pb-1 text-[11.5px] font-medium text-muted">{{ $t(THREAD_GROUP_LABELS[group.key]) }}</span>
           <div
             v-for="thread in group.threads"
             :key="thread.id"
@@ -73,14 +73,7 @@
       </div>
 
       <div v-if="threads.length" class="cui-assistant-sidebar-foot px-3 pt-2">
-        <Button
-          severity="danger"
-          outlined
-          type="button"
-          class="cui-button-small w-full"
-          :label="$t('views.assistant.delete_all_conversations')"
-          @click="emit('deleteAll')"
-        />
+        <Button severity="danger" outlined type="button" class="cui-button-small w-full" :label="$t('assistant.conversation.delete_all')" @click="emit('deleteAll')" />
       </div>
     </div>
   </nav>
@@ -89,7 +82,7 @@
 <script setup lang="ts">
 import { groupThreads } from '@/common/assistantThreads.js';
 
-import { ASSISTANT_SIDEBAR_WIDTH } from './types.js';
+import { ASSISTANT_SIDEBAR_WIDTH, THREAD_GROUP_LABELS } from './types.js';
 
 import type { CuiAssistantSidebarEmits, CuiAssistantSidebarProps } from './types.js';
 

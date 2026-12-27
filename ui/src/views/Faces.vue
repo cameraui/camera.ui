@@ -2,7 +2,7 @@
   <div ref="reindexAnchorRef" class="flex flex-col">
     <div v-if="!phoneChrome" class="flex items-center justify-between">
       <h1 class="page-title">
-        {{ $t('views.faces.title') }}
+        {{ $t('common.noun.faces') }}
       </h1>
     </div>
 
@@ -12,12 +12,12 @@
 
     <CuiTopbarSlot v-if="faceStore.knownFaces.value.length" position="right">
       <Button
-        v-tooltip.bottom="$t('views.faces.rescan_events')"
+        v-tooltip.bottom="$t('faces.index.rescan')"
         severity="secondary"
         class="cui-button p-2 text-color"
         text
         rounded
-        :aria-label="$t('views.faces.rescan_events')"
+        :aria-label="$t('faces.index.rescan')"
         :loading="rescanning"
         @click="rescanFaces"
       >
@@ -43,7 +43,7 @@
     </template>
 
     <template v-else>
-      <CuiEmptyState v-if="!faceStore.isAvailable.value" :title="$t('views.faces.unavailable')" :hint="$t('views.faces.unavailable_hint')">
+      <CuiEmptyState v-if="!faceStore.isAvailable.value" :title="$t('faces.page.unavailable')" :hint="$t('recordings.page.plugin_not_running')">
         <template #icon>
           <i-mdi:face-recognition />
         </template>
@@ -51,8 +51,8 @@
 
       <CuiEmptyState
         v-else-if="!faceStore.knownFaces.value.length && !faceStore.unknownFaces.value.length && !faceStore.ignoredFaces.value.length"
-        :title="$t('views.faces.no_faces_yet')"
-        :hint="$t('views.faces.no_faces_yet_hint')"
+        :title="$t('faces.page.empty')"
+        :hint="$t('faces.page.empty_hint')"
       >
         <template #icon>
           <i-mdi:face-recognition />
@@ -62,7 +62,7 @@
       <template v-else>
         <section class="mb-6 p-px">
           <div class="flex items-center gap-2 mb-3">
-            <span class="card-title m-0!">{{ $t('views.faces.known_faces') }}</span>
+            <span class="card-title m-0!">{{ $t('faces.page.known') }}</span>
             <Badge size="small" class="rounded-full px-1.5" :value="String(faceStore.knownFaces.value.length)" />
           </div>
 
@@ -102,13 +102,13 @@
             </Transition>
           </div>
 
-          <div v-else class="text-muted text-sm">{{ $t('views.faces.no_known_faces') }}</div>
+          <div v-else class="text-muted text-sm">{{ $t('faces.page.known_empty') }}</div>
         </section>
 
         <section class="p-px">
           <div class="flex items-center justify-between mb-3">
             <span class="flex items-center gap-2">
-              <span class="card-title m-0!">{{ $t('views.faces.unknown_faces') }}</span>
+              <span class="card-title m-0!">{{ $t('faces.page.unknown') }}</span>
               <Badge size="small" class="rounded-full px-1.5" :value="String(faceStore.unknownFaces.value.length)" />
             </span>
           </div>
@@ -146,16 +146,16 @@
                           </div>
                           <CuiFaceMarkBadge
                             v-if="marks.count"
-                            :text="$t('views.faces.card_marked', { count: marks.count }, marks.count)"
+                            :text="$t('faces.mark.harmful_count', { count: marks.count })"
                             :danger="marks.danger"
                             compact
                             class="absolute -top-1 -left-1"
                           />
                         </div>
                         <span class="flex flex-wrap items-center gap-x-2">
-                          <span class="font-medium">{{ cluster.faces.length }} {{ $t('views.faces.faces_in_cluster') }}</span>
+                          <span class="font-medium">{{ $t('faces.assign.group_count', { count: cluster.faces.length }) }}</span>
                           <span v-if="marks.count" class="text-xs" :class="marks.danger ? 'text-red-500' : 'text-amber-500'">
-                            {{ $t('views.faces.to_check', { count: marks.count }) }}
+                            {{ $t('faces.mark.to_check_count', { count: marks.count }) }}
                           </span>
                         </span>
                         <span v-if="!selectionMode" class="ml-auto mr-2 cui-entry-tools" @click.stop>
@@ -223,7 +223,7 @@
                           </div>
                           <CuiFaceMarkBadge
                             v-if="ungroupedMarks.count"
-                            :text="$t('views.faces.card_marked', { count: ungroupedMarks.count }, ungroupedMarks.count)"
+                            :text="$t('faces.mark.harmful_count', { count: ungroupedMarks.count })"
                             :danger="ungroupedMarks.danger"
                             compact
                             class="absolute -top-1 -left-1"
@@ -231,13 +231,13 @@
                         </div>
                         <span class="flex flex-col">
                           <span class="flex items-center gap-2 font-medium">
-                            {{ $t('views.faces.ungrouped') }}
+                            {{ $t('faces.assign.ungrouped') }}
                             <Badge size="small" class="rounded-full px-1.5" severity="secondary" :value="String(clustered.ungrouped.length)" />
                             <span v-if="ungroupedMarks.count" class="text-xs font-normal" :class="ungroupedMarks.danger ? 'text-red-500' : 'text-amber-500'">
-                              {{ $t('views.faces.to_check', { count: ungroupedMarks.count }) }}
+                              {{ $t('faces.mark.to_check_count', { count: ungroupedMarks.count }) }}
                             </span>
                           </span>
-                          <span class="text-muted text-sm font-normal">{{ $t('views.faces.ungrouped_hint') }}</span>
+                          <span class="text-muted text-sm font-normal">{{ $t('faces.assign.ungrouped_hint') }}</span>
                         </span>
                         <span v-if="!selectionMode" class="ml-auto mr-2 cui-entry-tools" @click.stop>
                           <CuiEntryMore @click="entryMenu.openFrom" />
@@ -285,10 +285,10 @@
                         </div>
                         <span class="flex flex-col">
                           <span class="flex items-center gap-2 font-medium">
-                            {{ $t('views.faces.ignored_faces') }}
+                            {{ $t('faces.ignore.title') }}
                             <Badge size="small" class="rounded-full px-1.5" severity="secondary" :value="String(faceStore.ignoredFaces.value.length)" />
                           </span>
-                          <span class="text-muted text-sm font-normal">{{ $t('views.faces.ignored_hint') }}</span>
+                          <span class="text-muted text-sm font-normal">{{ $t('faces.ignore.hint') }}</span>
                         </span>
                       </span>
                     </AccordionHeader>
@@ -318,7 +318,7 @@
           </div>
 
           <div v-if="!faceStore.unknownFaces.value.length && !faceStore.ignoredFaces.value.length" class="text-muted text-sm">
-            {{ $t('views.faces.no_unknown_faces') }}
+            {{ $t('faces.page.unknown_empty') }}
           </div>
         </section>
       </template>
@@ -338,10 +338,10 @@
         :disabled="reindexStatus?.running"
         :label="
           reindexChecking
-            ? $t('views.faces.reindex.checking')
+            ? $t('faces.index.checking')
             : reindexStatus?.running
-              ? $t('views.faces.reindex.progress', { done: reindexStatus.done, total: reindexStatus.total })
-              : $t('views.faces.reindex.button')
+              ? $t('faces.index.progress', { done: reindexStatus.done, total: reindexStatus.total })
+              : $t('faces.index.title')
         "
         @click="openReindexDialog"
       >
@@ -357,14 +357,14 @@
         v-if="selectionMode || allUnknownFaces.length"
         v-model:open="selectionMode"
         :count="selectedIds.size"
-        :label="$t('views.faces.select')"
-        :close-label="$t('components.form.tooltip.cancel_selection')"
+        :label="$t('faces.page.select_pictures')"
+        :close-label="$t('common.action.cancel_selection')"
         @select-all="!allSelected && toggleSelectAll()"
         @delete="selectedIds.size && bulkDiscard()"
       >
         <CuiFloatingButton
           v-if="selectedIds.size"
-          :tooltip-props="{ value: $t('views.faces.discard') }"
+          :tooltip-props="{ value: $t('common.action.discard') }"
           :button-props="{ severity: 'danger', disabled: bulkBusy }"
           :icon="TrashIcon"
           :icon-props="{ width: '100%', height: '100%' }"
@@ -372,7 +372,7 @@
         />
         <CuiFloatingButton
           v-if="selectedIds.size"
-          :tooltip-props="{ value: $t('views.faces.ignore') }"
+          :tooltip-props="{ value: $t('faces.ignore.action') }"
           :button-props="{ severity: 'secondary', disabled: bulkBusy }"
           :icon="IgnoreIcon"
           :icon-props="{ width: '100%', height: '100%' }"
@@ -380,7 +380,7 @@
         />
         <CuiFloatingButton
           v-if="selectedClusteredIds.length"
-          :tooltip-props="{ value: $t('views.faces.remove_from_cluster') }"
+          :tooltip-props="{ value: $t('faces.assign.remove_from_group') }"
           :button-props="{ severity: 'secondary', disabled: bulkBusy }"
           :icon="RemoveIcon"
           :icon-props="{ width: '100%', height: '100%' }"
@@ -388,14 +388,14 @@
         />
         <CuiFloatingButton
           v-if="selectedIds.size"
-          :tooltip-props="{ value: $t('views.faces.assign') }"
+          :tooltip-props="{ value: $t('faces.assign.action') }"
           :button-props="{ severity: 'secondary', disabled: bulkBusy }"
           :icon="AssignIcon"
           :icon-props="{ width: '100%', height: '100%' }"
           @click="promptAssignSelected"
         />
         <CuiFloatingButton
-          :tooltip-props="{ value: allSelected ? $t('components.form.tooltip.deselect_all') : $t('components.form.tooltip.select_all') }"
+          :tooltip-props="{ value: allSelected ? $t('common.action.deselect_all') : $t('common.action.select_all') }"
           :button-props="{ severity: allSelected ? 'primary' : 'secondary' }"
           :icon="SelectAllIcon"
           :icon-props="{ width: '100%', height: '100%' }"
@@ -404,14 +404,14 @@
       </CuiFabMenu>
       <CuiFloatingButton
         v-if="!phoneChrome && faceStore.knownFaces.value.length"
-        :tooltip-props="{ value: $t('views.faces.rescan_events') }"
+        :tooltip-props="{ value: $t('faces.index.rescan') }"
         :button-props="{ severity: 'secondary', disabled: rescanning }"
         :icon="rescanning ? SpinnerIcon : RescanIcon"
         :icon-props="{ width: '100%', height: '100%' }"
         @click="rescanFaces"
       />
       <CuiFloatingButton
-        :tooltip-props="{ value: $t('views.faces.add_face') }"
+        :tooltip-props="{ value: $t('faces.upload.title') }"
         :button-props="{ class: 'text-white' }"
         :icon="PlusIcon"
         :icon-props="{ width: '30px', height: '30px' }"
@@ -539,26 +539,26 @@ function faceMenuItems(entry: HTMLElement): MenuItem[] {
     const known = faceStore.knownFaces.value.find((face) => face.name === person);
     if (!known) return [];
     return [
-      { key: 'open', label: t('views.faces.open_person'), icon: OpenIcon, onClick: () => openKnownFaceDetail(known) },
-      { key: 'delete', label: t('views.faces.delete_person'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => confirmDeletePerson(known) },
+      { key: 'open', label: t('common.action.open'), icon: OpenIcon, onClick: () => openKnownFaceDetail(known) },
+      { key: 'delete', label: t('faces.person.delete'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => confirmDeletePerson(known) },
     ];
   }
   const ignored = faceStore.ignoredFaces.value.find((face) => face.id === id);
   if (ignored) {
     return [
-      { key: 'restore', label: t('views.faces.restore'), icon: RestoreIcon, onClick: () => restoreFace(ignored) },
-      { key: 'discard', label: t('views.faces.discard'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => discardIgnoredFace(ignored) },
+      { key: 'restore', label: t('common.action.restore'), icon: RestoreIcon, onClick: () => restoreFace(ignored) },
+      { key: 'discard', label: t('common.action.discard'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => discardIgnoredFace(ignored) },
     ];
   }
   const cluster = clustered.value.clusters.find((item) => item.faces.some((face) => face.id === id));
   const face = (cluster?.faces ?? clustered.value.ungrouped).find((item) => item.id === id);
   if (!face) return [];
   return [
-    { key: 'assign', label: t('views.faces.assign'), icon: AssignIcon, onClick: () => promptAssignSingle(face) },
-    { key: 'remove', label: t('views.faces.remove_from_cluster'), icon: RemoveIcon, hide: !cluster, onClick: () => removeFromCluster(face) },
-    { key: 'ignore', label: t('views.faces.ignore'), icon: IgnoreIcon, onClick: () => ignoreFace(face) },
-    { key: 'select', label: t('components.form.button.select'), icon: CheckCircleIcon, onClick: () => selectFace(face) },
-    { key: 'discard', label: t('views.faces.discard'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => discardFace(face) },
+    { key: 'assign', label: t('faces.assign.action'), icon: AssignIcon, onClick: () => promptAssignSingle(face) },
+    { key: 'remove', label: t('faces.assign.remove_from_group'), icon: RemoveIcon, hide: !cluster, onClick: () => removeFromCluster(face) },
+    { key: 'ignore', label: t('faces.ignore.action'), icon: IgnoreIcon, onClick: () => ignoreFace(face) },
+    { key: 'select', label: t('common.action.select'), icon: CheckCircleIcon, onClick: () => selectFace(face) },
+    { key: 'discard', label: t('common.action.discard'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => discardFace(face) },
   ];
 }
 
@@ -570,15 +570,15 @@ function selectFace(face: UnknownFace) {
 function confirmDeletePerson(face: FaceProfile) {
   dialog.openTextDialog({
     data: {
-      title: t('views.faces.delete_person'),
-      contentText: t('views.faces.delete_person_message', { name: face.name }),
-      confirmText: t('views.faces.delete_person'),
+      title: t('faces.person.delete'),
+      contentText: t('faces.person.delete_confirm', { name: face.name }),
+      confirmText: t('faces.person.delete'),
       confirmButtonProps: { severity: 'danger' },
     },
     onConfirm: async () => {
       try {
         await faceStore.deleteFace(face.name);
-        toast.add({ severity: 'success', detail: t('views.faces.person_deleted'), life: 3000 });
+        toast.add({ severity: 'success', detail: t('faces.person.deleted'), life: 3000 });
         await faceStore.refresh(true);
       } catch (err) {
         toast.add({ severity: 'error', detail: err, life: 3000 });
@@ -591,17 +591,17 @@ function clusterMenuItems(entry: HTMLElement): MenuItem[] {
   const id = entry.dataset.clusterId;
   if (id === UNGROUPED) {
     return [
-      { key: 'select', label: t('components.form.button.select'), icon: CheckCircleIcon, onClick: () => selectGroup(clustered.value.ungrouped) },
-      { key: 'discard', label: t('views.faces.discard'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => clearUngrouped() },
+      { key: 'select', label: t('common.action.select'), icon: CheckCircleIcon, onClick: () => selectGroup(clustered.value.ungrouped) },
+      { key: 'discard', label: t('common.action.discard'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => clearUngrouped() },
     ];
   }
   const cluster = clustered.value.clusters.find((item) => item.clusterId === id);
   if (!cluster) return [];
   return [
-    { key: 'assign', label: t('views.faces.assign_cluster'), icon: AssignIcon, onClick: () => onAssignCluster(cluster, '__new__') },
-    { key: 'ignore', label: t('views.faces.ignore_cluster'), icon: IgnoreIcon, onClick: () => ignoreCluster(cluster) },
-    { key: 'select', label: t('components.form.button.select'), icon: CheckCircleIcon, onClick: () => selectGroup(cluster.faces) },
-    { key: 'discard', label: t('views.faces.discard'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => skipCluster(cluster) },
+    { key: 'assign', label: t('faces.assign.group'), icon: AssignIcon, onClick: () => onAssignCluster(cluster, '__new__') },
+    { key: 'ignore', label: t('faces.ignore.group'), icon: IgnoreIcon, onClick: () => ignoreCluster(cluster) },
+    { key: 'select', label: t('common.action.select'), icon: CheckCircleIcon, onClick: () => selectGroup(cluster.faces) },
+    { key: 'discard', label: t('common.action.discard'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => skipCluster(cluster) },
   ];
 }
 
@@ -625,9 +625,9 @@ async function rescanFaces() {
   try {
     const updated = await faceStore.rescanFaces();
     if (updated > 0) {
-      toast.add({ severity: 'success', detail: t('views.faces.rescan_complete', { count: updated }), life: 3000 });
+      toast.add({ severity: 'success', detail: t('faces.index.rescanned_count', { count: updated }), life: 3000 });
     } else {
-      toast.add({ severity: 'info', detail: t('views.faces.rescan_no_matches'), life: 3000 });
+      toast.add({ severity: 'info', detail: t('faces.index.rescan_empty'), life: 3000 });
     }
   } catch (err) {
     toast.add({ severity: 'error', detail: err, life: 3000 });
@@ -653,7 +653,7 @@ async function openKnownFaceDetail(face: FaceProfile) {
             const at = images.value.findIndex((img) => img.id === image.id);
             if (at >= 0) images.value.splice(at, 1);
             applyMarks(images.value, await faceStore.listFaceImageMeta(face.name));
-            toast.add({ severity: 'success', detail: t('views.faces.image_removed'), life: 3000 });
+            toast.add({ severity: 'success', detail: t('faces.person.picture_removed'), life: 3000 });
             await faceStore.refresh(true);
           } catch (err) {
             toast.add({ severity: 'error', detail: err, life: 3000 });
@@ -662,7 +662,7 @@ async function openKnownFaceDetail(face: FaceProfile) {
         onDeletePerson: async () => {
           try {
             await faceStore.deleteFace(face.name);
-            toast.add({ severity: 'success', detail: t('views.faces.person_deleted'), life: 3000 });
+            toast.add({ severity: 'success', detail: t('faces.person.deleted'), life: 3000 });
             dialogRef.close();
             await faceStore.refresh(true);
           } catch (err) {
@@ -670,7 +670,7 @@ async function openKnownFaceDetail(face: FaceProfile) {
           }
         },
       },
-      confirmText: t('views.faces.delete_person'),
+      confirmText: t('faces.person.delete'),
       confirmButtonProps: { severity: 'danger' },
     },
   });
@@ -720,9 +720,9 @@ function applyMarks(images: FaceDetailFaceImage[], meta: FaceImageData[]) {
 function openReindexDialog(): void {
   dialog.openComponentDialog(FacesReindexDialog, {
     data: {
-      title: t('views.faces.reindex.title'),
+      title: t('faces.index.title'),
       contentProps: {},
-      confirmText: t('views.faces.reindex.start'),
+      confirmText: t('search.index.start'),
     },
   });
 }
@@ -730,12 +730,12 @@ function openReindexDialog(): void {
 function openUploadDialog() {
   dialog.openComponentDialog(FaceUploadDialog, {
     data: {
-      title: t('views.faces.add_face'),
-      confirmText: t('views.faces.enroll'),
+      title: t('faces.upload.title'),
+      confirmText: t('faces.upload.action'),
       contentProps: {
         onEnroll: async (name: string, imageData: Uint8Array) => {
           await faceStore.enrollFace(name, imageData);
-          toast.add({ severity: 'success', detail: t('views.faces.face_enrolled'), life: 3000 });
+          toast.add({ severity: 'success', detail: t('faces.upload.enrolled'), life: 3000 });
           await faceStore.refresh(true);
         },
       },
@@ -751,7 +751,7 @@ async function onAssignCluster(cluster: { faces: UnknownFace[] }, value: string)
   }
   try {
     await faceStore.enrollCluster(value, faceIds);
-    toast.add({ severity: 'success', detail: t('views.faces.face_assigned'), life: 3000 });
+    toast.add({ severity: 'success', detail: t('faces.assign.assigned'), life: 3000 });
   } catch (err) {
     toast.add({ severity: 'error', detail: err, life: 3000 });
   }
@@ -761,14 +761,14 @@ function promptNewPersonForCluster(faces: UnknownFace[]) {
   const faceIds = faces.map((f) => f.id);
   dialog.openComponentDialog(FaceNewPersonDialog, {
     data: {
-      title: t('views.faces.enter_person_name'),
-      confirmText: t('views.faces.enroll'),
+      title: t('faces.person.enter_name'),
+      confirmText: t('faces.upload.action'),
       contentProps: { knownNames: faceStore.knownFaces.value.map((f) => f.name), faces },
     },
     onConfirm: async (name: string) => {
       try {
         await faceStore.enrollCluster(name, faceIds);
-        toast.add({ severity: 'success', detail: t('views.faces.face_enrolled'), life: 3000 });
+        toast.add({ severity: 'success', detail: t('faces.upload.enrolled'), life: 3000 });
       } catch (err) {
         toast.add({ severity: 'error', detail: err, life: 3000 });
       }
@@ -803,7 +803,7 @@ async function removeFromCluster(face: UnknownFace) {
 async function ignoreFace(face: UnknownFace) {
   try {
     await faceStore.ignoreFaces([face.id]);
-    toast.add({ severity: 'success', detail: t('views.faces.face_ignored'), life: 3000 });
+    toast.add({ severity: 'success', detail: t('faces.ignore.ignored'), life: 3000 });
   } catch (err) {
     toast.add({ severity: 'error', detail: err, life: 3000 });
   }
@@ -812,7 +812,7 @@ async function ignoreFace(face: UnknownFace) {
 async function ignoreCluster(cluster: { clusterId: string }) {
   try {
     await faceStore.ignoreCluster(cluster.clusterId);
-    toast.add({ severity: 'success', detail: t('views.faces.face_ignored'), life: 3000 });
+    toast.add({ severity: 'success', detail: t('faces.ignore.ignored'), life: 3000 });
   } catch (err) {
     toast.add({ severity: 'error', detail: err, life: 3000 });
   }
@@ -825,7 +825,7 @@ async function bulkIgnore() {
   bulkBusy.value = true;
   try {
     await faceStore.ignoreFaces(ids);
-    toast.add({ severity: 'success', detail: t('views.faces.face_ignored'), life: 3000 });
+    toast.add({ severity: 'success', detail: t('faces.ignore.ignored'), life: 3000 });
     exitSelectionMode();
   } catch (err) {
     toast.add({ severity: 'error', detail: err, life: 3000 });
@@ -845,7 +845,7 @@ async function discardIgnoredFace(face: IgnoredFace) {
 async function restoreFace(face: IgnoredFace) {
   try {
     await faceStore.unignoreFaces([face.id]);
-    toast.add({ severity: 'success', detail: t('views.faces.face_restored'), life: 3000 });
+    toast.add({ severity: 'success', detail: t('faces.ignore.restored'), life: 3000 });
   } catch (err) {
     toast.add({ severity: 'error', detail: err, life: 3000 });
   }
@@ -854,14 +854,14 @@ async function restoreFace(face: IgnoredFace) {
 function promptAssignSingle(face: UnknownFace) {
   dialog.openComponentDialog(FaceNewPersonDialog, {
     data: {
-      title: t('views.faces.assign'),
-      confirmText: t('views.faces.enroll'),
+      title: t('faces.assign.action'),
+      confirmText: t('faces.upload.action'),
       contentProps: { knownNames: faceStore.knownFaces.value.map((f) => f.name), faces: [face] },
     },
     onConfirm: async (name: string) => {
       try {
         await faceStore.enrollFromEvent(name, face.id);
-        toast.add({ severity: 'success', detail: t('views.faces.face_assigned'), life: 3000 });
+        toast.add({ severity: 'success', detail: t('faces.assign.assigned'), life: 3000 });
         await faceStore.refresh(true);
       } catch (err) {
         toast.add({ severity: 'error', detail: err, life: 3000 });
@@ -877,15 +877,15 @@ function promptAssignSelected() {
 
   dialog.openComponentDialog(FaceNewPersonDialog, {
     data: {
-      title: t('views.faces.assign'),
-      confirmText: t('views.faces.enroll'),
+      title: t('faces.assign.action'),
+      confirmText: t('faces.upload.action'),
       contentProps: { knownNames: faceStore.knownFaces.value.map((f) => f.name), faces },
     },
     onConfirm: async (name: string) => {
       bulkBusy.value = true;
       try {
         await faceStore.enrollCluster(name, faceIds);
-        toast.add({ severity: 'success', detail: t('views.faces.face_assigned'), life: 3000 });
+        toast.add({ severity: 'success', detail: t('faces.assign.assigned'), life: 3000 });
         exitSelectionMode();
       } catch (err) {
         toast.add({ severity: 'error', detail: err, life: 3000 });
@@ -929,7 +929,7 @@ async function bulkDiscard() {
 async function clearUngrouped() {
   try {
     await faceStore.deleteUngroupedUnknownFaces();
-    toast.add({ severity: 'success', detail: t('views.faces.all_unknown_cleared'), life: 3000 });
+    toast.add({ severity: 'success', detail: t('faces.page.unknown_deleted'), life: 3000 });
   } catch (err) {
     toast.add({ severity: 'error', detail: err, life: 3000 });
   }

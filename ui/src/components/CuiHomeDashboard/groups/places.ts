@@ -57,9 +57,9 @@ export function temperatureText(value: number): string {
   return `${decimalText(value, 1)}°`;
 }
 
-export function rangeText(values: number[], unit: string): string | undefined {
+export function rangeText(values: number[], format: (value: number) => string): string | undefined {
   if (!values.length) return undefined;
   const low = Math.round(Math.min(...values));
   const high = Math.round(Math.max(...values));
-  return low === high ? `${low}${unit}` : `${low}–${high}${unit}`;
+  return low === high ? format(low) : `${low}–${format(high)}`;
 }

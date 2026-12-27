@@ -1,5 +1,5 @@
 <template>
-  <CuiTilePanel fit :icon :title="name" :state="t(`components.camera_options.sensor_type_${sensor.type}`)" :color :active="busy || error" :offline="!online">
+  <CuiTilePanel fit :icon :title="name" :state="t(`sensor_types.type.${sensor.type}`)" :color :active="busy || error" :offline="!online">
     <div class="flex flex-col items-center gap-4">
       <CuiRobotScene class="tile-art" :phase :lawn />
 

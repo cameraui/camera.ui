@@ -1,5 +1,5 @@
 import { NotificationsQuery } from '@/api/routes/notifications.js';
-import { formatDayTime } from '@/common/utils.js';
+import { formatDayTime } from '@/common/format.js';
 
 import type { NotificationMuteScope } from '@shared/types';
 
@@ -9,7 +9,7 @@ export function useNotificationMute() {
   const notificationsQuery = new NotificationsQuery();
   const notificationsSocket = useNotificationsSocket();
   const toast = useCuiToast();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const now = useNow({ scheduler: (tick) => useIntervalFn(tick, 30_000) });
 
   const { data: settings, refetch } = notificationsQuery.getSettingsQuery();
@@ -36,8 +36,8 @@ export function useNotificationMute() {
   }
 
   function muteLabel(key: 'muted_until' | 'camera_muted_until' | 'unmute_camera', until: number): string {
-    if (!Number.isFinite(until)) return t(`components.notification_mute.${key}_no_end`);
-    return t(`components.notification_mute.${key}`, { time: formatDayTime(until, locale.value) });
+    if (!Number.isFinite(until)) return t(`quick_actions.mute.${key}_no_end`);
+    return t(`quick_actions.mute.${key}`, { time: formatDayTime(until) });
   }
 
   function muteFor(minutes?: number, cameraIds?: string[]): void {

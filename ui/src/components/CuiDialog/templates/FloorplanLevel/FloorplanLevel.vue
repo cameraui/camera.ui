@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col gap-2 w-full">
-    <label for="floorplanLevelName" class="cui-label">{{ $t('components.form.label.name') }}</label>
-    <InputText id="floorplanLevelName" v-model="levelName" class="w-full" :placeholder="$t('views.floorplan.level_name_placeholder')" autofocus />
+    <label for="floorplanLevelName" class="cui-label">{{ $t('common.field.name') }}</label>
+    <InputText id="floorplanLevelName" v-model="levelName" class="w-full" :placeholder="$t('floorplan.level.name_placeholder')" autofocus />
   </div>
 </template>
 

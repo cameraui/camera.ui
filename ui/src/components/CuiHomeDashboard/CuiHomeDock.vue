@@ -14,7 +14,7 @@
         class="home-dock__items"
         :class="{ 'home-dock__items--editing': editing }"
         :style="inline ? itemsBleed : undefined"
-        :aria-label="t('views.home_dashboard.dock')"
+        :aria-label="t('home.dock.title')"
       >
         <CuiHomeDockItem
           v-for="item in rendered"
@@ -37,7 +37,7 @@
           class="home-dock__add"
           :class="{ 'home-dock__add--inline': inline }"
           :style="{ order: keys.length }"
-          :aria-label="t('views.home_dashboard.dock_add')"
+          :aria-label="t('home.dock.add')"
           @click="menuRef?.toggleMenu($event)"
         >
           <i-mdi:plus />
@@ -86,6 +86,7 @@ const { t } = useI18n();
 
 const HOLD_MS = 500;
 const REMOVE_OVERHANG_PX = 8;
+const POWER_GROUPS = { light: 'lights', climate: 'climate', media: 'media' } as const;
 
 const slotRef = useTemplateRef<HTMLDivElement>('slotRef');
 const listRef = useTemplateRef<HTMLElement>('listRef');
@@ -147,8 +148,8 @@ const available = computed(() => {
   items.set('cameras', {
     key: 'cameras',
     icon: HOME_ICONS.camera,
-    label: t('views.home_dashboard.dock_cameras'),
-    state: count ? t('views.home_dashboard.dock_camera_count', { count }, count) : t('views.home_dashboard.dock_none'),
+    label: t('common.noun.cameras'),
+    state: count ? t('cameras.page.count', { count }) : t('home.dock.none'),
     active: false,
   });
   return items;
@@ -201,8 +202,8 @@ async function dragOver(key: DBHomeDockKey, event: HomePoint) {
 }
 
 function dockItem({ key, icon }: HomeDockCategory, sensors: ReactiveSensor[]): HomeDockItem {
-  const label = t(`views.home_dashboard.dock_${key}`);
-  if (!sensors.length) return { key, label, icon, state: t('views.home_dashboard.dock_none'), active: false };
+  const label = t(`home.dock_category.${key}`);
+  if (!sensors.length) return { key, label, icon, state: t('home.dock.none'), active: false };
 
   if (key === 'security') {
     const system = sensors.find((sensor) => sensor.type === SensorType.SecuritySystem) ?? sensors[0];
@@ -222,18 +223,19 @@ function dockItem({ key, icon }: HomeDockCategory, sensors: ReactiveSensor[]): H
       key,
       label,
       icon,
-      state: count ? t('views.home_dashboard.dock_open', { count }) : t('views.home_dashboard.dock_closed'),
+      state: count ? t(`home_groups.${key}.count_open`, { count }) : t(`home_groups.${key}.all_closed`),
       active: count > 0,
       color: toneColor('warn'),
     };
   }
 
+  const group = POWER_GROUPS[key];
   const on = sensors.filter(isSensorActive);
   return {
     key,
     label,
     icon,
-    state: on.length ? t('views.home_dashboard.dock_on', { count: on.length }) : t('views.home_dashboard.dock_off'),
+    state: on.length ? t(`home_groups.${group}.count_on`, { count: on.length }) : t(`home_groups.${group}.all_off`),
     active: on.length > 0,
     color: on.length ? sensorToneColor(on[0].type, true) : undefined,
   };

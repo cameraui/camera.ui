@@ -19,7 +19,6 @@ export interface ActiveInstanceInfo {
 
 export interface RedirectInfo {
   sourceUrl: string;
-  instanceName: string;
 }
 
 export interface InstanceEntry {

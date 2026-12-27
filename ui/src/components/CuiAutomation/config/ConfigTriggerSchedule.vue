@@ -1,13 +1,13 @@
 <template>
   <div class="flex flex-col gap-4">
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.cron_expression') }}</label>
+      <label class="cui-label">{{ t('automation_triggers.schedule.cron_expression') }}</label>
       <InputText :model-value="data.cron" placeholder="0 * * * *" @update:model-value="update('cron', $event)" />
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('components.automation_nodes.trigger_schedule_desc') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_triggers.schedule.description') }}</Message>
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.cron_presets') }}</label>
+      <label class="cui-label">{{ t('automation_triggers.schedule.presets') }}</label>
       <div class="flex flex-wrap gap-1.5">
         <Button
           v-for="preset in presets"
@@ -33,11 +33,11 @@ const emit = defineEmits<ConfigNodeUpdateEmits>();
 const { t } = useI18n();
 
 const presets = [
-  { label: t('components.automation_nodes.cron_every_minute'), cron: '* * * * *' },
-  { label: t('components.automation_nodes.cron_every_5_min'), cron: '*/5 * * * *' },
-  { label: t('components.automation_nodes.cron_every_hour'), cron: '0 * * * *' },
-  { label: t('components.automation_nodes.cron_daily_midnight'), cron: '0 0 * * *' },
-  { label: t('components.automation_nodes.cron_daily_6am'), cron: '0 6 * * *' },
+  { label: t('automation_triggers.schedule.every_minute'), cron: '* * * * *' },
+  { label: t('automation_triggers.schedule.every_5_minutes'), cron: '*/5 * * * *' },
+  { label: t('automation_triggers.schedule.every_hour'), cron: '0 * * * *' },
+  { label: t('automation_triggers.schedule.daily_midnight'), cron: '0 0 * * *' },
+  { label: t('automation_triggers.schedule.daily_morning'), cron: '0 6 * * *' },
 ];
 
 function update(key: string, value: unknown) {

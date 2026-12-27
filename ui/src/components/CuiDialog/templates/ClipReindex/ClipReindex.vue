@@ -5,8 +5,8 @@
     <div v-if="started || running" class="flex flex-col gap-2">
       <ProgressBar :mode="checking ? 'indeterminate' : 'determinate'" :value="progressPercent" :show-value="false" class="h-2" />
       <div v-if="running && !checking" class="flex justify-between text-sm text-muted">
-        <span>{{ $t('views.recordings.reindex.progress', { done: status?.done ?? 0, total: status?.total ?? 0 }) }}</span>
-        <span v-if="status?.skipped">{{ $t('views.recordings.reindex.skipped', { count: status.skipped }) }}</span>
+        <span>{{ $t('search.index.progress', { done: status?.done ?? 0, total: status?.total ?? 0 }) }}</span>
+        <span v-if="status?.skipped">{{ $t('search.index.failed', { count: status.skipped }) }}</span>
       </div>
     </div>
   </div>
@@ -30,13 +30,13 @@ const running = computed(() => status.value?.running === true);
 
 const message = computed(() => {
   if (finished.value) {
-    if (!status.value?.total) return t('views.recordings.reindex.up_to_date');
+    if (!status.value?.total) return t('search.index.up_to_date');
     const { done, total, skipped } = status.value;
-    return skipped ? t('views.recordings.reindex.result_failed', { done, total, skipped }) : t('views.recordings.reindex.result', { done, total });
+    return skipped ? t('search.index.result_failed', { done, count: total, failed: skipped }) : t('search.index.result', { done, count: total });
   }
-  if (checking.value) return t('views.recordings.reindex.checking');
-  if (running.value) return t('views.recordings.reindex.running_intro');
-  return t('views.recordings.reindex.intro');
+  if (checking.value) return t('search.index.checking');
+  if (running.value) return t('search.index.running_hint');
+  return t('search.index.description');
 });
 
 const progressPercent = computed(() => {
@@ -66,7 +66,7 @@ watch(running, (now, was) => {
 watchEffect(() => {
   if (dialogRefProps.hideConfirmButton) dialogRefProps.hideConfirmButton.value = finished.value;
   if (dialogRefProps.confirmText) {
-    dialogRefProps.confirmText.value = running.value ? t('views.recordings.reindex.stop') : t('views.recordings.reindex.start');
+    dialogRefProps.confirmText.value = running.value ? t('common.action.stop') : t('search.index.start');
   }
   if (dialogRefProps.confirmButtonProps) dialogRefProps.confirmButtonProps.value = running.value ? { severity: 'danger' } : {};
   if (dialogRefProps.disabled) dialogRefProps.disabled.value = isBusy.value;

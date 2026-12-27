@@ -2,11 +2,11 @@
   <div ref="pageRef">
     <div class="flex flex-col w-full gap-6">
       <div>
-        <span class="card-title">{{ $t('views.settings.create_backup') }}</span>
+        <span class="card-title">{{ $t('backup.create.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.create_backup_info') }}</span>
+              <span class="text-sm">{{ $t('backup.create.description') }}</span>
 
               <div v-if="job?.state === 'running'" class="flex flex-col gap-2">
                 <span class="text-xs text-muted">{{ jobText }}</span>
@@ -18,7 +18,7 @@
                 <Button
                   :loading="isLoading || job?.state === 'running'"
                   class="ml-auto shrink-0 cui-button-medium"
-                  :label="$t('components.form.button.download_backup_archive')"
+                  :label="$t('common.action.download')"
                   @click="downloadBackup"
                 />
               </div>
@@ -28,11 +28,11 @@
       </div>
 
       <div v-if="backupKey">
-        <span class="card-title">{{ $t('views.settings.backup_key') }}</span>
+        <span class="card-title">{{ $t('backup.key.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.backup_key_info') }}</span>
+              <span class="text-sm">{{ $t('backup.key.description') }}</span>
 
               <div class="flex flex-col field-gap">
                 <InputGroup>
@@ -40,17 +40,13 @@
                   <CuiCopyAddon :value="backupKey.key" />
                 </InputGroup>
                 <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
-                  {{
-                    backupKey.confirmedAt
-                      ? $t('views.settings.backup_key_saved', { date: new Date(backupKey.confirmedAt).toLocaleDateString() })
-                      : $t('views.settings.backup_key_not_saved')
-                  }}
+                  {{ backupKey.confirmedAt ? $t('backup.key.saved_on', { date: formatDate(backupKey.confirmedAt) }) : $t('backup.key.not_saved_hint') }}
                 </Message>
               </div>
 
               <div class="flex gap-2 ml-auto">
-                <Button severity="secondary" outlined class="cui-button-medium" :label="$t('views.settings.backup_key_save')" @click="saveKeyFile" />
-                <Button v-if="!backupKey.confirmedAt" class="cui-button-medium" :label="$t('views.settings.backup_key_dialog_confirm')" @click="confirmKey" />
+                <Button severity="secondary" outlined class="cui-button-medium" :label="$t('backup.key.save_file')" @click="saveKeyFile" />
+                <Button v-if="!backupKey.confirmedAt" class="cui-button-medium" :label="$t('backup.key.confirm_saved')" @click="confirmKey" />
               </div>
             </div>
           </template>
@@ -58,7 +54,7 @@
       </div>
 
       <div>
-        <span class="card-title">{{ $t('views.settings.move_server') }}</span>
+        <span class="card-title">{{ $t('backup.move.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
@@ -68,34 +64,34 @@
                 <Button
                   severity="secondary"
                   class="ml-auto cui-button-medium"
-                  :label="move.state === 'sent' ? $t('components.form.button.keep_running_here') : $t('components.form.button.cancel_move')"
+                  :label="move.state === 'sent' ? $t('backup.move.run_here') : $t('backup.move.cancel')"
                   @click="confirmRunHere"
                 />
               </template>
 
               <template v-else>
-                <span class="text-sm">{{ $t('views.settings.move_server_info') }}</span>
+                <span class="text-sm">{{ $t('backup.move.description') }}</span>
                 <span v-if="move?.state === 'failed'" class="text-xs text-muted select-text">{{ move.error }}</span>
 
                 <div v-if="move?.state === 'offered' && moveCode" class="flex flex-col field-gap">
-                  <label class="cui-label">{{ $t('restore.move_code') }}</label>
+                  <label class="cui-label">{{ $t('backup.move.code') }}</label>
                   <InputGroup>
                     <InputText :model-value="moveCode" readonly type="text" class="font-mono" />
                     <CuiCopyAddon :value="moveCode" />
                   </InputGroup>
                   <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
-                    {{ $t('views.settings.move_code_info') }} {{ $t('views.settings.move_code_expires', { time: moveExpiry }) }}
+                    {{ $t('backup.move.code_instructions', { time: moveExpiry }) }}
                   </Message>
                 </div>
-                <span v-else-if="move?.state === 'offered'" class="text-xs text-muted">{{ $t('views.settings.move_code_hidden', { time: moveExpiry }) }}</span>
+                <span v-else-if="move?.state === 'offered'" class="text-xs text-muted">{{ $t('backup.move.code_hidden', { time: moveExpiry }) }}</span>
 
                 <div class="flex gap-2 ml-auto">
-                  <Button v-if="move?.state === 'offered'" severity="secondary" text :label="$t('components.form.button.withdraw')" @click="withdrawMove" />
+                  <Button v-if="move?.state === 'offered'" severity="secondary" text :label="$t('backup.move.withdraw_code')" @click="withdrawMove" />
                   <Button
                     :loading="moveBusy"
                     :disabled="isRestoreActive"
                     class="cui-button-medium"
-                    :label="move?.state === 'offered' ? $t('components.form.button.new_move_code') : $t('components.form.button.create_move_code')"
+                    :label="move?.state === 'offered' ? $t('backup.move.new_code') : $t('backup.move.create_code')"
                     @click="createMoveCode"
                   />
                 </div>
@@ -106,19 +102,19 @@
       </div>
 
       <div>
-        <span class="card-title">{{ $t('views.settings.restore_backup') }}</span>
+        <span class="card-title">{{ $t('backup.restore.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.restore_backup_info') }}</span>
+              <span class="text-sm">{{ $t('backup.restore.description') }}</span>
               <CuiUploadFiles ref="filesRef" accept=".cuibackup, application/gzip, .tar, .tar.gz" @files-uploaded="(files: File[]) => (uploadedFiles = files)" />
               <Button
                 :disabled="!uploadedFiles.length || isRestoreActive"
                 class="ml-auto cui-button-medium"
-                :label="$t('components.form.button.restore_backup_archive')"
+                :label="$t('common.action.restore')"
                 @click="restoreUploaded"
               />
-              <span class="text-sm border-t-[1px] border-color pt-6">{{ $t('views.settings.restore_from_server') }}</span>
+              <span class="text-sm border-t-[1px] border-color pt-6">{{ $t('backup.restore.from_server') }}</span>
               <CuiMoveCodeForm :offers-code="move?.state === 'offered'" />
             </div>
           </template>
@@ -126,25 +122,25 @@
       </div>
 
       <div v-if="lastRestore || previousState">
-        <span class="card-title">{{ $t('views.settings.last_restore') }}</span>
+        <span class="card-title">{{ $t('backup.restore.last_restore') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
               <div v-if="lastRestore" class="flex items-center gap-4">
                 <div class="flex flex-col gap-1 min-w-0">
                   <span class="text-sm">{{ lastRestoreText }}</span>
-                  <span class="text-xs text-muted">{{ new Date(lastRestore.finishedAt ?? lastRestore.updatedAt).toLocaleString() }}</span>
+                  <span class="text-xs text-muted">{{ formatDateTime(lastRestore.finishedAt ?? lastRestore.updatedAt) }}</span>
                   <span v-if="lastRestore.error" class="text-xs text-muted select-text">{{ lastRestore.error }}</span>
                 </div>
 
                 <div v-if="lastRestore.state === 'ready'" class="flex gap-2 ml-auto shrink-0">
-                  <Button severity="secondary" text :disabled="isRestoreActive" :label="$t('components.form.button.discard')" @click="discardStaged" />
-                  <Button severity="secondary" :disabled="isRestoreActive" :label="$t('components.form.button.review')" @click="backupRestore.showStaged(lastRestore)" />
+                  <Button severity="secondary" text :disabled="isRestoreActive" :label="$t('common.action.discard')" @click="discardStaged" />
+                  <Button severity="secondary" :disabled="isRestoreActive" :label="$t('common.action.review')" @click="backupRestore.showStaged(lastRestore)" />
                 </div>
               </div>
 
               <div v-if="missingPlugins.length" class="flex flex-col gap-2">
-                <span class="text-sm font-semibold border-b-[1px] border-color pb-2">{{ $t('views.settings.restore_missing_plugins') }}</span>
+                <span class="text-sm font-semibold border-b-[1px] border-color pb-2">{{ $t('backup.restore.missing_plugins') }}</span>
 
                 <div
                   v-for="plugin in missingPlugins"
@@ -162,12 +158,12 @@
               </div>
 
               <div v-if="previousState" class="flex items-center gap-4">
-                <span class="text-sm">{{ $t('views.settings.restore_previous', { date: new Date(previousState.expiresAt).toLocaleDateString() }) }}</span>
+                <span class="text-sm">{{ $t('backup.restore.previous_setup', { date: formatDate(previousState.expiresAt) }) }}</span>
                 <Button
                   severity="secondary"
                   :disabled="isRestoreActive"
                   class="ml-auto shrink-0 cui-button-medium"
-                  :label="$t('components.form.button.undo_restore')"
+                  :label="$t('backup.restore.undo')"
                   @click="confirmUndo"
                 />
               </div>
@@ -177,7 +173,7 @@
       </div>
 
       <div>
-        <span class="card-title">{{ $t('views.settings.scheduled_backup') }}</span>
+        <span class="card-title">{{ $t('backup.schedule.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div v-if="schedulerLoading" class="flex w-full items-center justify-center py-6">
@@ -185,14 +181,20 @@
             </div>
 
             <div v-else class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.scheduled_backup_info') }}</span>
+              <span class="text-sm">{{ $t('backup.schedule.description') }}</span>
 
-              <CuiToggleRow :label="$t('components.form.label.enabled')">
+              <CuiToggleRow :label="$t('common.field.enabled')">
                 <template #hint>
-                  <Message severity="secondary" variant="simple" size="small" class="cui-input-switch-hint">{{
-                    $t('views.settings.scheduled_backup_enabled_hint')
-                  }}</Message>
+                  <Message severity="secondary" variant="simple" size="small" class="cui-input-switch-hint">{{ $t('backup.schedule.enabled_hint') }}</Message>
                   <Message severity="secondary" variant="simple" size="small" class="cui-input-switch-hint">{{ lastRunText }}</Message>
+                  <Message
+                    v-if="lastRun && lastRun.status !== 'success' && lastRun.message"
+                    severity="secondary"
+                    variant="simple"
+                    size="small"
+                    class="cui-input-switch-hint"
+                    >{{ lastRun.message }}</Message
+                  >
                 </template>
                 <ToggleSwitch v-model="schedulerForm.enabled" :disabled="schedulerSaving" />
               </CuiToggleRow>
@@ -200,7 +202,7 @@
               <template v-if="schedulerForm.enabled">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div class="flex flex-col field-gap">
-                    <label for="backupInterval" class="cui-label">{{ $t('views.settings.backup_interval') }}</label>
+                    <label for="backupInterval" class="cui-label">{{ $t('backup.schedule.interval') }}</label>
                     <Select
                       v-model="schedulerForm.interval"
                       input-id="backupInterval"
@@ -212,12 +214,12 @@
                   </div>
 
                   <div class="flex flex-col field-gap">
-                    <label for="backupTime" class="cui-label">{{ $t('views.settings.backup_time') }}</label>
+                    <label for="backupTime" class="cui-label">{{ $t('common.field.time_of_day') }}</label>
                     <InputText id="backupTime" v-model="schedulerForm.time" placeholder="03:00" :disabled="schedulerSaving" :invalid="!timeValid" />
                   </div>
 
                   <div v-if="schedulerForm.interval === 'weekly'" class="flex flex-col field-gap">
-                    <label for="backupWeekday" class="cui-label">{{ $t('views.settings.backup_weekday') }}</label>
+                    <label for="backupWeekday" class="cui-label">{{ $t('backup.schedule.weekday') }}</label>
                     <Select
                       v-model="schedulerForm.weekday"
                       input-id="backupWeekday"
@@ -229,7 +231,7 @@
                   </div>
 
                   <div v-if="schedulerForm.interval === 'monthly'" class="flex flex-col field-gap">
-                    <label for="backupDayOfMonth" class="cui-label">{{ $t('views.settings.backup_day_of_month') }}</label>
+                    <label for="backupDayOfMonth" class="cui-label">{{ $t('backup.schedule.day_of_month') }}</label>
                     <CuiNumberStepper
                       v-model="schedulerForm.dayOfMonth"
                       input-id="backupDayOfMonth"
@@ -241,18 +243,18 @@
                   </div>
 
                   <div class="flex flex-col field-gap" :class="{ 'sm:col-span-2': schedulerForm.interval === 'daily' }">
-                    <label for="backupRetention" class="cui-label">{{ $t('views.settings.backup_retention') }}</label>
+                    <label for="backupRetention" class="cui-label">{{ $t('backup.schedule.keep') }}</label>
                     <CuiNumberStepper v-model="schedulerForm.retention" input-id="backupRetention" :min="1" :max="60" :use-grouping="false" :disabled="schedulerSaving" />
-                    <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.backup_retention_hint') }}</Message>
+                    <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('backup.schedule.keep_hint') }}</Message>
                   </div>
                 </div>
 
                 <div class="flex flex-col field-gap">
-                  <label for="backupDestination" class="cui-label">{{ $t('views.settings.backup_destination') }}</label>
+                  <label for="backupDestination" class="cui-label">{{ $t('backup.schedule.destination') }}</label>
                   <InputText id="backupDestination" v-model="schedulerForm.destinationPath" :placeholder="defaultDestination" :disabled="schedulerSaving" />
-                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.backup_destination_hint') }}</Message>
+                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('backup.schedule.destination_hint') }}</Message>
                   <Message v-if="savedDestination" severity="secondary" variant="simple" size="small" class="cui-input-hint select-text">
-                    {{ $t('views.settings.backup_saved_in', { path: savedDestination }) }}
+                    {{ $t('backup.schedule.saved_in', { path: savedDestination }) }}
                   </Message>
                 </div>
               </template>
@@ -263,14 +265,14 @@
                   :loading="schedulerRunning"
                   :disabled="schedulerSaving"
                   class="ml-auto cui-button-medium"
-                  :label="$t('components.form.button.run_now')"
+                  :label="$t('common.action.run_now')"
                   @click="runSchedulerNow"
                 />
                 <Button
                   :loading="schedulerSaving"
                   :disabled="schedulerRunning || !timeValid || !schedulerDirty"
                   class="cui-button-medium"
-                  :label="$t('components.form.button.save')"
+                  :label="$t('common.action.save')"
                   @click="saveScheduler"
                 />
               </div>
@@ -280,32 +282,32 @@
       </div>
 
       <div>
-        <span class="card-title">{{ $t('views.settings.backup_existing') }}</span>
+        <span class="card-title">{{ $t('backup.list.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div v-if="schedulerLoading" class="flex w-full items-center justify-center py-6">
               <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
             </div>
             <div v-else class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.backup_existing_info') }}</span>
+              <span class="text-sm">{{ $t('backup.list.description') }}</span>
 
               <CuiDataTable ref="backupsTableRef" :value="scheduledBackups" data-key="filename" :pt="CUI_DATA_TABLE_PT" striped-rows scrollable>
-                <Column field="timestamp" sortable :header="$t('views.settings.backup_col_created')" header-class="p-2" class="p-2">
+                <Column field="timestamp" sortable :header="$t('backup.list.created')" header-class="p-2" class="p-2">
                   <template #body="{ data }">
                     <div class="flex flex-col min-w-0" :data-row-id="data.filename">
-                      <span class="text-sm text-color whitespace-nowrap">{{ new Date(data.timestamp).toLocaleString() }}</span>
+                      <span class="text-sm text-color whitespace-nowrap">{{ formatDateTime(data.timestamp) }}</span>
                       <span class="text-xs text-muted truncate font-mono">{{ data.filename }}</span>
                     </div>
                   </template>
                 </Column>
-                <Column field="size" sortable :header="$t('views.settings.backup_col_size')" header-class="p-2" class="p-2 text-sm whitespace-nowrap tabular-nums">
+                <Column field="size" sortable :header="$t('common.field.file_size')" header-class="p-2" class="p-2 text-sm whitespace-nowrap tabular-nums">
                   <template #body="{ data }">{{ formatBytes(data.size) }}</template>
                 </Column>
                 <Column
                   field="encrypted"
                   sortable
                   :sort-field="encryptionLabel"
-                  :header="$t('views.settings.backup_col_encryption')"
+                  :header="$t('backup.list.encryption')"
                   header-class="p-2"
                   class="p-2 text-sm whitespace-nowrap"
                 >
@@ -319,7 +321,7 @@
                   </template>
                 </Column>
                 <template #empty>
-                  <span class="text-muted text-sm">{{ $t('views.settings.backup_none') }}</span>
+                  <span class="text-muted text-sm">{{ $t('backup.list.empty') }}</span>
                 </template>
               </CuiDataTable>
             </div>
@@ -357,7 +359,8 @@ import {
   startBackupJobFn,
 } from '@/api/routes/backup.js';
 import { entryRowId } from '@/common/entryMenu.js';
-import { extractErrorMessage, formatBytes, formatRelativeTime } from '@/common/utils.js';
+import { formatBytes, formatDate, formatDateTime, formatMoment, formatRelativeTime, formatTime } from '@/common/format.js';
+import { extractErrorMessage } from '@/common/utils.js';
 import { CUI_DATA_TABLE_PT } from '@/components/CuiDataTable/types.js';
 import { readThemeStorage } from '@/stores/theme.js';
 
@@ -383,7 +386,7 @@ const JOB_POLL_ATTEMPTS = 10;
 
 const dialog = useCuiDialog();
 const toast = useCuiToast();
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const backupRestore = useBackupRestore();
 const { beginServerRestart } = useServerRestart();
 const serverChannel = useSocket('/server');
@@ -430,19 +433,19 @@ const schedulerDirty = computed(() => !!savedScheduler.value && !isEqual({ ...sc
 
 const jobPercent = computed(() => (job.value?.phase === 'packing' && job.value.total ? Math.round((job.value.done / job.value.total) * 100) : null));
 
-const jobText = computed(() => (job.value?.phase === 'packing' ? t('views.settings.backup_job_packing') : t('views.settings.backup_job_snapshot')));
+const jobText = computed(() => (job.value?.phase === 'packing' ? t('backup.create.packing') : t('backup.create.copying_databases')));
 
-const lastBackupText = computed(
-  () => `${t('views.settings.backup_last')}: ${lastBackupAt.value ? formatRelativeTime(lastBackupAt.value) : t('views.settings.backup_last_never')}`,
+const lastBackupText = computed(() =>
+  lastBackupAt.value ? t('backup.create.last_backup_ago', { ago: formatRelativeTime(lastBackupAt.value) }) : t('backup.create.no_backup'),
 );
 
 const savedDestination = computed(() => (destination.value && destination.value !== defaultDestination.value ? destination.value : ''));
 
-const intervalOptions = computed(() => (['daily', 'weekly', 'monthly'] as const).map((value) => ({ label: t(`views.settings.backup_interval_${value}`), value })));
+const intervalOptions = computed(() => (['daily', 'weekly', 'monthly'] as const).map((value) => ({ label: t(`backup.schedule.interval_${value}`), value })));
 
 const weekdayOptions = computed(() =>
   Array.from({ length: 7 }, (_, i) => ({
-    label: new Intl.DateTimeFormat(locale.value, { weekday: 'long' }).format(new Date(Date.UTC(2024, 0, 7 + i, 12))),
+    label: formatMoment(Date.UTC(2024, 0, 7 + i, 12), { weekday: 'long' }),
     value: i,
   })),
 );
@@ -461,40 +464,39 @@ const missingPlugins = computed(() =>
 const lastRestoreText = computed(() => {
   switch (lastRestore.value?.state) {
     case 'ready':
-      return t('views.settings.restore_waiting');
+      return t('backup.restore.waiting');
     case 'confirmed':
     case 'applied':
-      return t('views.settings.restore_running');
+      return t('backup.restore.running');
     case 'done':
-      return lastRestore.value.kind === 'undo' ? t('restore.result_undone') : t('restore.result_done');
+      return lastRestore.value.kind === 'undo' ? t('backup.result.undone') : t('backup.result.done');
     case 'done-with-problems':
-      return t('restore.result_problems');
+      return t('backup.result.plugins_missing');
     case 'failed':
-      return t('restore.result_failed');
+      return t('backup.result.failed');
     case 'rolled-back':
-      return t('restore.result_rolled_back');
+      return t('backup.result.rolled_back');
     default:
       return '';
   }
 });
 
-const moveExpiry = computed(() => (move.value ? new Date(move.value.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''));
+const moveExpiry = computed(() => (move.value ? formatTime(move.value.expiresAt) : ''));
 
 const moveSentPercent = computed(() => (move.value?.size && move.value.transferred !== undefined ? Math.round((move.value.transferred / move.value.size) * 100) : 0));
 
 const moveText = computed(() => {
   const target = move.value?.target ?? '';
   if (move.value?.state === 'sent') {
-    return t('views.settings.move_done', { target, date: new Date(move.value.sentAt ?? move.value.createdAt).toLocaleString() });
+    return t('backup.move.moved', { target, date: formatDateTime(move.value.sentAt ?? move.value.createdAt) });
   }
-  return t('views.settings.move_taking_over', { target });
+  return t('backup.move.taking_over', { target });
 });
 
 const lastRunText = computed(() => {
-  if (!lastRun.value) return t('views.settings.backup_last_run', { info: t('views.settings.backup_last_run_never') });
-  const date = new Date(lastRun.value.timestamp).toLocaleString();
-  const status = lastRun.value.status === 'success' ? '✓' : `✗ ${lastRun.value.message ?? ''}`;
-  return t('views.settings.backup_last_run', { info: `${date} ${status}` });
+  if (!lastRun.value) return t('backup.schedule.never_run');
+  const date = formatDateTime(lastRun.value.timestamp);
+  return lastRun.value.status === 'success' ? `${t('backup.schedule.last_run', { date })} ✓` : t('backup.schedule.last_run_failed', { date });
 });
 
 async function downloadBackup(): Promise<void> {
@@ -567,7 +569,7 @@ async function waitForJob(id: string): Promise<BackupJob> {
     }
 
     // a restart drops the job
-    if (current?.id !== id) throw new Error(t('views.settings.backup_job_lost'));
+    if (current?.id !== id) throw new Error(t('backup.create.interrupted'));
     job.value = current;
     if (current.state !== 'running') return current;
   }
@@ -593,7 +595,7 @@ async function saveKeyFile(): Promise<void> {
   if (!backupKey.value) return;
 
   try {
-    const text = `${t('views.settings.backup_key_file')}\n\n${backupKey.value.key}\n`;
+    const text = `${t('backup.key.file_text')}\n\n${backupKey.value.key}\n`;
     await download({ blob: new Blob([text], { type: 'text/plain' }), filename: 'camera.ui-backup-key.txt', mimeType: 'text/plain' });
   } catch (error: any) {
     toast.add({ severity: 'error', detail: extractErrorMessage(error), life: 3000 });
@@ -605,10 +607,10 @@ function askToKeepKey(): void {
 
   dialog.openTextDialog({
     data: {
-      title: t('views.settings.backup_key_dialog_title'),
-      contentText: `${t('views.settings.backup_key_dialog_text')}\n\n\`${backupKey.value.key}\``,
+      title: t('backup.key.reminder_title'),
+      contentText: `${t('backup.key.reminder')}\n\n\`${backupKey.value.key}\``,
       markdown: true,
-      confirmText: t('views.settings.backup_key_dialog_confirm'),
+      confirmText: t('backup.key.confirm_saved'),
     },
     onConfirm: confirmKey,
   });
@@ -647,19 +649,19 @@ function backupMenuItems(entry: HTMLElement): MenuItem[] {
   return [
     {
       key: 'restore',
-      label: t('components.form.button.restore'),
+      label: t('common.action.restore'),
       icon: RestoreIcon,
       disabled: isRestoreActive.value,
       onClick: () => backupRestore.stageScheduled(backup.filename),
     },
     {
       key: 'download',
-      label: t('components.form.button.download'),
+      label: t('common.action.download'),
       icon: DownloadIcon,
       loading: downloadingBackup.value === backup.filename,
       onClick: () => downloadScheduled(backup),
     },
-    { key: 'remove', label: t('components.form.button.remove'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => confirmDeleteScheduled(backup) },
+    { key: 'remove', label: t('common.action.remove'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => confirmDeleteScheduled(backup) },
   ];
 }
 
@@ -667,10 +669,10 @@ function pluginMenuItems(entry: HTMLElement): MenuItem[] {
   const { missingPlugin } = entry.dataset;
   if (!missingPlugin || !missingPlugins.value.some((plugin) => plugin.name === missingPlugin)) return [];
   return [
-    { key: 'retry', label: t('components.form.button.retry'), icon: RetryIcon, disabled: !!pluginBusy.value, onClick: () => retryPlugin(missingPlugin) },
+    { key: 'retry', label: t('common.action.retry'), icon: RetryIcon, disabled: !!pluginBusy.value, onClick: () => retryPlugin(missingPlugin) },
     {
       key: 'discard',
-      label: t('components.form.button.discard'),
+      label: t('common.action.discard'),
       icon: TrashIcon,
       disabled: !!pluginBusy.value,
       buttonProps: { severity: 'danger' },
@@ -706,9 +708,9 @@ async function discardPlugin(name: string): Promise<void> {
 function confirmUndo(): void {
   dialog.openTextDialog({
     data: {
-      title: t('components.dialog.title.confirm'),
-      contentText: t('components.dialog.message.confirm_undo_restore'),
-      confirmText: t('components.form.button.undo_restore'),
+      title: t('common.message.confirm'),
+      contentText: t('backup.restore.undo_confirm'),
+      confirmText: t('backup.restore.undo'),
     },
     onConfirm: () => backupRestore.undo(),
   });
@@ -754,17 +756,17 @@ function confirmRunHere(): void {
   const sent = move.value?.state === 'sent';
   dialog.openTextDialog({
     data: {
-      title: t('components.dialog.title.confirm'),
-      contentText: sent ? t('components.dialog.message.confirm_keep_running_here') : t('components.dialog.message.confirm_cancel_move'),
-      confirmText: sent ? t('components.form.button.keep_running_here') : t('components.form.button.cancel_move'),
+      title: t('common.message.confirm'),
+      contentText: sent ? t('backup.move.run_here_confirm') : t('backup.move.cancel_confirm'),
+      confirmText: sent ? t('backup.move.run_here') : t('backup.move.cancel'),
     },
     onConfirm: withdrawMove,
   });
 }
 
 function encryptionLabel(backup: ScheduledBackupEntry): string {
-  if (!backup.encrypted) return t('views.settings.backup_unencrypted');
-  return backup.ownKey === false ? t('views.settings.backup_foreign_key') : t('views.settings.backup_encrypted');
+  if (!backup.encrypted) return t('backup.list.not_encrypted');
+  return backup.ownKey === false ? t('backup.list.other_key') : t('backup.list.encrypted');
 }
 
 async function loadScheduler(): Promise<void> {
@@ -792,7 +794,7 @@ async function saveScheduler(): Promise<void> {
   try {
     const settings = await patchBackupSchedulerFn({ ...schedulerForm });
     lastRun.value = settings.lastRun;
-    toast.add({ severity: 'success', detail: t('components.toast.backup_scheduler_saved'), life: 3000 });
+    toast.add({ severity: 'success', detail: t('backup.schedule.saved'), life: 3000 });
     await loadScheduler();
   } catch (error: any) {
     toast.add({ severity: 'error', detail: extractErrorMessage(error), life: 3000 });
@@ -806,7 +808,7 @@ async function runSchedulerNow(): Promise<void> {
   try {
     const result = await runBackupSchedulerFn();
     lastRun.value = result;
-    toast.add({ severity: 'success', detail: t('components.toast.backup_created'), life: 3000 });
+    toast.add({ severity: 'success', detail: t('backup.create.created'), life: 3000 });
   } catch (error: any) {
     toast.add({ severity: 'error', detail: extractErrorMessage(error), life: 3000 });
   } finally {
@@ -830,15 +832,15 @@ async function downloadScheduled(backup: ScheduledBackupEntry): Promise<void> {
 function confirmDeleteScheduled(backup: ScheduledBackupEntry): void {
   dialog.openTextDialog({
     data: {
-      title: t('components.dialog.title.confirm'),
-      contentText: t('components.dialog.message.confirm_delete_backup', { filename: backup.filename }),
-      confirmText: t('components.form.button.remove'),
+      title: t('common.message.confirm'),
+      contentText: t('backup.list.delete_confirm', { filename: backup.filename }),
+      confirmText: t('common.action.remove'),
       confirmButtonProps: { severity: 'danger' },
     },
     onConfirm: async () => {
       try {
         await deleteScheduledBackupFn(backup.filename);
-        toast.add({ severity: 'success', detail: t('components.toast.backup_deleted'), life: 3000 });
+        toast.add({ severity: 'success', detail: t('backup.list.deleted'), life: 3000 });
         await loadScheduler();
       } catch (error: any) {
         toast.add({ severity: 'error', detail: extractErrorMessage(error), life: 3000 });

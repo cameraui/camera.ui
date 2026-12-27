@@ -20,7 +20,7 @@
       ref="openerRef"
       type="button"
       class="cui-press-dim tile-card__icon tile-card__menu"
-      :aria-label="t('components.sensor_tile.controls')"
+      :aria-label="t('sensor_controls.tile.controls')"
       @click.stop="expand"
     >
       <CuiTileIcon :icon :active :badge :badge-label class="tile-card__glyph" />

@@ -16,12 +16,12 @@
     <i-svg-spinners:ring-resize v-if="searching" class="w-4 h-4 shrink-0 text-muted" />
 
     <Button
-      v-tooltip.bottom="{ value: $t('views.recordings.similar_clear') }"
+      v-tooltip.bottom="{ value: $t('search.similar.end') }"
       severity="secondary"
       text
       rounded
       class="shrink-0"
-      :aria-label="$t('views.recordings.similar_clear')"
+      :aria-label="$t('search.similar.end')"
       @click="emit('close')"
     >
       <template #icon>
@@ -41,31 +41,31 @@ const emit = defineEmits<SimilarSearchBarEmits>();
 const { t } = useI18n();
 
 const title = computed(() => {
-  if (props.licenseRequired) return t('views.recordings.similar_license');
+  if (props.licenseRequired) return t('search.similar.license_required');
   const [result] = props.results;
-  if (!result) return props.searching ? t('views.recordings.similar_searching') : t('views.recordings.similar_failed');
-  if (props.results.length > 1) return t('views.recordings.similar_several', { count: props.results.length });
+  if (!result) return props.searching ? t('search.similar.searching') : t('search.similar.failed');
+  if (props.results.length > 1) return t('search.similar.several', { count: props.results.length });
   switch (result.mode) {
     case 'face':
-      return result.label ? t('views.recordings.similar_face', { name: result.label }) : t('views.recordings.similar_unknown_face');
+      return result.label ? t('search.similar.face', { name: result.label }) : t('search.similar.unknown_face');
     case 'person':
-      return t('views.recordings.similar_person');
+      return t('search.similar.person');
     case 'plate':
-      return t('views.recordings.similar_plate', { plate: result.label ?? '' });
+      return t('search.similar.plate', { plate: result.label ?? '' });
     case 'appearance':
-      return t('views.recordings.similar_appearance');
+      return t('search.similar.appearance');
     default:
-      return props.objectLabel === 'vehicle' ? t('components.similar.no_vehicle_notice') : t('components.similar.no_face_notice');
+      return props.objectLabel === 'vehicle' ? t('search.picture.vehicle_unreadable') : t('search.picture.person_unreadable');
   }
 });
 
 const subtitle = computed(() => {
   const results = props.results.filter((result) => result.mode !== 'none');
   if (props.licenseRequired || !results.length) return '';
-  const count = t('views.recordings.similar_count', props.count);
+  const count = props.count ? t('search.similar.count', { count: props.count }) : t('common.message.no_matches');
   const modes = new Set(results.map((result) => result.mode));
-  if (modes.size > 1 || results.some((result) => result.matches.some((match) => match.kind))) return `${count} · ${t('views.recordings.similar_surest_first')}`;
-  return modes.has('appearance') || modes.has('person') ? `${count} · ${t('views.recordings.similar_best_first')}` : count;
+  if (modes.size > 1 || results.some((result) => result.matches.some((match) => match.kind))) return `${count} · ${t('search.similar.surest_first')}`;
+  return modes.has('appearance') || modes.has('person') ? `${count} · ${t('search.similar.best_first')}` : count;
 });
 </script>
 

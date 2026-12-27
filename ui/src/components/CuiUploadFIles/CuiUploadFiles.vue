@@ -9,9 +9,9 @@
     <div class="flex flex-col gap-6 p-4 items-center justify-center w-full">
       <div class="flex flex-col justify-center items-center">
         <component :is="icon" class="w-15 h-15" />
-        <label for="restoreInput" class="cursor-pointer text-center">{{ $t('components.upload_files.drop_or_select_file') }}</label>
+        <label for="restoreInput" class="cursor-pointer text-center">{{ $t('common.message.drop_or_select_file') }}</label>
         <input id="restoreInput" ref="fileInputRef" type="file" class="hidden" :accept="accept" @change="onSelect" />
-        <p v-if="dragoverError" class="text-red">{{ $t('components.upload_files.only_one_file_allowed') }}</p>
+        <p v-if="dragoverError" class="text-red">{{ $t('common.message.only_one_file_allowed') }}</p>
       </div>
 
       <VirtualScroller v-if="uploadedFiles.length > 0" :items="uploadedFiles" :item-size="50" scroll-height="50px" scroll-width="100%" class="w-full">
@@ -23,7 +23,7 @@
               </template>
             </Button>
             <b class="mx-2">{{ item.name }}</b>
-            <span class="text-muted">({{ item.size }} bytes)</span>
+            <span class="text-muted">({{ formatBytes(item.size) }})</span>
           </div>
 
           <Divider v-if="uploadedFiles.length > 1" class="m-0 py-4" />
@@ -35,6 +35,8 @@
 
 <script lang="ts" setup>
 import FileDropIcon from '~icons/ic/baseline-file-open';
+
+import { formatBytes } from '@/common/format.js';
 
 import type { CuiUploadFilesEmits, CuiUploadFilesProps } from './types.js';
 

@@ -22,7 +22,7 @@
           />
         </DndProvider>
 
-        <CuiTopNavbarItem v-tooltip="t('views.terminal.new_tab')" type="button" @click="addTab">
+        <CuiTopNavbarItem v-tooltip="t('logs.terminal.new_tab')" type="button" @click="addTab">
           <template #icon>
             <i-carbon:add class="w-4 h-4" />
           </template>
@@ -169,7 +169,7 @@ const options = computed<ITerminalOptions & ITerminalInitOnlyOptions>(() => {
 
 const items = computed<CuiSpeedDialItem[]>(() => [
   {
-    label: t('views.terminal.reconnect'),
+    label: t('common.action.reconnect'),
     icon: ReconnectIcon,
     buttonProps: {
       disabled: activeTab.value?.isConnected || activeTab.value?.isConnecting,
@@ -179,7 +179,7 @@ const items = computed<CuiSpeedDialItem[]>(() => [
     },
   },
   {
-    label: activeTab.value?.persistent ? t('views.terminal.session_kept') : t('views.terminal.session_not_kept'),
+    label: activeTab.value?.persistent ? t('logs.terminal.session_kept') : t('logs.terminal.session_not_kept'),
     icon: activeTab.value?.persistent ? PinIcon : PinOffIcon,
     buttonProps: {
       severity: activeTab.value?.persistent ? 'primary' : 'secondary',
@@ -189,21 +189,21 @@ const items = computed<CuiSpeedDialItem[]>(() => [
     },
   },
   {
-    label: t('components.form.tooltip.zoom_out'),
+    label: t('common.action.zoom_out'),
     icon: ZoomOutIcon,
     command: () => {
       zoomOut();
     },
   },
   {
-    label: t('components.form.tooltip.zoom_in'),
+    label: t('common.action.zoom_in'),
     icon: ZoomInIcon,
     command: () => {
       zoomIn();
     },
   },
   {
-    label: t('components.form.tooltip.clear'),
+    label: t('common.action.clear'),
     icon: CleanIcon,
     command: () => {
       getActiveTerminalRef()?.clear();
@@ -250,7 +250,7 @@ function showActiveTerminal() {
 function createTab(tab: Partial<SavedTab> & { persistent?: boolean } = {}): TerminalTab {
   return {
     id: tab.id ?? randomLetter(12),
-    name: tab.name ?? `Terminal ${++tabCounter}`,
+    name: tab.name ?? t('logs.terminal.default_name', { number: ++tabCounter }),
     persistent: tab.persistent ?? false,
     sessionId: tab.sessionId,
     isConnected: false,
@@ -258,9 +258,14 @@ function createTab(tab: Partial<SavedTab> & { persistent?: boolean } = {}): Term
   };
 }
 
+function defaultNumber(name = ''): number {
+  const number = Number(/\d+/.exec(name)?.[0] ?? 0);
+  return name === t('logs.terminal.default_name', { number }) ? number : 0;
+}
+
 function restoreTabs(kept: TerminalSessionInfo[]) {
   const saved = savedLayout.value;
-  tabCounter = Math.max(0, ...[...saved.tabs, ...kept].map((tab) => Number(/^Terminal (\d+)$/.exec(tab.name ?? '')?.[1] ?? 0)));
+  tabCounter = Math.max(0, ...[...saved.tabs, ...kept].map((tab) => defaultNumber(tab.name)));
 
   // a session kept on another device shows up as a tab of its own
   const known = new Set(saved.tabs.map((tab) => tab.sessionId));

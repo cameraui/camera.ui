@@ -20,9 +20,9 @@
       :options="rest"
       option-label="label"
       option-value="value"
-      :placeholder="t('components.sensor_tile.more_count', { count: rest.length })"
+      :placeholder="t('sensor_controls.tile.more_options', { count: rest.length })"
       filter
-      :filter-placeholder="t('components.sensor_tile.search')"
+      :filter-placeholder="t('common.action.search')"
       size="small"
       fluid
       :disabled

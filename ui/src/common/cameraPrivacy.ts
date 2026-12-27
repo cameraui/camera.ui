@@ -1,5 +1,6 @@
 import { bulkPatchCamerasFn } from '@/api/routes/cameras.js';
-import { extractErrorMessage, formatDayTime } from '@/common/utils.js';
+import { formatDayTime } from '@/common/format.js';
+import { extractErrorMessage } from '@/common/utils.js';
 
 import type { MaybeRefOrGetter } from 'vue';
 
@@ -29,11 +30,11 @@ export function usePrivacyActive(camera: MaybeRefOrGetter<PrivacyHolder | undefi
 }
 
 export function usePrivacyLabel(camera: MaybeRefOrGetter<PrivacyHolder | undefined>) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
 
   return computed(() => {
     const until = toValue(camera)?.privacy?.until;
-    return until ? t('views.camera.camera_privacy_until', { time: formatDayTime(until, locale.value) }) : t('views.camera.camera_privacy');
+    return until ? t('quick_actions.privacy.status_until', { time: formatDayTime(until) }) : t('quick_actions.privacy.label');
   });
 }
 

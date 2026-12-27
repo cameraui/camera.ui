@@ -1,7 +1,7 @@
 <template>
   <div v-if="install.status === 'failed'" class="flex items-center gap-1">
     <Button
-      v-tooltip.top="{ value: $t('views.plugins.install_retry') }"
+      v-tooltip.top="{ value: $t('common.action.retry') }"
       severity="secondary"
       text
       rounded
@@ -14,7 +14,7 @@
       </template>
     </Button>
     <Button
-      v-tooltip.top="{ value: $t('views.plugins.install_hide') }"
+      v-tooltip.top="{ value: $t('common.action.hide') }"
       severity="secondary"
       text
       rounded

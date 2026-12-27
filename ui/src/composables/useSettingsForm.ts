@@ -4,6 +4,7 @@ import { readFieldError } from '@/api/errors.js';
 import { ConfigQuery } from '@/api/routes/config.js';
 import { deepToRaw } from '@/common/utils.js';
 
+import type { InterfaceKey } from '@camera.ui/locales/interface';
 import type { SettingsPatchInput, SettingsUpdate, SettingsView } from '@shared/types';
 import type { Ref } from 'vue';
 
@@ -37,9 +38,9 @@ export function useSettingsForm<G extends Group, Card extends string>(group: G, 
     return Object.entries(settings.value?.locked ?? {}).find(([locked]) => locked === path || locked.startsWith(`${path}.`))?.[1];
   }
 
-  function hint(field: string, key: string): string {
+  function hint(field: string, key: InterfaceKey): string {
     const variable = lockedBy(field);
-    return variable ? t('views.settings.locked_by', { variable }) : t(key);
+    return variable ? t('system.config.set_by_environment', { variable }) : t(key);
   }
 
   function showIssues(issues: { path: PropertyKey[]; message: string }[]): void {

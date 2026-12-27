@@ -1,7 +1,8 @@
 import { AudioProperty, SensorType } from '@camera.ui/sdk';
 
 import { detectionStyle } from '@/common/detectionLabels.js';
-import { audioLabelKey, detectionLabelKey } from '@/common/eventLabels.js';
+import { audioLabelKey, eventKindKey } from '@/common/eventLabels.js';
+import { formatList } from '@/common/format.js';
 import { formatMeasurement, sensorPropertySpec, sensorToneColor, toneColor } from '@/common/sensorDisplay.js';
 
 import { useCameraName, useCameraRecord } from '../useCameraRecord.js';
@@ -59,25 +60,25 @@ export function useDetection(sensor: () => ReactiveSensor<object>) {
   const levelText = computed(() => (decibels.value === undefined ? '--' : formatMeasurement(decibels.value, sensorPropertySpec(sensor(), AudioProperty.Decibels), 0)));
 
   const detectedText = computed(() => {
-    if (type === SensorType.Face && names.value.length === 0) return t('components.similar.unknown_face');
-    return t('components.sensor_state.detected');
+    if (type === SensorType.Face && names.value.length === 0) return t('search.picture.unknown_face');
+    return t(`sensor_states.${type}.detected`);
   });
 
   const stateText = computed(() => {
-    if (!sensor().online.value) return t('connection.offline');
-    if (cameraDisabled.value) return t('components.sensor_tile.camera_disabled');
-    if (helper) return t('components.sensor_tile.ready');
+    if (!sensor().online.value) return t('common.state.offline');
+    if (cameraDisabled.value) return t('sensor_states.shared.camera_disabled');
+    if (helper) return t('sensor_states.shared.ready');
     if (active.value) {
-      if (names.value.length) return names.value.join(', ');
-      return type === SensorType.Motion ? t(detectionLabelKey('motion')) : detectedText.value;
+      if (names.value.length) return formatList(names.value);
+      return type === SensorType.Motion ? t(eventKindKey('motion')) : detectedText.value;
     }
     if (audio && decibels.value !== undefined) return levelText.value;
     if (lastTriggered.value) return timeAgo(lastTriggered.value);
-    return t('components.sensor_state.idle');
+    return t(`sensor_states.${type}.idle`);
   });
 
   function labelText(label: string): string {
-    const key = audio ? audioLabelKey(label) : detectionLabelKey(label);
+    const key = audio ? audioLabelKey(label) : eventKindKey(label);
     return te(key) ? t(key) : label.replaceAll('_', ' ');
   }
 
@@ -89,7 +90,7 @@ export function useDetection(sensor: () => ReactiveSensor<object>) {
 
   function boxText(detection: AnyDetection): string | undefined {
     if (type === SensorType.Motion) return undefined;
-    if (detection.attribute === 'face') return detection.identity ?? t('components.similar.unknown_face');
+    if (detection.attribute === 'face') return detection.identity ?? t('search.picture.unknown_face');
     if (detection.attribute === 'license_plate') return detection.plateText;
     if (type === SensorType.Classifier && detection.attribute) return labelText(detection.attribute);
     return labelText(detection.label);
@@ -106,15 +107,15 @@ export function useDetectionPanel(sensor: () => ReactiveSensor<object>) {
 
   const { active, cameraDisabled, detectedText, lastTriggered, timeAgo } = detection;
 
-  const typeLabel = computed(() => t(`components.camera_options.sensor_type_${sensor().type}`));
+  const typeLabel = computed(() => t(`sensor_types.type.${sensor().type}`));
   const reading = computed(() => {
-    if (cameraDisabled.value) return t('components.sensor_tile.camera_disabled');
-    return active.value ? detectedText.value : t('components.sensor_state.idle');
+    if (cameraDisabled.value) return t('sensor_states.shared.camera_disabled');
+    return active.value ? detectedText.value : t(`sensor_states.${sensor().type}.idle`);
   });
   const last = computed(() => lastTriggered.value ?? entries.value.findLast((entry) => entry.value === true)?.timestamp);
   const detail = computed(() => {
     if (active.value) return sinceText.value;
-    return last.value === undefined ? undefined : t('components.sensor_tile.last_time', { time: timeAgo(last.value) });
+    return last.value === undefined ? undefined : t('sensors.history.last_time', { ago: timeAgo(last.value) });
   });
 
   return { ...detection, entries, now, cameraName, typeLabel, reading, detail };

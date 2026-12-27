@@ -6,7 +6,7 @@
 
     <div v-else class="flex flex-col w-full gap-6">
       <div v-if="connectionInfo">
-        <span class="card-title">{{ $t('views.settings.connection_status') }}</span>
+        <span class="card-title">{{ $t('remote_access.connection.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex items-center gap-4">
@@ -18,12 +18,12 @@
                 }}</Message>
               </div>
               <Button
-                v-tooltip.left="{ value: $t('components.connection_details.title') }"
+                v-tooltip.left="{ value: $t('servers.attempt.title') }"
                 rounded
                 text
                 severity="secondary"
                 class="ml-auto shrink-0"
-                :aria-label="$t('components.connection_details.title')"
+                :aria-label="$t('servers.attempt.title')"
                 @click="openConnectionDetails"
               >
                 <template #icon>
@@ -37,19 +37,14 @@
 
       <Form ref="remoteFormRef" class="flex flex-col w-full gap-6" :validation-schema="remotePatchSchema" @submit="onPatchRemote($event as PatchRemoteInput)">
         <div>
-          <span class="card-title">{{ $t('views.settings.cloud') }}</span>
+          <span class="card-title">{{ $t('remote_access.cloud.title') }}</span>
           <Card class="cui-card">
             <template #content>
               <div class="flex flex-col gap-6">
-                <span class="text-sm">{{ $t('views.settings.cloud_info') }}</span>
+                <span class="text-sm">{{ $t('remote_access.cloud.description') }}</span>
 
                 <Field v-slot="{ field, errors }" :model-value="remoteInfoForm.enabled" :value="true" :unchecked-value="false" type="checkbox" name="enabled">
-                  <CuiToggleRow
-                    :label="$t('components.form.label.enabled')"
-                    :hint="$t('components.form.hint.cloud_access_enabled_info')"
-                    label-for="enabled"
-                    error-name="enabled"
-                  >
+                  <CuiToggleRow :label="$t('common.field.enabled')" :hint="$t('remote_access.cloud.enabled_hint')" label-for="enabled" error-name="enabled">
                     <ToggleSwitch
                       :model-value="remoteInfoForm.enabled"
                       v-bind="field"
@@ -62,12 +57,12 @@
                 </Field>
 
                 <div class="flex flex-col field-gap">
-                  <label for="serverName" class="cui-label">{{ $t('views.settings.server_name_label') }}</label>
+                  <label for="serverName" class="cui-label">{{ $t('common.field.name') }}</label>
                   <InputGroup>
                     <InputText id="serverName" v-model.trim="serverNameInput" :disabled="!isNameEditable" :loading="isLoading" type="text" :maxlength="100" />
                     <InputGroupAddon>
                       <Button
-                        v-tooltip="{ value: $t('components.form.button.save') }"
+                        v-tooltip="{ value: $t('common.action.save') }"
                         text
                         severity="secondary"
                         :loading="updateNameLoading"
@@ -81,33 +76,33 @@
                       </Button>
                     </InputGroupAddon>
                   </InputGroup>
-                  <Message severity="secondary" variant="simple" size="small" class="cui-input-switch-hint">{{ $t('views.settings.server_name_info') }}</Message>
+                  <Message severity="secondary" variant="simple" size="small" class="cui-input-switch-hint">{{ $t('remote_access.cloud.server_name_hint') }}</Message>
                 </div>
 
                 <div class="flex items-center gap-4">
                   <div class="flex flex-col field-switch-gap">
-                    <span class="text-sm">{{ $t('views.settings.status') }}</span>
-                    <Message severity="secondary" variant="simple" size="small" class="cui-input-switch-hint">{{ $t('views.settings.status_info') }}</Message>
+                    <span class="text-sm">{{ $t('common.field.status') }}</span>
+                    <Message severity="secondary" variant="simple" size="small" class="cui-input-switch-hint">{{ $t('remote_access.cloud.registration_hint') }}</Message>
                   </div>
                   <div class="ml-auto shrink-0">
                     <ProgressSpinner v-if="isLoading" class="w-[15px] h-[15px] m-0" stroke-width="5" />
-                    <span v-else-if="needsReauth" class="text-sm font-bold text-amber-500">{{ $t('views.settings.needs_reauth') }}</span>
-                    <span v-else class="text-sm font-bold">{{ isRegistered ? $t('views.settings.registered') : $t('views.settings.not_registered') }}</span>
+                    <span v-else-if="needsReauth" class="text-sm font-bold text-amber-500">{{ $t('remote_access.cloud.reconnect_needed') }}</span>
+                    <span v-else class="text-sm font-bold">{{ isRegistered ? $t('remote_access.cloud.registered') : $t('remote_access.cloud.not_registered') }}</span>
                   </div>
                 </div>
 
                 <template v-if="isRegistered">
                   <div class="flex items-center gap-4">
                     <div class="flex flex-col field-switch-gap">
-                      <span class="text-sm">{{ $t('views.settings.tunnel_status') }}</span>
-                      <Message severity="secondary" variant="simple" size="small" class="cui-input-switch-hint">{{ $t('views.settings.tunnel_status_info') }}</Message>
+                      <span class="text-sm">{{ $t('remote_access.cloud.tunnel') }}</span>
+                      <Message severity="secondary" variant="simple" size="small" class="cui-input-switch-hint">{{ $t('remote_access.cloud.tunnel_hint') }}</Message>
                     </div>
                     <div class="ml-auto shrink-0">
                       <ProgressSpinner v-if="tunnelStatusLoading" class="w-[15px] h-[15px] m-0" stroke-width="5" />
                       <Tag
                         v-else
                         :severity="tunnelStatus?.connected ? 'success' : 'secondary'"
-                        :value="tunnelStatus?.connected ? $t('views.settings.tunnel_connected') : $t('views.settings.tunnel_disconnected')"
+                        :value="tunnelStatus?.connected ? $t('remote_access.cloud.tunnel_connected') : $t('remote_access.cloud.tunnel_disconnected')"
                       />
                     </div>
                   </div>
@@ -116,7 +111,7 @@
                 <Transition name="fade" mode="out-in">
                   <CuiServerPairing v-if="isPairing" key="pairing" class="cui-toggle-switch">
                     <template #actions>
-                      <Button type="button" severity="secondary" class="cui-button-small ml-auto" :label="$t('components.form.button.cancel')" @click="cancelPairing" />
+                      <Button type="button" severity="secondary" class="cui-button-small ml-auto" :label="$t('common.action.cancel')" @click="cancelPairing" />
                     </template>
                   </CuiServerPairing>
                 </Transition>
@@ -124,7 +119,7 @@
                 <div class="flex items-center gap-4">
                   <div class="flex">
                     <Button
-                      v-tooltip="{ value: isRegistered ? $t('views.settings.registered') : $t('views.settings.not_registered') }"
+                      v-tooltip="{ value: isRegistered ? $t('remote_access.cloud.registered') : $t('remote_access.cloud.not_registered') }"
                       severity="secondary"
                       rounded
                       class="cui-icon-lg text-color"
@@ -142,14 +137,14 @@
                     v-if="!isRegistered && !isPairing"
                     :loading="pairStarting"
                     class="cui-button-medium"
-                    :label="$t('components.form.button.register_server')"
+                    :label="$t('remote_access.cloud.register_server')"
                     @click="onStartPairing"
                   />
                   <Button
                     v-if="needsReauth && !isPairing"
                     :loading="pairStarting"
                     class="cui-button-medium"
-                    :label="$t('components.form.button.reconnect_server')"
+                    :label="$t('common.action.reconnect')"
                     @click="onStartPairing"
                   />
                   <Button
@@ -158,7 +153,7 @@
                     :severity="needsReauth ? 'secondary' : undefined"
                     :text="needsReauth"
                     class="cui-button-medium"
-                    :label="$t('components.form.button.unregister_server')"
+                    :label="$t('remote_access.cloud.unregister_server')"
                     @click="openUnregisterServerDialog"
                   />
                 </div>
@@ -168,19 +163,14 @@
         </div>
 
         <div>
-          <span class="card-title">{{ $t('views.settings.direct_connection') }}</span>
+          <span class="card-title">{{ $t('remote_access.direct.title') }}</span>
           <Card class="cui-card">
             <template #content>
               <div class="flex flex-col gap-6">
-                <span class="text-sm">{{ $t('views.settings.direct_connection_card_info') }}</span>
+                <span class="text-sm">{{ $t('remote_access.direct.description') }}</span>
 
                 <Field v-slot="{ field, errors }" :model-value="remoteInfoForm.directEnabled" :value="true" :unchecked-value="false" type="checkbox" name="directEnabled">
-                  <CuiToggleRow
-                    :label="$t('components.form.label.enabled')"
-                    :hint="$t('views.settings.direct_connection_info')"
-                    label-for="directEnabled"
-                    error-name="directEnabled"
-                  >
+                  <CuiToggleRow :label="$t('common.field.enabled')" :hint="$t('remote_access.direct.enabled_hint')" label-for="directEnabled" error-name="directEnabled">
                     <ToggleSwitch
                       :model-value="directEffective"
                       v-bind="field"
@@ -193,7 +183,7 @@
                     <template #below>
                       <Transition name="fade">
                         <Message v-if="directOverride.active" variant="simple" size="small" class="cui-input-switch-hint text-primary">
-                          {{ directOverride.fallback ? $t('views.settings.direct_override_fallback') : $t('views.settings.direct_override_active') }}
+                          {{ directOverride.fallback ? $t('remote_access.direct.own_address_unreachable') : $t('remote_access.direct.kept_on') }}
                         </Message>
                       </Transition>
                     </template>
@@ -202,13 +192,13 @@
 
                 <template v-if="directEffective">
                   <div class="flex flex-col field-gap">
-                    <label class="cui-label">{{ $t('views.settings.external_url') }}</label>
-                    <InputText readonly type="text" :value="connectionInfo?.externalUrl ?? $t('components.form.label.disconnected')" />
-                    <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.external_url_info') }}</Message>
+                    <label class="cui-label">{{ $t('remote_access.direct.external_url') }}</label>
+                    <InputText readonly type="text" :value="connectionInfo?.externalUrl ?? $t('remote_access.direct.no_address')" />
+                    <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('remote_access.direct.external_url_hint') }}</Message>
                   </div>
 
                   <Field v-slot="{ errors }" :model-value="remoteInfoForm.directMode" name="directMode" as="div" class="flex flex-col field-gap">
-                    <label for="directMode" class="cui-label">{{ $t('views.settings.connection_method') }}</label>
+                    <label for="directMode" class="cui-label">{{ $t('remote_access.direct.method') }}</label>
                     <Select
                       :model-value="remoteInfoForm.directMode"
                       :options="directModes"
@@ -227,7 +217,7 @@
 
                   <div v-if="remoteInfoForm.directMode === 'cloudflare'" class="cui-toggle-switch flex flex-col gap-4">
                     <div class="flex flex-col field-gap">
-                      <label for="cloudflareVariant" class="cui-label">{{ $t('components.form.label.cloudflare_variant') }}</label>
+                      <label for="cloudflareVariant" class="cui-label">{{ $t('remote_access.cloudflare.variant') }}</label>
                       <Select
                         :model-value="cloudflareVariantInput"
                         :options="cloudflareVariants"
@@ -240,7 +230,7 @@
                     </div>
 
                     <div v-if="proxyForm" class="flex flex-col field-gap">
-                      <label for="tunnelProtocol" class="cui-label">{{ $t('views.settings.proxy.tunnel_protocol') }}</label>
+                      <label for="tunnelProtocol" class="cui-label">{{ $t('common.field.protocol') }}</label>
                       <Select
                         v-model="tunnelProtocol"
                         input-id="tunnelProtocol"
@@ -250,7 +240,7 @@
                         :disabled="!!lockedBy('cloudflaredProtocol')"
                       />
                       <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                        proxyHint('cloudflaredProtocol', 'views.settings.proxy.tunnel_protocol_hint')
+                        proxyHint('cloudflaredProtocol', 'remote_access.cloudflare.protocol_hint')
                       }}</Message>
                     </div>
 
@@ -259,16 +249,14 @@
                     </Message>
 
                     <template v-if="cloudflareVariantInput === 'quick'">
-                      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                        $t('components.form.hint.cloudflare_quick_capacity')
-                      }}</Message>
+                      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('remote_access.cloudflare.quick_viewers_hint') }}</Message>
                       <div class="flex items-center gap-3">
                         <Button
                           type="button"
                           severity="secondary"
                           :loading="testRunning"
                           class="cui-button-small"
-                          :label="$t('components.form.button.test_connection')"
+                          :label="$t('common.action.test_connection')"
                           @click="onTestMode('cloudflare')"
                         />
                       </div>
@@ -276,7 +264,7 @@
 
                     <template v-else-if="cloudflareVariantInput === 'token'">
                       <div class="flex flex-col field-gap">
-                        <label for="cloudflareHostname" class="cui-label">{{ $t('components.form.label.hostname') }}</label>
+                        <label for="cloudflareHostname" class="cui-label">{{ $t('common.field.hostname') }}</label>
                         <InputText
                           id="cloudflareHostname"
                           v-model.trim="cloudflareHostnameInput"
@@ -285,13 +273,11 @@
                           placeholder="nvr.example.com"
                           :maxlength="253"
                         />
-                        <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                          $t('components.form.hint.cloudflare_hostname_info')
-                        }}</Message>
+                        <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('remote_access.cloudflare.hostname_hint') }}</Message>
                       </div>
 
                       <div class="flex flex-col field-gap">
-                        <label for="cloudflareToken" class="cui-label">{{ $t('components.form.label.tunnel_token') }}</label>
+                        <label for="cloudflareToken" class="cui-label">{{ $t('remote_access.cloudflare.tunnel_token') }}</label>
                         <Password
                           id="cloudflareToken"
                           v-model.trim="cloudflareTokenInput"
@@ -302,7 +288,7 @@
                           :placeholder="cloudflareTokenSet ? '••••••••••••' : 'eyJ...'"
                         />
                         <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                          cloudflareTokenSet ? $t('components.form.hint.cloudflare_token_already_set') : $t('components.form.hint.cloudflare_token_info')
+                          cloudflareTokenSet ? $t('remote_access.cloudflare.tunnel_token_stored_hint') : $t('remote_access.cloudflare.tunnel_token_hint')
                         }}</Message>
                       </div>
 
@@ -313,7 +299,7 @@
                           :loading="testRunning"
                           :disabled="!canTestCloudflare"
                           class="cui-button-small"
-                          :label="$t('components.form.button.test_connection')"
+                          :label="$t('common.action.test_connection')"
                           @click="onTestMode('cloudflare')"
                         />
                       </div>
@@ -324,7 +310,7 @@
                         <div :key="managedState" class="flex flex-col gap-4">
                           <template v-if="managedState === 'idle'">
                             <div class="flex flex-col field-gap">
-                              <label for="cloudflareHostnameManaged" class="cui-label">{{ $t('components.form.label.hostname') }}</label>
+                              <label for="cloudflareHostnameManaged" class="cui-label">{{ $t('common.field.hostname') }}</label>
                               <InputText
                                 id="cloudflareHostnameManaged"
                                 v-model.trim="cloudflareHostnameInput"
@@ -334,7 +320,7 @@
                                 :maxlength="253"
                               />
                               <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                                $t('components.form.hint.cloudflare_hostname_info')
+                                $t('remote_access.cloudflare.hostname_hint')
                               }}</Message>
                             </div>
 
@@ -348,7 +334,7 @@
                                 :loading="managedConnectLoading"
                                 :disabled="!canConnectManaged"
                                 class="cui-button-medium"
-                                :label="$t('components.form.button.connect_cloudflare')"
+                                :label="$t('remote_access.cloudflare.connect')"
                                 @click="onManagedConnect"
                               />
                             </div>
@@ -363,20 +349,20 @@
                               <div class="flex flex-col gap-4 flex-1 min-w-0">
                                 <Message variant="simple" size="small" class="text-primary">
                                   {{
-                                    $t('components.form.hint.cloudflare_managed_awaiting_login', {
+                                    $t('remote_access.cloudflare.authorize_hint', {
                                       hostname: cloudflareHostnameInput,
                                     })
                                   }}
                                 </Message>
 
                                 <div class="flex flex-col field-gap">
-                                  <label class="cui-label">{{ $t('components.form.label.cloudflare_url') }}</label>
+                                  <label class="cui-label">{{ $t('remote_access.cloudflare.url') }}</label>
                                   <InputGroup>
                                     <InputText :model-value="managedStatus.loginUrl" readonly class="font-mono text-sm" />
                                     <CuiCopyAddon :value="managedStatus.loginUrl" />
                                     <InputGroupAddon>
                                       <Button
-                                        v-tooltip="{ value: $t('components.form.button.open_in_browser') }"
+                                        v-tooltip="{ value: $t('common.action.open_in_browser') }"
                                         type="button"
                                         severity="secondary"
                                         text
@@ -392,13 +378,13 @@
 
                                 <div class="flex items-center gap-3">
                                   <ProgressSpinner class="w-[20px] h-[20px] m-0" stroke-width="5" />
-                                  <span class="text-sm">{{ $t('views.settings.cloudflare_login_waiting') }}</span>
+                                  <span class="text-sm">{{ $t('remote_access.cloudflare.waiting_for_authorization') }}</span>
                                   <Button
                                     type="button"
                                     severity="secondary"
                                     :loading="managedCancelLoading"
                                     class="cui-button-small ml-auto"
-                                    :label="$t('components.form.button.cancel')"
+                                    :label="$t('common.action.cancel')"
                                     @click="onManagedCancel"
                                   />
                                 </div>
@@ -407,13 +393,13 @@
 
                             <div v-else class="flex items-center gap-3">
                               <ProgressSpinner class="w-[20px] h-[20px] m-0" stroke-width="5" />
-                              <span class="text-sm">{{ $t('views.settings.cloudflare_login_waiting') }}</span>
+                              <span class="text-sm">{{ $t('remote_access.cloudflare.waiting_for_authorization') }}</span>
                               <Button
                                 type="button"
                                 severity="secondary"
                                 :loading="managedCancelLoading"
                                 class="cui-button-small ml-auto"
-                                :label="$t('components.form.button.cancel')"
+                                :label="$t('common.action.cancel')"
                                 @click="onManagedCancel"
                               />
                             </div>
@@ -424,8 +410,8 @@
                               <ProgressSpinner class="w-[20px] h-[20px] m-0" stroke-width="5" />
                               <span class="text-sm">{{
                                 managedState === 'creating_tunnel'
-                                  ? $t('components.form.hint.cloudflare_managed_creating_tunnel')
-                                  : $t('components.form.hint.cloudflare_managed_setting_dns', {
+                                  ? $t('remote_access.cloudflare.creating_tunnel')
+                                  : $t('remote_access.cloudflare.setting_dns', {
                                       hostname: cloudflareHostnameInput,
                                     })
                               }}</span>
@@ -434,7 +420,7 @@
                                 severity="secondary"
                                 :loading="managedCancelLoading"
                                 class="cui-button-small ml-auto"
-                                :label="$t('components.form.button.cancel')"
+                                :label="$t('common.action.cancel')"
                                 @click="onManagedCancel"
                               />
                             </div>
@@ -442,17 +428,17 @@
 
                           <template v-else-if="managedState === 'running'">
                             <div class="flex flex-col field-gap">
-                              <label class="cui-label">{{ $t('components.form.label.hostname') }}</label>
+                              <label class="cui-label">{{ $t('common.field.hostname') }}</label>
                               <InputText readonly :value="`https://${managedStatus?.hostname ?? ''}`" type="text" />
                               <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                                $t('components.form.hint.cloudflare_hostname_info')
+                                $t('remote_access.cloudflare.hostname_hint')
                               }}</Message>
                             </div>
                             <div v-if="managedStatus?.tunnelId" class="flex flex-col field-gap">
-                              <label class="cui-label">{{ $t('components.form.label.tunnel_id') }}</label>
+                              <label class="cui-label">{{ $t('remote_access.cloudflare.tunnel_id') }}</label>
                               <InputText readonly :value="managedStatus.tunnelId" type="text" />
                               <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                                $t('components.form.hint.cloudflare_tunnel_id_info')
+                                $t('remote_access.cloudflare.tunnel_id_hint')
                               }}</Message>
                             </div>
 
@@ -462,7 +448,7 @@
                                 severity="secondary"
                                 :loading="testRunning"
                                 class="cui-button-small"
-                                :label="$t('components.form.button.test_connection')"
+                                :label="$t('common.action.test_connection')"
                                 @click="onTestMode('cloudflare')"
                               />
                               <Button
@@ -471,7 +457,7 @@
                                 type="button"
                                 :loading="managedDisconnectLoading"
                                 class="cui-button-small ml-auto"
-                                :label="$t('components.form.button.disconnect')"
+                                :label="$t('common.action.disconnect')"
                                 @click="onManagedDisconnect"
                               />
                               <Button
@@ -480,7 +466,7 @@
                                 type="button"
                                 :loading="managedLogoutLoading"
                                 class="cui-button-small"
-                                :label="$t('components.form.button.logout')"
+                                :label="$t('common.action.logout')"
                                 @click="onManagedLogout"
                               />
                             </div>
@@ -499,7 +485,7 @@
                       as="div"
                       class="flex flex-col field-gap"
                     >
-                      <label for="customDomain.url" class="cui-label">{{ $t('components.form.label.url') }}</label>
+                      <label for="customDomain.url" class="cui-label">{{ $t('common.field.url') }}</label>
                       <InputText v-bind="field" :invalid="errors.length > 0" :loading="isLoading" type="text" placeholder="https://my.example.com" />
 
                       <Transition name="fade">
@@ -514,7 +500,7 @@
                         :loading="testRunning"
                         :disabled="!customDomainUrlInput"
                         class="cui-button-small"
-                        :label="$t('components.form.button.test_connection')"
+                        :label="$t('common.action.test_connection')"
                         @click="onTestMode('customDomain')"
                       />
                     </div>
@@ -525,7 +511,7 @@
                     :loading="isLoading || proxySaving === 'tunnel'"
                     :disabled="!canSaveDirect && !protocolChanged"
                     class="cui-button-medium ml-auto"
-                    :label="$t('components.form.button.save')"
+                    :label="$t('common.action.save')"
                   />
                 </template>
               </div>
@@ -536,14 +522,14 @@
 
       <Form ref="serverFormRef" class="flex flex-col w-full gap-6" :validation-schema="serverPatchSchema" @submit="patchServerInfo($event as PatchServerInput)">
         <div>
-          <span class="card-title">{{ $t('views.settings.network') }}</span>
+          <span class="card-title">{{ $t('remote_access.network.title') }}</span>
           <Card class="cui-card">
             <template #content>
               <div class="flex flex-col gap-6">
-                <span class="text-sm">{{ $t('views.settings.network_info') }}</span>
+                <span class="text-sm">{{ $t('remote_access.network.description') }}</span>
 
                 <Field v-slot="{ field, errors }" :model-value="serverInfoForm.serverAddresses" name="serverAddresses" as="div" class="flex flex-col field-gap">
-                  <label for="serverAddresses" class="cui-label">{{ $t('components.form.label.server_addresses') }}</label>
+                  <label for="serverAddresses" class="cui-label">{{ $t('remote_access.network.server_addresses') }}</label>
                   <InputGroup>
                     <MultiSelect
                       v-bind="field"
@@ -567,12 +553,12 @@
                   </Transition>
 
                   <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                    $t('components.form.hint.server_addresses')
+                    $t('remote_access.network.server_addresses_hint')
                   }}</Message>
                 </Field>
 
                 <Field v-slot="{ field, errors }" :model-value="serverInfoForm.localUrl" name="localUrl" as="div" class="flex flex-col field-gap">
-                  <label for="localUrl" class="cui-label">{{ $t('components.form.label.local_url') }}</label>
+                  <label for="localUrl" class="cui-label">{{ $t('remote_access.network.local_address') }}</label>
                   <InputGroup>
                     <InputText
                       v-bind="field"
@@ -589,11 +575,11 @@
                   </Transition>
 
                   <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                    $t('components.form.hint.local_url')
+                    $t('remote_access.network.local_address_hint')
                   }}</Message>
                 </Field>
 
-                <Button type="submit" :loading="isLoading" :disabled="!networkDirty" class="cui-button-medium ml-auto" :label="$t('components.form.button.save')" />
+                <Button type="submit" :loading="isLoading" :disabled="!networkDirty" class="cui-button-medium ml-auto" :label="$t('common.action.save')" />
               </div>
             </template>
           </Card>
@@ -601,14 +587,14 @@
       </Form>
 
       <div v-if="proxyForm">
-        <span class="card-title">{{ $t('views.settings.proxy.reverse_proxy') }}</span>
+        <span class="card-title">{{ $t('system.proxy.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.proxy.reverse_proxy_info') }}</span>
+              <span class="text-sm">{{ $t('system.proxy.description') }}</span>
 
               <div class="flex flex-col field-gap">
-                <label for="trustedProxies" class="cui-label">{{ $t('views.settings.proxy.trusted_proxies') }}</label>
+                <label for="trustedProxies" class="cui-label">{{ $t('system.proxy.trusted_proxies') }}</label>
                 <AutoComplete
                   v-model="proxyForm.trustedProxies"
                   input-id="trustedProxies"
@@ -621,12 +607,12 @@
                 />
                 <span v-if="proxyErrors.trustedProxies" class="cui-input-error">{{ proxyErrors.trustedProxies }}</span>
                 <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                  proxyHint('trustedProxies', 'views.settings.proxy.trusted_proxies_hint')
+                  proxyHint('trustedProxies', 'system.proxy.trusted_proxies_hint')
                 }}</Message>
               </div>
 
               <div class="flex flex-col field-gap">
-                <label for="corsOrigins" class="cui-label">{{ $t('views.settings.proxy.cors_origins') }}</label>
+                <label for="corsOrigins" class="cui-label">{{ $t('system.proxy.allowed_websites') }}</label>
                 <AutoComplete
                   v-model="proxyForm.corsOrigins"
                   input-id="corsOrigins"
@@ -637,14 +623,14 @@
                   placeholder="https://dashboard.example.com"
                 />
                 <span v-if="proxyErrors.corsOrigins" class="cui-input-error">{{ proxyErrors.corsOrigins }}</span>
-                <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.proxy.cors_origins_hint') }}</Message>
+                <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('system.proxy.allowed_websites_hint') }}</Message>
               </div>
 
               <div class="flex">
                 <Button
                   type="button"
                   class="cui-button-medium ml-auto"
-                  :label="$t('components.form.button.save')"
+                  :label="$t('common.action.save')"
                   :loading="proxySaving === 'reverseProxy'"
                   :disabled="!proxyDirty.reverseProxy || !!proxySaving"
                   @click="saveReverseProxy"
@@ -656,20 +642,20 @@
       </div>
 
       <div v-if="proxyForm">
-        <span class="card-title">{{ $t('views.settings.proxy.sign_in') }}</span>
+        <span class="card-title">{{ $t('system.proxy_sign_in.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.proxy.sign_in_info') }}</span>
+              <span class="text-sm">{{ $t('system.proxy_sign_in.description') }}</span>
 
-              <CuiToggleRow :label="$t('components.form.label.enabled')" :hint="proxyHint('proxyAuth', 'views.settings.proxy.sign_in_hint')" label-for="signInEnabled">
+              <CuiToggleRow :label="$t('common.field.enabled')" :hint="proxyHint('proxyAuth', 'system.proxy_sign_in.enabled_hint')" label-for="signInEnabled">
                 <ToggleSwitch v-model="signInEnabled" input-id="signInEnabled" :disabled="!!lockedBy('proxyAuth')" />
               </CuiToggleRow>
 
               <template v-if="proxyForm.proxyAuth">
                 <div class="flex flex-col sm:flex-row gap-6">
                   <div class="flex flex-col field-gap w-full sm:w-40 shrink-0">
-                    <label for="signInPort" class="cui-label">{{ $t('views.settings.port') }}</label>
+                    <label for="signInPort" class="cui-label">{{ $t('common.field.port') }}</label>
                     <InputNumber
                       v-model="proxyForm.proxyAuth.port"
                       input-id="signInPort"
@@ -682,12 +668,12 @@
                     />
                     <span v-if="proxyErrors['proxyAuth.port']" class="cui-input-error">{{ proxyErrors['proxyAuth.port'] }}</span>
                     <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                      proxyHint('proxyAuth.port', 'views.settings.proxy.port_hint')
+                      proxyHint('proxyAuth.port', 'system.proxy_sign_in.port_hint')
                     }}</Message>
                   </div>
 
                   <div class="flex flex-col field-gap flex-1 min-w-0">
-                    <label for="signInHeader" class="cui-label">{{ $t('views.settings.proxy.header') }}</label>
+                    <label for="signInHeader" class="cui-label">{{ $t('system.proxy_sign_in.header') }}</label>
                     <InputText
                       id="signInHeader"
                       v-model.trim="proxyForm.proxyAuth.header"
@@ -698,13 +684,13 @@
                     />
                     <span v-if="proxyErrors['proxyAuth.header']" class="cui-input-error">{{ proxyErrors['proxyAuth.header'] }}</span>
                     <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                      proxyHint('proxyAuth.header', 'views.settings.proxy.header_hint')
+                      proxyHint('proxyAuth.header', 'system.proxy_sign_in.header_hint')
                     }}</Message>
                   </div>
                 </div>
 
                 <div class="flex flex-col field-gap">
-                  <label for="signInTrust" class="cui-label">{{ $t('views.settings.proxy.trust') }}</label>
+                  <label for="signInTrust" class="cui-label">{{ $t('system.proxy_sign_in.addresses') }}</label>
                   <AutoComplete
                     v-model="proxyForm.proxyAuth.trust"
                     input-id="signInTrust"
@@ -717,13 +703,13 @@
                   />
                   <span v-if="proxyErrors['proxyAuth.trust']" class="cui-input-error">{{ proxyErrors['proxyAuth.trust'] }}</span>
                   <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                    proxyHint('proxyAuth.trust', 'views.settings.proxy.trust_hint')
+                    proxyHint('proxyAuth.trust', 'system.proxy_sign_in.addresses_hint')
                   }}</Message>
                 </div>
 
                 <div class="flex flex-col sm:flex-row gap-6">
                   <div class="flex flex-col field-gap flex-1 min-w-0">
-                    <label for="signInSecret" class="cui-label">{{ $t('views.settings.proxy.secret') }}</label>
+                    <label for="signInSecret" class="cui-label">{{ $t('system.proxy_sign_in.secret') }}</label>
                     <InputGroup>
                       <Password
                         v-model="signInSecret"
@@ -738,11 +724,11 @@
                       />
                       <InputGroupAddon v-if="secretStored && !lockedBy('proxyAuth.secret')">
                         <Button
-                          v-tooltip="{ value: $t('components.form.button.remove') }"
+                          v-tooltip="{ value: $t('common.action.remove') }"
                           type="button"
                           severity="secondary"
                           text
-                          :aria-label="$t('components.form.button.remove')"
+                          :aria-label="$t('common.action.remove')"
                           @click="removeSecret = true"
                         >
                           <template #icon>
@@ -753,12 +739,12 @@
                     </InputGroup>
                     <span v-if="proxyErrors['proxyAuth.secret']" class="cui-input-error">{{ proxyErrors['proxyAuth.secret'] }}</span>
                     <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                      proxyHint('proxyAuth.secret', secretStored ? 'views.settings.proxy.secret_keep_hint' : 'views.settings.proxy.secret_hint')
+                      proxyHint('proxyAuth.secret', secretStored ? 'system.proxy_sign_in.secret_stored_hint' : 'system.proxy_sign_in.secret_hint')
                     }}</Message>
                   </div>
 
                   <div class="flex flex-col field-gap flex-1 min-w-0">
-                    <label for="signInLogoutUrl" class="cui-label">{{ $t('views.settings.proxy.logout_url') }}</label>
+                    <label for="signInLogoutUrl" class="cui-label">{{ $t('system.proxy_sign_in.sign_out_page') }}</label>
                     <InputText
                       id="signInLogoutUrl"
                       v-model.trim="proxyForm.proxyAuth.logoutUrl"
@@ -769,7 +755,7 @@
                     />
                     <span v-if="proxyErrors['proxyAuth.logoutUrl']" class="cui-input-error">{{ proxyErrors['proxyAuth.logoutUrl'] }}</span>
                     <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                      proxyHint('proxyAuth.logoutUrl', 'views.settings.proxy.logout_url_hint')
+                      proxyHint('proxyAuth.logoutUrl', 'system.proxy_sign_in.sign_out_page_hint')
                     }}</Message>
                   </div>
                 </div>
@@ -781,7 +767,7 @@
                 <Button
                   type="button"
                   class="cui-button-medium ml-auto"
-                  :label="$t('components.form.button.save')"
+                  :label="$t('common.action.save')"
                   :loading="proxySaving === 'signIn'"
                   :disabled="!signInDirty || !!proxySaving"
                   @click="saveSignIn"
@@ -815,6 +801,7 @@ import { serverPatchSchema } from '@/schemas/server.schema.js';
 import type { ConnectionDetailsProps } from '@/components/CuiDialog/templates/ConnectionDetails/types.js';
 import type { PatchRemoteInput } from '@/schemas/remote.schema.js';
 import type { PatchServerInput } from '@/schemas/server.schema.js';
+import type { InterfaceKey } from '@camera.ui/locales/interface';
 import type { DBCloudflareMode, DBRemote, DBRemoteDirectMode, DBServer, SettingsPatchInput, SettingsView } from '@shared/types';
 
 const ConnectionDetailsDialog = asyncComponent(() => import('@/components/CuiDialog/templates/ConnectionDetails/ConnectionDetails.vue'));
@@ -901,7 +888,7 @@ const isNameEditable = computed(() => !isLoading.value);
 const protocolOptions = computed(() => [
   { value: 'http2', label: 'HTTP/2' },
   { value: 'quic', label: 'QUIC' },
-  { value: 'auto', label: t('views.settings.proxy.protocol_auto') },
+  { value: 'auto', label: t('remote_access.cloudflare.protocol_auto') },
 ]);
 
 const tunnelProtocol = computed({
@@ -978,13 +965,13 @@ const canSaveDirect = computed(() => {
 const directModes = computed<{ value: DBRemoteDirectMode; label: string; description: string }[]>(() => [
   {
     value: 'cloudflare',
-    label: t('components.form.label.cloudflare'),
-    description: t('components.form.hint.cloudflare_mode_info'),
+    label: t('remote_access.direct.through_cloudflare'),
+    description: t('remote_access.direct.through_cloudflare_hint'),
   },
   {
     value: 'customDomain',
-    label: t('components.form.label.custom_domain'),
-    description: t('components.form.hint.custom_domain_mode_info'),
+    label: t('remote_access.direct.own_domain'),
+    description: t('remote_access.direct.own_domain_hint'),
   },
 ]);
 
@@ -995,18 +982,18 @@ const currentModeDescription = computed(() => {
 const cloudflareVariants = computed<{ value: DBCloudflareMode; label: string; description: string }[]>(() => [
   {
     value: 'quick',
-    label: t('components.form.label.cloudflare_variant_quick'),
-    description: t('components.form.hint.cloudflare_variant_quick'),
+    label: t('remote_access.cloudflare.quick'),
+    description: t('remote_access.cloudflare.quick_hint'),
   },
   {
     value: 'token',
-    label: t('components.form.label.cloudflare_variant_token'),
-    description: t('components.form.hint.cloudflare_variant_token'),
+    label: t('remote_access.cloudflare.token'),
+    description: t('remote_access.cloudflare.token_hint'),
   },
   {
     value: 'managed',
-    label: t('components.form.label.cloudflare_variant_managed'),
-    description: t('components.form.hint.cloudflare_variant_managed'),
+    label: t('remote_access.cloudflare.managed'),
+    description: t('remote_access.cloudflare.managed_hint'),
   },
 ]);
 
@@ -1030,7 +1017,7 @@ const canConnectManaged = computed(() => {
 
 const connectionTypeLabel = computed(() => {
   const type = connectionInfo.value?.currentConnection.type ?? 'lan';
-  return t(`views.settings.connection_type.${type}`);
+  return t(`remote_access.connection_type.${type}`);
 });
 
 const connectionIcon = computed(() => {
@@ -1050,9 +1037,9 @@ const connectionIconColor = computed(() => {
 function openConnectionDetails(): void {
   dialog.openComponentDialog<ConnectionDetailsProps>(ConnectionDetailsDialog, {
     data: {
-      title: t('components.connection_details.title'),
-      confirmText: t('components.connection_details.copy'),
-      cancelText: t('components.form.button.close'),
+      title: t('servers.attempt.title'),
+      confirmText: t('servers.attempt.copy'),
+      cancelText: t('common.action.close'),
       contentProps: {
         currentType: connectionTypeLabel,
         currentAddress: computed(() => connectionInfo.value?.currentConnection.address ?? ''),
@@ -1072,9 +1059,9 @@ async function onUpdateServerName() {
 function openUnregisterServerDialog() {
   dialog.openTextDialog({
     data: {
-      title: t('components.dialog.title.unregister_server'),
-      confirmText: t('components.form.button.unregister'),
-      contentText: t('components.dialog.message.confirm_unregister_server'),
+      title: t('remote_access.cloud.unregister_server'),
+      confirmText: t('remote_access.cloud.unregister'),
+      contentText: t('remote_access.cloud.unregister_confirm'),
       loading: isLoading,
     },
     onConfirm: async () => {
@@ -1111,22 +1098,22 @@ async function onStartPairing() {
 function onToggleCloud(enabled: boolean, afterPairing = false) {
   const isRemoteSession = window.location.host === PROXY_SERVICE_HOST || (__CAPACITOR__ && isInCloudSession());
 
-  let messageKey: string;
+  let messageKey: InterfaceKey;
   if (afterPairing) {
-    messageKey = 'components.dialog.message.confirm_enable_cloud_after_pairing';
+    messageKey = 'remote_access.cloud.enable_after_pairing_confirm';
   } else if (enabled) {
-    messageKey = 'components.dialog.message.confirm_enable_cloud';
+    messageKey = 'remote_access.cloud.enable_confirm';
   } else if (isRemoteSession) {
-    messageKey = 'components.dialog.message.confirm_disable_cloud_remote';
+    messageKey = 'remote_access.cloud.disable_remote_confirm';
   } else {
-    messageKey = 'components.dialog.message.confirm_disable_cloud_local';
+    messageKey = 'remote_access.cloud.disable_local_confirm';
   }
 
   dialog.openTextDialog({
     data: {
-      title: t('components.dialog.title.confirm'),
+      title: t('common.message.confirm'),
       contentText: t(messageKey),
-      confirmText: t(enabled ? 'components.form.button.enable' : 'components.form.button.disable'),
+      confirmText: t(enabled ? 'common.action.enable' : 'common.action.disable'),
       loading: isLoading,
       confirmButtonProps: enabled ? undefined : { severity: 'danger' },
     },
@@ -1190,12 +1177,12 @@ async function onTestMode(mode: DBRemoteDirectMode) {
   try {
     const result = await testRemoteMode(mode);
     if (result.ok) {
-      toast.add({ severity: 'success', detail: t('components.toast.remote_test_success'), life: 3000 });
+      toast.add({ severity: 'success', detail: t('remote_access.connection.test_succeeded'), life: 3000 });
     } else {
-      toast.add({ severity: 'error', detail: t('components.toast.remote_test_failed', { message: result.message ?? '' }), life: 5000 });
+      toast.add({ severity: 'error', detail: t('remote_access.connection.test_failed', { message: result.message ?? '' }), life: 5000 });
     }
   } catch (error: any) {
-    toast.add({ severity: 'error', detail: t('components.toast.remote_test_failed', { message: error?.message ?? '' }), life: 5000 });
+    toast.add({ severity: 'error', detail: t('remote_access.connection.test_failed', { message: error?.message ?? '' }), life: 5000 });
   }
 }
 

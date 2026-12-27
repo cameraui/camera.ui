@@ -50,11 +50,6 @@ export async function removeUserFn({ username }: { username: string }): Promise<
   return response.data;
 }
 
-export async function removeUsersFn(): Promise<AckResponse> {
-  const response: AxiosResponse<AckResponse> = await api.delete('/users');
-  return response.data;
-}
-
 export async function createShortcutFn({
   username,
   cameraname,
@@ -145,11 +140,6 @@ export async function removeViewFn({ username, viewid }: { username: string; vie
   return response.data;
 }
 
-export async function removeViewsFn({ username }: { username: string }): Promise<DBCamviewLayout[]> {
-  const response: AxiosResponse<DBCamviewLayout[]> = await api.delete(`/users/${username}/preferences/camview/views`);
-  return response.data;
-}
-
 export type EventTypesKind = 'hidden' | 'shown';
 
 export async function getEventTypesFn({ username, kind, signal }: { username: string; kind: EventTypesKind; signal: AbortSignal }): Promise<EventTypesByCamera> {
@@ -207,7 +197,7 @@ export class UsersQuery {
       mutationFn: createUserFn,
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['usersList'] });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.user_added'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('account.user.added'), life: 3000 });
       },
     });
   }
@@ -251,17 +241,7 @@ export class UsersQuery {
       mutationFn: removeUserFn,
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['usersList'] });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.user_removed'), life: 3000 });
-      },
-    });
-  }
-
-  public removeUsersQuery() {
-    return useMutation({
-      mutationFn: removeUsersFn,
-      onSuccess: async () => {
-        await this._queryClient.refetchQueries({ queryKey: ['usersList'] });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.users_removed'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('account.user.removed', { count: 1 }), life: 3000 });
       },
     });
   }
@@ -351,7 +331,7 @@ export class UsersQuery {
       mutationFn: createViewFn,
       onSuccess: async (_data, variables) => {
         await this._queryClient.refetchQueries({ queryKey: ['viewsList', variables.username] });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.view_added'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('live.view.added'), life: 3000 });
       },
     });
   }
@@ -378,7 +358,7 @@ export class UsersQuery {
       mutationFn: patchViewFn,
       onSuccess: async (_data, variables) => {
         await this._queryClient.refetchQueries({ queryKey: ['viewsList', variables.username] });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.view_updated'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('live.view.updated'), life: 3000 });
       },
     });
   }
@@ -397,17 +377,7 @@ export class UsersQuery {
       mutationFn: removeViewFn,
       onSuccess: async (_data, variables) => {
         await this._queryClient.refetchQueries({ queryKey: ['viewsList', variables.username] });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.view_removed'), life: 3000 });
-      },
-    });
-  }
-
-  public removeViewsQuery() {
-    return useMutation({
-      mutationFn: removeViewsFn,
-      onSuccess: async (_data, variables) => {
-        await this._queryClient.refetchQueries({ queryKey: ['viewsList', variables.username] });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.views_removed'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('live.view.removed', { count: 1 }), life: 3000 });
       },
     });
   }

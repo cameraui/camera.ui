@@ -18,7 +18,7 @@ export function useElectronDownloads() {
     transfers.delete(download.id);
     transfer.end();
     if (download.state === 'failed') {
-      toast.add({ severity: 'error', summary: t('views.recordings.download_failed'), detail: download.filename, life: 5000 });
+      toast.add({ severity: 'error', summary: t('recordings.page.download_failed'), detail: download.filename, life: 5000 });
     }
   }
 

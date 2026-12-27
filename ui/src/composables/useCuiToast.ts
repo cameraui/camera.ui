@@ -17,7 +17,7 @@ export function useCuiToast() {
   const add = (message: CuiToastMessage) => {
     if (message.severity === 'error' && axios.isCancel(message.detail)) {
       if (!isNoTargetError(message.detail)) return;
-      message.detail = i18n.global.t('connection.not_connected');
+      message.detail = i18n.global.t('servers.connection.not_connected');
     }
 
     if (message.detail === '') {

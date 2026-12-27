@@ -48,7 +48,7 @@
           text
           severity="secondary"
           class="!absolute left-0.5 top-1/2 -translate-y-1/2 z-[3] !w-6 !h-6 !p-0 bg-black/40 hover:!bg-black/60"
-          :aria-label="$t('views.recordings.prev_image')"
+          :aria-label="$t('recordings.page.previous_picture')"
           @click.stop="stepImage(-1)"
           @mouseenter="stopPreview"
         >
@@ -61,7 +61,7 @@
           text
           severity="secondary"
           class="!absolute right-0.5 top-1/2 -translate-y-1/2 z-[3] !w-6 !h-6 !p-0 bg-black/40 hover:!bg-black/60"
-          :aria-label="$t('views.recordings.next_image')"
+          :aria-label="$t('recordings.page.next_picture')"
           @click.stop="stepImage(1)"
           @mouseenter="stopPreview"
         >
@@ -99,7 +99,7 @@
     </div>
 
     <div class="mt-2 text-center">
-      <p class="text-xs text-muted">{{ formatTime }}</p>
+      <p class="text-xs text-muted">{{ startText }}</p>
     </div>
   </div>
 </template>
@@ -120,6 +120,7 @@ import PlayIcon from '~icons/mdi/play-circle-outline';
 import SparklesIcon from '~icons/tabler/sparkles';
 
 import { asyncComponent } from '@/common/asyncComponent.js';
+import { formatTime, formatTimeWithSeconds } from '@/common/format.js';
 import { cameraAspectRatio, spanProgress } from '@/common/utils.js';
 import { eventAnchorTime, segmentLabel } from '@/utils/eventAnchor.js';
 import { resolveEventIcons } from '@/utils/eventIcons.js';
@@ -158,7 +159,7 @@ const entryMenu = useEntryMenu(cardRef, {
   preview: menuPreview,
 });
 
-const menuItems = computed<MenuItem[]>(() => [{ key: 'open', label: t('components.form.button.review'), icon: PlayIcon, onClick: () => openCameraEvent() }]);
+const menuItems = computed<MenuItem[]>(() => [{ key: 'open', label: t('common.action.review'), icon: PlayIcon, onClick: () => openCameraEvent() }]);
 
 const cardSegIndex = computed(() => (props.segment && props.segIndex !== undefined ? props.segIndex : undefined));
 
@@ -209,10 +210,7 @@ const uniqueTypes = computed(() => {
 });
 const displayTypes = computed(() => uniqueTypes.value.slice(0, 4));
 
-const formatTime = computed(() => {
-  const date = new Date(props.segment?.firstSeen ?? props.event.thumbnailAt ?? props.event.startTime);
-  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-});
+const startText = computed(() => formatTime(props.segment?.firstSeen ?? props.event.thumbnailAt ?? props.event.startTime));
 
 const anchorTime = computed(() => props.segment?.firstSeen ?? eventAnchorTime(props.event));
 
@@ -226,10 +224,10 @@ const hasDescription = computed(() => !isActive.value && Boolean(description.val
 
 const previewIndicator = computed(() => {
   if (!preview) return '';
-  if (previewBlocked.value) return t('views.recordings.no_preview');
+  if (previewBlocked.value) return t('recordings.page.no_preview');
   if (!isPreviewActive.value) return '';
-  if (preview.status.value === 'unavailable') return t('views.recordings.no_preview');
-  if (preview.status.value === 'playing' && preview.previewTimeMs.value) return formatClock(preview.previewTimeMs.value);
+  if (preview.status.value === 'unavailable') return t('recordings.page.no_preview');
+  if (preview.status.value === 'playing' && preview.previewTimeMs.value) return formatTimeWithSeconds(preview.previewTimeMs.value);
   return '';
 });
 
@@ -245,11 +243,6 @@ function stopPreview(): void {
   if (!preview || !isPreviewActive.value) return;
   isPreviewActive.value = false;
   preview.onHoverEnd();
-}
-
-function formatClock(ms: number): string {
-  const d = new Date(ms);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
 }
 
 function previewSpan(): { from: number; to: number } | undefined {
@@ -292,7 +285,7 @@ function menuPreview(): EntryMenuPreview | undefined {
     poster: displayUrl.value,
     aspect: cameraAspectRatio(props.camera),
     title: props.cameraName ?? displayLabel.value,
-    subtitle: [displayLabel.value, formatTime.value].filter(Boolean).join(' · '),
+    subtitle: [displayLabel.value, startText.value].filter(Boolean).join(' · '),
   };
   const span = previewSpan();
   if (!preview || activeImageIndex.value > 0 || !span) return card.poster ? { ...card, start: () => {}, stop: () => {} } : undefined;

@@ -14,7 +14,7 @@
       v-if="!disabled"
       class="home-valve-row__action"
       :icon="zone.running ? StopIcon : PlayIcon"
-      :label="t(`views.home_dashboard.groups.valves.${zone.running ? 'stop_name' : 'start_name'}`, { name: zone.label })"
+      :label="t(`home_groups.valves.${zone.running ? 'stop_one' : 'start_one'}`, { name: zone.label })"
       :guarded="zone.gas && !zone.running"
       :interactive="zone.sensor.online.value"
       @press="emit('toggle')"
@@ -28,6 +28,7 @@ import { SensorType } from '@camera.ui/sdk';
 import PlayIcon from '~icons/lucide/play';
 import StopIcon from '~icons/lucide/square';
 
+import { formatUnit } from '@/common/format.js';
 import { sensorIcon } from '@/common/sensorDisplay.js';
 import CuiTileHoldAction from '@/components/CuiSensorTile/frame/CuiTileHoldAction.vue';
 import CuiTileIcon from '@/components/CuiSensorTile/frame/CuiTileIcon.vue';
@@ -51,10 +52,10 @@ provide(TILE_WAIT, wait);
 const icon = computed(() => sensorIcon(SensorType.Valve, props.zone.sensor));
 const state = computed(() => {
   const { sensor, running, remaining, minutes } = props.zone;
-  if (!sensor.online.value) return t('connection.offline');
+  if (!sensor.online.value) return t('common.state.offline');
   if (note.value) return note.value;
-  if (running) return remaining ? t('views.home_dashboard.groups.valves.left', { time: clock(remaining) }) : t('components.sensor_state.open');
-  return minutes ? t('components.sensor_tile.minutes', { count: minutes }) : t('components.sensor_state.closed');
+  if (running) return remaining ? t('common.time.left', { duration: clock(remaining) }) : t('sensor_states.valve.open');
+  return minutes ? formatUnit(minutes, 'minute') : t('sensor_states.valve.closed');
 });
 </script>
 

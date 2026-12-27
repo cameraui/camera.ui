@@ -10,7 +10,7 @@ import { buildHaMode, haProxyPath, haTarget } from '@/connection/modes/ha.js';
 import { registerEcosystemPlugins } from '@/plugins/cameraui.js';
 import { registerUiPlugins } from '@/plugins/index.js';
 import { useAuthStore } from '@/stores/auth.js';
-import { useLocaleStore } from '@/stores/locale.js';
+import { loadStartLanguage, useLocaleStore } from '@/stores/locale.js';
 import { useThemeStore } from '@/stores/theme.js';
 import HaShell from './HaShell.vue';
 import { navigate, panelPath } from './nav.js';
@@ -92,6 +92,7 @@ async function start(hass: HomeAssistant, entryId: string): Promise<Shell> {
     return { Authorization: `Bearer ${haHost.auth.data.access_token}` };
   });
   installApiErrorHandling();
+  await loadStartLanguage();
 
   const host = document.createElement('div');
   host.className = 'cui-ha';

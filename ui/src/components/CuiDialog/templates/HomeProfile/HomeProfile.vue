@@ -1,32 +1,32 @@
 <template>
   <div class="flex w-full flex-col gap-5 text-pretty">
     <div class="flex flex-col field-gap">
-      <label for="homeProfileName" class="cui-label">{{ t('components.form.label.name') }}</label>
+      <label for="homeProfileName" class="cui-label">{{ t('common.field.name') }}</label>
       <InputText id="homeProfileName" v-model="name" :placeholder maxlength="60" fluid autofocus />
     </div>
 
     <div v-if="copyOf !== undefined" class="flex flex-col field-gap">
-      <span class="cui-label">{{ t('views.home_dashboard.profile_start') }}</span>
+      <span class="cui-label">{{ t('home.profile.start') }}</span>
       <SelectButton v-model="copy" :options="starts" option-label="label" option-value="value" :allow-empty="false" fluid />
     </div>
 
     <div v-if="!isDefault" class="flex flex-col gap-3">
       <div class="flex flex-col field-gap">
-        <span class="cui-label">{{ t('views.home_dashboard.profile_rule') }}</span>
+        <span class="cui-label">{{ t('home.profile.rule') }}</span>
         <SelectButton v-model="orientation" :options="orientations" option-label="label" option-value="value" :allow-empty="false" fluid />
       </div>
       <div class="home-profile__sizes">
         <template v-for="row in rows" :key="row.label">
           <span class="text-sm text-color">{{ row.label }}</span>
-          <InputNumber v-model="row.min.value" :min="0" :max="20000" :use-grouping="false" suffix=" px" :placeholder="t('views.home_dashboard.profile_from')" fluid />
-          <InputNumber v-model="row.max.value" :min="0" :max="20000" :use-grouping="false" suffix=" px" :placeholder="t('views.home_dashboard.profile_to')" fluid />
+          <InputNumber v-model="row.min.value" :min="0" :max="20000" :use-grouping="false" suffix=" px" :placeholder="t('home.profile.range_min')" fluid />
+          <InputNumber v-model="row.max.value" :min="0" :max="20000" :use-grouping="false" suffix=" px" :placeholder="t('home.profile.range_max')" fluid />
         </template>
       </div>
       <div class="flex items-center justify-between gap-3">
-        <span class="cui-input-hint">{{ t(`views.home_dashboard.profile_window_${landscape ? 'landscape' : 'portrait'}`, { width, height }) }}</span>
-        <Button text size="small" class="shrink-0" :label="t('views.home_dashboard.profile_take_window')" @click="takeWindow" />
+        <span class="cui-input-hint">{{ t(`home.profile.window_${landscape ? 'landscape' : 'portrait'}`, { width, height }) }}</span>
+        <Button text size="small" class="shrink-0" :label="t('home.profile.use_window')" @click="takeWindow" />
       </div>
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('views.home_dashboard.profile_rule_hint') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('home.profile.rule_hint') }}</Message>
     </div>
   </div>
 </template>
@@ -50,18 +50,18 @@ const minHeight = ref(props.rule?.minHeight ?? null);
 const maxHeight = ref(props.rule?.maxHeight ?? null);
 
 const starts = computed(() => [
-  { value: false, label: t('views.home_dashboard.profile_empty') },
-  { value: true, label: t('views.home_dashboard.profile_copy', { name: props.copyOf }) },
+  { value: false, label: t('home.profile.start_empty') },
+  { value: true, label: t('home.profile.start_copy', { name: props.copyOf }) },
 ]);
 const orientations = computed(() => [
-  { value: 'any', label: t('views.home_dashboard.profile_any') },
-  { value: 'portrait', label: t('views.home_dashboard.profile_portrait') },
-  { value: 'landscape', label: t('views.home_dashboard.profile_landscape') },
+  { value: 'any', label: t('home.profile.orientation_any') },
+  { value: 'portrait', label: t('home.profile.orientation_portrait') },
+  { value: 'landscape', label: t('home.profile.orientation_landscape') },
 ]);
 const landscape = computed(() => width.value >= height.value);
 const rows = computed(() => [
-  { label: t('views.home_dashboard.profile_width'), min: minWidth, max: maxWidth },
-  { label: t('views.home_dashboard.profile_height'), min: minHeight, max: maxHeight },
+  { label: t('common.field.width'), min: minWidth, max: maxWidth },
+  { label: t('common.field.height'), min: minHeight, max: maxHeight },
 ]);
 
 function takeWindow() {

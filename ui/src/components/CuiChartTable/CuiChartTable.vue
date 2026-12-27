@@ -40,7 +40,7 @@
             <tbody ref="bodyRef">
               <tr v-if="!displayItems.length" class="text-sm text-secondary">
                 <td :colspan="headers.length + 1" class="p-4 text-center text-muted">
-                  {{ emptyMessage ?? $t('components.process_table.empty') }}
+                  {{ emptyMessage ?? $t('common.message.no_data') }}
                 </td>
               </tr>
 
@@ -67,11 +67,9 @@
                     <div v-else-if="isHeaderCategory(header)" v-tooltip="{ value: header.tooltip?.(data) }" class="w-fit flex flex-wrap items-center gap-1.5">
                       <Chip v-if="header.asChip" v-bind="header.chipProps">
                         <span>{{ header.altName ? header.altName : typeof header.field === 'string' ? data[header.field] : header.field(data) }}</span>
-                        <span v-if="header.suffix">{{ header.suffix }}</span>
                       </Chip>
                       <span v-else v-bind="header.props">
                         <span>{{ header.altName ? header.altName : typeof header.field === 'string' ? data[header.field] : header.field(data) }}</span>
-                        <span v-if="header.suffix">{{ header.suffix }}</span>
                       </span>
                       <component
                         :is="header.hint(data)!.icon"

@@ -1,7 +1,7 @@
 <template>
   <div ref="pageRef" class="flex flex-col cui-selectable" :class="{ 'cui-selecting': selectionMode }">
     <h1 v-if="!phoneChrome" class="page-title">
-      {{ $t(`views.${String($route.name).toLowerCase()}.title`) }}
+      {{ $route.meta.titleKey && $t($route.meta.titleKey) }}
     </h1>
 
     <div v-if="!isAdmin" class="flex min-h-0 flex-col">
@@ -19,17 +19,17 @@
 
       <CuiEmptyState
         v-if="!isLoading && !hasDevices"
-        :title="isScanning ? $t('views.devices.scanning') : $t('views.devices.no_devices')"
-        :hint="isScanning ? $t('views.devices.scanning_hint') : $t('views.devices.no_devices_hint')"
+        :title="isScanning ? $t('cameras.device.scanning') : $t('cameras.device.empty')"
+        :hint="isScanning ? $t('cameras.device.scanning_hint') : $t('cameras.device.empty_hint')"
       >
         <template #icon>
           <i-bxs:cctv />
         </template>
-        <Button class="cui-button-medium" severity="secondary" :label="$t('views.devices.rescan')" :loading="isScanning" @click="handleRescan" />
+        <Button class="cui-button-medium" severity="secondary" :label="$t('cameras.device.rescan')" :loading="isScanning" @click="handleRescan" />
       </CuiEmptyState>
 
       <div v-if="!isLoading && hasDevices" class="flex min-h-0 flex-col">
-        <span class="card-title">{{ $t('views.devices.status_adopted_cameras') }}</span>
+        <span class="card-title">{{ $t('cameras.device.adopted') }}</span>
         <Card class="cui-card">
           <template #content>
             <CuiDataTable
@@ -52,19 +52,21 @@
                   </div>
                 </template>
               </Column>
-              <Column field="name" sortable :header="$t('views.devices.name')" header-class="p-2" class="p-2 w-full min-w-[200px] max-w-0">
+              <Column field="name" sortable :header="$t('common.field.name')" header-class="p-2" class="p-2 w-full min-w-[200px] max-w-0">
                 <template #body="{ data }">
                   <div class="font-bold text-color truncate" :data-device-key="deviceKey(data)">{{ data.name }}</div>
-                  <div class="text-xs text-muted truncate">{{ data.manufacturer || $t('views.devices.unknown') }} · {{ data.model || $t('views.devices.unknown') }}</div>
+                  <div class="text-xs text-muted truncate">
+                    {{ data.manufacturer || $t('cameras.device.unknown') }} · {{ data.model || $t('cameras.device.unknown') }}
+                  </div>
                   <div v-if="data.errorMessage" class="text-xs text-red-500 truncate">{{ data.errorMessage }}</div>
                 </template>
               </Column>
-              <Column field="room" sortable :header="$t('components.form.label.room')" header-class="p-2 whitespace-nowrap" class="p-2 whitespace-nowrap">
+              <Column field="room" sortable :header="$t('common.noun.room')" header-class="p-2 whitespace-nowrap" class="p-2 whitespace-nowrap">
                 <template #body="{ data }">
-                  <Chip v-if="data.room" :label="data.room === 'Default' ? $t('components.form.label.room_default') : data.room" class="text-xs whitespace-nowrap" />
+                  <Chip v-if="data.room" :label="roomName(data.room)" class="text-xs whitespace-nowrap" />
                 </template>
               </Column>
-              <Column field="provider" sortable :header="$t('views.devices.provider')" header-class="p-2 pr-4 whitespace-nowrap" class="p-2 pr-4 whitespace-nowrap">
+              <Column field="provider" sortable :header="$t('cameras.device.provider')" header-class="p-2 pr-4 whitespace-nowrap" class="p-2 pr-4 whitespace-nowrap">
                 <template #body="{ data }">
                   <CuiLinkChip :label="data.provider" :to="pluginPath(data.provider)" />
                 </template>
@@ -79,14 +81,14 @@
             </CuiDataTable>
             <div v-else class="flex flex-col items-center justify-center py-6 gap-2">
               <i-bxs:cctv width="32px" height="32px" class="text-muted" />
-              <span class="text-muted text-sm">{{ $t('views.devices.no_adopted') }}</span>
+              <span class="text-muted text-sm">{{ $t('cameras.device.none_adopted') }}</span>
             </div>
           </template>
         </Card>
       </div>
 
       <div v-if="!isLoading && hasDevices" class="flex min-h-0 flex-col mt-6">
-        <span class="card-title">{{ $t('views.devices.status_discovered') }}</span>
+        <span class="card-title">{{ $t('cameras.device.status_discovered') }}</span>
         <Card class="cui-card">
           <template #content>
             <template v-if="discoveredDevices.length">
@@ -110,20 +112,20 @@
                       </div>
                     </template>
                   </Column>
-                  <Column field="name" sortable :header="$t('views.devices.name')" header-class="p-2" class="p-2 w-full min-w-[200px] max-w-0">
+                  <Column field="name" sortable :header="$t('common.field.name')" header-class="p-2" class="p-2 w-full min-w-[200px] max-w-0">
                     <template #body="{ data }">
                       <div :class="['font-bold text-color truncate', getRowClass(data)]" :data-device-key="deviceKey(data)">{{ data.name }}</div>
                       <div :class="['text-xs text-muted truncate', getRowClass(data)]">
-                        {{ data.manufacturer || $t('views.devices.unknown') }} · {{ data.model || $t('views.devices.unknown') }}
+                        {{ data.manufacturer || $t('cameras.device.unknown') }} · {{ data.model || $t('cameras.device.unknown') }}
                       </div>
                     </template>
                   </Column>
-                  <Column field="address" sortable :header="$t('views.devices.address')" header-class="p-2 whitespace-nowrap" class="p-2 whitespace-nowrap">
+                  <Column field="address" sortable :header="$t('common.field.address')" header-class="p-2 whitespace-nowrap" class="p-2 whitespace-nowrap">
                     <template #body="{ data }">
                       <span v-if="data.address" :class="['text-xs text-muted whitespace-nowrap', getRowClass(data)]">{{ data.address }}</span>
                     </template>
                   </Column>
-                  <Column field="provider" sortable :header="$t('views.devices.provider')" header-class="p-2 whitespace-nowrap" class="p-2 whitespace-nowrap">
+                  <Column field="provider" sortable :header="$t('cameras.device.provider')" header-class="p-2 whitespace-nowrap" class="p-2 whitespace-nowrap">
                     <template #body="{ data }">
                       <CuiLinkChip :label="data.provider" :to="pluginPath(data.provider)" :class="getRowClass(data)" />
                     </template>
@@ -141,7 +143,7 @@
             <div v-else class="flex flex-col items-center justify-center py-6 gap-2">
               <i-svg-spinners:ring-resize v-if="isScanning" width="24px" height="24px" class="text-muted" />
               <i-mdi:radar v-else width="32px" height="32px" class="text-muted" />
-              <span class="text-muted text-sm">{{ isScanning ? $t('views.devices.scanning') : $t('views.devices.no_discovered') }}</span>
+              <span class="text-muted text-sm">{{ isScanning ? $t('cameras.device.scanning') : $t('cameras.device.none_discovered') }}</span>
             </div>
             <div class="flex flex-wrap items-center gap-2 mt-4">
               <div class="ml-auto"></div>
@@ -149,10 +151,10 @@
                 v-if="hiddenCount > 0"
                 severity="secondary"
                 class="cui-button-medium"
-                :label="showHidden ? $t('views.devices.hide_hidden') : `${$t('views.devices.show_hidden')} (${hiddenCount})`"
+                :label="showHidden ? $t('cameras.device.hide_hidden') : $t('cameras.device.show_hidden', { count: hiddenCount })"
                 @click="handleToggleShowHidden"
               />
-              <Button severity="secondary" class="cui-button-medium" :label="$t('views.devices.rescan')" :loading="isScanning" @click="handleRescan" />
+              <Button severity="secondary" class="cui-button-medium" :label="$t('cameras.device.rescan')" :loading="isScanning" @click="handleRescan" />
             </div>
           </template>
         </Card>
@@ -164,14 +166,14 @@
         v-if="selectionMode || addedDevices.length || discoveredDevices.length"
         v-model:open="selectionMode"
         :count="selectedItems.length"
-        :label="$t('views.devices.select')"
-        :close-label="$t('components.form.tooltip.cancel_selection')"
+        :label="$t('cameras.device.select')"
+        :close-label="$t('common.action.cancel_selection')"
         @select-all="!allSelected && toggleSelectAll()"
         @delete="selectedCameras.length && confirmDeleteCameras(selectedCameras)"
       >
         <CuiFloatingButton
           v-if="selectedCameras.length"
-          :tooltip-props="{ value: $t('views.devices.delete_selected') }"
+          :tooltip-props="{ value: $t('cameras.page.remove_selected') }"
           :button-props="{ severity: 'danger', disabled: bulkBusy }"
           :icon="TrashIcon"
           :icon-props="{ width: '100%', height: '100%' }"
@@ -179,14 +181,14 @@
         />
         <CuiFloatingButton
           v-if="hideableSelected.length"
-          :tooltip-props="{ value: $t('views.devices.hide_selected') }"
+          :tooltip-props="{ value: $t('cameras.device.hide_selected') }"
           :button-props="{ severity: 'secondary', disabled: bulkBusy }"
           :icon="EyeOffIcon"
           :icon-props="{ width: '100%', height: '100%' }"
           @click="hideSelected"
         />
         <CuiFloatingButton
-          :tooltip-props="{ value: allSelected ? $t('components.form.tooltip.deselect_all') : $t('components.form.tooltip.select_all') }"
+          :tooltip-props="{ value: allSelected ? $t('common.action.deselect_all') : $t('common.action.select_all') }"
           :button-props="{ severity: allSelected ? 'primary' : 'secondary' }"
           :icon="SelectAllIcon"
           :icon-props="{ width: '100%', height: '100%' }"
@@ -194,7 +196,7 @@
         />
       </CuiFabMenu>
       <CuiFloatingButton
-        :tooltip-props="{ value: $t('views.cameras.add_camera') }"
+        :tooltip-props="{ value: $t('cameras.add.action') }"
         :button-props="{ class: 'text-white' }"
         :icon="PlusIcon"
         :icon-props="{ width: '30px', height: '30px' }"
@@ -219,6 +221,7 @@ import PlusIcon from '~icons/typcn/plus';
 import { CamerasQuery, removeCameraFn } from '@/api/routes/cameras.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
 import { cameraPath, isSelectClick } from '@/common/entryMenu.js';
+import { roomName } from '@/common/roomName.js';
 import { cameraAspectRatio, keepUnchangedItems } from '@/common/utils.js';
 import CuiCameraSnapshot from '@/components/CuiCameraSnapshot/CuiCameraSnapshot.vue';
 import { CAMERA_SETUP_DIALOG_SIZE } from '@/components/CuiCameraSetup/types.js';
@@ -250,7 +253,7 @@ const { phoneChrome } = useSharedCuiStates();
 
 const camerasSocket = useCamerasSocket();
 const queryClient = useQueryClient();
-const reportBulk = useBulkReport('views.devices.bulk_failed');
+const reportBulk = useBulkReport('cameras.device.bulk_failed');
 const { deleteCameraRecordings } = useRecordingsDelete();
 
 const { data: cameraList } = camerasQuery.getCamerasQuery({ page: 1, pageSize: -1 });
@@ -315,15 +318,15 @@ function getStatusColor(status: DeviceStatus): string {
 function getStatusTooltip(status: DeviceStatus): string {
   switch (status) {
     case 'added':
-      return t('views.devices.status_added');
+      return t('cameras.device.status_added');
     case 'discovered':
-      return t('views.devices.status_discovered');
+      return t('cameras.device.status_discovered');
     case 'adopting':
-      return t('views.devices.status_adopting');
+      return t('cameras.device.status_adopting');
     case 'error':
-      return t('views.devices.status_error');
+      return t('common.state.error');
     default:
-      return t('views.devices.status_unknown');
+      return t('common.state.unknown');
   }
 }
 
@@ -359,20 +362,20 @@ function deviceMenuItems(entry: HTMLElement): MenuItem[] {
   const hidden = isDeviceHidden(device);
   const camera = device.type === 'camera';
   return [
-    { key: 'camera', label: t('components.entry_menu.open_camera'), icon: CameraIcon, hide: !camera, to: cameraPath(device.name) },
-    { key: 'edit', label: t('components.form.button.edit'), icon: PencilIcon, hide: !camera, onClick: () => drawer.open({ cameraName: device.name }) },
-    { key: 'connect', label: t('views.devices.connect'), icon: LinkIcon, hide: camera || hidden, onClick: () => handleRowClick(device) },
+    { key: 'camera', label: t('cameras.page.open'), icon: CameraIcon, hide: !camera, to: cameraPath(device.name) },
+    { key: 'edit', label: t('common.action.edit'), icon: PencilIcon, hide: !camera, onClick: () => drawer.open({ cameraName: device.name }) },
+    { key: 'connect', label: t('common.action.connect'), icon: LinkIcon, hide: camera || hidden, onClick: () => handleRowClick(device) },
     {
       key: 'hide',
-      label: hidden ? t('views.devices.unhide') : t('views.devices.hide'),
+      label: hidden ? t('common.action.unhide') : t('common.action.hide'),
       icon: hidden ? EyeIcon : EyeOffIcon,
       hide: camera,
       onClick: () => (hidden ? unhideDevice(device) : hideDevice(device)),
     },
-    { key: 'select', label: t('components.form.button.select'), icon: CheckCircleIcon, onClick: () => selectDevice(device) },
+    { key: 'select', label: t('common.action.select'), icon: CheckCircleIcon, onClick: () => selectDevice(device) },
     {
       key: 'delete',
-      label: t('components.form.button.remove'),
+      label: t('common.action.remove'),
       icon: TrashIcon,
       hide: !camera,
       buttonProps: { severity: 'danger' },
@@ -417,7 +420,7 @@ async function handleRowClick(device: DeviceListItem) {
       if (!result.success) {
         toast.add({
           severity: 'error',
-          summary: t('views.devices.connect'),
+          summary: t('common.action.connect'),
           detail: result.error,
           life: 3000,
         });
@@ -426,8 +429,8 @@ async function handleRowClick(device: DeviceListItem) {
 
       dialog.openComponentDialog<ConnectionSchemaProps>(ConnectionSchemaDialog, {
         data: {
-          title: `${t('views.devices.connect')}: ${device.name}`,
-          confirmText: t('views.devices.connect'),
+          title: t('cameras.device.connect_to', { name: device.name }),
+          confirmText: t('common.action.connect'),
           contentProps: {
             camera: {
               id: device.discoveredId,
@@ -448,7 +451,7 @@ async function handleRowClick(device: DeviceListItem) {
     } catch (error: unknown) {
       toast.add({
         severity: 'error',
-        summary: t('views.devices.connect'),
+        summary: t('common.action.connect'),
         detail: error,
         life: 3000,
       });
@@ -459,16 +462,16 @@ async function handleRowClick(device: DeviceListItem) {
 function openConfirmCameraDialog(draft: DBCamera, discoveredId: string) {
   dialog.openComponentDialog<ConfirmCameraProps>(ConfirmCameraDialog, {
     data: {
-      title: t('views.devices.confirm_title'),
-      confirmText: t('views.devices.confirm'),
+      title: t('cameras.device.confirm'),
+      confirmText: t('cameras.add.action'),
       contentProps: {
         draft,
         onConfirm: async (editedDraft: DBCamera) => {
           const { cameraName } = await camerasSocket.confirmDevice(editedDraft, discoveredId);
           toast.add({
             severity: 'success',
-            summary: t('views.devices.connect'),
-            detail: t('components.toast.camera_added'),
+            summary: t('common.action.connect'),
+            detail: t('cameras.message.added'),
             life: 3000,
           });
           drawer.open({ cameraName });
@@ -485,14 +488,14 @@ async function handleRescan() {
     if (result.success) {
       toast.add({
         severity: 'success',
-        summary: t('views.devices.rescan'),
-        detail: t('views.devices.rescan_success'),
+        summary: t('cameras.device.rescan'),
+        detail: t('cameras.device.rescan_finished'),
         life: 3000,
       });
     } else {
       toast.add({
         severity: 'error',
-        summary: t('views.devices.rescan'),
+        summary: t('cameras.device.rescan'),
         detail: result.error,
         life: 3000,
       });
@@ -500,7 +503,7 @@ async function handleRescan() {
   } catch (error) {
     toast.add({
       severity: 'error',
-      summary: t('views.devices.rescan'),
+      summary: t('cameras.device.rescan'),
       detail: error,
       life: 3000,
     });
@@ -510,8 +513,8 @@ async function handleRescan() {
 function openAddCameraDialog() {
   dialog.openComponentDialog(AddCameraDialog, {
     data: {
-      title: t('components.dialog.components.new_camera.add_camera'),
-      confirmText: t('views.devices.confirm'),
+      title: t('cameras.add.action'),
+      confirmText: t('cameras.add.action'),
       contentProps: {},
     },
     dialogSize: CAMERA_SETUP_DIALOG_SIZE,
@@ -524,14 +527,14 @@ async function hideDevice(device: DeviceListItem) {
     if (result.success) {
       toast.add({
         severity: 'success',
-        summary: t('views.devices.hide'),
-        detail: t('views.devices.device_hidden'),
+        summary: t('common.action.hide'),
+        detail: t('cameras.device.hidden', { count: 1 }),
         life: 3000,
       });
     } else {
       toast.add({
         severity: 'error',
-        summary: t('views.devices.hide'),
+        summary: t('common.action.hide'),
         detail: result.error,
         life: 3000,
       });
@@ -539,7 +542,7 @@ async function hideDevice(device: DeviceListItem) {
   } catch (error) {
     toast.add({
       severity: 'error',
-      summary: t('views.devices.hide'),
+      summary: t('common.action.hide'),
       detail: error,
       life: 3000,
     });
@@ -552,14 +555,14 @@ async function unhideDevice(device: DeviceListItem) {
     if (result.success) {
       toast.add({
         severity: 'success',
-        summary: t('views.devices.unhide'),
-        detail: t('views.devices.device_unhidden'),
+        summary: t('common.action.unhide'),
+        detail: t('cameras.device.unhidden'),
         life: 3000,
       });
     } else {
       toast.add({
         severity: 'error',
-        summary: t('views.devices.unhide'),
+        summary: t('common.action.unhide'),
         detail: result.error,
         life: 3000,
       });
@@ -567,7 +570,7 @@ async function unhideDevice(device: DeviceListItem) {
   } catch (error) {
     toast.add({
       severity: 'error',
-      summary: t('views.devices.unhide'),
+      summary: t('common.action.unhide'),
       detail: error,
       life: 3000,
     });
@@ -577,8 +580,8 @@ async function unhideDevice(device: DeviceListItem) {
 function confirmDeleteCameras(targets: DeviceListItem[]) {
   dialog.openComponentDialog<DeleteCameraProps>(DeleteCameraDialog, {
     data: {
-      title: t('components.dialog.title.confirm'),
-      confirmText: t('components.form.button.remove'),
+      title: t('common.message.confirm'),
+      confirmText: t('common.action.remove'),
       confirmButtonProps: { severity: 'danger' },
       contentProps: { count: targets.length },
     },
@@ -595,13 +598,13 @@ function confirmDeleteCameras(targets: DeviceListItem[]) {
           }
           if (withRecordings && device.cameraId) {
             deleteCameraRecordings(device.cameraId, true).catch(() => {
-              toast.add({ severity: 'error', detail: t('components.toast.camera_recordings_not_deleted'), life: 5000 });
+              toast.add({ severity: 'error', detail: t('cameras.message.recordings_not_deleted'), life: 5000 });
             });
           }
         }
         await queryClient.refetchQueries({ queryKey: ['camerasList'] });
         exitSelectionMode();
-        reportBulk(targets.length - failed.length, failed, 'views.devices.delete_selected_done');
+        reportBulk(targets.length - failed.length, failed, 'cameras.message.removed');
       } finally {
         bulkBusy.value = false;
       }
@@ -619,7 +622,7 @@ async function hideSelected() {
       if (!result.success) failed.push(device.name);
     }
     exitSelectionMode();
-    reportBulk(targets.length - failed.length, failed, 'views.devices.hide_selected_done');
+    reportBulk(targets.length - failed.length, failed, 'cameras.device.hidden');
   } finally {
     bulkBusy.value = false;
   }

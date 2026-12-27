@@ -72,11 +72,11 @@ const form = computed<TileWidgetForm>(() => {
 const narrow = computed(() => width.value < NARROW_BELOW);
 const note = computed(() => (props.offline ? undefined : (props.note ?? wait?.note.value)));
 const line = computed(() => {
-  if (props.offline) return t('connection.offline');
+  if (props.offline) return t('common.state.offline');
   if (note.value) return note.value;
   const state = form.value === 'compact' ? (props.summary ?? props.state) : props.state;
   if (form.value === 'compact' || !wait?.waiting.value) return state;
-  return [state, t('components.sensor_tile.waiting')].filter(Boolean).join(' · ');
+  return [state, t('sensor_controls.result.waiting')].filter(Boolean).join(' · ');
 });
 const showsHero = computed(() => {
   if (!props.hero || props.offline || form.value === 'compact') return false;

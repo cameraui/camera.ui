@@ -13,19 +13,19 @@
     </div>
 
     <div v-if="!disabled" class="flex justify-center gap-4">
-      <CuiTileButton :icon="OpenIcon" :label="t('components.sensor_tile.open')" :color :active="current === CoverState.Opening" :interactive v-on="listeners('up')" />
-      <CuiTileButton v-if="canStop" :icon="StopIcon" :label="t('components.sensor_tile.stop')" :color :interactive @click="stop" />
-      <CuiTileButton :icon="CloseIcon" :label="t('components.sensor_tile.close')" :color :active="current === CoverState.Closing" :interactive v-on="listeners('down')" />
+      <CuiTileButton :icon="OpenIcon" :label="t('sensor_controls.cover.open')" :color :active="current === CoverState.Opening" :interactive v-on="listeners('up')" />
+      <CuiTileButton v-if="canStop" :icon="StopIcon" :label="t('sensor_controls.cover.stop')" :color :interactive @click="stop" />
+      <CuiTileButton :icon="CloseIcon" :label="t('sensor_controls.cover.close')" :color :active="current === CoverState.Closing" :interactive v-on="listeners('down')" />
     </div>
 
     <div v-if="hasTilt" class="flex flex-col gap-2">
-      <span class="text-xs font-medium text-muted">{{ t('components.sensor_tile.slats') }}</span>
-      <span v-if="disabled" class="text-sm font-semibold tabular-nums">{{ tilt }} %</span>
+      <span class="text-xs font-medium text-muted">{{ t('sensor_controls.cover.slats') }}</span>
+      <span v-if="disabled" class="text-sm font-semibold tabular-nums">{{ formatPercent(tilt / 100) }}</span>
       <CuiLevelBar
         v-else
         :value="tilt / 100"
-        :label="`${tilt} %`"
-        :aria-label="t('components.sensor_tile.slats')"
+        :label="formatPercent(tilt / 100)"
+        :aria-label="t('sensor_controls.cover.slats')"
         :color
         :disabled="!interactive"
         @input="(ratio) => inputTilt(Math.round(ratio * 100))"
@@ -33,7 +33,7 @@
       />
     </div>
 
-    <CuiMeasurementTrend v-if="hasPosition" :sensor :property="CoverProperty.CurrentPosition" :format="(value) => `${Math.round(value)} %`" />
+    <CuiMeasurementTrend v-if="hasPosition" :sensor :property="CoverProperty.CurrentPosition" :format="(value) => formatPercent(value / 100)" />
     <CuiTileHistoryTimeline v-else :sensor :property="CoverProperty.CurrentState" :color-of="timelineColor" />
   </CuiTilePanel>
 </template>
@@ -44,6 +44,7 @@ import CloseIcon from '~icons/lucide/chevrons-down';
 import OpenIcon from '~icons/lucide/chevrons-up';
 import StopIcon from '~icons/lucide/square';
 
+import { formatPercent } from '@/common/format.js';
 import { sensorIcon } from '@/common/sensorDisplay.js';
 
 import CuiLevelBar from '../frame/CuiLevelBar.vue';

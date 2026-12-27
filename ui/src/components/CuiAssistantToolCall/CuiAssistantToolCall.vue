@@ -41,8 +41,8 @@
       <CuiAssistantNotice
         v-for="notice in notices"
         :key="`${notice.capability}:${notice.model}`"
-        :title="$t(`views.assistant.notice_${notice.capability}_title`, { model: notice.model })"
-        :text="$t(`views.assistant.notice_${notice.capability}_text`)"
+        :title="$t(`assistant.notice.${notice.capability}`, { model: notice.model })"
+        :text="$t(`assistant.notice.${notice.capability}_hint`)"
       />
     </div>
 
@@ -56,11 +56,11 @@
 
     <div v-if="expanded" class="cui-assistant-tool-details px-3 py-2 flex flex-col gap-2">
       <div v-if="argsText">
-        <span class="text-xs uppercase tracking-wide text-muted">{{ $t('views.assistant.tool_arguments') }}</span>
+        <span class="text-xs uppercase tracking-wide text-muted">{{ $t('assistant.tool.arguments') }}</span>
         <pre class="cui-assistant-pre mt-1 max-h-64 overflow-auto rounded-lg p-2 text-xs whitespace-pre-wrap break-words font-mono">{{ argsText }}</pre>
       </div>
       <div v-if="resultText">
-        <span class="text-xs uppercase tracking-wide text-muted">{{ $t('views.assistant.tool_result') }}</span>
+        <span class="text-xs uppercase tracking-wide text-muted">{{ $t('common.field.result') }}</span>
         <pre class="cui-assistant-pre mt-1 max-h-64 overflow-auto rounded-lg p-2 text-xs whitespace-pre-wrap break-words font-mono">{{ resultText }}</pre>
       </div>
     </div>
@@ -96,12 +96,12 @@ const rejected = computed(() => props.part.approval?.needsApproval === true && p
 const failed = computed(() => props.part.state === 'error' || props.result?.state === 'error' || Boolean(props.result?.error));
 
 const statusLabel = computed(() => {
-  if (running.value) return t('views.assistant.tool_running');
-  if (unfinished.value) return t('views.assistant.tool_unfinished');
-  if (awaitingApproval.value) return t('views.assistant.tool_waiting_approval');
-  if (rejected.value) return t('views.assistant.tool_rejected');
-  if (failed.value) return t('views.assistant.tool_failed');
-  if (sources.value.length) return t('views.assistant.tool_sources', { n: sources.value.length });
+  if (running.value) return t('assistant.tool.running');
+  if (unfinished.value) return t('assistant.tool.unfinished');
+  if (awaitingApproval.value) return t('assistant.tool.waiting_approval');
+  if (rejected.value) return t('assistant.tool.rejected');
+  if (failed.value) return t('assistant.tool.failed');
+  if (sources.value.length) return t('assistant.tool.source_count', { count: sources.value.length });
   return '';
 });
 

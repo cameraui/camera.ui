@@ -1,13 +1,13 @@
 <template>
   <div class="flex flex-col gap-4">
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.assistant_user') }}</label>
+      <label class="cui-label">{{ t('automation_actions.assistant.user') }}</label>
       <Select :model-value="data.user" :options="userOptions" option-label="label" option-value="value" class="w-full" @update:model-value="onUserChange" />
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('components.automation_nodes.assistant_user_hint') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_actions.assistant.user_hint') }}</Message>
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.assistant_profile') }}</label>
+      <label class="cui-label">{{ t('automation_actions.assistant.profile') }}</label>
       <Select
         :model-value="data.profileId ?? null"
         :options="profiles ?? []"
@@ -16,36 +16,36 @@
         show-clear
         class="w-full"
         :disabled="!data.user"
-        :placeholder="t('components.automation_nodes.assistant_profile_none')"
+        :placeholder="t('automation_actions.assistant.no_profile')"
         @update:model-value="update('profileId', $event ?? undefined)"
       />
       <Message v-if="profileMissing" severity="warn" variant="simple" size="small" class="cui-input-hint">{{
-        t('components.automation_nodes.assistant_profile_missing')
+        t('automation_actions.assistant.profile_missing')
       }}</Message>
-      <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('components.automation_nodes.assistant_profile_hint') }}</Message>
+      <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_actions.assistant.profile_hint') }}</Message>
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.assistant_prompt') }}</label>
+      <label class="cui-label">{{ t('automation_actions.assistant.prompt') }}</label>
       <Textarea
         :model-value="data.prompt"
-        :placeholder="t('components.automation_nodes.assistant_prompt_placeholder')"
+        :placeholder="t('automation_actions.assistant.prompt_placeholder')"
         rows="4"
         class="w-full"
         @update:model-value="update('prompt', $event)"
       />
       <VariableSuggestions :variables="availableVars" @select="insertInto('prompt', $event)" />
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('components.automation_nodes.assistant_prompt_hint') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_actions.assistant.prompt_hint') }}</Message>
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.assistant_image') }}</label>
+      <label class="cui-label">{{ t('automation_actions.assistant.picture') }}</label>
       <VariableInput :model-value="data.image ?? ''" :node-id="nodeId" placeholder="{{snapshot.base64}}" @update:model-value="update('image', $event)" />
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('components.automation_nodes.assistant_image_hint') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_actions.assistant.picture_hint') }}</Message>
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.assistant_deliver') }}</label>
+      <label class="cui-label">{{ t('automation_actions.assistant.deliver') }}</label>
       <Select
         :model-value="data.deliver ?? 'push'"
         :options="deliverOptions"
@@ -57,8 +57,8 @@
     </div>
 
     <div v-if="data.deliver !== 'none'" class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.assistant_title') }}</label>
-      <InputText :model-value="data.title" :placeholder="t('components.automation_nodes.assistant_title_placeholder')" @update:model-value="update('title', $event)" />
+      <label class="cui-label">{{ t('common.field.title') }}</label>
+      <InputText :model-value="data.title" :placeholder="t('automation_actions.assistant.title_placeholder')" @update:model-value="update('title', $event)" />
       <VariableSuggestions :variables="availableVars" @select="insertInto('title', $event)" />
     </div>
   </div>
@@ -84,10 +84,10 @@ const { userOptions } = useUserOptions();
 const { data: profiles, isFetched: profilesFetched } = assistantQuery.listProfilesOfQuery(computed(() => props.data.user || undefined));
 
 const deliverOptions = [
-  { label: t('components.automation_nodes.assistant_deliver_push'), value: 'push' },
-  { label: t('components.automation_nodes.assistant_deliver_thread'), value: 'thread' },
-  { label: t('components.automation_nodes.assistant_deliver_both'), value: 'both' },
-  { label: t('components.automation_nodes.assistant_deliver_none'), value: 'none' },
+  { label: t('automation_actions.assistant.deliver_push'), value: 'push' },
+  { label: t('automation_actions.assistant.deliver_thread'), value: 'thread' },
+  { label: t('automation_actions.assistant.deliver_both'), value: 'both' },
+  { label: t('automation_actions.assistant.deliver_none'), value: 'none' },
 ];
 
 const { options: availableVars } = useFlowVariables(() => props.nodeId);

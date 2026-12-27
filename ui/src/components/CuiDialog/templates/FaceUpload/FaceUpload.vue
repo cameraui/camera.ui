@@ -1,12 +1,12 @@
 <template>
   <div class="flex flex-col gap-6">
     <div>
-      <label class="cui-label">{{ $t('views.faces.name') }}</label>
-      <InputText v-model.trim="name" :placeholder="$t('views.faces.enter_name')" class="w-full" autofocus />
+      <label class="cui-label">{{ $t('common.field.name') }}</label>
+      <InputText v-model.trim="name" :placeholder="$t('faces.person.name_placeholder')" class="w-full" autofocus />
     </div>
 
     <div>
-      <label class="cui-label mb-1">Image</label>
+      <label class="cui-label mb-1">{{ $t('faces.upload.picture') }}</label>
       <div
         class="border-2 border-dashed border-surface-300 dark:border-surface-600 rounded-lg p-6 text-center cursor-pointer hover:border-primary transition-colors"
         @click="triggerFileInput"
@@ -15,7 +15,7 @@
       >
         <div v-if="!preview">
           <i-tabler:upload class="w-8 h-8 text-muted mx-auto mb-2" />
-          <div class="text-sm text-muted">{{ $t('views.faces.drop_image') }}</div>
+          <div class="text-sm text-muted">{{ $t('faces.upload.drop_hint') }}</div>
         </div>
         <div v-else>
           <img :src="preview" class="max-h-48 mx-auto rounded" />
@@ -24,7 +24,7 @@
       <input ref="fileInput" type="file" :accept="FACE_UPLOAD_ACCEPTED_FORMATS.join(',')" class="hidden" @change="onFileSelect" />
       <div v-if="error" class="text-xs text-red-500 mt-1">{{ error }}</div>
       <div class="flex items-center justify-center mt-2 text-xs text-muted">
-        <span>({{ FACE_UPLOAD_MAX_FILE_SIZE_MB }}MB, {{ FACE_UPLOAD_ACCEPTED_FORMATS.join(', ') }})</span>
+        <span>({{ FACE_UPLOAD_MAX_FILE_SIZE_MB }} MB, {{ FACE_UPLOAD_ACCEPTED_FORMATS.join(', ') }})</span>
       </div>
     </div>
   </div>
@@ -62,10 +62,10 @@ function onDrop(e: DragEvent) {
 
 function validateFile(file: File): string | null {
   if (!FACE_UPLOAD_ACCEPTED_FORMATS.includes(file.type)) {
-    return t('views.faces.invalid_format');
+    return t('faces.upload.invalid_format');
   }
   if (file.size > FACE_UPLOAD_MAX_FILE_SIZE) {
-    return t('views.faces.file_too_large', { maxSize: FACE_UPLOAD_MAX_FILE_SIZE_MB });
+    return t('faces.upload.file_too_large', { maxSize: FACE_UPLOAD_MAX_FILE_SIZE_MB });
   }
   return null;
 }

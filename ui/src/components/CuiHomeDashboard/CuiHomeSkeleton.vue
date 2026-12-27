@@ -3,7 +3,7 @@
     class="home-skeleton"
     :style="{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gridAutoRows: `${cell}px`, gap: `${gap}px` }"
     aria-busy="true"
-    :aria-label="t('views.home_dashboard.loading')"
+    :aria-label="t('home.page.loading')"
   >
     <Skeleton
       v-for="(position, index) in positions"

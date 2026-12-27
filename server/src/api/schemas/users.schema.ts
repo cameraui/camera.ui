@@ -55,7 +55,6 @@ export const LANGUAGES = [
   'zh',
 ] as const;
 
-export const SUPPORTED_LANGUAGES = ['de', 'en'] as const satisfies readonly (typeof LANGUAGES)[number][];
 export const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png'];
 export const MAX_IMAGE_FILE_SIZE = 1024 * 1024 * 5;
 
@@ -471,5 +470,4 @@ export type CameraShortcutByIdParamsInput = zod.output<typeof cameraShortcutById
 export type ViewParamsInput = zod.output<typeof viewParamsSchema>;
 export type ViewsListParamsInput = zod.output<typeof viewsListParamsSchema>;
 export type LanguageAbbreviations = (typeof LANGUAGES)[number];
-export type SupportedLanguageAbbreviatons = (typeof SUPPORTED_LANGUAGES)[number];
 export type UserLanguage = zod.output<typeof userLanguageSchema>;

@@ -3,6 +3,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatPercent } from '@/common/format.js';
 import { toneColor } from '@/common/sensorDisplay.js';
 
 import type { CuiHomeRobotBatteryProps } from './robots.js';
@@ -11,7 +12,10 @@ const props = defineProps<CuiHomeRobotBatteryProps>();
 
 const { t } = useI18n();
 
-const text = computed(() => (props.battery.charging ? t('views.home_dashboard.groups.robots.charging', { level: props.battery.level }) : `${props.battery.level} %`));
+const text = computed(() => {
+  const level = formatPercent(props.battery.level / 100);
+  return props.battery.charging ? t('home_groups.robots.charging', { level }) : level;
+});
 const style = computed(() => ({ '--level': props.battery.level / 100, ...(props.battery.low ? { '--tile-color': toneColor('alarm') } : {}) }));
 </script>
 

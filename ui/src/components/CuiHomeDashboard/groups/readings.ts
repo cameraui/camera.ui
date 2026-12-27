@@ -1,5 +1,6 @@
 import { AirQualityProperty, sensorMeta, SensorType } from '@camera.ui/sdk';
 
+import { formatPercent } from '@/common/format.js';
 import { formatMeasurement, sensorOffers, sensorPropertySpec, sensorStatus, toneColor } from '@/common/sensorDisplay.js';
 import { shownValue } from '@/common/units.js';
 import { AIR_COLORS, AIR_LEVELS, MEASUREMENT_SCALES } from '@/components/CuiSensorTile/measurement/scales.js';
@@ -65,28 +66,28 @@ export function useReadingsGroup(sensors: () => ReactiveSensor[], name: () => st
   const color = computed(() => worst.value?.issue?.color ?? toneColor('warn'));
   const temperatures = computed(() => numbersOf(SensorType.Temperature));
   const humidities = computed(() => numbersOf(SensorType.Humidity));
-  const temperatureRange = computed(() => rangeText(temperatures.value, '°'));
-  const humidityRange = computed(() => rangeText(humidities.value, ' %'));
+  const temperatureRange = computed(() => rangeText(temperatures.value, (value) => `${value}°`));
+  const humidityRange = computed(() => rangeText(humidities.value, (value) => formatPercent(value / 100)));
 
   const presence = computed(() => {
     const sensor = sensors().find((member) => PRESENCE_TYPES.includes(member.type) && member.online.value);
     if (!sensor) return undefined;
     if (sensor.type !== SensorType.Motion) return sensorStatus(sensor.type, sensor, t);
-    if (sensor.getProperty('detected') === true) return t('views.home_dashboard.groups.readings.motion');
+    if (sensor.getProperty('detected') === true) return t('home_groups.readings.motion');
     const last = sensor.getProperty<number>('lastTriggered');
-    return last ? t('views.home_dashboard.groups.readings.motion_ago', { time: timeAgo(last) }) : undefined;
+    return last ? t('home_groups.readings.motion_ago', { ago: timeAgo(last) }) : undefined;
   });
 
-  const count = computed(() => t('views.home_dashboard.groups.readings.rooms', { count: places.value.length }, places.value.length));
+  const count = computed(() => t('home_groups.readings.room_count', { count: places.value.length }));
   const alert = computed(() => worst.value?.issue?.issue);
   const line = computed(() => {
-    if (offline.value) return t('connection.offline');
+    if (offline.value) return t('common.state.offline');
     if (single.value) return presence.value ?? alert.value;
-    return alert.value ? t('views.home_dashboard.groups.readings.issue', { place: worst.value!.label, issue: alert.value }) : count.value;
+    return alert.value ? t('home_groups.member.state', { name: worst.value!.label, state: alert.value }) : count.value;
   });
   const narrowLine = computed(() => (offline.value || single.value || alert.value ? line.value : [count.value, humidityRange.value].filter(Boolean).join(' · ')));
   const summary = computed(() => {
-    if (offline.value) return t('connection.offline');
+    if (offline.value) return t('common.state.offline');
     if (single.value) return presence.value ?? alert.value;
     return alert.value ?? count.value;
   });
@@ -119,7 +120,7 @@ export function useReadingsGroup(sensors: () => ReactiveSensor[], name: () => st
       short: unit ? text.slice(0, -unit.length).trimEnd() : text,
       caption: unit ? `${typeLabel(sensor.type)} ${unit}` : typeLabel(sensor.type),
       color: tone && toneColor(tone),
-      issue: airing && t(`views.home_dashboard.groups.readings.${airing}`),
+      issue: airing && t(`home_groups.readings.co2_${airing}`),
       severity: airing ? (tone === 'alarm' ? 2 : 1) : 0,
     };
   }
@@ -129,7 +130,7 @@ export function useReadingsGroup(sensors: () => ReactiveSensor[], name: () => st
     const index = AIR_LEVELS.indexOf(level ?? '');
     if (index < 0) return undefined;
     const severity = AIR_ISSUES[level!] ?? 0;
-    const text = t(`components.automation_nodes.${SensorType.AirQuality}_state_${level}`);
+    const text = t(`sensor_states.airQuality.${level}`);
     return {
       sensor,
       property: AirQualityProperty.Level,
@@ -137,13 +138,13 @@ export function useReadingsGroup(sensors: () => ReactiveSensor[], name: () => st
       short: text,
       caption: typeLabel(sensor.type),
       color: severity ? AIR_COLORS[index] : undefined,
-      issue: severity ? t(`views.home_dashboard.groups.readings.air_${level}`) : undefined,
+      issue: severity ? t(`home_groups.readings.air_${level}`) : undefined,
       severity,
     };
   }
 
   function typeLabel(type: string): string {
-    return t(`components.camera_options.sensor_type_${type}`);
+    return t(`sensor_types.type.${type}`);
   }
 
   function numbersOf(type: string): number[] {

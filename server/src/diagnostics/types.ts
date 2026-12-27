@@ -1,4 +1,5 @@
-import type { MessageKey } from '../i18n/translate.js';
+import type { TextKey } from '@camera.ui/locales';
+import type { Texts } from '@camera.ui/locales/diagnostics';
 
 export type CheckStatus = 'ok' | 'info' | 'warning' | 'error' | 'skipped';
 
@@ -30,7 +31,7 @@ export interface ProbeListing {
   snapshot: ProbeResult;
 }
 
-export type DiagnosticMessage = Extract<MessageKey, `diagnostics.${string}`> extends `diagnostics.${infer Name}` ? Name : never;
+export type DiagnosticMessage = TextKey<Texts>;
 
 export interface Translatable {
   key: DiagnosticMessage;

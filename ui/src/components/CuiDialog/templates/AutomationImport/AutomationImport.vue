@@ -1,16 +1,16 @@
 <template>
   <div class="flex flex-col gap-4">
-    <p class="text-sm text-muted">{{ $t('components.automation_import.intro') }}</p>
+    <p class="text-sm text-muted">{{ $t('automations.blueprint.intro') }}</p>
 
     <Message v-if="missingInterfaces.length" severity="error" class="text-sm">
       <div class="flex flex-col gap-2">
-        <span>{{ $t('components.automation_import.missing_plugins', { plugins: missingInterfaces.map(humanizeInterface).join(', ') }) }}</span>
-        <Button severity="secondary" size="small" class="self-start" :label="$t('components.automation_import.open_plugin_store')" @click="openPluginStore" />
+        <span>{{ $t('automations.blueprint.missing_plugins', { plugins: formatList(missingInterfaces.map(humanizeInterface)) }) }}</span>
+        <Button severity="secondary" size="small" class="self-start" :label="$t('automations.blueprint.open_plugin_store')" @click="openPluginStore" />
       </div>
     </Message>
 
     <div v-if="!inputs.length && !missingInterfaces.length" class="text-sm text-muted">
-      {{ $t('components.automation_import.no_inputs') }}
+      {{ $t('automations.blueprint.no_inputs') }}
     </div>
 
     <div v-for="input in inputs" :key="input.key" class="flex flex-col">
@@ -24,6 +24,7 @@ import { AutomationsQuery } from '@/api/routes/automations.js';
 import { PluginsQuery } from '@/api/routes/plugins.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
 import { collectRequiredInterfaces, resolveBlueprint, resolveInputs } from '@/common/automationBlueprint.js';
+import { formatList } from '@/common/format.js';
 import AutomationInputPicker from './AutomationInputPicker.vue';
 
 import type { BindingValue, SensorBinding, WizardInput } from '@/common/automationBlueprint.js';
@@ -47,7 +48,7 @@ const { mutateAsync: importBlueprint, isPending: isImporting } = automationsQuer
 
 const bindings = reactive<Record<string, BindingValue>>({});
 
-const inputs = computed<WizardInput[]>(() => resolveInputs(props.blueprint));
+const inputs = computed<WizardInput[]>(() => resolveInputs(props.blueprint, t));
 
 const requiredInterfaces = computed(() => collectRequiredInterfaces(props.blueprint, inputs.value));
 
@@ -89,7 +90,7 @@ function humanizeInterface(iface: string): string {
 function openPluginStore() {
   dialog.openComponentDialog(PluginSearchDialog, {
     data: {
-      title: t('components.dialog.title.search_plugin'),
+      title: t('plugins.install.search_title'),
       contentProps: {},
       hideConfirmButton: true,
       fullscreen: true,

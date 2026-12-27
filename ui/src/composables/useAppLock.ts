@@ -1,3 +1,5 @@
+import { i18n } from '@/i18n/index.js';
+
 const LOCK_AFTER_BG_MS = 5 * 60 * 1000;
 const SETTINGS_PREFS_KEY = 'cameraui:settings-prefs:v1';
 const UNLOCKED_FLAG = 'cameraui:unlocked';
@@ -50,7 +52,7 @@ export async function unlock(): Promise<boolean> {
     return true;
   }
   try {
-    await verifyBiometricIdentity('Unlock camera.ui');
+    await verifyBiometricIdentity(i18n.global.t('login.app_lock.unlock_reason'));
     _isLocked.value = false;
     _bgTimestamp = null;
     markUnlocked();

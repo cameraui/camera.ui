@@ -40,6 +40,7 @@
     "@camera.ui/cloudflared": "^2026.12.2",
     "@camera.ui/common": "~0.0.65",
     "@camera.ui/go2rtc": "^1.10.0-cui.5",
+    "@camera.ui/locales": "~0.1.0",
     "@camera.ui/nats": "^2.15.5-1",
     "@camera.ui/rpc": "^1.1.7",
     "@camera.ui/rust-detector": "~0.0.15",

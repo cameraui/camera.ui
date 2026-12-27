@@ -1,21 +1,21 @@
 <template>
   <div class="flex flex-col gap-4">
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.camera') }}</label>
+      <label class="cui-label">{{ t('common.noun.camera') }}</label>
       <Select
         :model-value="data.cameraId"
         :options="cameraOptions"
         option-label="label"
         option-value="value"
-        :placeholder="t('components.automation_nodes.camera_select')"
+        :placeholder="t('automations.step.select_camera')"
         class="w-full"
         @update:model-value="update('cameraId', $event)"
       />
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.camera_control_properties') }}</label>
-      <span class="text-xs text-muted">{{ t('components.automation_nodes.camera_control_properties_hint') }}</span>
+      <label class="cui-label">{{ t('automation_actions.camera.properties') }}</label>
+      <span class="text-xs text-muted">{{ t('automation_actions.camera.properties_hint') }}</span>
     </div>
 
     <div v-for="def in CAMERA_CONTROL_PROPERTY_DEFINITIONS" :key="def.key" class="flex flex-col gap-2">

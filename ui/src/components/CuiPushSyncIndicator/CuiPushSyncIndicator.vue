@@ -5,9 +5,9 @@
         <ProgressSpinner v-if="repairing" class="cui-push-sync-indicator__spinner" stroke-width="5" />
         <i-mdi:bell-off-outline v-else class="cui-push-sync-indicator__icon" />
 
-        <span class="cui-push-sync-indicator__text">{{ t('components.push_sync.title') }}</span>
+        <span class="cui-push-sync-indicator__text">{{ t('notification_settings.push.broken') }}</span>
 
-        <Button v-if="!repairing" size="small" class="cui-push-sync-indicator__button" :label="t('components.push_sync.action')" @click="repair" />
+        <Button v-if="!repairing" size="small" class="cui-push-sync-indicator__button" :label="t('notification_settings.push.repair')" @click="repair" />
 
         <Button
           v-if="!repairing"
@@ -16,7 +16,7 @@
           rounded
           size="small"
           class="cui-push-sync-indicator__dismiss"
-          :aria-label="t('components.push_sync.dismiss')"
+          :aria-label="t('notification_settings.push.dismiss')"
           @click="dismiss"
         >
           <template #icon>

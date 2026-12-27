@@ -15,8 +15,8 @@
 
     <div v-if="isAlarmTriggered" class="cui-security-system__alarm">
       <i-mdi:alarm-light class="cui-security-system__alarm-icon" />
-      <span>{{ t('components.security_system.alarm_triggered') }}</span>
-      <Button size="small" severity="danger" :label="t('components.security_system.reset')" @click="resetAlarm" />
+      <span>{{ t('sensor_states.securitySystem.alarm_triggered') }}</span>
+      <Button size="small" severity="danger" :label="t('common.action.reset')" @click="resetAlarm" />
     </div>
 
     <div class="cui-security-system__modes">
@@ -29,7 +29,7 @@
         @click="setTargetState(SecuritySystemState.Disarmed)"
       >
         <i-mdi:shield-off-outline class="cui-security-system__mode-icon" />
-        <span>{{ t('components.security_system.off') }}</span>
+        <span>{{ t('sensor_controls.securitySystem.disarm') }}</span>
       </button>
 
       <button
@@ -41,7 +41,7 @@
         @click="setTargetState(SecuritySystemState.StayArm)"
       >
         <i-mdi:home class="cui-security-system__mode-icon" />
-        <span>{{ t('components.security_system.home') }}</span>
+        <span>{{ t('sensor_states.securitySystem.stay_arm') }}</span>
       </button>
 
       <button
@@ -53,7 +53,7 @@
         @click="setTargetState(SecuritySystemState.AwayArm)"
       >
         <i-mdi:exit-run class="cui-security-system__mode-icon" />
-        <span>{{ t('components.security_system.away') }}</span>
+        <span>{{ t('sensor_states.securitySystem.away_arm') }}</span>
       </button>
 
       <button
@@ -65,7 +65,7 @@
         @click="setTargetState(SecuritySystemState.NightArm)"
       >
         <i-mdi:weather-night class="cui-security-system__mode-icon" />
-        <span>{{ t('components.security_system.night') }}</span>
+        <span>{{ t('sensor_states.securitySystem.night_arm') }}</span>
       </button>
     </div>
   </div>
@@ -113,24 +113,24 @@ const isTransitioning = computed(() => !isAlarmTriggered.value && targetStateVal
 const statusText = computed(() => {
   if (isTransitioning.value) {
     if (targetStateValue.value === SecuritySystemState.Disarmed) {
-      return t('components.security_system.status_disarming');
+      return t('sensor_states.securitySystem.disarming');
     }
-    return t('components.security_system.status_arming');
+    return t('sensor_states.securitySystem.arming');
   }
 
   switch (currentStateValue.value) {
     case SecuritySystemState.StayArm:
-      return t('components.security_system.status_home_armed');
+      return t('sensor_states.securitySystem.stay_arm');
     case SecuritySystemState.AwayArm:
-      return t('components.security_system.status_away_armed');
+      return t('sensor_states.securitySystem.away_arm');
     case SecuritySystemState.NightArm:
-      return t('components.security_system.status_night_armed');
+      return t('sensor_states.securitySystem.night_arm');
     case SecuritySystemState.Disarmed:
-      return t('components.security_system.status_disarmed');
+      return t('sensor_states.securitySystem.disarmed');
     case SecuritySystemState.AlarmTriggered:
-      return t('components.security_system.status_alarm');
+      return t('sensor_states.securitySystem.alarm_triggered');
     default:
-      return t('components.security_system.status_unknown');
+      return t('common.state.unknown');
   }
 });
 

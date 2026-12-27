@@ -25,7 +25,7 @@
           <p class="text-xs font-semibold text-white truncate min-w-0 flex-1">{{ title }}</p>
           <button
             v-if="isAdmin && !clickDisabled && !selectionMode"
-            :title="isFavorite ? $t('views.recordings.unfavorite') : $t('views.recordings.favorite')"
+            :title="isFavorite ? $t('recordings.page.remove_favorite') : $t('recordings.page.add_favorite')"
             type="button"
             class="card-icon-button w-5 h-5 shrink-0"
             @click.stop="toggleFavorite"
@@ -36,7 +36,7 @@
           </button>
           <button
             v-if="!clickDisabled && !selectionMode"
-            :title="$t('views.recordings.more_actions')"
+            :title="$t('recordings.page.more_actions')"
             type="button"
             class="card-icon-button w-5 h-5 shrink-0"
             :disabled="isDownloading"
@@ -91,7 +91,8 @@ import DownloadIcon from '~icons/tabler/download';
 import TraceIcon from '~icons/tabler/list-search';
 
 import { isSelectClick } from '@/common/entryMenu.js';
-import { cameraAspectRatio, extractErrorMessage, formatCardTimeRange, formatTimeRange } from '@/common/utils.js';
+import { formatCardTimeRange, formatTimeRange, formatTimeWithSeconds } from '@/common/format.js';
+import { cameraAspectRatio, extractErrorMessage } from '@/common/utils.js';
 
 import type { EntryMenuPreview } from '@/components/CuiEntryMenu/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
@@ -166,18 +167,18 @@ const privacyByCamera = computed(() => {
 });
 
 const cardMenuItems = computed<MenuItem[]>(() => [
-  ...(isAdmin.value ? [{ key: 'trace', label: t('views.recordings.episode_trace.open'), icon: TraceIcon, onClick: () => openTrace() }] : []),
-  { key: 'download', label: t('views.recordings.download'), icon: DownloadIcon, loading: isDownloading.value, onClick: () => handleDownload() },
-  ...(canSelect.value ? [{ key: 'select', label: t('components.form.button.select'), icon: CheckCircleIcon, onClick: () => emit('startSelection') }] : []),
+  ...(isAdmin.value ? [{ key: 'trace', label: t('event_trace.episode.open'), icon: TraceIcon, onClick: () => openTrace() }] : []),
+  { key: 'download', label: t('recordings.page.download'), icon: DownloadIcon, loading: isDownloading.value, onClick: () => handleDownload() },
+  ...(canSelect.value ? [{ key: 'select', label: t('common.action.select'), icon: CheckCircleIcon, onClick: () => emit('startSelection') }] : []),
 ]);
 
 const previewIndicator = computed(() => {
   if (!preview) return '';
-  if (previewBlocked.value) return t('views.recordings.no_preview');
+  if (previewBlocked.value) return t('recordings.page.no_preview');
   if (!isPreviewActive.value) return '';
-  if (preview.status.value === 'unavailable') return t('views.recordings.no_preview');
+  if (preview.status.value === 'unavailable') return t('recordings.page.no_preview');
   if (preview.status.value !== 'playing' || !preview.previewTimeMs.value) return '';
-  return formatClock(preview.previewTimeMs.value);
+  return formatTimeWithSeconds(preview.previewTimeMs.value);
 });
 
 const previewCamera = computed(() => {
@@ -201,11 +202,6 @@ async function triggerLoad(retries = 3): Promise<void> {
     return triggerLoad(retries - 1);
   }
   mosaicState.value = 'empty';
-}
-
-function formatClock(ms: number): string {
-  const d = new Date(ms);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
 }
 
 function startPreview(): void {
@@ -299,7 +295,7 @@ async function handleDownload(): Promise<void> {
     await download({ url: result.url, filename: result.filename });
   } catch (error) {
     log.error('Episode download failed:', error);
-    toast.add({ severity: 'error', summary: t('views.recordings.download_failed'), detail: extractErrorMessage(error), life: 5000 });
+    toast.add({ severity: 'error', summary: t('recordings.page.download_failed'), detail: extractErrorMessage(error), life: 5000 });
   } finally {
     isDownloading.value = false;
   }

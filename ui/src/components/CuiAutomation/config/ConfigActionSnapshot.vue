@@ -1,19 +1,19 @@
 <template>
   <div class="flex flex-col gap-4">
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.camera') }}</label>
+      <label class="cui-label">{{ t('common.noun.camera') }}</label>
       <Select
         :model-value="data.cameraId"
         :options="cameraOptions"
         option-label="label"
         option-value="value"
-        :placeholder="t('components.automation_nodes.camera_placeholder')"
+        :placeholder="t('automations.step.select_camera')"
         class="w-full"
         @update:model-value="update('cameraId', $event)"
       />
     </div>
 
-    <CuiToggleRow :label="t('components.automation_nodes.snapshot_force_new')" :hint="t('components.automation_nodes.snapshot_force_new_hint')">
+    <CuiToggleRow :label="t('automation_actions.snapshot.force_new')" :hint="t('automation_actions.snapshot.force_new_hint')">
       <ToggleSwitch :model-value="data.forceNew" @update:model-value="update('forceNew', $event)" />
     </CuiToggleRow>
   </div>

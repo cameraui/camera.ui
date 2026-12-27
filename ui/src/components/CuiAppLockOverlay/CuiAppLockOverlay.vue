@@ -3,10 +3,10 @@
     <div class="flex flex-col items-center gap-6 p-8">
       <i-mdi:lock class="w-16 h-16 text-muted" />
       <div class="text-center">
-        <h2 class="text-lg font-semibold">{{ $t('views.app_lock.title') }}</h2>
-        <p class="text-sm text-muted mt-2">{{ $t('views.app_lock.subtitle') }}</p>
+        <h2 class="text-lg font-semibold">{{ $t('login.app_lock.title') }}</h2>
+        <p class="text-sm text-muted mt-2">{{ $t('login.app_lock.description') }}</p>
       </div>
-      <Button :label="$t('views.app_lock.unlock')" :loading="unlocking" fluid class="cui-button-medium" @click="onUnlock">
+      <Button :label="$t('login.app_lock.unlock')" :loading="unlocking" fluid class="cui-button-medium" @click="onUnlock">
         <template #icon>
           <i-mdi:fingerprint class="mr-2" />
         </template>

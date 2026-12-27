@@ -169,8 +169,8 @@ function setupServiceWorkerUpdates(): void {
         observer.disconnect();
         toast.add({
           severity: 'success',
-          summary: t('components.toast.title_success'),
-          detail: t('components.toast.update_installed_detail'),
+          summary: t('common.severity.success'),
+          detail: t('updates.app.installed'),
           life: 3000,
         });
       }

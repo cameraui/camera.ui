@@ -4,7 +4,7 @@
     :icon
     :title="name"
     :state="stateText"
-    :value="lit && hasBrightness ? `${percent} %` : undefined"
+    :value="lit && hasBrightness ? formatPercent(percent / 100) : undefined"
     :color="lightColor"
     :active="lit"
     :fill="lit ? level : 0"
@@ -22,6 +22,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatPercent } from '@/common/format.js';
 import { sensorIcon } from '@/common/sensorDisplay.js';
 
 import CuiTileCard from '../frame/CuiTileCard.vue';

@@ -19,6 +19,8 @@ export interface WizardInput extends AutomationBlueprintInput {
   };
 }
 
+type Translate = (key: string, named?: Record<string, unknown>) => string;
+
 function nodeData(node: AutomationNode): Record<string, unknown> {
   return (node.data ?? {}) as Record<string, unknown>;
 }
@@ -45,7 +47,7 @@ export function getManifestInputs(blueprint: AutomationStoreBlueprint): WizardIn
   return (blueprint.inputs ?? []).map((input) => ({ ...input }));
 }
 
-export function autoScanInputs(nodes: AutomationNode[]): WizardInput[] {
+export function autoScanInputs(nodes: AutomationNode[], t: Translate): WizardInput[] {
   const inputs: WizardInput[] = [];
 
   const cameraIds: string[] = [];
@@ -90,11 +92,16 @@ export function autoScanInputs(nodes: AutomationNode[]): WizardInput[] {
   }
 
   cameraIds.forEach((cameraId, index) => {
-    inputs.push({ key: `camera-${index}`, type: 'camera', label: `Camera ${index + 1}`, scan: { cameraId } });
+    inputs.push({ key: `camera-${index}`, type: 'camera', label: t('automations.blueprint.camera_number', { number: index + 1 }), scan: { cameraId } });
   });
 
   sensors.forEach((sensor, index) => {
-    inputs.push({ key: `sensor-${index}`, type: 'sensor', label: sensor.label || `Sensor ${index + 1}`, scan: { sensor: { sensorId: sensor.sensorId } } });
+    inputs.push({
+      key: `sensor-${index}`,
+      type: 'sensor',
+      label: sensor.label || t('automations.blueprint.sensor_number', { number: index + 1 }),
+      scan: { sensor: { sensorId: sensor.sensorId } },
+    });
   });
 
   pluginInterfaces.forEach((pluginInterface) => {
@@ -102,18 +109,18 @@ export function autoScanInputs(nodes: AutomationNode[]): WizardInput[] {
   });
 
   targetIds.forEach((targetId, index) => {
-    inputs.push({ key: `system-target-${index}`, type: 'system-target', label: `Target ${index + 1}`, scan: { targetId } });
+    inputs.push({ key: `system-target-${index}`, type: 'system-target', label: t('automations.blueprint.target_number', { number: index + 1 }), scan: { targetId } });
   });
 
   if (targets.size) {
-    inputs.push({ key: 'notify', type: 'notification-targets', label: 'Notification targets', multiple: true, scan: { targets: [...targets] } });
+    inputs.push({ key: 'notify', type: 'notification-targets', label: t('automations.blueprint.recipients'), multiple: true, scan: { targets: [...targets] } });
   }
 
   return inputs;
 }
 
-export function resolveInputs(blueprint: AutomationStoreBlueprint): WizardInput[] {
-  return hasManifestInputs(blueprint) ? getManifestInputs(blueprint) : autoScanInputs(blueprint.nodes);
+export function resolveInputs(blueprint: AutomationStoreBlueprint, t: Translate): WizardInput[] {
+  return hasManifestInputs(blueprint) ? getManifestInputs(blueprint) : autoScanInputs(blueprint.nodes, t);
 }
 
 export function collectRequiredInterfaces(blueprint: AutomationStoreBlueprint, inputs: WizardInput[]): string[] {

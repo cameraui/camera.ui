@@ -1,5 +1,6 @@
 import { HumidifierAction, HumidifierKind, HumidifierProperty, sensorMeta } from '@camera.ui/sdk';
 
+import { formatPercent } from '@/common/format.js';
 import { sensorOffers, toneColor } from '@/common/sensorDisplay.js';
 
 import { fromRatio, sensorRange, snapToRange, toRatio } from '../range.js';
@@ -39,11 +40,11 @@ export function useHumidifier(sensor: () => ReactiveSensor<object>) {
   const mode = computed(() => (names.mode ? sensor().getProperty<string>(names.mode) : undefined));
 
   const stateText = computed(() => {
-    if (!sensor().online.value) return t('connection.offline');
-    if (!on.value) return t('components.sensor_state.off');
-    if (activity.value === 'cool') return t('components.sensor_tile.humidifying_to', { value: targetText.value });
-    if (activity.value === 'heat') return t('components.sensor_tile.drying_to', { value: targetText.value });
-    return t('components.sensor_tile.keeping', { value: targetText.value });
+    if (!sensor().online.value) return t('common.state.offline');
+    if (!on.value) return t('sensor_states.humidifier.off');
+    if (activity.value === 'cool') return t('sensor_states.humidifier.humidifying_to', { value: targetText.value });
+    if (activity.value === 'heat') return t('sensor_states.humidifier.drying_to', { value: targetText.value });
+    return t('sensor_states.humidifier.keeping', { value: targetText.value });
   });
 
   function toggle() {
@@ -69,7 +70,7 @@ export function useHumidifier(sensor: () => ReactiveSensor<object>) {
   }
 
   function percent(value: number): string {
-    return `${Math.round(value)} %`;
+    return formatPercent(value / 100);
   }
 
   return {

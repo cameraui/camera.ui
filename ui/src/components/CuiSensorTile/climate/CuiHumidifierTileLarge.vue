@@ -1,14 +1,14 @@
 <template>
   <CuiTilePanel fit :icon :title="name" :state="stateText" :color :active="on" :offline="!online">
     <template #actions>
-      <CuiTileButton :icon="PowerIcon" :label="t('components.sensor_tile.power')" :color :active="on" :interactive @click="toggle" />
+      <CuiTileButton :icon="PowerIcon" :label="t('sensor_controls.tile.toggle')" :color :active="on" :interactive @click="toggle" />
     </template>
 
     <div class="flex flex-col items-center gap-4">
       <CuiClimateDial
         :range
         :activity
-        unit=" %"
+        percent
         :current
         :target="on ? target.value.value : undefined"
         :value="on ? targetText : current === undefined ? '–' : percent(current)"
@@ -18,8 +18,8 @@
         @commit="(_knob, value) => setTarget(value, true)"
       >
         <template v-if="on && !disabled" #bottom>
-          <CuiTileButton :icon="MinusIcon" :label="t('components.sensor_tile.drier')" :interactive @click="setTarget(target.value.value - range.step, true)" />
-          <CuiTileButton :icon="PlusIcon" :label="t('components.sensor_tile.moister')" :interactive @click="setTarget(target.value.value + range.step, true)" />
+          <CuiTileButton :icon="MinusIcon" :label="t('sensor_controls.humidifier.drier')" :interactive @click="setTarget(target.value.value - range.step, true)" />
+          <CuiTileButton :icon="PlusIcon" :label="t('sensor_controls.humidifier.more_humid')" :interactive @click="setTarget(target.value.value + range.step, true)" />
         </template>
       </CuiClimateDial>
 
@@ -87,6 +87,6 @@ const icon = computed(() => sensorIcon(props.sensor.type, props.sensor));
 const modeText = computed(() => modes.value.find((option) => option.value === mode.value)?.label ?? mode.value);
 const reading = computed(() => {
   if (current.value === undefined) return undefined;
-  return on.value ? t('components.sensor_tile.current_value', { value: percent(current.value) }) : t('components.sensor_tile.current');
+  return on.value ? t('sensor_states.shared.current_value', { value: percent(current.value) }) : t('sensor_states.shared.current');
 });
 </script>

@@ -10,7 +10,7 @@
             <span class="cui-download-indicator__state">{{ stateText(item) }}</span>
           </div>
 
-          <Button severity="secondary" text rounded size="small" :aria-label="t('components.download_progress.cancel')" @click="item.cancel()">
+          <Button severity="secondary" text rounded size="small" :aria-label="t('common.download.cancel')" @click="item.cancel()">
             <template #icon>
               <i-mdi:close class="w-4 h-4" />
             </template>
@@ -24,7 +24,7 @@
 </template>
 
 <script setup lang="ts">
-import { formatBytes } from '@/common/utils.js';
+import { formatBytes } from '@/common/format.js';
 
 const { t } = useI18n();
 const { bottombarHeight } = useSharedCuiStates();
@@ -33,9 +33,9 @@ const { downloads } = useDownloadProgress();
 const bottomOffset = computed(() => `calc(${bottombarHeight.value}px + 1rem + var(--safe-area-inset-bottom))`);
 
 function stateText(item: DownloadProgress): string {
-  if (item.loaded === 0) return t('components.download_progress.preparing');
+  if (item.loaded === 0) return t('common.download.preparing');
   if (!item.total) return formatBytes(item.loaded);
-  return t('components.download_progress.progress', { loaded: formatBytes(item.loaded), total: formatBytes(item.total) });
+  return t('common.download.progress', { loaded: formatBytes(item.loaded), total: formatBytes(item.total) });
 }
 
 function percent(item: DownloadProgress): number {

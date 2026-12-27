@@ -32,7 +32,7 @@
       <Background :gap="16" />
 
       <div v-if="!nodes.length" class="absolute inset-0 flex items-center justify-center pointer-events-none">
-        <span class="text-muted text-sm">{{ mobile ? t('views.automation.no_nodes_mobile') : t('views.automation.no_nodes') }}</span>
+        <span class="text-muted text-sm">{{ mobile ? t('automations.editor.empty_mobile') : t('automations.editor.empty') }}</span>
       </div>
     </VueFlow>
 
@@ -145,11 +145,11 @@ const edges = ref([...props.flow.edges]) as Ref<AutomationEdge[]>;
 const interactive = computed(() => nodesDraggable.value || nodesConnectable.value || elementsSelectable.value);
 
 const viewControls = computed<CuiCanvasControl[]>(() => [
-  { label: t('components.form.tooltip.zoom_in'), icon: ZoomInIcon, onClick: () => zoomIn() },
-  { label: t('components.form.tooltip.zoom_out'), icon: ZoomOutIcon, onClick: () => zoomOut() },
-  { label: t('views.automation.fit'), icon: FitIcon, onClick: () => fitView() },
+  { label: t('common.action.zoom_in'), icon: ZoomInIcon, onClick: () => zoomIn() },
+  { label: t('common.action.zoom_out'), icon: ZoomOutIcon, onClick: () => zoomOut() },
+  { label: t('common.action.fit_to_screen'), icon: FitIcon, onClick: () => fitView() },
   {
-    label: interactive.value ? t('views.automation.lock') : t('views.automation.unlock'),
+    label: interactive.value ? t('automations.editor.lock') : t('automations.editor.unlock'),
     icon: interactive.value ? UnlockIcon : LockIcon,
     active: !interactive.value,
     onClick: () => setInteractive(!interactive.value),
@@ -159,9 +159,9 @@ const viewControls = computed<CuiCanvasControl[]>(() => [
 const controlsLifted = computed(() => !props.readonly && (props.mobile || shortBreakpoint.value));
 
 const historyControls = computed<CuiCanvasControl[]>(() => [
-  { label: t('views.automation.undo'), icon: UndoIcon, disabled: !canUndo.value, onClick: undoFlow },
-  { label: t('views.automation.redo'), icon: RedoIcon, disabled: !canRedo.value, onClick: redoFlow },
-  { label: t('views.automation.clear'), icon: CleanIcon, disabled: !nodes.value.length, onClick: () => emit('clear') },
+  { label: t('common.action.undo'), icon: UndoIcon, disabled: !canUndo.value, onClick: undoFlow },
+  { label: t('common.action.redo'), icon: RedoIcon, disabled: !canRedo.value, onClick: redoFlow },
+  { label: t('common.action.clear'), icon: CleanIcon, disabled: !nodes.value.length, onClick: () => emit('clear') },
 ]);
 
 let pointer: XYPosition | null = null;

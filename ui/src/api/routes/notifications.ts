@@ -174,7 +174,7 @@ export class NotificationsQuery {
       mutationFn: setNotificationSettingsFn,
       onSuccess: (saved) => {
         this._queryClient.setQueryData(['notifications', 'settings'], saved);
-        this.toast.add({ severity: 'success', detail: this.t('views.settings.notifications.saved'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('common.message.settings_saved'), life: 3000 });
       },
       onError: (err: any) => {
         this.toast.add({ severity: 'error', detail: err, life: 3000 });
@@ -256,7 +256,7 @@ export class NotificationsQuery {
       mutationFn: revokeNotifierDeviceFn,
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['notifications', 'devices'] });
-        this.toast.add({ severity: 'success', detail: this.t('views.settings.notifications.device_revoked'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('notification_settings.device.removed'), life: 3000 });
       },
       onError: (err: any) => {
         this.toast.add({ severity: 'error', detail: err, life: 3000 });

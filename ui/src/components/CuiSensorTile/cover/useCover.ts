@@ -1,5 +1,6 @@
 import { CoverCapability, CoverKind, CoverProperty, CoverState, SensorType } from '@camera.ui/sdk';
 
+import { formatPercent } from '@/common/format.js';
 import { sensorOffers, sensorTone, sensorToneColor } from '@/common/sensorDisplay.js';
 
 import { SEGMENT_ACTIVE, SEGMENT_SOFT } from '../frame/segments.js';
@@ -51,14 +52,14 @@ export function useCover(sensor: () => ReactiveSensor<object>) {
   const color = computed(() => (obstructed.value ? sensorTone(sensor().type, sensor()).color : sensorToneColor(sensor().type, true)));
 
   const stateText = computed(() => {
-    if (!sensor().online.value) return t('connection.offline');
-    if (obstructed.value) return t('components.sensor_tile.obstructed');
-    if (current.value === CoverState.Opening) return t('components.sensor_state.opening');
-    if (current.value === CoverState.Closing) return t('components.sensor_state.closing');
-    if (current.value === CoverState.Stopped) return t('components.sensor_state.stopped');
-    return t(`components.sensor_state.${isOpen.value ? 'open' : 'closed'}`);
+    if (!sensor().online.value) return t('common.state.offline');
+    if (obstructed.value) return t(`sensor_states.${sensor().type}.obstructed`);
+    if (current.value === CoverState.Opening) return t(`sensor_states.${sensor().type}.opening`);
+    if (current.value === CoverState.Closing) return t(`sensor_states.${sensor().type}.closing`);
+    if (current.value === CoverState.Stopped) return t(`sensor_states.${sensor().type}.stopped`);
+    return t(`sensor_states.${sensor().type}.${isOpen.value ? 'open' : 'closed'}`);
   });
-  const summary = computed(() => (hasPosition.value && isOpen.value && !moving.value ? `${stateText.value} · ${position.value} %` : stateText.value));
+  const summary = computed(() => (hasPosition.value && isOpen.value && !moving.value ? `${stateText.value} · ${formatPercent(position.value / 100)}` : stateText.value));
 
   function open() {
     target.commit(CoverState.Open);

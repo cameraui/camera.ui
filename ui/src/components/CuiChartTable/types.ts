@@ -60,7 +60,6 @@ export interface TableHeaderCategory extends TableHeaderBase {
   type: 'category';
   asChip?: boolean;
   chipProps?: ChipProps;
-  suffix?: string;
   tooltip?: (item: any) => string | undefined;
   hint?: (item: any) => TableCellHint | undefined;
   badge?: (item: any) => string | undefined;

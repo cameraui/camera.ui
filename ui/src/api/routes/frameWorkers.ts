@@ -55,7 +55,7 @@ export class FrameWorkerQuery {
       mutationFn: restartFrameWorkerFn,
       onSuccess: async (_data, variables) => {
         await this._queryClient.refetchQueries({ queryKey: ['frameWorkers', variables.frameWorkerName] });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.frame_worker_restarted'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('system.server.frame_worker_restarted'), life: 3000 });
       },
     });
   }
@@ -64,7 +64,7 @@ export class FrameWorkerQuery {
     return useMutation({
       mutationFn: resetFrameWorkerPerfFn,
       onSuccess: () => {
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.metrics_reset'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('metrics.page.values_reset'), life: 3000 });
       },
     });
   }

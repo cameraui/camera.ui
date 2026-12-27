@@ -1,17 +1,18 @@
 <template>
   <div>
     <div class="mb-4 rounded-xl overflow-hidden w-fit mx-auto">
-      <img :src="src" alt="CLIP test image" class="max-w-full max-h-[50vh] w-auto object-contain" />
+      <img :src="src" :alt="$t('detection.test.picture_alt')" class="max-w-full max-h-[50vh] w-auto object-contain" />
     </div>
 
     <div class="text-sm text-muted mb-4">
-      {{ response.embeddings.length }} embedding(s), {{ response.embeddings[0]?.embedding?.length ?? 0 }}-dim
+      {{ $t('detection.test.embeddings', { count: response.embeddings.length }) }},
+      {{ $t('detection.test.dimensions', { count: response.embeddings[0]?.embedding?.length ?? 0 }) }}
       <span v-if="response.embeddingModel" class="ml-1">({{ response.embeddingModel }})</span>
     </div>
 
     <div class="flex gap-2 mb-4">
-      <InputText v-model="searchText" class="flex-1" :placeholder="$t('components.clip_interface.enter_query')" @keyup.enter="runSearch" />
-      <Button class="cui-button-medium" :label="$t('components.clip_interface.search')" :loading="searching" @click="runSearch" />
+      <InputText v-model="searchText" class="flex-1" :placeholder="$t('detection.test.query_placeholder')" @keyup.enter="runSearch" />
+      <Button class="cui-button-medium" :label="$t('common.action.search')" :loading="searching" @click="runSearch" />
     </div>
 
     <div v-if="results.length" class="flex flex-col gap-2">
@@ -19,10 +20,16 @@
         <span class="text-sm truncate flex-1 mr-3">{{ result.query }}</span>
         <div class="flex items-center gap-2 shrink-0">
           <div class="text-sm font-medium" :class="result.displayScore >= 0.5 ? 'text-green-500' : result.displayScore >= 0.25 ? 'text-yellow-500' : 'text-red-400'">
-            {{ (result.displayScore * 100).toFixed(0) }}%
+            {{ formatPercent(result.displayScore) }}
           </div>
           <Tag
-            :value="result.displayScore >= 0.5 ? 'Match' : result.displayScore >= 0.25 ? 'Possible' : 'No match'"
+            :value="
+              result.displayScore >= 0.5
+                ? $t('detection.test.score_match')
+                : result.displayScore >= 0.25
+                  ? $t('detection.test.score_possible')
+                  : $t('detection.test.score_no_match')
+            "
             :severity="result.displayScore >= 0.5 ? 'success' : result.displayScore >= 0.25 ? 'warn' : 'danger'"
             class="text-xs"
           />
@@ -33,6 +40,8 @@
 </template>
 
 <script setup lang="ts">
+import { formatPercent } from '@/common/format.js';
+
 import type { CustomDialogComponent } from '@/composables/useCuiDialog.js';
 import type { PluginClipInterfaceProps, PluginClipInterfaceResult } from './types.js';
 

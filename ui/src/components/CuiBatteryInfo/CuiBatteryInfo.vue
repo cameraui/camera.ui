@@ -26,7 +26,7 @@
         </span>
       </div>
 
-      <div class="cui-battery-info__level" :class="levelClass">{{ level }}%</div>
+      <div class="cui-battery-info__level" :class="levelClass">{{ formatPercent(level / 100) }}</div>
     </div>
 
     <div class="cui-battery-info__bar">
@@ -36,6 +36,8 @@
 </template>
 
 <script setup lang="ts">
+import { formatPercent } from '@/common/format.js';
+
 import type { CuiBatteryInfoProps } from './types.js';
 
 const props = withDefaults(defineProps<CuiBatteryInfoProps>(), {
@@ -55,12 +57,12 @@ const isFull = computed(() => charging.value === 'FULL' || level.value === 100);
 const isLow = computed(() => low.value || level.value <= 20);
 
 const statusText = computed(() => {
-  if (charging.value === 'CHARGING') return t('components.battery_info.charging');
-  if (charging.value === 'FULL') return t('components.battery_info.fully_charged');
-  if (charging.value === 'NOT_CHARGEABLE') return t('components.battery_info.not_chargeable');
-  if (level.value <= 10) return t('components.battery_info.critically_low');
-  if (level.value <= 20) return t('components.battery_info.low');
-  return t('components.battery_info.ready');
+  if (charging.value === 'CHARGING') return t('sensor_states.battery.charging');
+  if (charging.value === 'FULL') return t('sensor_states.battery.full');
+  if (charging.value === 'NOT_CHARGEABLE') return t('sensor_states.battery.not_chargeable');
+  if (level.value <= 10) return t('sensor_states.battery.low');
+  if (level.value <= 20) return t('sensor_states.battery.low');
+  return t('sensor_states.battery.not_charging');
 });
 
 const statusClass = computed(() => {

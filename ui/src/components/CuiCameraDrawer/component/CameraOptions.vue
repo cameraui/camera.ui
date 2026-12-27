@@ -32,7 +32,7 @@
             @click="(slotProps as any).onClick"
           >
             <component :is="segment.icon" class="w-5 h-5" />
-            <span class="text-xs truncate">{{ $t(`components.options_sidebar.segment_tab_${segment.name}`) }}</span>
+            <span class="text-xs truncate">{{ $t(segment.labelKey) }}</span>
           </div>
         </Tab>
       </TabList>
@@ -66,7 +66,7 @@
     </Tabs>
 
     <div v-if="showSaveButton" class="w-full flex items-center justify-center p-4 h-[70px]">
-      <Button fluid class="cui-button-medium" :label="$t('components.form.button.save')" @click="onFormSubmit"></Button>
+      <Button fluid class="cui-button-medium" :label="$t('common.action.save')" @click="onFormSubmit"></Button>
     </div>
   </Form>
 </template>
@@ -111,18 +111,22 @@ const currentSegment = ref('overview');
 const segments = ref<CameraOptionsSegment[]>([
   {
     name: 'overview',
+    labelKey: 'common.section.overview',
     icon: CctvIcon,
   },
   {
     name: 'sources',
+    labelKey: 'cameras.source.title',
     icon: SourceIcon,
   },
   {
     name: 'settings',
+    labelKey: 'common.section.settings',
     icon: SettingsIcon,
   },
   {
     name: 'plugins',
+    labelKey: 'common.noun.plugins',
     icon: PluginsIcon,
   },
 ]);
@@ -166,7 +170,7 @@ async function onFormSubmit() {
     );
   } else {
     log.error('Validation failed', result);
-    toast.add({ severity: 'error', detail: t('components.toast.validation_failed'), life: 3000 });
+    toast.add({ severity: 'error', detail: t('common.message.validation_failed'), life: 3000 });
   }
 }
 

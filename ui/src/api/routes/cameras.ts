@@ -277,11 +277,6 @@ export async function removeCameraFn({ cameraname }: { cameraname: string }): Pr
   return response.data;
 }
 
-export async function removeCamerasFn(): Promise<AckResponse> {
-  const response: AxiosResponse<AckResponse> = await api.delete('/cameras');
-  return response.data;
-}
-
 export class CamerasQuery {
   private _queryClient = useQueryClient();
   private t = i18n.global.t;
@@ -335,7 +330,7 @@ export class CamerasQuery {
       mutationFn: createCameraFn,
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['camerasList'] });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.camera_added'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('cameras.message.added'), life: 3000 });
       },
     });
   }
@@ -450,7 +445,7 @@ export class CamerasQuery {
           }
         }
 
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.camera_updated'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('cameras.message.updated'), life: 3000 });
       },
     });
   }
@@ -639,7 +634,7 @@ export class CamerasQuery {
       mutationFn: patchZoneConfigFn,
       onSuccess: async (_data, variables) => {
         await this._queryClient.refetchQueries({ queryKey: ['cameras', variables.cameraname], exact: true });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.zone_updated'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('zones.editor.updated'), life: 3000 });
       },
     });
   }
@@ -659,17 +654,7 @@ export class CamerasQuery {
       mutationFn: removeCameraFn,
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['camerasList'] });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.camera_removed'), life: 3000 });
-      },
-    });
-  }
-
-  public removeCamerasQuery() {
-    return useMutation({
-      mutationFn: removeCamerasFn,
-      onSuccess: async () => {
-        await this._queryClient.refetchQueries({ queryKey: ['camerasList'] });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.cameras_removed'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('cameras.message.removed', { count: 1 }), life: 3000 });
       },
     });
   }
@@ -687,7 +672,7 @@ export class CamerasQuery {
       mutationFn: clearLogFn,
       onSuccess: async (_data, variables) => {
         await this._queryClient.refetchQueries({ queryKey: ['logs', variables.cameraname], exact: true });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.log_cleared'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('logs.page.cleared'), life: 3000 });
       },
     });
   }

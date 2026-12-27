@@ -12,7 +12,7 @@
     @open="emit('expand', $event)"
   >
     <template v-if="!disabled" #actions>
-      <ToggleSwitch :model-value="on" :disabled="!interactive" :aria-label="t('components.sensor_tile.power')" @update:model-value="toggle" />
+      <ToggleSwitch :model-value="on" :disabled="!interactive" :aria-label="t('sensor_controls.tile.toggle')" @update:model-value="toggle" />
     </template>
 
     <template #extra>
@@ -20,11 +20,11 @@
         <CuiClimateDial
           :range
           :activity
-          unit=" %"
+          percent
           :current
           :target="on ? target.value.value : undefined"
           :value="on ? targetText : currentText"
-          :reading="on ? t('components.sensor_tile.target') : undefined"
+          :reading="on ? t('sensor_controls.tile.target') : undefined"
           :disabled="!interactive"
           still
           @input="(_knob, value) => setTarget(value, false)"
@@ -35,8 +35,8 @@
 
     <CuiTileStepRow
       v-if="on && !disabled"
-      :down-label="t('components.sensor_tile.drier')"
-      :up-label="t('components.sensor_tile.moister')"
+      :down-label="t('sensor_controls.humidifier.drier')"
+      :up-label="t('sensor_controls.humidifier.more_humid')"
       :interactive
       @step="(direction) => setTarget(target.value.value + direction * range.step, true)"
     >
@@ -71,7 +71,7 @@ const currentText = computed(() => (current.value === undefined ? '–' : percen
 const modeText = computed(() => modes.value.find((option) => option.value === mode.value)?.label ?? stateText.value);
 const reading = computed(() => {
   if (current.value === undefined) return stateText.value;
-  const now = t('components.sensor_tile.current_value', { value: currentText.value });
+  const now = t('sensor_states.shared.current_value', { value: currentText.value });
   return props.disabled ? `${now} · ${on.value ? modeText.value : stateText.value}` : now;
 });
 

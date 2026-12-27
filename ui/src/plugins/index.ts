@@ -24,7 +24,7 @@ function surfaceQueryFailure(error: unknown): void {
 
 function surfaceMutationFailure(error: unknown): void {
   if (isNoTargetError(error) && !isRestoreActive.value && !restarting.value) {
-    useCuiToast().add({ severity: 'error', detail: i18n.global.t('connection.not_connected'), life: 3000 });
+    useCuiToast().add({ severity: 'error', detail: i18n.global.t('servers.connection.not_connected'), life: 3000 });
     return;
   }
   surfaceQueryFailure(error);

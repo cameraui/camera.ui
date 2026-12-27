@@ -1,11 +1,12 @@
 import { getFlowVariables, VARIABLE_PREFIX } from './flowSchema.js';
 
+import type { InterfaceKey } from '@camera.ui/locales/interface';
 import type { DBAutomation } from '@shared/types';
 import type { AutomationFlow } from '../types.js';
 
 export interface FlowIssue {
   nodeId?: string;
-  messageKey: string;
+  messageKey: InterfaceKey;
   params?: Record<string, unknown>;
 }
 
@@ -55,7 +56,7 @@ export function validateDraft(flow: AutomationFlow | null, automations: DBAutoma
 
   const triggers = nodes.filter((n) => n.type?.startsWith('trigger-'));
   if (triggers.length === 0) {
-    issues.push({ messageKey: 'validation_no_trigger' });
+    issues.push({ messageKey: 'automations.problem.no_trigger' });
   }
 
   const reachable = new Set(triggers.map((n) => n.id));
@@ -75,39 +76,39 @@ export function validateDraft(flow: AutomationFlow | null, automations: DBAutoma
     const data = node.data ?? {};
 
     if (!node.type.startsWith('trigger-') && !reachable.has(node.id)) {
-      issues.push({ nodeId: node.id, messageKey: 'validation_unreachable' });
+      issues.push({ nodeId: node.id, messageKey: 'automations.problem.unreachable' });
     }
 
     for (const field of REQUIRED_FIELDS[node.type] ?? []) {
       const value = data[field];
       if (value === undefined || value === null || value === '') {
-        issues.push({ nodeId: node.id, messageKey: 'validation_missing_fields' });
+        issues.push({ nodeId: node.id, messageKey: 'automations.problem.missing_fields' });
         break;
       }
     }
 
     if (node.type === 'condition-switch' && (!Array.isArray(data.cases) || data.cases.length === 0)) {
-      issues.push({ nodeId: node.id, messageKey: 'validation_no_cases' });
+      issues.push({ nodeId: node.id, messageKey: 'automations.problem.no_cases' });
     }
 
     if (node.type === 'trigger-schedule' && typeof data.cron === 'string' && data.cron && data.cron.trim().split(/\s+/).length !== 5) {
-      issues.push({ nodeId: node.id, messageKey: 'validation_invalid_cron' });
+      issues.push({ nodeId: node.id, messageKey: 'automations.problem.invalid_cron' });
     }
 
     if (node.type === 'action-variable' && typeof data.variableName === 'string' && data.variableName && !/^\w+(?:\.\w+)*$/.test(data.variableName)) {
-      issues.push({ nodeId: node.id, messageKey: 'validation_invalid_variable_name' });
+      issues.push({ nodeId: node.id, messageKey: 'automations.problem.invalid_variable_name' });
     }
 
     if (node.type === 'action-variable' && (data.scope ?? 'run') === 'run' && RESERVED_PREFIXES.has(String(data.variableName ?? '').split('.')[0])) {
-      issues.push({ nodeId: node.id, messageKey: 'validation_reserved_variable_name', params: { name: data.variableName } });
+      issues.push({ nodeId: node.id, messageKey: 'automations.problem.reserved_variable_name', params: { name: data.variableName } });
     }
 
     if (node.type === 'condition-time' && ((!data.startSun && !data.startTime) || (!data.endSun && !data.endTime))) {
-      issues.push({ nodeId: node.id, messageKey: 'validation_missing_fields' });
+      issues.push({ nodeId: node.id, messageKey: 'automations.problem.missing_fields' });
     }
 
     if (node.type === 'condition-wait' && (data.waitFor ?? 'sensor') === 'sensor' && (!data.sensorId || !data.property)) {
-      issues.push({ nodeId: node.id, messageKey: 'validation_missing_fields' });
+      issues.push({ nodeId: node.id, messageKey: 'automations.problem.missing_fields' });
     }
 
     if (node.type === 'action-automation' && data.automationId) issues.push(...checkAutomationTarget(node, data, automations));
@@ -121,9 +122,9 @@ export function validateDraft(flow: AutomationFlow | null, automations: DBAutoma
 function checkAutomationTarget(node: RawNode, data: Record<string, unknown>, automations: DBAutomation[]): FlowIssue[] {
   if (automations.length === 0) return [];
   const target = automations.find((flow) => flow._id === data.automationId);
-  if (!target) return [{ nodeId: node.id, messageKey: 'validation_automation_missing' }];
+  if (!target) return [{ nodeId: node.id, messageKey: 'automations.problem.automation_missing' }];
   if ((data.mode ?? 'run') === 'run' && !target.nodes.some((n) => n.type === 'trigger-manual')) {
-    return [{ nodeId: node.id, messageKey: 'validation_automation_no_manual', params: { name: target.name } }];
+    return [{ nodeId: node.id, messageKey: 'automations.problem.no_manual_trigger', params: { name: target.name } }];
   }
   return [];
 }
@@ -147,7 +148,7 @@ function checkTemplates(flow: AutomationFlow, node: RawNode): FlowIssue[] {
       if (OPEN_FAMILIES.has(family)) continue;
       if (userVariables.has(family)) continue;
       flagged.add(name);
-      issues.push({ nodeId: node.id, messageKey: 'validation_unknown_variable', params: { name } });
+      issues.push({ nodeId: node.id, messageKey: 'automations.problem.unknown_variable', params: { name } });
     }
   }
 
@@ -188,6 +189,6 @@ export function useNodeIssues(nodeId: MaybeRefOrGetter<string>) {
   return computed(() => {
     const issues = store.validationIssues.filter((issue) => issue.nodeId === toValue(nodeId));
     if (issues.length === 0) return undefined;
-    return issues.map((issue) => t(`components.automation_nodes.${issue.messageKey}`, issue.params ?? {})).join('\n');
+    return issues.map((issue) => t(issue.messageKey, issue.params ?? {})).join('\n');
   });
 }

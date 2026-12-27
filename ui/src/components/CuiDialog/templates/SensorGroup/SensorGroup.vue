@@ -20,7 +20,7 @@ const device = ref<VirtualDeviceChoice>({ deviceId: null, newName: '' });
 defineExpose<CustomDialogComponent>({
   onConfirm: async (): Promise<VirtualDeviceChoice | null> => {
     if (isIncompleteChoice(device.value)) {
-      toast.add({ severity: 'error', detail: t('components.toast.validation_failed'), life: 3000 });
+      toast.add({ severity: 'error', detail: t('common.message.validation_failed'), life: 3000 });
       return null;
     }
     return device.value;

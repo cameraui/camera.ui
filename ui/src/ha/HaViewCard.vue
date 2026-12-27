@@ -20,7 +20,7 @@
     />
     <Button
       v-if="view && props.config.rearrange !== false"
-      v-tooltip.left="{ value: rearrangeMode ? $t('views.camview.rearrange_done') : $t('views.camview.rearrange') }"
+      v-tooltip.left="{ value: rearrangeMode ? $t('common.action.done') : $t('live.edit.arrange') }"
       severity="secondary"
       rounded
       class="dark-mode cui-icon-md absolute right-2 top-2 z-10"
@@ -40,6 +40,7 @@ import { CamerasQuery } from '@/api/routes/cameras.js';
 import { UsersQuery } from '@/api/routes/users.js';
 import CuiCameraViewDnD from '@/components/CuiCameraViewDnD/CuiCameraViewDnD.vue';
 import { viewCards } from '@/components/CuiCameraViewDnD/tiles.js';
+import { haText } from './texts.js';
 
 import type { CuiCameraCardModels, CuiCameraCardProps } from '@/components/CuiCameraCard/types.js';
 import type { CardState } from '@/components/CuiCameraViewDnD/types.js';
@@ -80,9 +81,9 @@ const view = computed(() => {
 
 const problem = computed(() => {
   if (viewsLoading.value) return '';
-  if (!views.value?.result.length) return 'No camera.ui views yet, create one in camera.ui under Camview';
-  if (!props.config.view) return 'Select a camera.ui view in the card settings';
-  if (!view.value) return `View not found: ${props.config.view}`;
+  if (!views.value?.result.length) return haText('problem.no_views');
+  if (!props.config.view) return haText('problem.no_view');
+  if (!view.value) return haText('problem.view_gone', { view: props.config.view });
   return '';
 });
 

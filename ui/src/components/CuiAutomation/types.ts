@@ -1,7 +1,8 @@
 import { BASE_AUDIO_LABELS, OBJECT_DETECTION_LABELS } from '@camera.ui/sdk';
 
-import { audioLabelKey, detectionLabelKey } from '@/common/eventLabels.js';
+import { audioLabelKey, eventKindKey } from '@/common/eventLabels.js';
 
+import type { InterfaceKey } from '@camera.ui/locales/interface';
 import type { AutomationDraft, DBAutomation } from '@shared/types';
 import type { Edge, Node } from '@vue-flow/core';
 
@@ -380,8 +381,8 @@ export interface AutomationStoreBlueprint extends AutomationBlueprint {
 export interface NodeDefinition {
   type: AutomationNodeType;
   category: AutomationNodeCategory;
-  labelKey: string;
-  descriptionKey: string;
+  labelKey: InterfaceKey;
+  descriptionKey: InterfaceKey;
   icon: Component;
   color: string;
   defaults: AutomationNodeData;
@@ -394,6 +395,30 @@ export function getNodeCategory(type: AutomationNodeType): AutomationNodeCategor
   if (type === 'action-image-input' || type === 'action-output') return 'utility';
   return 'action';
 }
+
+export const SYSTEM_EVENT_KEYS: Record<TriggerSystemData['category'], Record<string, InterfaceKey>> = {
+  system: {
+    'system:started': 'automation_triggers.system.event_started',
+    'system:shutdown': 'automation_triggers.system.event_shutdown',
+    'camera:added': 'automation_triggers.system.event_camera_added',
+    'camera:removed': 'automation_triggers.system.event_camera_removed',
+  },
+  plugin: {
+    'plugin:started': 'automation_triggers.system.event_plugin_started',
+    'plugin:stopped': 'automation_triggers.system.event_plugin_stopped',
+    'plugin:error': 'automation_triggers.system.event_plugin_error',
+    'plugin:notification': 'automation_triggers.system.event_plugin_notification',
+  },
+  camera: {
+    'camera:connected': 'automation_triggers.system.event_camera_connected',
+    'camera:disconnected': 'automation_triggers.system.event_camera_disconnected',
+    'camera:frameworker:started': 'automation_triggers.system.event_frame_worker_started',
+    'camera:frameworker:stopped': 'automation_triggers.system.event_frame_worker_stopped',
+    'camera:property:changed': 'automation_triggers.system.event_property_changed',
+    'sensor:added': 'automation_triggers.system.event_sensor_added',
+    'sensor:deleted': 'automation_triggers.system.event_sensor_deleted',
+  },
+};
 
 export const CATEGORY_COLORS: Record<AutomationNodeCategory, string> = {
   trigger: '#22c55e',
@@ -532,44 +557,49 @@ export interface ConfigActionRecordProps {
   nodeId: string;
 }
 
+interface LabelOption {
+  labelKey: InterfaceKey;
+  value: string;
+}
+
 export interface CameraControlPropertyDefinition {
   key: string;
-  labelKey: string;
+  labelKey: InterfaceKey;
   inputType: 'boolean' | 'number' | 'select' | 'multiselect';
   min?: number;
   max?: number;
   step?: number;
-  options?: Array<{ labelKey: string; value: string }>;
+  options?: LabelOption[];
   // multiselect values are JSON-encoded
   defaultValue: string;
 }
 
-const OBJECT_LABEL_OPTIONS = OBJECT_DETECTION_LABELS.map((label) => ({ labelKey: detectionLabelKey(label), value: label as string }));
-const AUDIO_SOUND_OPTIONS = [
+const OBJECT_LABEL_OPTIONS: LabelOption[] = OBJECT_DETECTION_LABELS.map((label) => ({ labelKey: eventKindKey(label), value: label as string }));
+const AUDIO_SOUND_OPTIONS: LabelOption[] = [
   ...BASE_AUDIO_LABELS.map((label) => ({ labelKey: audioLabelKey(label), value: label as string })),
-  { labelKey: 'components.camera_options.notify_audio_other', value: 'other' },
+  { labelKey: 'camera_settings.audio.other_sounds', value: 'other' },
 ];
 
 export const CAMERA_CONTROL_PROPERTY_DEFINITIONS: CameraControlPropertyDefinition[] = [
-  { key: 'detectionSettings.snooze', labelKey: 'components.automation_nodes.camera_prop_snooze', inputType: 'boolean', defaultValue: 'false' },
-  { key: 'disabled', labelKey: 'components.automation_nodes.camera_prop_disabled', inputType: 'boolean', defaultValue: 'false' },
-  { key: 'privacy.enabled', labelKey: 'components.automation_nodes.camera_prop_privacy', inputType: 'boolean', defaultValue: 'true' },
-  { key: 'privacy.pauseRecording', labelKey: 'components.automation_nodes.camera_prop_privacy_pause', inputType: 'boolean', defaultValue: 'false' },
-  { key: 'recordingSettings.enabled', labelKey: 'components.automation_nodes.camera_prop_recording', inputType: 'boolean', defaultValue: 'true' },
+  { key: 'detectionSettings.snooze', labelKey: 'camera_settings.general.snooze', inputType: 'boolean', defaultValue: 'false' },
+  { key: 'disabled', labelKey: 'camera_settings.general.disable', inputType: 'boolean', defaultValue: 'false' },
+  { key: 'privacy.enabled', labelKey: 'camera_settings.privacy.mode', inputType: 'boolean', defaultValue: 'true' },
+  { key: 'privacy.pauseRecording', labelKey: 'camera_settings.privacy.pause_recording', inputType: 'boolean', defaultValue: 'false' },
+  { key: 'recordingSettings.enabled', labelKey: 'camera_settings.recording.enabled', inputType: 'boolean', defaultValue: 'true' },
   {
     key: 'recordingSettings.mode',
-    labelKey: 'components.automation_nodes.camera_prop_recording_mode',
+    labelKey: 'camera_settings.recording.mode',
     inputType: 'select',
     options: [
-      { labelKey: 'components.automation_nodes.option_continuous', value: 'continuous' },
-      { labelKey: 'components.automation_nodes.option_event', value: 'event' },
-      { labelKey: 'components.automation_nodes.option_adhoc', value: 'adhoc' },
+      { labelKey: 'camera_settings.recording_mode.continuous', value: 'continuous' },
+      { labelKey: 'camera_settings.recording_mode.event', value: 'event' },
+      { labelKey: 'camera_settings.recording_mode.adhoc', value: 'adhoc' },
     ],
     defaultValue: 'continuous',
   },
   {
     key: 'recordingSettings.preBuffer',
-    labelKey: 'components.automation_nodes.camera_prop_recording_prebuffer',
+    labelKey: 'camera_settings.recording.prebuffer_long',
     inputType: 'number',
     min: 0,
     max: 60,
@@ -578,27 +608,27 @@ export const CAMERA_CONTROL_PROPERTY_DEFINITIONS: CameraControlPropertyDefinitio
   },
   {
     key: 'recordingSettings.sources',
-    labelKey: 'components.automation_nodes.camera_prop_recording_sources',
+    labelKey: 'camera_settings.recording.sources',
     inputType: 'multiselect',
     options: [
-      { labelKey: 'components.automation_nodes.option_high', value: 'high' },
-      { labelKey: 'components.automation_nodes.option_mid', value: 'mid' },
-      { labelKey: 'components.automation_nodes.option_low', value: 'low' },
+      { labelKey: 'live.quality.high', value: 'high' },
+      { labelKey: 'live.quality.mid', value: 'mid' },
+      { labelKey: 'live.quality.low', value: 'low' },
     ],
     defaultValue: '["high","mid","low"]',
   },
-  { key: 'ptzAutotrack.enabled', labelKey: 'components.automation_nodes.camera_prop_ptz_autotrack', inputType: 'boolean', defaultValue: 'false' },
-  { key: 'ptzAutotrack.returnToHome', labelKey: 'components.automation_nodes.camera_prop_ptz_return_home', inputType: 'boolean', defaultValue: 'false' },
+  { key: 'ptzAutotrack.enabled', labelKey: 'camera_settings.ptz.autotrack', inputType: 'boolean', defaultValue: 'false' },
+  { key: 'ptzAutotrack.returnToHome', labelKey: 'camera_settings.ptz.return_home_long', inputType: 'boolean', defaultValue: 'false' },
   {
     key: 'ptzAutotrack.targetLabels',
-    labelKey: 'components.automation_nodes.camera_prop_ptz_target_labels',
+    labelKey: 'camera_settings.ptz.target_labels_long',
     inputType: 'multiselect',
     options: OBJECT_LABEL_OPTIONS,
     defaultValue: '["person"]',
   },
   {
     key: 'ptzAutotrack.minConfidence',
-    labelKey: 'components.automation_nodes.camera_prop_ptz_min_confidence',
+    labelKey: 'camera_settings.ptz.min_confidence_long',
     inputType: 'number',
     min: 0.3,
     max: 1,
@@ -607,29 +637,29 @@ export const CAMERA_CONTROL_PROPERTY_DEFINITIONS: CameraControlPropertyDefinitio
   },
   ...OBJECT_DETECTION_LABELS.map((label) => ({
     key: `detectionSettings.object.confidences.${label}`,
-    labelKey: `components.automation_nodes.camera_prop_object_confidence_${label}`,
+    labelKey: `camera_settings.detection.confidence_${label}` as const,
     inputType: 'number' as const,
     min: 0.3,
     max: 1,
     step: 0.05,
     defaultValue: '0.5',
   })),
-  { key: 'detectionSettings.motion.timeout', labelKey: 'components.automation_nodes.camera_prop_motion_timeout', inputType: 'number', min: 10, defaultValue: '30' },
+  { key: 'detectionSettings.motion.timeout', labelKey: 'camera_settings.detection.motion_timeout_long', inputType: 'number', min: 10, defaultValue: '30' },
   {
     key: 'detectionSettings.motion.resolution',
-    labelKey: 'components.automation_nodes.camera_prop_motion_resolution',
+    labelKey: 'camera_settings.detection.motion_resolution',
     inputType: 'select',
     options: [
-      { labelKey: 'components.automation_nodes.option_low', value: 'low' },
-      { labelKey: 'components.automation_nodes.option_medium', value: 'medium' },
-      { labelKey: 'components.automation_nodes.option_high', value: 'high' },
+      { labelKey: 'camera_settings.detection.motion_resolution_low', value: 'low' },
+      { labelKey: 'camera_settings.detection.motion_resolution_medium', value: 'medium' },
+      { labelKey: 'camera_settings.detection.motion_resolution_high', value: 'high' },
     ],
     defaultValue: 'low',
   },
-  { key: 'detectionSettings.audio.timeout', labelKey: 'components.automation_nodes.camera_prop_audio_timeout', inputType: 'number', min: 10, defaultValue: '30' },
+  { key: 'detectionSettings.audio.timeout', labelKey: 'camera_settings.audio.timeout_long', inputType: 'number', min: 10, defaultValue: '30' },
   {
     key: 'detectionSettings.audio.minDecibels',
-    labelKey: 'components.automation_nodes.camera_prop_audio_min_decibels',
+    labelKey: 'camera_settings.audio.min_volume',
     inputType: 'number',
     min: -100,
     max: 0,
@@ -637,7 +667,7 @@ export const CAMERA_CONTROL_PROPERTY_DEFINITIONS: CameraControlPropertyDefinitio
   },
   {
     key: 'detectionSettings.audio.confidence',
-    labelKey: 'components.automation_nodes.camera_prop_audio_confidence',
+    labelKey: 'camera_settings.audio.confidence',
     inputType: 'number',
     min: 0,
     max: 1,
@@ -646,16 +676,16 @@ export const CAMERA_CONTROL_PROPERTY_DEFINITIONS: CameraControlPropertyDefinitio
   },
   {
     key: 'detectionSettings.audio.labels',
-    labelKey: 'components.automation_nodes.camera_prop_audio_labels',
+    labelKey: 'camera_settings.audio.sounds',
     inputType: 'multiselect',
     options: AUDIO_SOUND_OPTIONS,
     defaultValue: JSON.stringify(AUDIO_SOUND_OPTIONS.map((option) => option.value)),
   },
-  { key: 'detectionSettings.object.suppressStatic', labelKey: 'components.automation_nodes.camera_prop_suppress_static', inputType: 'boolean', defaultValue: 'true' },
-  { key: 'detectionSettings.object.timeout', labelKey: 'components.automation_nodes.camera_prop_object_timeout', inputType: 'number', min: 10, defaultValue: '15' },
+  { key: 'detectionSettings.object.suppressStatic', labelKey: 'camera_settings.detection.suppress_static', inputType: 'boolean', defaultValue: 'true' },
+  { key: 'detectionSettings.object.timeout', labelKey: 'camera_settings.detection.object_timeout_long', inputType: 'number', min: 10, defaultValue: '15' },
   {
     key: 'detectionSettings.face.confidence',
-    labelKey: 'components.automation_nodes.camera_prop_face_confidence',
+    labelKey: 'camera_settings.face.confidence',
     inputType: 'number',
     min: 0,
     max: 1,
@@ -664,18 +694,18 @@ export const CAMERA_CONTROL_PROPERTY_DEFINITIONS: CameraControlPropertyDefinitio
   },
   {
     key: 'detectionSettings.face.matchSensitivity',
-    labelKey: 'components.automation_nodes.camera_prop_face_match_sensitivity',
+    labelKey: 'camera_settings.face.sensitivity',
     inputType: 'select',
     options: [
-      { labelKey: 'components.automation_nodes.option_face_strict', value: 'strict' },
-      { labelKey: 'components.automation_nodes.option_face_balanced', value: 'balanced' },
-      { labelKey: 'components.automation_nodes.option_face_relaxed', value: 'relaxed' },
+      { labelKey: 'camera_settings.face.sensitivity_strict', value: 'strict' },
+      { labelKey: 'camera_settings.face.sensitivity_balanced', value: 'balanced' },
+      { labelKey: 'camera_settings.face.sensitivity_relaxed', value: 'relaxed' },
     ],
     defaultValue: 'balanced',
   },
   {
     key: 'detectionSettings.licensePlate.confidence',
-    labelKey: 'components.automation_nodes.camera_prop_plate_confidence',
+    labelKey: 'camera_settings.plate.confidence_long',
     inputType: 'number',
     min: 0,
     max: 1,
@@ -684,7 +714,7 @@ export const CAMERA_CONTROL_PROPERTY_DEFINITIONS: CameraControlPropertyDefinitio
   },
   {
     key: 'detectionSettings.licensePlate.ocrConfidence',
-    labelKey: 'components.automation_nodes.camera_prop_plate_ocr_confidence',
+    labelKey: 'camera_settings.plate.reading_confidence_long',
     inputType: 'number',
     min: 0,
     max: 1,
@@ -693,18 +723,18 @@ export const CAMERA_CONTROL_PROPERTY_DEFINITIONS: CameraControlPropertyDefinitio
   },
   {
     key: 'detectionSettings.licensePlate.minLength',
-    labelKey: 'components.automation_nodes.camera_prop_plate_min_length',
+    labelKey: 'camera_settings.plate.min_length',
     inputType: 'number',
     min: 1,
     max: 10,
     step: 1,
     defaultValue: '4',
   },
-  { key: 'detectionSettings.sensor.timeout', labelKey: 'components.automation_nodes.camera_prop_sensor_timeout', inputType: 'number', min: 10, defaultValue: '30' },
-  { key: 'detectionSettings.cascadeDetection', labelKey: 'components.automation_nodes.camera_prop_cascade_detection', inputType: 'boolean', defaultValue: 'true' },
+  { key: 'detectionSettings.sensor.timeout', labelKey: 'camera_settings.detection.sensor_timeout_long', inputType: 'number', min: 10, defaultValue: '30' },
+  { key: 'detectionSettings.cascadeDetection', labelKey: 'camera_settings.detection.cascade', inputType: 'boolean', defaultValue: 'true' },
   {
     key: 'detectionSettings.cascadeTimeout',
-    labelKey: 'components.automation_nodes.camera_prop_cascade_timeout',
+    labelKey: 'camera_settings.detection.cascade_timeout_long',
     inputType: 'number',
     min: 1,
     max: 300,
@@ -712,30 +742,30 @@ export const CAMERA_CONTROL_PROPERTY_DEFINITIONS: CameraControlPropertyDefinitio
   },
   {
     key: 'frameWorkerSettings.mainStreamAnalysis',
-    labelKey: 'components.automation_nodes.camera_prop_main_stream_analysis',
+    labelKey: 'camera_settings.decoder.main_stream_analysis',
     inputType: 'boolean',
     defaultValue: 'false',
   },
   {
     key: 'snapshotSettings.mode',
-    labelKey: 'components.automation_nodes.camera_prop_snapshot_mode',
+    labelKey: 'camera_settings.snapshot.mode_long',
     inputType: 'select',
     options: [
-      { labelKey: 'components.automation_nodes.option_snapshot_interval', value: 'interval' },
-      { labelKey: 'components.automation_nodes.option_snapshot_on_view', value: 'onView' },
-      { labelKey: 'components.automation_nodes.option_snapshot_on_demand', value: 'onDemand' },
+      { labelKey: 'camera_settings.snapshot_mode.interval', value: 'interval' },
+      { labelKey: 'camera_settings.snapshot_mode.onView', value: 'onView' },
+      { labelKey: 'camera_settings.snapshot_mode.onDemand', value: 'onDemand' },
     ],
     defaultValue: 'interval',
   },
   {
     key: 'snapshotSettings.interval',
-    labelKey: 'components.automation_nodes.camera_prop_snapshot_interval',
+    labelKey: 'camera_settings.snapshot.interval_long',
     inputType: 'number',
     min: 10,
     max: 3600,
     defaultValue: '60',
   },
-  { key: 'snapshotSettings.maxAge', labelKey: 'components.automation_nodes.camera_prop_snapshot_max_age', inputType: 'number', min: 10, max: 3600, defaultValue: '60' },
+  { key: 'snapshotSettings.maxAge', labelKey: 'camera_settings.snapshot.max_age_long', inputType: 'number', min: 10, max: 3600, defaultValue: '60' },
 ];
 
 export interface ConfigActionDelayProps {
@@ -824,6 +854,8 @@ export interface ConfigTriggerGeofenceProps {
 }
 
 export type DurationUnit = 'seconds' | 'minutes' | 'hours';
+
+export const UNIT_MS: Record<DurationUnit, number> = { seconds: 1000, minutes: 60_000, hours: 3_600_000 };
 
 export interface DurationInputProps {
   modelValue?: number;

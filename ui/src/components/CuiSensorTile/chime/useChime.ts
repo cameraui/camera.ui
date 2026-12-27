@@ -24,9 +24,9 @@ export function useChime(sensor: () => ReactiveSensor<object>) {
   const repeatRange = computed(() => sensorRange(sensor(), ChimeProperty.Repeat, 1, 10));
 
   const stateText = computed(() => {
-    if (!sensor().online.value) return t('connection.offline');
-    if (active.value) return t('components.sensor_tile.playing');
-    return toneLabel.value || t('components.sensor_state.ready');
+    if (!sensor().online.value) return t('common.state.offline');
+    if (active.value) return t('sensor_states.chime.playing');
+    return toneLabel.value || t('sensor_states.chime.ready');
   });
 
   function toggle() {

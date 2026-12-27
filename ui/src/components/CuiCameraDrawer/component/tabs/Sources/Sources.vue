@@ -8,7 +8,7 @@
         }"
       >
         <div class="flex gap-2 items-center w-full">
-          <span class="text-color font-normal">{{ $t('components.camera_options.source') + ': ' + getSourceName(source) }}</span>
+          <span class="text-color font-normal">{{ $t('cameras.source.named', { name: getSourceName(source) }) }}</span>
           <Button text rounded :loading :disabled="cameraForm.sources.length < 2" severity="danger" class="cui-icon-md ml-auto mr-2" @click.stop="confirmRemoveSource(i)">
             <template #icon>
               <i-mdi:close width="100%" height="100%" />
@@ -19,9 +19,9 @@
       <AccordionContent :pt="{ content: { class: 'px-0' } }">
         <div class="flex flex-col gap-8">
           <div class="flex flex-col gap-6">
-            <span class="section-chip">{{ $t('components.camera_options.source_group_source') }}</span>
+            <span class="section-chip">{{ $t('cameras.source.label') }}</span>
             <Field v-slot="{ field, errors }" v-model.trim="source.name" :name="`sources[${i}].name`" as="div" class="flex flex-col field-gap">
-              <label :for="`sources[${i}].name`" class="cui-label">{{ $t('components.form.label.source_name') }}</label>
+              <label :for="`sources[${i}].name`" class="cui-label">{{ $t('cameras.source.name') }}</label>
               <InputGroup>
                 <InputText v-bind="field" :invalid="errors.length > 0" :loading :readonly="isSavedSource(source)" type="text" />
               </InputGroup>
@@ -30,13 +30,11 @@
                 <ErrorMessage :name="`sources[${i}].name`" class="cui-input-error" />
               </Transition>
 
-              <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                $t('components.form.hint.source_name')
-              }}</Message>
+              <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('cameras.source.name_hint') }}</Message>
             </Field>
 
             <Field v-slot="{ errors }" :model-value="source.role" :name="`sources[${i}].role`" as="div" class="flex flex-col field-gap">
-              <label :for="`sources[${i}].role`" class="cui-label">{{ $t('components.form.label.source_role') }}</label>
+              <label :for="`sources[${i}].role`" class="cui-label">{{ $t('cameras.source.role') }}</label>
               <InputGroup>
                 <Select
                   :model-value="source.role"
@@ -53,9 +51,7 @@
                 <ErrorMessage :name="`sources[${i}].role`" class="cui-input-error" />
               </Transition>
 
-              <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                $t('components.form.hint.source_role')
-              }}</Message>
+              <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('cameras.source.role_hint') }}</Message>
             </Field>
 
             <div v-if="source.role !== 'snapshot' && cameraForm.sources.length > 1" class="w-full flex flex-col gap-2">
@@ -68,8 +64,8 @@
                 :name="`sources[${i}].useForSnapshot`"
               >
                 <CuiToggleRow
-                  :label="$t('components.form.label.use_for_snapshot')"
-                  :hint="$t('components.form.hint.use_for_snapshot')"
+                  :label="$t('cameras.source.use_for_snapshot')"
+                  :hint="$t('cameras.source.use_for_snapshot_hint')"
                   :label-for="`sources[${i}].useForSnapshot`"
                   :error-name="`sources[${i}].useForSnapshot`"
                 >
@@ -87,8 +83,8 @@
 
             <div class="flex flex-col gap-3">
               <div class="flex flex-col field-gap">
-                <label :for="`sources[${i}].urls[]`" class="cui-label">{{ $t('components.form.label.sources') }}</label>
-                <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('components.form.hint.source_urls') }}</Message>
+                <label :for="`sources[${i}].urls[]`" class="cui-label">{{ $t('cameras.source.urls') }}</label>
+                <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('cameras.source.urls_hint') }}</Message>
               </div>
               <div class="flex flex-col gap-2">
                 <Field
@@ -118,22 +114,22 @@
                 </Field>
               </div>
 
-              <Button severity="secondary" outlined :loading :label="$t('components.form.button.add_url')" class="ml-auto cui-button-medium" @click="addSource(i)" />
+              <Button severity="secondary" outlined :loading :label="$t('cameras.source.add_url')" class="ml-auto cui-button-medium" @click="addSource(i)" />
             </div>
           </div>
 
           <div v-if="source._id" class="flex flex-col gap-6">
-            <span class="section-chip">{{ $t('components.camera_options.source_group_status') }}</span>
+            <span class="section-chip">{{ $t('common.field.status') }}</span>
             <CameraSource :camera-id="camera._id" :camera-name="camera.name" :source="source" :loading />
           </div>
 
           <div v-if="source.role !== 'snapshot'" class="flex flex-col gap-6">
-            <span class="section-chip">{{ $t('components.camera_options.source_group_connection') }}</span>
+            <span class="section-chip">{{ $t('common.section.connection') }}</span>
             <div class="w-full flex flex-col gap-2">
               <Field v-slot="{ field, errors }" :model-value="source.hotMode" :value="true" :unchecked-value="false" type="checkbox" :name="`sources[${i}].hotMode`">
                 <CuiToggleRow
-                  :label="$t('components.form.label.hot_mode')"
-                  :hint="$t('components.form.hint.hot_mode')"
+                  :label="$t('cameras.source.hot_mode')"
+                  :hint="$t('cameras.source.hot_mode_hint')"
                   :label-for="`sources[${i}].hotMode`"
                   :error-name="`sources[${i}].hotMode`"
                 >
@@ -143,8 +139,8 @@
 
               <Field v-slot="{ field, errors }" :model-value="source.preload" :value="true" :unchecked-value="false" type="checkbox" :name="`sources[${i}].preload`">
                 <CuiToggleRow
-                  :label="$t('components.form.label.preload')"
-                  :hint="$t('components.form.hint.preload')"
+                  :label="$t('cameras.source.preload')"
+                  :hint="$t('cameras.source.preload_hint')"
                   :label-for="`sources[${i}].preload`"
                   :error-name="`sources[${i}].preload`"
                 >
@@ -154,7 +150,7 @@
             </div>
 
             <Field v-slot="{ errors }" :model-value="source.timeout" :name="`sources[${i}].timeout`" as="div" class="flex flex-col field-gap">
-              <label :for="`sources[${i}].timeout`" class="cui-label">{{ $t('components.form.label.source_timeout') }}</label>
+              <label :for="`sources[${i}].timeout`" class="cui-label">{{ $t('cameras.source.stream_timeout') }}</label>
               <InputGroup>
                 <CuiNumberStepper
                   :model-value="source.timeout"
@@ -175,12 +171,12 @@
               </Transition>
 
               <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                $t('components.form.hint.source_timeout')
+                $t('cameras.source.stream_timeout_hint')
               }}</Message>
             </Field>
 
             <Field v-slot="{ errors }" :model-value="source.handshakeTimeout" :name="`sources[${i}].handshakeTimeout`" as="div" class="flex flex-col field-gap">
-              <label :for="`sources[${i}].handshakeTimeout`" class="cui-label">{{ $t('components.form.label.source_handshake_timeout') }}</label>
+              <label :for="`sources[${i}].handshakeTimeout`" class="cui-label">{{ $t('cameras.source.connection_timeout') }}</label>
               <InputGroup>
                 <CuiNumberStepper
                   :model-value="source.handshakeTimeout"
@@ -201,18 +197,18 @@
               </Transition>
 
               <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                $t('components.form.hint.source_handshake_timeout')
+                $t('cameras.source.connection_timeout_hint')
               }}</Message>
             </Field>
           </div>
 
           <div v-if="source.role !== 'snapshot'" class="flex flex-col gap-6">
-            <span class="section-chip">{{ $t('components.camera_options.source_group_audio') }}</span>
+            <span class="section-chip">{{ $t('cameras.source.audio') }}</span>
             <div class="w-full flex flex-col gap-2">
               <Field v-slot="{ errors }" :model-value="source.muted" :value="true" :unchecked-value="false" type="checkbox" :name="`sources[${i}].muted`">
                 <CuiToggleRow
-                  :label="$t('components.form.label.source_audio')"
-                  :hint="$t('components.form.hint.source_audio')"
+                  :label="$t('cameras.source.audio_track')"
+                  :hint="$t('cameras.source.audio_track_hint')"
                   :label-for="`sources[${i}].muted`"
                   :error-name="`sources[${i}].muted`"
                 >
@@ -235,8 +231,8 @@
                 :name="`sources[${i}].backchannelDisabled`"
               >
                 <CuiToggleRow
-                  :label="$t('components.form.label.two_way_audio')"
-                  :hint="$t('components.form.hint.two_way_audio')"
+                  :label="$t('cameras.source.two_way_audio')"
+                  :hint="$t('cameras.source.two_way_audio_hint')"
                   :label-for="`sources[${i}].backchannelDisabled`"
                   :error-name="`sources[${i}].backchannelDisabled`"
                 >
@@ -253,9 +249,9 @@
           </div>
 
           <div v-if="source.role !== 'snapshot'" class="flex flex-col gap-6">
-            <span class="section-chip">{{ $t('components.camera_options.interface') }}</span>
+            <span class="section-chip">{{ $t('camera_settings.section.interface') }}</span>
             <Field v-slot="{ errors }" :model-value="getChildSourceValue(i)" :name="`sources[${i}].childSourceId`" as="div" class="flex flex-col field-gap">
-              <label :for="`sources[${i}].childSourceId`" class="cui-label">{{ $t('components.form.label.pip_source') }}</label>
+              <label :for="`sources[${i}].childSourceId`" class="cui-label">{{ $t('cameras.source.pip_source') }}</label>
               <InputGroup>
                 <Select
                   :model-value="getChildSourceValue(i)"
@@ -266,7 +262,7 @@
                   option-group-children="items"
                   :invalid="errors.length > 0"
                   :loading
-                  :placeholder="$t('components.form.label.none')"
+                  :placeholder="$t('cameras.source.pip_none')"
                   show-clear
                   @value-change="(e) => setChildSource(i, e)"
                 />
@@ -277,7 +273,7 @@
               </Transition>
 
               <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                $t('components.form.hint.pip_source')
+                $t('cameras.source.pip_source_hint')
               }}</Message>
             </Field>
           </div>
@@ -387,9 +383,9 @@ function confirmRemoveSource(i: number): void {
   const source = cameraForm.value.sources[i];
   dialog.openTextDialog({
     data: {
-      title: t('components.camera_options.source_delete'),
-      contentText: t('components.camera_options.source_delete_confirm', { name: getSourceName(source) }),
-      confirmText: t('components.form.button.remove'),
+      title: t('cameras.source.remove'),
+      contentText: t('cameras.source.remove_confirm', { name: getSourceName(source) }),
+      confirmText: t('common.action.remove'),
       confirmButtonProps: {
         severity: 'danger',
       },

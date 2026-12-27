@@ -72,7 +72,7 @@ export class SharesQuery {
       mutationFn: createShareFn,
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['shares'] });
-        this.toast.add({ severity: 'success', detail: this.t('shares.share_created'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('cameras.share.link_created'), life: 3000 });
       },
     });
   }
@@ -82,7 +82,7 @@ export class SharesQuery {
       mutationFn: revokeShareFn,
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['shares'] });
-        this.toast.add({ severity: 'success', detail: this.t('shares.share_revoked'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('cameras.share.link_revoked'), life: 3000 });
       },
     });
   }

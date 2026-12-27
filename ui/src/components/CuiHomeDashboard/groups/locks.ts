@@ -46,9 +46,9 @@ export function useLockGroup(sensors: () => ReactiveSensor[]) {
   const color = sensorToneColor(SensorType.Lock, true);
 
   const stateText = computed(() => {
-    if (!online.value.length) return t('connection.offline');
-    if (allLocked.value) return t('views.home_dashboard.groups.locks.all_locked');
-    return t('views.home_dashboard.groups.locks.unlocked', { count: unlocked.value.length });
+    if (!online.value.length) return t('common.state.offline');
+    if (allLocked.value) return t('home_groups.locks.all_locked');
+    return t('home_groups.locks.count_unlocked', { count: unlocked.value.length });
   });
 
   function lockAll() {
@@ -62,7 +62,7 @@ export function doorText(contact: ReactiveSensor, t: (key: string) => string): s
   if (!contact.online.value) return undefined;
   const kind = contact.getProperty<ContactKind>(ContactProperty.Kind) ?? ContactKind.Door;
   const open = contact.getProperty(ContactProperty.Detected) === true;
-  return t(`views.home_dashboard.groups.locks.${DOOR_WORDS[kind] ?? 'door'}_${open ? 'open' : 'closed'}`);
+  return t(`home_groups.openings.${DOOR_WORDS[kind] ?? 'door'}_${open ? 'open' : 'closed'}`);
 }
 
 function pairDoors(locks: ReactiveSensor[], contacts: ReactiveSensor[], devices: Map<string, string | undefined>): Map<string, ReactiveSensor> {

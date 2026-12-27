@@ -22,9 +22,9 @@
           </div>
           <div class="flex items-center gap-1 shrink-0">
             <Tag v-if="instance.pending2fa" severity="warn" value="2FA" class="text-xs" />
-            <Tag v-if="instance.status === 'offline'" severity="danger" :value="$t('views.instances.offline')" class="text-xs" />
-            <Tag v-else-if="instance.status === 'blocked'" severity="warn" :value="$t('views.instances.blocked')" class="text-xs" />
-            <Tag v-if="instance.active" severity="success" :value="$t('views.instances.active')" />
+            <Tag v-if="instance.status === 'offline'" severity="danger" :value="$t('common.state.offline')" class="text-xs" />
+            <Tag v-else-if="instance.status === 'blocked'" severity="warn" :value="$t('servers.card.blocked')" class="text-xs" />
+            <Tag v-if="instance.active" severity="success" :value="$t('servers.card.active')" />
             <CuiEntryMore v-if="!selectionMode" class="-mr-2" @click="emit('open-menu', $event)" />
           </div>
         </div>
@@ -56,26 +56,26 @@
             />
           </div>
           <div class="flex items-center justify-between text-sm text-muted-color">
-            <span>CPU {{ instance.resources.cpuUsage }}%</span>
-            <span>{{ formatMem(instance.resources.memUsed) }} / {{ formatMem(instance.resources.memTotal) }}</span>
+            <span>{{ $t('common.field.cpu') }} {{ formatPercent(instance.resources.cpuUsage / 100, 1) }}</span>
+            <span>{{ formatBytes(instance.resources.memUsed * MIB) }} / {{ formatBytes(instance.resources.memTotal * MIB) }}</span>
           </div>
         </div>
 
         <div v-else-if="!instance.hasCredentials" class="mt-1">
-          <span class="text-sm text-orange-500">{{ $t('views.instances.credentials_required') }}</span>
+          <span class="text-sm text-orange-500">{{ $t('servers.card.credentials_missing') }}</span>
         </div>
 
         <div v-else-if="instance.pending2fa" class="mt-1">
-          <span class="text-sm text-orange-500">{{ $t('views.instances.two_factor_pending_hint') }}</span>
+          <span class="text-sm text-orange-500">{{ $t('servers.two_factor.pending') }}</span>
         </div>
 
         <div v-else-if="instance.untrustedCertificate" class="mt-1">
-          <span class="text-sm text-orange-500">{{ $t('views.instances.untrusted_certificate') }}</span>
+          <span class="text-sm text-orange-500">{{ $t('servers.certificate.untrusted') }}</span>
         </div>
 
         <div v-else class="mt-1">
           <span class="text-sm text-muted-color">
-            {{ instance.status === 'offline' ? $t('views.instances.server_offline') : $t('views.instances.no_data') }}
+            {{ instance.status === 'offline' ? $t('servers.card.offline') : $t('servers.card.loading') }}
           </span>
         </div>
       </div>
@@ -103,6 +103,8 @@
 </template>
 
 <script setup lang="ts">
+import { formatBytes, formatPercent, formatRelativeTime, formatUnit } from '@/common/format.js';
+
 import type { CuiInstanceCardEmits, CuiInstanceCardProps } from './types.js';
 
 const props = defineProps<CuiInstanceCardProps>();
@@ -110,22 +112,14 @@ const emit = defineEmits<CuiInstanceCardEmits>();
 
 const { instance } = toRefs(props);
 
-const statusTimestamp = computed(() => {
-  if (instance.value.lastUpdatedAt) {
-    return timeAgo(instance.value.lastUpdatedAt);
-  }
-  return '';
-});
+const MIB = 1024 ** 2;
 
-function formatMem(mb: number): string {
-  if (mb >= 1024) return `${(mb / 1024).toFixed(1)} GB`;
-  return `${mb} MB`;
-}
+const statusTimestamp = computed(() => (instance.value.lastUpdatedAt ? formatRelativeTime(instance.value.lastUpdatedAt, Date.now(), 'narrow') : ''));
 
 function formatDisk(mb: number): string {
-  if (mb >= 1_000_000) return `${(mb / 1_000_000).toFixed(1)} TB`;
-  if (mb >= 1000) return `${(mb / 1000).toFixed(0)} GB`;
-  return `${mb} MB`;
+  if (mb >= 1_000_000) return formatUnit(mb / 1_000_000, 'terabyte');
+  if (mb >= 1000) return formatUnit(mb / 1000, 'gigabyte', 'short', 0);
+  return formatUnit(mb, 'megabyte', 'short', 0);
 }
 
 function barColor(usage: number): string {
@@ -133,16 +127,5 @@ function barColor(usage: number): string {
   if (usage >= 70) return 'bg-orange-400';
   if (usage >= 50) return 'bg-yellow-400';
   return 'bg-green-500';
-}
-
-function timeAgo(value: string | number): string {
-  const diff = Date.now() - (typeof value === 'number' ? value : new Date(value).getTime());
-  const mins = Math.floor(diff / 60_000);
-  if (mins < 1) return '< 1m';
-  if (mins < 60) return `${mins}m`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h`;
-  const days = Math.floor(hours / 24);
-  return `${days}d`;
 }
 </script>

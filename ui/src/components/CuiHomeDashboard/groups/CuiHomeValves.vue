@@ -11,12 +11,12 @@
     :active="running.length > 0"
     :offline
     :hero
-    :hero-note="left && !narrow ? t('views.home_dashboard.groups.valves.remaining') : undefined"
+    :hero-note="left && !narrow ? t('home_groups.valves.remaining') : undefined"
     extra-shows-hero
     @open="listRef?.toggle($event)"
   >
     <template v-if="canStopAll && (!narrow || form === 'tall')" #actions>
-      <CuiTileAction class="home-valves__stop-all" :icon="StopIcon" :label="t('views.home_dashboard.groups.valves.stop_all')" :interactive @click="stopAll" />
+      <CuiTileAction class="home-valves__stop-all" :icon="StopIcon" :label="t('home_groups.valves.stop_all')" :interactive @click="stopAll" />
     </template>
 
     <template #extra>
@@ -29,8 +29,8 @@
 
     <template v-if="form === 'tall'">
       <div v-if="timed.length && !disabled" class="home-valves__durations">
-        <span v-if="!narrow" class="home-valves__unit">{{ t('views.home_dashboard.groups.valves.minutes') }}</span>
-        <div class="home-valves__choices" role="group" :aria-label="t('views.home_dashboard.groups.valves.duration_all')">
+        <span v-if="!narrow" class="home-valves__unit">{{ t('common.duration.unit_minutes') }}</span>
+        <div class="home-valves__choices" role="group" :aria-label="t('home_groups.valves.duration_all')">
           <button
             v-for="option in durations"
             :key="option"
@@ -51,8 +51,8 @@
       class="home-valves__stop"
       show-label
       :icon="form === 'compact' ? undefined : StopIcon"
-      :label="t('views.home_dashboard.groups.valves.stop')"
-      :aria-label="t('views.home_dashboard.groups.valves.stop_all')"
+      :label="t('common.action.stop')"
+      :aria-label="t('home_groups.valves.stop_all')"
       :interactive
       @click="stopAll"
     />
@@ -141,18 +141,18 @@ const interactive = computed(() => !props.disabled && !offline.value);
 const canStopAll = computed(() => !props.disabled && running.value.length > 0);
 const form = computed(() => widgetRef.value?.form ?? 'short');
 const narrow = computed(() => widgetRef.value?.narrow ?? false);
-const holdText = computed(() => t('components.sensor_tile.hold_to_open'));
+const holdText = computed(() => t('sensor_controls.valve.hold_to_open'));
 const icon = computed(() => {
   const lead = running.value[0]?.sensor ?? members.value[0];
   return lead ? sensorIcon(SensorType.Valve, lead) : sensorTypeIcon(SensorType.Valve);
 });
 const hero = computed(() => {
-  if (!running.value.length) return t('components.sensor_state.off');
-  return left.value ? clock(left.value) : t('components.sensor_state.on');
+  if (!running.value.length) return t('sensor_states.valve.off');
+  return left.value ? clock(left.value) : t('sensor_states.valve.on');
 });
 const summary = computed(() => {
   if (!running.value.length) return line.value;
-  return left.value ? t('views.home_dashboard.groups.valves.left', { time: clock(left.value) }) : line.value;
+  return left.value ? t('common.time.left', { duration: clock(left.value) }) : line.value;
 });
 const matrixItems = computed<HomeMatrixItem[]>(() =>
   zones.value.map((zone) => ({ key: zone.sensor.id, icon: sensorIcon(SensorType.Valve, zone.sensor), on: zone.running, color: zone.color })),
@@ -173,11 +173,8 @@ function chipOf(zone: HomeValveZone, compact: boolean): CuiHomeChipProps {
   const name = zone.label;
   const time = zone.remaining ? clock(zone.remaining) : undefined;
   let ariaLabel: string;
-  if (zone.running) ariaLabel = time ? t('views.home_dashboard.groups.valves.stop_left', { name, time }) : t('views.home_dashboard.groups.valves.stop_name', { name });
-  else
-    ariaLabel = zone.minutes
-      ? t('views.home_dashboard.groups.valves.start_for', { name, count: zone.minutes })
-      : t('views.home_dashboard.groups.valves.start_name', { name });
+  if (zone.running) ariaLabel = time ? t('home_groups.valves.stop_one_left', { name, duration: time }) : t('home_groups.valves.stop_one', { name });
+  else ariaLabel = zone.minutes ? t('home_groups.valves.start_one_for', { name, count: zone.minutes }) : t('home_groups.valves.start_one', { name });
   return {
     sensor: zone.sensor,
     label: name,

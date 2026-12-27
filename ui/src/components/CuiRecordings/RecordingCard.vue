@@ -35,7 +35,7 @@
           </span>
           <button
             v-if="isAdmin && !selectionMode"
-            :title="isFavorite ? $t('views.recordings.unfavorite') : $t('views.recordings.favorite')"
+            :title="isFavorite ? $t('recordings.page.remove_favorite') : $t('recordings.page.add_favorite')"
             type="button"
             class="card-icon-button w-5 h-5 shrink-0"
             @click.stop="toggleFavorite"
@@ -46,7 +46,7 @@
           </button>
           <button
             v-if="cardMenuItems.length > 0 && !selectionMode"
-            :title="$t('views.recordings.more_actions')"
+            :title="$t('recordings.page.more_actions')"
             type="button"
             class="card-icon-button w-5 h-5 shrink-0"
             :disabled="isDownloading || reassignBusy || deleteBusy"
@@ -57,14 +57,14 @@
             <i-tabler:dots-vertical v-else class="w-3 h-3 text-white" />
           </button>
         </div>
-        <p class="text-[10px] text-white/70">{{ formatDateTime }}</p>
+        <p class="text-[10px] text-white/70">{{ cardTime }}</p>
       </div>
 
       <template v-if="carouselImages.length > 1">
         <button
           type="button"
           class="card-icon-button carousel-nav absolute left-1 top-1/2 -translate-y-1/2 z-[3] w-7 h-7 transition-opacity duration-200"
-          :aria-label="$t('views.recordings.prev_image')"
+          :aria-label="$t('recordings.page.previous_picture')"
           @click.stop="stepImage(-1)"
           @mouseenter="stopPreview"
         >
@@ -73,7 +73,7 @@
         <button
           type="button"
           class="card-icon-button carousel-nav absolute right-1 top-1/2 -translate-y-1/2 z-[3] w-7 h-7 transition-opacity duration-200"
-          :aria-label="$t('views.recordings.next_image')"
+          :aria-label="$t('recordings.page.next_picture')"
           @click.stop="stepImage(1)"
           @mouseenter="stopPreview"
         >
@@ -95,7 +95,13 @@
           <div v-for="type in displayTypes" :key="type" class="flex items-center justify-center w-5 h-5 rounded-lg bg-black/60 shrink-0">
             <component :is="eventIcons[type] ?? eventIcons.motion" class="w-3 h-3 text-white/80" />
           </div>
-          <span v-if="hiddenTypes.length > 0" :title="hiddenTypes.join(', ')" class="text-[10px] text-white/60 font-medium shrink-0"> +{{ hiddenTypes.length }} </span>
+          <span
+            v-if="hiddenTypes.length > 0"
+            :title="hiddenTypes.map((type) => textOr(eventKindKey(type), type)).join(', ')"
+            class="text-[10px] text-white/60 font-medium shrink-0"
+          >
+            +{{ hiddenTypes.length }}
+          </span>
         </div>
 
         <div
@@ -152,7 +158,10 @@ import FaceEditIcon from '~icons/tabler/user-edit';
 
 import { asyncComponent } from '@/common/asyncComponent.js';
 import { isSelectClick } from '@/common/entryMenu.js';
-import { cameraAspectRatio, extractErrorMessage, formatCardTime, spanProgress } from '@/common/utils.js';
+import { eventKindKey } from '@/common/eventLabels.js';
+import { formatCardTime, formatDateTime, formatPercent } from '@/common/format.js';
+import { textOr } from '@/common/textOr.js';
+import { cameraAspectRatio, extractErrorMessage, spanProgress } from '@/common/utils.js';
 import { eventAnchorTime, segmentLabel } from '@/utils/eventAnchor.js';
 import { resolveEventIcons } from '@/utils/eventIcons.js';
 
@@ -221,7 +230,7 @@ const semanticDisplay = computed(() => {
   const pct = Math.max(0, Math.min(1, props.semanticScore));
   return {
     pct,
-    label: `${(pct * 100).toFixed(0)}%`,
+    label: formatPercent(pct),
     color: pct >= 0.5 ? 'bg-green-500/80' : pct >= 0.25 ? 'bg-yellow-500/80' : 'bg-red-400/80',
   };
 });
@@ -312,7 +321,7 @@ const hiddenTypes = computed(() => uniqueTypes.value.slice(footerLayout.value.ic
 const visibleThumbnails = computed(() => stripThumbnails.value.slice(0, footerLayout.value.tiles));
 const hiddenThumbnailCount = computed(() => stripThumbnails.value.length - footerLayout.value.tiles);
 
-const formatDateTime = computed(() => formatCardTime(shownSegment.value?.firstSeen ?? props.event.thumbnailAt ?? props.event.startTime));
+const cardTime = computed(() => formatCardTime(shownSegment.value?.firstSeen ?? props.event.thumbnailAt ?? props.event.startTime));
 
 const canDownload = computed(() => Boolean(eventStore.isAvailable.value && props.event.endTime && props.event.hasRecording !== false));
 const canDeleteEvent = computed(() => Boolean(isAdmin.value && eventStore.isAvailable.value && props.event.state === 'ended'));
@@ -320,9 +329,9 @@ const canDeleteRecording = computed(() => canDeleteEvent.value && canDownload.va
 
 const previewIndicator = computed(() => {
   if (!preview) return '';
-  if (previewBlocked.value) return t('views.recordings.no_preview');
+  if (previewBlocked.value) return t('recordings.page.no_preview');
   if (!isPreviewActive.value) return '';
-  if (preview.status.value === 'unavailable') return t('views.recordings.no_preview');
+  if (preview.status.value === 'unavailable') return t('recordings.page.no_preview');
   if (preview.status.value === 'playing' && preview.previewTimeMs.value) return formatClock(preview.previewTimeMs.value);
   return '';
 });
@@ -344,55 +353,55 @@ const cardMenuItems = computed<MenuItem[]>(() => {
   if (isAdmin.value && faceTarget.value) {
     items.push({
       key: 'reassign',
-      label: t('views.recordings.reassign_face'),
+      label: t('recordings.face.correct'),
       icon: FaceEditIcon,
       loading: reassignBusy.value,
       onClick: () => openFaceReassignDialog(),
     });
   }
   if (isAdmin.value && props.camera) {
-    items.push({ key: 'trace', label: t('views.recordings.open_trace'), icon: TraceIcon, onClick: () => emit('openTrace', shownSegment.value?.firstSeen) });
+    items.push({ key: 'trace', label: t('event_trace.view.open'), icon: TraceIcon, onClick: () => emit('openTrace', shownSegment.value?.firstSeen) });
   }
-  items.push({ key: 'ask', label: t('views.recordings.ask_assistant'), icon: AssistantIcon, onClick: () => askAssistant() });
+  items.push({ key: 'ask', label: t('assistant.chat.ask'), icon: AssistantIcon, onClick: () => askAssistant() });
   if (canDownload.value) {
     items.push({
       key: 'download',
-      label: t('views.recordings.download'),
+      label: t('recordings.page.download'),
       icon: DownloadIcon,
       loading: isDownloading.value,
       onClick: () => handleDownload(),
     });
   }
   if (canSelect.value) {
-    items.push({ key: 'select', label: t('components.form.button.select'), icon: CheckCircleIcon, onClick: () => emit('startSelection') });
+    items.push({ key: 'select', label: t('common.action.select'), icon: CheckCircleIcon, onClick: () => emit('startSelection') });
   }
   if (canDeleteEvent.value) {
     items.push({
       key: 'delete_event',
-      label: t('views.recordings.delete_event'),
+      label: t('recordings.delete.event'),
       icon: DeleteIcon,
       buttonProps: { severity: 'danger' },
       loading: deleteBusy.value,
-      onClick: () => confirmDelete(t('views.recordings.delete_event_confirm'), deleteEvent),
+      onClick: () => confirmDelete(t('recordings.delete.events_confirm', { count: 1 }), deleteEvent),
     });
   }
   if (canDeleteRecording.value) {
     items.push({
       key: 'delete_recording',
-      label: t('views.recordings.delete_recording'),
+      label: t('recordings.delete.recording'),
       icon: DeleteRecordingIcon,
       buttonProps: { severity: 'danger' },
       loading: deleteBusy.value,
-      onClick: () => confirmDelete(t('views.recordings.delete_recording_confirm'), deleteRecording),
+      onClick: () => confirmDelete(t('recordings.delete.recording_confirm'), deleteRecording),
     });
   }
   return items;
 });
 
 function askAssistant(): void {
-  const prompt = t('views.recordings.ask_assistant_prompt', {
+  const prompt = t('recordings.page.assistant_prompt', {
     camera: props.cameraName ?? props.camera?.name ?? props.event.cameraId,
-    time: new Date(props.event.startTime).toLocaleString(),
+    time: formatDateTime(props.event.startTime),
     id: props.event.id,
   });
   router.push({ path: '/assistant', query: { prompt } });
@@ -483,7 +492,7 @@ function menuPreview(): EntryMenuPreview | undefined {
     poster: displayUrl.value,
     aspect: cameraAspectRatio(props.camera),
     title: displayCameraName.value,
-    subtitle: [footerLabel.value, formatDateTime.value].filter(Boolean).join(' · '),
+    subtitle: [footerLabel.value, cardTime.value].filter(Boolean).join(' · '),
   };
   const from = props.event.startTime;
   const to = previewPlayableEnd(props.event);
@@ -509,8 +518,8 @@ function openFaceReassignDialog(): void {
 
   dialog.openComponentDialog<FaceReassignProps>(FaceReassignDialog, {
     data: {
-      title: t('views.recordings.reassign_face'),
-      confirmText: t('components.form.button.save'),
+      title: t('recordings.face.correct'),
+      confirmText: t('common.action.save'),
       contentProps: {
         cropUrl: activeImage.value?.url,
         oldName: target.label,
@@ -532,7 +541,7 @@ async function reassignFace(target: FaceTarget, newName: string, onCrop: boolean
     const options = target.attrIndex !== undefined ? { attrIndex: target.attrIndex } : undefined;
     const count = await reassignEventFace(props.event.id, target.seg, target.label, newName, options);
     if (count > 0 && onCrop) focusFace.value = { seg: target.seg, label: newName || 'unknown', attrIndex: target.attrIndex };
-    toast.add({ severity: 'success', detail: t('views.recordings.reassign_done'), life: 3000 });
+    toast.add({ severity: 'success', detail: t('recordings.face.updated'), life: 3000 });
   } catch (error) {
     toast.add({ severity: 'error', detail: extractErrorMessage(error), life: 5000 });
   } finally {
@@ -561,7 +570,7 @@ async function handleDownload(): Promise<void> {
     await download({ url: result.url, filename: result.filename });
   } catch (error) {
     log.error('Download failed:', error);
-    toast.add({ severity: 'error', summary: t('views.recordings.download_failed'), detail: extractErrorMessage(error), life: 5000 });
+    toast.add({ severity: 'error', summary: t('recordings.page.download_failed'), detail: extractErrorMessage(error), life: 5000 });
   } finally {
     isDownloading.value = false;
   }
@@ -570,9 +579,9 @@ async function handleDownload(): Promise<void> {
 function confirmDelete(contentText: string, onConfirm: () => Promise<void>): void {
   dialog.openTextDialog({
     data: {
-      title: t('components.dialog.title.confirm'),
+      title: t('common.message.confirm'),
       contentText,
-      confirmText: t('components.form.button.remove'),
+      confirmText: t('common.action.delete'),
       confirmButtonProps: {
         severity: 'danger',
       },
@@ -588,7 +597,7 @@ async function deleteEvent(): Promise<void> {
   deleteBusy.value = true;
   try {
     await eventStore.deleteEvents([props.event.id]);
-    toast.add({ severity: 'success', detail: t('views.recordings.delete_event_done'), life: 3000 });
+    toast.add({ severity: 'success', detail: t('recordings.delete.events_deleted', { count: 1 }), life: 3000 });
   } catch (error) {
     toast.add({ severity: 'error', detail: extractErrorMessage(error), life: 5000 });
   } finally {
@@ -604,9 +613,9 @@ async function deleteRecording(): Promise<void> {
   try {
     const result = await eventStore.deleteRange(props.event.cameraId, props.event.startTime - EVENT_FOOTAGE_PAD_MS, props.event.endTime + EVENT_FOOTAGE_PAD_MS);
     if (result.endMs > result.startMs) {
-      toast.add({ severity: 'success', detail: t('views.recordings.delete_recording_done'), life: 3000 });
+      toast.add({ severity: 'success', detail: t('recordings.delete.recording_deleted'), life: 3000 });
     } else {
-      toast.add({ severity: 'info', detail: t('views.recordings.delete_recording_too_recent'), life: 5000 });
+      toast.add({ severity: 'info', detail: t('recordings.delete.recording_too_recent'), life: 5000 });
     }
   } catch (error) {
     log.error('Recording delete failed:', error);

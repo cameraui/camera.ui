@@ -6,10 +6,10 @@
         <i-iconoir:download class="cui-update-indicator__icon" v-else />
 
         <span class="cui-update-indicator__text">
-          {{ isApplying ? t('components.toast.update_applying') : t('components.toast.update_available_title') }}
+          {{ isApplying ? t('updates.app.applying') : t('updates.app.available') }}
         </span>
 
-        <Button v-if="!isApplying" size="small" class="cui-update-indicator__button" :label="t('components.toast.update_now')" @click="onApply" />
+        <Button v-if="!isApplying" size="small" class="cui-update-indicator__button" :label="t('updates.app.action')" @click="onApply" />
       </div>
     </div>
   </Transition>

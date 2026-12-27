@@ -1,7 +1,7 @@
 <template>
   <div class="history-head">
     <span class="text-xs font-medium text-muted">{{ label }}</span>
-    <Button text size="small" severity="secondary" :label="t('views.sensors.history')" @click="openHistory">
+    <Button text size="small" severity="secondary" :label="t('common.section.history')" @click="openHistory">
       <template #icon>
         <HistoryIcon class="history-head__icon" />
       </template>

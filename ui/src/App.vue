@@ -209,7 +209,7 @@ const showLoadingScreen = computed(() => {
 
 const switchingText = computed(() => {
   if (!instanceStore.isSwitching || !instanceStore.switchTargetName) return undefined;
-  return `${t('components.instance_switcher.switching_to')} ${instanceStore.switchTargetName}...`;
+  return t('servers.switch.switching', { name: instanceStore.switchTargetName });
 });
 
 async function consumePendingIntent(): Promise<void> {

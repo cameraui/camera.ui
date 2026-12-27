@@ -38,7 +38,7 @@
     <div class="home-camera__top">
       <span v-if="live" class="home-camera__live">
         <span class="home-camera__live-dot" />
-        {{ t('views.home_dashboard.live') }}
+        {{ t('common.section.live') }}
       </span>
       <span class="home-camera__name">
         <span class="home-camera__heading">
@@ -51,7 +51,7 @@
       </span>
       <span v-if="detection" class="home-camera__detection">
         <component :is="detectionStyle(detection.type).icon" class="home-camera__detection-icon" :style="{ color: detectionStyle(detection.type).color }" />
-        {{ t(detectionLabelKey(detection.type)) }} · {{ timeAgo(detection.time) }}
+        {{ t(eventKindKey(detection.type)) }} · {{ timeAgo(detection.time) }}
       </span>
     </div>
 
@@ -61,11 +61,11 @@
       <div class="home-camera__end">
         <div v-if="playable" class="home-camera__actions" :inert="open && layout === 'row'">
           <Button
-            v-tooltip.top="t(live ? 'views.home_dashboard.show_snapshot' : 'views.home_dashboard.show_live')"
+            v-tooltip.top="t(live ? 'home.camera.back_to_snapshot' : 'home.camera.watch_live')"
             severity="secondary"
             rounded
             class="dark-mode cui-icon-md"
-            :aria-label="t(live ? 'views.home_dashboard.show_snapshot' : 'views.home_dashboard.show_live')"
+            :aria-label="t(live ? 'home.camera.back_to_snapshot' : 'home.camera.watch_live')"
             @click="live = !live"
           >
             <template #icon>
@@ -76,11 +76,11 @@
           <template v-if="live">
             <Button
               v-if="cardRef?.streamHasSound"
-              v-tooltip.top="t(speakerOn ? 'components.form.tooltip.mute' : 'components.form.tooltip.unmute')"
+              v-tooltip.top="t(speakerOn ? 'common.action.mute' : 'common.action.unmute')"
               severity="secondary"
               rounded
               class="home-camera__extra dark-mode cui-icon-md"
-              :aria-label="t(speakerOn ? 'components.form.tooltip.mute' : 'components.form.tooltip.unmute')"
+              :aria-label="t(speakerOn ? 'common.action.mute' : 'common.action.unmute')"
               :aria-pressed="speakerOn"
               @click="cardRef.toggleMute()"
             >
@@ -91,12 +91,12 @@
             </Button>
             <Button
               v-if="cardRef?.streamHasIntercom"
-              v-tooltip.top="t(talking ? 'views.home_dashboard.talk_stop' : 'views.home_dashboard.talk')"
+              v-tooltip.top="t(talking ? 'home.camera.stop_talking' : 'home.camera.talk')"
               :severity="talking ? 'primary' : 'secondary'"
               rounded
               class="home-camera__extra dark-mode cui-icon-md"
               :disabled="cardRef.micButtonDisabled"
-              :aria-label="t(talking ? 'views.home_dashboard.talk_stop' : 'views.home_dashboard.talk')"
+              :aria-label="t(talking ? 'home.camera.stop_talking' : 'home.camera.talk')"
               :aria-pressed="talking"
               @click="cardRef.toggleMicrophone()"
             >
@@ -106,11 +106,11 @@
               </template>
             </Button>
             <Button
-              v-tooltip.top="t('views.home_dashboard.fullscreen')"
+              v-tooltip.top="t('home.camera.fullscreen')"
               severity="secondary"
               rounded
               class="dark-mode cui-icon-md"
-              :aria-label="t('views.home_dashboard.fullscreen')"
+              :aria-label="t('home.camera.fullscreen')"
               @click="cardRef?.toggleFs()"
             >
               <template #icon>
@@ -122,11 +122,11 @@
         <template v-if="tools.length">
           <Button
             v-if="layout === 'menu'"
-            v-tooltip.top="t('views.home_dashboard.camera_actions')"
+            v-tooltip.top="t('home.camera.actions')"
             severity="secondary"
             rounded
             class="home-camera__more dark-mode cui-icon-md"
-            :aria-label="t('views.home_dashboard.camera_actions')"
+            :aria-label="t('home.camera.actions')"
             aria-haspopup="menu"
             @click="menuRef?.toggleMenu($event)"
           >
@@ -136,11 +136,11 @@
           </Button>
           <Button
             v-else
-            v-tooltip.top="t('views.home_dashboard.camera_actions')"
+            v-tooltip.top="t('home.camera.actions')"
             severity="secondary"
             rounded
             class="home-camera__more dark-mode cui-icon-md"
-            :aria-label="t('views.home_dashboard.camera_actions')"
+            :aria-label="t('home.camera.actions')"
             :aria-expanded="open"
             @click="open = !open"
           >
@@ -190,9 +190,10 @@ import PowerIcon from '~icons/mdi/power';
 import { bulkPatchCamerasFn } from '@/api/routes/cameras.js';
 import { inPrivacy, usePrivacyActive, usePrivacyLabel, usePrivacySwitch } from '@/common/cameraPrivacy.js';
 import { detectionStyle } from '@/common/detectionLabels.js';
-import { detectionLabelKey } from '@/common/eventLabels.js';
+import { eventKindKey } from '@/common/eventLabels.js';
 import { toneColor } from '@/common/sensorDisplay.js';
-import { extractErrorMessage, formatDayTime } from '@/common/utils.js';
+import { formatDayTime } from '@/common/format.js';
+import { extractErrorMessage } from '@/common/utils.js';
 import CuiCameraCard from '@/components/CuiCameraCard/CuiCameraCard.vue';
 import { useRelativeTime } from '@/components/CuiSensorTile/useRelativeTime.js';
 
@@ -204,7 +205,7 @@ import type { CuiHomeCameraProps, HomeCameraState, HomeCameraTool } from './type
 
 const props = defineProps<CuiHomeCameraProps>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const { now, timeAgo } = useRelativeTime();
 const drawer = useCuiCameraDrawer();
 const toast = useCuiToast();
@@ -261,16 +262,16 @@ const pictureFit = computed(() => (props.fit === 'aspect' ? 'contain' : props.fi
 const playable = computed(() => !shown.value.disabled && !isPrivate.value);
 const states = computed<HomeCameraState[]>(() => {
   const camera = shown.value;
-  if (camera.disabled) return [{ key: 'disabled', label: t('views.camera.camera_disabled'), icon: VideoOffIcon, color: toneColor('alarm') }];
+  if (camera.disabled) return [{ key: 'disabled', label: t('cameras.state.disabled'), icon: VideoOffIcon, color: toneColor('alarm') }];
 
   const { privacy, snooze, recording } = HOME_ACTION_LOOKS;
   const states: HomeCameraState[] = [];
   if (isPrivate.value) states.push({ key: 'privacy', label: privacyLabel.value, icon: privacy.onIcon, color: privacy.color });
   if (camera.detectionSettings?.snooze) {
-    states.push({ key: 'snooze', label: pausedLabel('snoozed', camera.detectionSettings.snoozeUntil), icon: snooze.onIcon, color: snooze.color });
+    states.push({ key: 'snooze', label: pausedLabel('snooze', camera.detectionSettings.snoozeUntil), icon: snooze.onIcon, color: snooze.color });
   }
   if (hasNvr.value && camera.recordingSettings?.enabled && camera.recordingSettings.paused) {
-    states.push({ key: 'recording', label: pausedLabel('recording_paused', camera.recordingSettings.pausedUntil), icon: recording.onIcon, color: recording.color });
+    states.push({ key: 'recording', label: pausedLabel('recording', camera.recordingSettings.pausedUntil), icon: recording.onIcon, color: recording.color });
   }
   return states;
 });
@@ -279,23 +280,23 @@ const tools = computed<HomeCameraTool[]>(() => {
   const camera = shown.value;
   const power: HomeCameraTool = {
     key: 'power',
-    label: t(camera.disabled ? 'views.home_dashboard.camera_enable' : 'views.home_dashboard.camera_disable'),
+    label: t(camera.disabled ? 'home.camera.enable' : 'home.camera.disable'),
     icon: PowerIcon,
     on: camera.disabled,
     busy: busy.value === 'power',
     run: () => patch('power', { disabled: !camera.disabled }),
   };
-  const settings: HomeCameraTool = { key: 'settings', label: t('components.player.settings'), icon: SettingsIcon, run: () => drawer.open({ cameraName: camera.name }) };
+  const settings: HomeCameraTool = { key: 'settings', label: t('common.section.settings'), icon: SettingsIcon, run: () => drawer.open({ cameraName: camera.name }) };
   if (camera.disabled) return [settings, power];
 
   const snoozed = !!camera.detectionSettings?.snooze;
   const paused = !!camera.recordingSettings?.paused;
   return [
     settings,
-    { key: 'log', label: t('components.player.log'), icon: LogIcon, run: () => openCameraConsole(camera) },
+    { key: 'log', label: t('common.section.log'), icon: LogIcon, run: () => openCameraConsole(camera) },
     {
       key: 'snooze',
-      label: t(snoozed ? 'views.home_dashboard.detection_resume' : 'views.home_dashboard.detection_pause'),
+      label: t(snoozed ? 'quick_actions.snooze.resume' : 'quick_actions.snooze.label'),
       icon: snoozed ? HOME_ACTION_LOOKS.snooze.onIcon : HOME_ACTION_LOOKS.snooze.icon,
       on: snoozed,
       busy: busy.value === 'snooze',
@@ -303,7 +304,7 @@ const tools = computed<HomeCameraTool[]>(() => {
     },
     {
       key: 'privacy',
-      label: t(isPrivate.value ? 'components.player.privacy_off' : 'components.player.privacy_on'),
+      label: t(isPrivate.value ? 'quick_actions.privacy.turn_off' : 'quick_actions.privacy.turn_on'),
       icon: isPrivate.value ? HOME_ACTION_LOOKS.privacy.onIcon : HOME_ACTION_LOOKS.privacy.icon,
       on: isPrivate.value,
       busy: switching.value,
@@ -313,7 +314,7 @@ const tools = computed<HomeCameraTool[]>(() => {
       ? [
           {
             key: 'recording',
-            label: t(paused ? 'views.home_dashboard.recording_resume' : 'views.home_dashboard.recording_pause'),
+            label: t(paused ? 'quick_actions.recording.resume' : 'quick_actions.recording.label'),
             icon: paused ? HOME_ACTION_LOOKS.recording.onIcon : HOME_ACTION_LOOKS.recording.icon,
             on: paused,
             busy: busy.value === 'recording',
@@ -367,8 +368,8 @@ const nvrController = useNvrPlayback(
   { sourceRole: computed(() => shown.value.interfaceSettings.playbackSource) },
 );
 
-function pausedLabel(state: 'snoozed' | 'recording_paused', until: number | undefined) {
-  return until ? t(`views.camera.camera_${state}_until`, { time: formatDayTime(until, locale.value) }) : t(`views.camera.camera_${state}`);
+function pausedLabel(action: 'snooze' | 'recording', until: number | undefined) {
+  return until ? t(`quick_actions.${action}.status_until`, { time: formatDayTime(until) }) : t(`quick_actions.${action}.status`);
 }
 
 async function patch(key: string, cameraData: BulkPatchCamerasInput['cameraData']) {

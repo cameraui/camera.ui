@@ -33,7 +33,7 @@
       rounded
       severity="secondary"
       class="home-dock-item__remove cui-icon-md"
-      :aria-label="t('views.home_dashboard.dock_remove', { name: item.label })"
+      :aria-label="t('home.dock.remove', { name: item.label })"
       @click="emit('remove')"
     >
       <template #icon>

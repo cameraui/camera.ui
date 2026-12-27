@@ -1,12 +1,7 @@
 <template>
   <div class="flex flex-col gap-4">
-    <span class="text-wrap">{{ count > 1 ? $t('components.dialog.message.confirm_remove_cameras', { count }) : $t('components.dialog.message.confirm_remove') }}</span>
-    <CuiToggleRow
-      v-if="isAvailable"
-      :label="$t('components.dialog.message.remove_camera_recordings')"
-      :hint="$t('components.dialog.message.remove_camera_recordings_hint')"
-      label-for="removeCameraRecordings"
-    >
+    <span class="text-wrap">{{ $t('cameras.delete.confirm', { count }) }}</span>
+    <CuiToggleRow v-if="isAvailable" :label="$t('cameras.delete.with_recordings')" :hint="$t('cameras.delete.with_recordings_hint')" label-for="removeCameraRecordings">
       <ToggleSwitch v-model="withRecordings" input-id="removeCameraRecordings" />
     </CuiToggleRow>
   </div>

@@ -4,7 +4,7 @@
       <span class="helper-large__icon tile-art">
         <component :is="icon" />
       </span>
-      <CuiTileReading :state="stateText" :detail="t(`components.sensor_tile.helper_${sensor.type}`)" />
+      <CuiTileReading :state="stateText" :detail="t(`sensor_types.helper.${sensor.type}`)" />
     </div>
   </CuiTilePanel>
 </template>
@@ -29,7 +29,7 @@ const { stateText, cameraDisabled } = useDetection(() => props.sensor);
 const cameraName = useCameraName(props.sensor.boundCameraId);
 
 const icon = computed(() => sensorIcon(props.sensor.type, props.sensor));
-const typeLabel = computed(() => t(`components.camera_options.sensor_type_${props.sensor.type}`));
+const typeLabel = computed(() => t(`sensor_types.type.${props.sensor.type}`));
 </script>
 
 <style scoped>

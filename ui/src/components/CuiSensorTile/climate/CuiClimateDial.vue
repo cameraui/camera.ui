@@ -23,8 +23,8 @@
       <path ref="hitRef" :d="ARC" class="climate-dial__hit" />
     </svg>
 
-    <span class="climate-dial__end" :style="label(0)">{{ range.min }}{{ unit }}</span>
-    <span class="climate-dial__end" :style="label(1)">{{ range.max }}{{ unit }}</span>
+    <span class="climate-dial__end" :style="label(0)">{{ endText(range.min) }}</span>
+    <span class="climate-dial__end" :style="label(1)">{{ endText(range.max) }}</span>
 
     <div class="climate-dial__center">
       <slot>
@@ -40,6 +40,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatNumber, formatPercent } from '@/common/format.js';
 import { toneColor } from '@/common/sensorDisplay.js';
 
 import { clampRatio, fromRatio, toRatio } from '../range.js';
@@ -47,9 +48,7 @@ import { usePointerDrag } from '../usePointerDrag.js';
 
 import type { ClimateKnob, CuiClimateDialEmits, CuiClimateDialProps } from './types.js';
 
-const props = withDefaults(defineProps<CuiClimateDialProps>(), {
-  unit: '°',
-});
+const props = defineProps<CuiClimateDialProps>();
 const emit = defineEmits<CuiClimateDialEmits>();
 
 const CENTER = 120;
@@ -94,6 +93,10 @@ const { dragging } = usePointerDrag(hitRef, {
     emit('commit', knob, valueAt(event));
   },
 });
+
+function endText(value: number): string {
+  return props.percent ? formatPercent(value / 100) : `${formatNumber(value)}°`;
+}
 
 function ratio(value: number): number {
   return toRatio(value, props.range);

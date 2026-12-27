@@ -60,8 +60,8 @@ const confirming = ref(false);
 
 const readOnlyInfo = computed(() => {
   const entries: { label: string; value: string }[] = [];
-  if (originalDraft.value.pluginInfo?.name) entries.push({ label: t('views.devices.plugin'), value: originalDraft.value.pluginInfo.name });
-  if (originalDraft.value.nativeId) entries.push({ label: t('views.devices.native_id'), value: originalDraft.value.nativeId });
+  if (originalDraft.value.pluginInfo?.name) entries.push({ label: t('common.noun.plugin'), value: originalDraft.value.pluginInfo.name });
+  if (originalDraft.value.nativeId) entries.push({ label: t('cameras.device.native_id'), value: originalDraft.value.nativeId });
   return entries;
 });
 
@@ -87,7 +87,7 @@ async function onSave(): Promise<void | null> {
     };
     await props.onConfirm(draft);
   } catch (error) {
-    toast.add({ severity: 'error', summary: t('views.devices.confirm_title'), detail: error, life: 3000 });
+    toast.add({ severity: 'error', summary: t('cameras.device.confirm'), detail: error, life: 3000 });
     return null;
   } finally {
     confirming.value = false;

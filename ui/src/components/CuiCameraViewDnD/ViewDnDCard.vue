@@ -50,11 +50,11 @@
 
           <template v-else>
             <Button
-              v-tooltip.top="{ value: $t('components.form.button.remove') }"
+              v-tooltip.top="{ value: $t('common.action.remove') }"
               rounded
               severity="secondary"
               class="absolute! top-1.5 left-1.5 z-2 cui-icon-md shadow-md"
-              :aria-label="$t('components.form.button.remove')"
+              :aria-label="$t('common.action.remove')"
               @click="emit('remove', camera!)"
             >
               <template #icon>
@@ -65,7 +65,7 @@
             <div class="absolute top-1.5 right-1.5 z-2 flex gap-1">
               <Button
                 v-if="members.length > 1"
-                v-tooltip.top="{ value: $t('views.camview.tile_cameras') }"
+                v-tooltip.top="{ value: $t('live.tile.cameras') }"
                 rounded
                 severity="secondary"
                 class="h-7 px-2 gap-1 text-xs font-semibold tabular-nums shadow-md"
@@ -78,20 +78,20 @@
               </Button>
               <Button
                 v-if="snapshotInterval"
-                v-tooltip.top="{ value: $t('views.camview.picture') }"
+                v-tooltip.top="{ value: $t('live.picture.title') }"
                 rounded
                 severity="secondary"
                 class="h-7 px-2 text-xs font-semibold tabular-nums shadow-md"
-                :label="formatSnapshotInterval(snapshotInterval)"
+                :label="formatDuration(snapshotInterval * 1000, 'narrow')"
                 @click="optionsMenuRef?.toggleMenu"
               />
               <Button
-                v-tooltip.top="{ value: $t('views.camview.camera_options') }"
+                v-tooltip.top="{ value: $t('cameras.page.options') }"
                 rounded
                 severity="secondary"
                 class="cui-icon-md shadow-md"
                 :class="{ 'text-primary!': activityMode || snapshotInterval }"
-                :aria-label="$t('views.camview.camera_options')"
+                :aria-label="$t('cameras.page.options')"
                 @click="optionsMenuRef?.toggleMenu"
               >
                 <template #icon>
@@ -109,12 +109,12 @@
         <div v-else class="absolute inset-0 flex items-center justify-center" :class="{ 'cursor-grab': !selecting }">
           <Button
             v-if="!selecting"
-            v-tooltip.top="{ value: $t('views.camview.remove_place') }"
+            v-tooltip.top="{ value: $t('live.tile.remove') }"
             rounded
             text
             severity="secondary"
             class="absolute! top-1.5 left-1.5 cui-icon-md"
-            :aria-label="$t('views.camview.remove_place')"
+            :aria-label="$t('live.tile.remove')"
             @click="emit('removePlace')"
           >
             <template #icon>
@@ -123,14 +123,14 @@
           </Button>
 
           <i-mdi:plus v-if="selecting" class="w-6 h-6 text-white/25" />
-          <div v-else-if="!availableCameras.length" v-tooltip.top="{ value: $t('views.camview.no_cameras') }">
+          <div v-else-if="!availableCameras.length" v-tooltip.top="{ value: $t('cameras.page.empty') }">
             <Button rounded severity="secondary" disabled class="w-11 h-11">
               <template #icon>
                 <i-mdi:plus class="w-6 h-6" />
               </template>
             </Button>
           </div>
-          <Button v-else rounded severity="secondary" class="w-11 h-11 shadow-md" :aria-label="$t('views.camview.add_camera')" @click="menuRef?.toggleMenu">
+          <Button v-else rounded severity="secondary" class="w-11 h-11 shadow-md" :aria-label="$t('live.tile.add_camera')" @click="menuRef?.toggleMenu">
             <template #icon>
               <i-mdi:plus class="w-6 h-6" />
             </template>
@@ -149,9 +149,10 @@
 <script lang="ts" setup>
 import CameraIcon from '~icons/mdi/cctv';
 
+import { formatDuration } from '@/common/format.js';
 import { tileCameras } from './tiles.js';
 import { MAX_TILE_CAMERAS } from './types.js';
-import { formatSnapshotInterval, useTileOptions } from './useTileOptions.js';
+import { useTileOptions } from './useTileOptions.js';
 
 import type CuiCameraPipCard from '@/components/CuiCameraPipCard/CuiCameraPipCard.vue';
 import type { CameraActivity } from '@/components/CuiFloorplan/utils.js';
@@ -237,10 +238,10 @@ function groupItems(): MenuItem[] {
     const elsewhere = !own.has(entry._id) && placed.has(entry._id);
     return {
       key: `camera-${entry._id}`,
-      group: t('views.camview.tile_cameras'),
+      group: t('live.tile.cameras'),
       icon: CameraIcon,
       label: entry.name,
-      description: elsewhere ? t('views.camview.in_other_tile') : undefined,
+      description: elsewhere ? t('live.tile.in_other_tile') : undefined,
       toggle: true,
       toggleState: own.has(entry._id),
       disabled: entry._id === camera.value?._id || elsewhere || (full && !own.has(entry._id)),

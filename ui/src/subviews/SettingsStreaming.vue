@@ -10,34 +10,32 @@
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.streaming.api_info') }}</span>
+              <span class="text-sm">{{ $t('streaming.api.description') }}</span>
 
-              <CuiToggleRow :label="$t('views.settings.streaming.api_network')" :hint="$t('views.settings.streaming.api_network_hint')" label-for="apiNetwork">
+              <CuiToggleRow :label="$t('streaming.api.network_access')" :hint="$t('streaming.api.network_access_hint')" label-for="apiNetwork">
                 <ToggleSwitch v-model="form.api.network" input-id="apiNetwork" />
               </CuiToggleRow>
 
               <template v-if="form.api.network">
                 <div class="flex flex-col field-gap">
-                  <label for="apiAddress" class="cui-label">{{ $t('views.settings.streaming.api_address') }}</label>
+                  <label for="apiAddress" class="cui-label">{{ $t('common.field.address') }}</label>
                   <InputGroup>
                     <InputText id="apiAddress" :model-value="apiAddress" readonly class="font-mono text-xs" />
                     <CuiCopyAddon :value="apiAddress" />
                   </InputGroup>
-                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.streaming.api_address_hint') }}</Message>
+                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('streaming.api.address_hint') }}</Message>
                 </div>
 
                 <div class="flex flex-col sm:flex-row gap-6">
                   <div class="flex flex-col field-gap flex-1 min-w-0">
-                    <label for="apiUsername" class="cui-label">{{ $t('components.form.label.username') }}</label>
+                    <label for="apiUsername" class="cui-label">{{ $t('common.field.username') }}</label>
                     <InputText id="apiUsername" v-model.trim="form.api.username" :invalid="!!errors['api.username']" autocomplete="off" class="w-full" />
                     <span v-if="errors['api.username']" class="cui-input-error">{{ errors['api.username'] }}</span>
-                    <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                      $t('views.settings.streaming.api_login_hint')
-                    }}</Message>
+                    <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('streaming.api.login_hint') }}</Message>
                   </div>
 
                   <div class="flex flex-col field-gap flex-1 min-w-0">
-                    <label for="apiPassword" class="cui-label">{{ $t('components.form.label.password') }}</label>
+                    <label for="apiPassword" class="cui-label">{{ $t('common.field.password') }}</label>
                     <InputGroup>
                       <Password
                         v-model="form.api.password"
@@ -59,7 +57,7 @@
                 <Button
                   type="button"
                   class="cui-button-medium ml-auto"
-                  :label="$t('components.form.button.save')"
+                  :label="$t('common.action.save')"
                   :loading="saving === 'api'"
                   :disabled="!dirty.api || !!saving"
                   @click="confirmSave('api')"
@@ -75,18 +73,18 @@
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.streaming.rtsp_info') }}</span>
+              <span class="text-sm">{{ $t('streaming.rtsp.description') }}</span>
 
               <div class="flex flex-col sm:flex-row gap-6">
                 <div class="flex flex-col field-gap w-full sm:w-40 shrink-0">
-                  <label for="rtspPort" class="cui-label">{{ $t('views.settings.port') }}</label>
+                  <label for="rtspPort" class="cui-label">{{ $t('common.field.port') }}</label>
                   <InputNumber v-model="form.rtsp.port" input-id="rtspPort" :min="1" :max="65535" :use-grouping="false" :invalid="!!errors['rtsp.port']" fluid />
                   <span v-if="errors['rtsp.port']" class="cui-input-error">{{ errors['rtsp.port'] }}</span>
-                  <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.streaming.rtsp_port_hint') }}</Message>
+                  <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('streaming.rtsp.port_hint') }}</Message>
                 </div>
 
                 <div class="flex flex-col field-gap flex-1 min-w-0">
-                  <label for="rtspDefaultQuery" class="cui-label">{{ $t('views.settings.streaming.default_query') }}</label>
+                  <label for="rtspDefaultQuery" class="cui-label">{{ $t('streaming.rtsp.default_query') }}</label>
                   <Select
                     v-model="form.rtsp.defaultQuery"
                     input-id="rtspDefaultQuery"
@@ -104,22 +102,20 @@
                     </template>
                   </Select>
                   <span v-if="errors['rtsp.defaultQuery']" class="cui-input-error">{{ errors['rtsp.defaultQuery'] }}</span>
-                  <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                    $t('views.settings.streaming.default_query_hint')
-                  }}</Message>
+                  <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('streaming.rtsp.default_query_hint') }}</Message>
                 </div>
               </div>
 
               <div class="flex flex-col sm:flex-row gap-6">
                 <div class="flex flex-col field-gap flex-1 min-w-0">
-                  <label for="rtspUsername" class="cui-label">{{ $t('components.form.label.username') }}</label>
+                  <label for="rtspUsername" class="cui-label">{{ $t('common.field.username') }}</label>
                   <InputText id="rtspUsername" v-model.trim="form.rtsp.username" :invalid="!!errors['rtsp.username']" autocomplete="off" class="w-full" />
                   <span v-if="errors['rtsp.username']" class="cui-input-error">{{ errors['rtsp.username'] }}</span>
-                  <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.streaming.login_hint') }}</Message>
+                  <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('streaming.rtsp.login_hint') }}</Message>
                 </div>
 
                 <div class="flex flex-col field-gap flex-1 min-w-0">
-                  <label for="rtspPassword" class="cui-label">{{ $t('components.form.label.password') }}</label>
+                  <label for="rtspPassword" class="cui-label">{{ $t('common.field.password') }}</label>
                   <InputGroup>
                     <Password
                       v-model="form.rtsp.password"
@@ -140,7 +136,7 @@
                 <Button
                   type="button"
                   class="cui-button-medium ml-auto"
-                  :label="$t('components.form.button.save')"
+                  :label="$t('common.action.save')"
                   :loading="saving === 'rtsp'"
                   :disabled="!dirty.rtsp || !!saving"
                   @click="confirmSave('rtsp')"
@@ -156,30 +152,28 @@
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.streaming.onvif_info') }}</span>
+              <span class="text-sm">{{ $t('streaming.onvif.description') }}</span>
 
-              <CuiToggleRow :label="$t('views.settings.streaming.onvif_enabled')" :hint="$t('views.settings.streaming.onvif_enabled_hint')" label-for="onvifEnabled">
+              <CuiToggleRow :label="$t('streaming.onvif.enabled')" :hint="$t('streaming.onvif.enabled_hint')" label-for="onvifEnabled">
                 <ToggleSwitch v-model="form.onvif.enabled" input-id="onvifEnabled" />
               </CuiToggleRow>
 
               <template v-if="form.onvif.enabled">
                 <div class="flex flex-col sm:flex-row gap-6">
                   <div class="flex flex-col field-gap w-full sm:w-40 shrink-0">
-                    <label for="onvifPort" class="cui-label">{{ $t('views.settings.port') }}</label>
+                    <label for="onvifPort" class="cui-label">{{ $t('common.field.port') }}</label>
                     <InputNumber v-model="form.onvif.port" input-id="onvifPort" :min="1" :max="65535" :use-grouping="false" :invalid="!!errors['onvif.port']" fluid />
                     <span v-if="errors['onvif.port']" class="cui-input-error">{{ errors['onvif.port'] }}</span>
-                    <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                      $t('views.settings.streaming.onvif_port_hint')
-                    }}</Message>
+                    <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('streaming.onvif.port_hint') }}</Message>
                   </div>
 
                   <div class="flex flex-col field-gap flex-1 min-w-0">
-                    <label for="onvifAddress" class="cui-label">{{ $t('views.settings.streaming.onvif_address') }}</label>
+                    <label for="onvifAddress" class="cui-label">{{ $t('common.field.address') }}</label>
                     <InputGroup>
                       <InputText id="onvifAddress" :model-value="onvifAddress" readonly class="font-mono text-xs" />
                       <CuiCopyAddon :value="onvifAddress" />
                     </InputGroup>
-                    <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.streaming.onvif_address_hint') }}</Message>
+                    <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('streaming.onvif.address_hint') }}</Message>
                   </div>
                 </div>
               </template>
@@ -188,7 +182,7 @@
                 <Button
                   type="button"
                   class="cui-button-medium ml-auto"
-                  :label="$t('components.form.button.save')"
+                  :label="$t('common.action.save')"
                   :loading="saving === 'onvif'"
                   :disabled="!dirty.onvif || !!saving"
                   @click="confirmSave('onvif')"
@@ -204,27 +198,27 @@
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.streaming.rtmp_info') }}</span>
+              <span class="text-sm">{{ $t('streaming.rtmp.description') }}</span>
 
-              <CuiToggleRow :label="$t('views.settings.streaming.rtmp_enabled')" :hint="$t('views.settings.streaming.rtmp_enabled_hint')" label-for="rtmpEnabled">
+              <CuiToggleRow :label="$t('streaming.rtmp.enabled')" :hint="$t('streaming.rtmp.enabled_hint')" label-for="rtmpEnabled">
                 <ToggleSwitch v-model="form.rtmp.enabled" input-id="rtmpEnabled" />
               </CuiToggleRow>
 
               <div v-if="form.rtmp.enabled" class="flex flex-col sm:flex-row gap-6">
                 <div class="flex flex-col field-gap w-full sm:w-40 shrink-0">
-                  <label for="rtmpPort" class="cui-label">{{ $t('views.settings.port') }}</label>
+                  <label for="rtmpPort" class="cui-label">{{ $t('common.field.port') }}</label>
                   <InputNumber v-model="form.rtmp.port" input-id="rtmpPort" :min="1" :max="65535" :use-grouping="false" :invalid="!!errors['rtmp.port']" fluid />
                   <span v-if="errors['rtmp.port']" class="cui-input-error">{{ errors['rtmp.port'] }}</span>
-                  <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.streaming.rtmp_port_hint') }}</Message>
+                  <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('streaming.rtmp.port_hint') }}</Message>
                 </div>
 
                 <div class="flex flex-col field-gap flex-1 min-w-0">
-                  <label for="rtmpAddress" class="cui-label">{{ $t('views.settings.streaming.rtmp_address') }}</label>
+                  <label for="rtmpAddress" class="cui-label">{{ $t('common.field.address') }}</label>
                   <InputGroup>
                     <InputText id="rtmpAddress" :model-value="rtmpAddress" readonly class="font-mono text-xs" />
                     <CuiCopyAddon :value="rtmpAddress" />
                   </InputGroup>
-                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.streaming.rtmp_address_hint') }}</Message>
+                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('streaming.rtmp.address_hint') }}</Message>
                 </div>
               </div>
 
@@ -232,7 +226,7 @@
                 <Button
                   type="button"
                   class="cui-button-medium ml-auto"
-                  :label="$t('components.form.button.save')"
+                  :label="$t('common.action.save')"
                   :loading="saving === 'rtmp'"
                   :disabled="!dirty.rtmp || !!saving"
                   @click="confirmSave('rtmp')"
@@ -248,9 +242,9 @@
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.webrtc_info') }}</span>
+              <span class="text-sm">{{ $t('streaming.webrtc.description') }}</span>
 
-              <CuiToggleRow :label="$t('views.settings.streaming.relay')" :hint="$t('views.settings.streaming.relay_hint')" label-for="webrtcRelay">
+              <CuiToggleRow :label="$t('streaming.relay.title')" :hint="$t('streaming.relay.enabled_hint')" label-for="webrtcRelay">
                 <ToggleSwitch
                   :model-value="relay?.enabled ?? false"
                   input-id="webrtcRelay"
@@ -261,36 +255,32 @@
 
               <div v-if="relay?.enabled" class="flex items-center gap-4">
                 <div class="flex min-w-0 flex-col field-switch-gap">
-                  <span class="text-sm">{{ $t('views.settings.status') }}</span>
-                  <Message severity="secondary" variant="simple" size="small" class="cui-input-switch-hint">{{
-                    $t('views.settings.streaming.relay_status_hint')
-                  }}</Message>
+                  <span class="text-sm">{{ $t('common.field.status') }}</span>
+                  <Message severity="secondary" variant="simple" size="small" class="cui-input-switch-hint">{{ $t('streaming.relay.status_hint') }}</Message>
                 </div>
                 <div class="ml-auto shrink-0">
                   <ProgressSpinner v-if="relay.status === 'checking'" class="w-[15px] h-[15px] m-0" stroke-width="5" />
                   <RouterLink v-else-if="relay.status === 'unlinked'" :to="{ name: 'SettingsRemote' }" class="text-sm font-bold text-amber-500">{{
-                    $t('views.settings.streaming.relay_unlinked')
+                    $t('streaming.relay.not_connected')
                   }}</RouterLink>
                   <Tag
                     v-else
                     :severity="relay.status === 'ready' ? 'success' : 'secondary'"
-                    :value="relay.status === 'ready' ? $t('views.settings.streaming.relay_ready') : $t('views.settings.streaming.relay_unavailable')"
+                    :value="relay.status === 'ready' ? $t('streaming.relay.ready') : $t('streaming.relay.unavailable')"
                   />
                 </div>
               </div>
 
               <div class="flex flex-col sm:flex-row gap-6">
                 <div class="flex flex-col field-gap w-full sm:w-40 shrink-0">
-                  <label for="webrtcPort" class="cui-label">{{ $t('views.settings.port') }}</label>
+                  <label for="webrtcPort" class="cui-label">{{ $t('common.field.port') }}</label>
                   <InputNumber v-model="form.webrtc.port" input-id="webrtcPort" :min="1" :max="65535" :use-grouping="false" :invalid="!!errors['webrtc.port']" fluid />
                   <span v-if="errors['webrtc.port']" class="cui-input-error">{{ errors['webrtc.port'] }}</span>
-                  <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                    $t('views.settings.streaming.webrtc_port_hint')
-                  }}</Message>
+                  <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('streaming.webrtc.port_hint') }}</Message>
                 </div>
 
                 <div class="flex flex-col field-gap flex-1 min-w-0">
-                  <label for="webrtcCandidates" class="cui-label">{{ $t('views.settings.streaming.candidates') }}</label>
+                  <label for="webrtcCandidates" class="cui-label">{{ $t('common.field.addresses') }}</label>
                   <AutoComplete
                     v-model="form.webrtc.candidates"
                     input-id="webrtcCandidates"
@@ -301,12 +291,12 @@
                     placeholder="192.168.1.10:8555"
                   />
                   <span v-if="errors['webrtc.candidates']" class="cui-input-error">{{ errors['webrtc.candidates'] }}</span>
-                  <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.streaming.candidates_hint') }}</Message>
+                  <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('streaming.webrtc.addresses_hint') }}</Message>
                 </div>
               </div>
 
               <div class="flex flex-col field-gap">
-                <label for="webrtcStun" class="cui-label">{{ $t('views.settings.webrtc_stun_label') }}</label>
+                <label for="webrtcStun" class="cui-label">{{ $t('streaming.webrtc.stun_servers') }}</label>
                 <InputGroup>
                   <AutoComplete
                     v-model="webrtcForm.stun"
@@ -320,7 +310,7 @@
                   />
                   <InputGroupAddon>
                     <Button
-                      v-tooltip="{ value: $t('components.form.button.reset_defaults') }"
+                      v-tooltip="{ value: $t('common.action.reset_defaults') }"
                       text
                       severity="secondary"
                       :disabled="webrtcLoading || stunIsDefault"
@@ -334,17 +324,17 @@
                   </InputGroupAddon>
                 </InputGroup>
                 <span v-if="stunError" class="cui-input-error">{{ stunError }}</span>
-                <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.webrtc_stun_hint') }}</Message>
+                <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('streaming.webrtc.stun_servers_hint') }}</Message>
               </div>
 
               <div class="flex flex-col field-gap">
-                <span class="cui-label">{{ $t('views.settings.webrtc_turn_label') }}</span>
-                <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.webrtc_turn_hint') }}</Message>
+                <span class="cui-label">{{ $t('streaming.webrtc.turn_servers') }}</span>
+                <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('streaming.webrtc.turn_servers_hint') }}</Message>
               </div>
 
               <div v-for="server in webrtcForm.turn" :key="server.key" class="cui-turn-server flex flex-col gap-4 rounded-xl p-4">
                 <div class="flex flex-col field-gap">
-                  <label :for="`webrtcTurn-${server.key}`" class="cui-label">{{ $t('views.settings.webrtc_turn_urls') }}</label>
+                  <label :for="`webrtcTurn-${server.key}`" class="cui-label">{{ $t('common.field.addresses') }}</label>
                   <AutoComplete
                     v-model="server.urls"
                     :input-id="`webrtcTurn-${server.key}`"
@@ -354,18 +344,18 @@
                     :invalid="!validTurnUrls(server.urls)"
                     placeholder="turn:turn.example.com:3478"
                   />
-                  <span v-if="!validTurnUrls(server.urls)" class="cui-input-error">{{ $t('views.settings.webrtc_turn_invalid') }}</span>
-                  <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.webrtc_turn_urls_hint') }}</Message>
+                  <span v-if="!validTurnUrls(server.urls)" class="cui-input-error">{{ $t('streaming.webrtc.turn_addresses_invalid') }}</span>
+                  <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('streaming.webrtc.turn_addresses_hint') }}</Message>
                 </div>
 
                 <div class="flex flex-col sm:flex-row gap-6">
                   <div class="flex flex-col field-gap flex-1 min-w-0">
-                    <label :for="`webrtcUsername-${server.key}`" class="cui-label">{{ $t('components.form.label.username') }}</label>
+                    <label :for="`webrtcUsername-${server.key}`" class="cui-label">{{ $t('common.field.username') }}</label>
                     <InputText :id="`webrtcUsername-${server.key}`" v-model.trim="server.username" type="text" autocomplete="off" class="w-full" />
                   </div>
 
                   <div class="flex flex-col field-gap flex-1 min-w-0">
-                    <label :for="`webrtcPassword-${server.key}`" class="cui-label">{{ $t('components.form.label.password') }}</label>
+                    <label :for="`webrtcPassword-${server.key}`" class="cui-label">{{ $t('common.field.password') }}</label>
                     <Password
                       v-model="server.password"
                       :input-id="`webrtcPassword-${server.key}`"
@@ -376,7 +366,7 @@
                       :placeholder="server.credentialSet ? '••••••••' : ''"
                     />
                     <Message v-if="server.credentialSet" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                      $t('views.settings.webrtc_password_keep_hint')
+                      $t('common.field.keep_password_hint')
                     }}</Message>
                   </div>
                 </div>
@@ -386,7 +376,7 @@
                   severity="danger"
                   outlined
                   class="cui-button-medium ml-auto"
-                  :label="$t('components.form.button.remove')"
+                  :label="$t('common.action.remove')"
                   @click="removeTurnServer(server.key)"
                 >
                   <template #icon>
@@ -402,7 +392,7 @@
                   outlined
                   class="cui-button-medium"
                   :disabled="webrtcLoading"
-                  :label="$t('components.form.button.add_turn_server')"
+                  :label="$t('streaming.webrtc.add_turn_server')"
                   @click="addTurnServer"
                 >
                   <template #icon>
@@ -414,7 +404,7 @@
                   :disabled="!(dirty.webrtc || iceChanged) || iceInvalid || !!saving || putWebrtcLoading"
                   :loading="saving === 'webrtc' || putWebrtcLoading"
                   class="cui-button-medium ml-auto"
-                  :label="$t('components.form.button.save')"
+                  :label="$t('common.action.save')"
                   @click="confirmSave('webrtc')"
                 />
               </div>
@@ -424,24 +414,24 @@
       </div>
 
       <div>
-        <span class="card-title">{{ $t('views.settings.streaming.ports') }}</span>
+        <span class="card-title">{{ $t('streaming.ports.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.streaming.ports_info') }}</span>
+              <span class="text-sm">{{ $t('streaming.ports.description') }}</span>
 
               <div class="flex flex-col field-gap">
-                <label for="srtpPort" class="cui-label">{{ $t('views.settings.streaming.srtp_port') }}</label>
+                <label for="srtpPort" class="cui-label">{{ $t('streaming.ports.srtp') }}</label>
                 <InputNumber v-model="form.srtpPort" input-id="srtpPort" :min="1" :max="65535" :use-grouping="false" :invalid="!!errors.srtpPort" fluid />
                 <span v-if="errors.srtpPort" class="cui-input-error">{{ errors.srtpPort }}</span>
-                <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('views.settings.streaming.srtp_port_hint') }}</Message>
+                <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('streaming.ports.srtp_hint') }}</Message>
               </div>
 
               <div class="flex">
                 <Button
                   type="button"
                   class="cui-button-medium ml-auto"
-                  :label="$t('components.form.button.save')"
+                  :label="$t('common.action.save')"
                   :loading="saving === 'ports'"
                   :disabled="!dirty.ports || !!saving"
                   @click="confirmSave('ports')"
@@ -453,7 +443,7 @@
       </div>
 
       <div>
-        <span class="card-title">{{ $t('views.settings.advanced') }}</span>
+        <span class="card-title">{{ $t('common.section.advanced') }}</span>
         <Card class="cui-card">
           <template #content>
             <CuiConfigEditor config="go2rtc" />
@@ -504,19 +494,19 @@ const { data: relay } = remoteQuery.getRelayQuery();
 const { mutate: putRelay, isPending: putRelayLoading } = remoteQuery.putRelayMutation();
 
 const QUERY_PRESETS = [
-  { value: 'video&audio', label: 'query_video_audio' },
-  { value: 'video', label: 'query_video' },
-  { value: 'mp4', label: 'query_mp4' },
-  { value: 'video&audio=all', label: 'query_all_audio' },
-  { value: 'video=all&audio=all', label: 'query_all_tracks' },
-];
+  { value: 'video&audio', label: 'video_audio' },
+  { value: 'video', label: 'video' },
+  { value: 'mp4', label: 'mp4' },
+  { value: 'video&audio=all', label: 'all_audio' },
+  { value: 'video=all&audio=all', label: 'all_tracks' },
+] as const;
 
 const webrtcForm = ref<{ stun: string[]; turn: TurnServerForm[] }>({ stun: [], turn: [] });
 
 const queryOptions = computed(() => {
-  const options = QUERY_PRESETS.map(({ value, label }) => ({ value, label: t(`views.settings.streaming.${label}`) }));
+  const options: { value: string; label: string }[] = QUERY_PRESETS.map(({ value, label }) => ({ value, label: t(`streaming.rtsp_query.${label}`) }));
   const saved = settings.value?.streaming.rtsp.defaultQuery;
-  if (saved && !QUERY_PRESETS.some(({ value }) => value === saved)) options.push({ value: saved, label: t('views.settings.streaming.query_custom') });
+  if (saved && !QUERY_PRESETS.some(({ value }) => value === saved)) options.push({ value: saved, label: t('streaming.rtsp_query.custom') });
   return options;
 });
 
@@ -528,7 +518,7 @@ const apiAddress = computed(() => `https://${serverHost.value}:${form.value?.api
 
 const onvifAddress = computed(() => `http://${serverHost.value}:${form.value?.onvif.port}/onvif/device_service`);
 
-const stunError = computed(() => (webrtcForm.value.stun.some((url) => !STUN_URL_PATTERN.test(url.trim())) ? t('views.settings.webrtc_stun_invalid') : ''));
+const stunError = computed(() => (webrtcForm.value.stun.some((url) => !STUN_URL_PATTERN.test(url.trim())) ? t('streaming.webrtc.stun_servers_invalid') : ''));
 
 const stunIsDefault = computed(() => isEqual(webrtcForm.value.stun, webrtcSettings.value?.defaultStun));
 
@@ -574,17 +564,17 @@ function confirmSave(section: Section): void {
   }
 
   const notes = [
-    restart && t('views.settings.go2rtc_restart_confirm'),
-    loginChanged && t('views.settings.streaming.login_change_confirm'),
-    rtmpOpened && t('views.settings.streaming.rtmp_enable_confirm'),
-    apiOpened && t('views.settings.streaming.api_network_confirm'),
+    restart && t('system.config.go2rtc_restart_confirm'),
+    loginChanged && t('streaming.rtsp.login_change_confirm'),
+    rtmpOpened && t('streaming.rtmp.enable_confirm'),
+    apiOpened && t('streaming.api.network_access_confirm'),
   ];
   dialog.openTextDialog({
     data: {
-      title: t('components.dialog.title.confirm'),
+      title: t('common.message.confirm'),
       contentText: notes.filter(Boolean).join('\n\n'),
       markdown: true,
-      confirmText: restart ? t('components.form.button.save_and_restart') : t('components.form.button.save'),
+      confirmText: restart ? t('common.action.save_and_restart') : t('common.action.save'),
       loading: pending,
     },
     onConfirm: () => saveSection(section, patch),

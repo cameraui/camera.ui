@@ -5,7 +5,7 @@
       <CuiCopyAddon :value="fingerprint" />
     </InputGroup>
     <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
-      {{ $t('views.instances.own_fingerprint_hint') }}
+      {{ $t('servers.certificate.own_fingerprint_hint') }}
     </Message>
   </div>
 </template>

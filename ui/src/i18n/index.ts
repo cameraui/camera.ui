@@ -1,36 +1,36 @@
-import { SUPPORTED_LANGUAGES } from '@shared/types';
+import { LANGUAGES } from '@camera.ui/locales';
+import { loadInterface } from '@camera.ui/locales/interface';
 import { createI18n } from 'vue-i18n';
 
-import { messages } from './languages.js';
+import type { LanguageCode } from '@camera.ui/locales';
+import type { Messages } from '@camera.ui/locales/interface';
 
-import type { LanguageAbbreviations, SupportedLanguageAbbreviatons } from '@shared/types';
-import type { LanguageList } from './types.js';
-
-export const DEFAULT_LOCALE: SupportedLanguageAbbreviatons = 'en';
-export const SUPPORTED_LOCALES: SupportedLanguageAbbreviatons[] = [...SUPPORTED_LANGUAGES];
-
-export const LANGUAGE_LIST: LanguageList = {
-  de: 'German (de)',
-  en: 'English (en)',
-};
-
-export const currentLanguage = (lang?: string): SupportedLanguageAbbreviatons => {
-  const windowProp = typeof window !== 'undefined' ? window : undefined;
-  const source = lang ?? windowProp?.navigator?.language ?? DEFAULT_LOCALE;
-
-  const primary = source.toLowerCase().split('-')[0];
-
-  return getSupportedLanguage(primary as LanguageAbbreviations);
-};
-
-export const getSupportedLanguage = (lang?: LanguageAbbreviations): SupportedLanguageAbbreviatons => {
-  return SUPPORTED_LOCALES.find((l) => l === lang) ?? DEFAULT_LOCALE;
-};
+export const DEFAULT_LANGUAGE: LanguageCode = 'en';
 
 export const i18n = createI18n({
-  locale: currentLanguage(),
-  fallbackLocale: DEFAULT_LOCALE,
+  locale: DEFAULT_LANGUAGE as LanguageCode,
+  fallbackLocale: DEFAULT_LANGUAGE,
   legacy: false,
   globalInjection: true,
-  messages,
+  missingWarn: import.meta.env.DEV,
+  fallbackWarn: false,
+  messages: {} as Record<LanguageCode, Messages>,
 });
+
+export const componentTexts = shallowRef<Record<string, unknown>>({});
+
+let wanted: LanguageCode | undefined;
+
+export async function showLanguage(language: LanguageCode): Promise<void> {
+  wanted = language;
+  const { messages, components } = await loadInterface(language);
+  if (wanted !== language) return;
+  i18n.global.setLocaleMessage(language, messages);
+  i18n.global.locale.value = language;
+  componentTexts.value = components;
+}
+
+export function supportedLanguage(tag: string = navigator.language): LanguageCode {
+  const base = tag.toLowerCase().split(/[-_]/)[0];
+  return LANGUAGES.find(({ code }) => code === base)?.code ?? DEFAULT_LANGUAGE;
+}

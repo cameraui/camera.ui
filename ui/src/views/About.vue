@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col">
     <h1 v-if="!phoneChrome" class="page-title">
-      {{ $t('views.about.title') }}
+      {{ $t('navigation.page.about') }}
     </h1>
 
     <CuiTopbarSlot position="left">
@@ -10,19 +10,19 @@
 
     <div class="flex flex-col w-full gap-6">
       <div>
-        <span class="card-title">{{ $t('views.about.versions') }}</span>
+        <span class="card-title">{{ $t('navigation.about.versions') }}</span>
         <Card class="cui-card h-auto!" :pt="{ content: { class: 'flex flex-col justify-center' } }">
           <template #content>
             <div class="flex flex-col gap-2">
               <div v-if="appVersion" class="flex flex-row items-center justify-between">
-                <span class="text-sm">{{ $t('views.about.version_app') }}</span>
+                <span class="text-sm">{{ $t('common.noun.app') }}</span>
                 <span class="text-sm font-bold">
                   v{{ appVersion }}<span v-if="nativeVersion && nativeVersion !== appVersion" class="text-muted font-normal"> ({{ nativeVersion }})</span>
                 </span>
               </div>
               <Divider v-if="appVersion" />
               <div class="flex flex-row items-center justify-between">
-                <span class="text-sm">{{ $t('views.about.version_server') }}</span>
+                <span class="text-sm">{{ $t('common.noun.server') }}</span>
                 <span class="text-sm font-bold">{{ serverVersion ? `v${serverVersion}` : '—' }}</span>
               </div>
             </div>

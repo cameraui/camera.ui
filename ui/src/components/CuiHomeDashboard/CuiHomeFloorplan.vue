@@ -2,8 +2,8 @@
   <div class="home-plan">
     <header class="home-plan__head">
       <span class="home-plan__heading">
-        <RouterLink to="/floorplan" class="home-plan__title" :aria-label="t('views.home_dashboard.floorplan_open', { level: shownLevel.name })">
-          {{ t('views.home_dashboard.floorplan') }}
+        <RouterLink to="/floorplan" class="home-plan__title" :aria-label="t('home.floorplan.open', { level: shownLevel.name })">
+          {{ t('navigation.page.floorplan') }}
         </RouterLink>
         <span class="home-plan__summary">{{ summary }}</span>
       </span>
@@ -30,11 +30,9 @@
         :style="{ left: `${tile.left}px`, top: `${tile.top}px`, width: `${tile.width}px`, height: `${tile.height}px` }"
       >
         <CuiHomePlanRoom v-if="tile.room" :room="tile.room" />
-        <RouterLink v-else to="/floorplan" class="home-plan__more" :aria-label="t('views.home_dashboard.plan_more', { count: tile.more }, tile.more)">
-          +{{ tile.more }}
-        </RouterLink>
+        <RouterLink v-else to="/floorplan" class="home-plan__more" :aria-label="t('home.floorplan.more_rooms', { count: tile.more })"> +{{ tile.more }} </RouterLink>
       </div>
-      <span v-if="width && !rooms.length" class="home-plan__empty">{{ t('views.home_dashboard.floorplan_empty') }}</span>
+      <span v-if="width && !rooms.length" class="home-plan__empty">{{ t('home.floorplan.empty') }}</span>
     </div>
   </div>
 </template>
@@ -45,6 +43,7 @@ import { ContactKind, ContactProperty, CoverKind, CoverProperty, sensorMeta, Sen
 
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { RoomsQuery } from '@/api/routes/rooms.js';
+import { formatList } from '@/common/format.js';
 import { formatMeasurement, isSensorActive, sensorPropertySpec, sensorReading } from '@/common/sensorDisplay.js';
 import { cameraActivity } from '@/components/CuiFloorplan/utils.js';
 
@@ -82,17 +81,17 @@ const tiles = computed(() => planMosaic(rooms.value, { width: width.value, heigh
 const summary = computed(() => {
   const lit = rooms.value.filter((room) => room.lit).length;
   const lines = [
-    lit ? t('views.home_dashboard.plan_lit', { count: lit }, lit) : '',
+    lit ? t('home.floorplan.lit_count', { count: lit }) : '',
     roomList(
-      'views.home_dashboard.plan_motion',
+      'motion',
       rooms.value.filter((room) => room.motion),
     ),
     roomList(
-      'views.home_dashboard.plan_open',
+      'open',
       rooms.value.filter((room) => room.status),
     ),
   ].filter(Boolean);
-  return lines.length ? lines.join(' · ') : t('views.home_dashboard.plan_quiet');
+  return lines.length ? lines.join(' · ') : t('home_groups.states.all_quiet');
 });
 
 function roomState(room: DBRoom): HomePlanRoom {
@@ -106,9 +105,9 @@ function roomState(room: DBRoom): HomePlanRoom {
     temperature: temperatureOf(sensors),
     status:
       openings.length === 1
-        ? t(`views.home_dashboard.plan_open_${openings[0]}`)
+        ? t(`home_groups.openings.${openings[0]}_open`)
         : openings.length
-          ? t('views.home_dashboard.plan_open_count', { count: openings.length })
+          ? t('home_groups.openings.count_open', { count: openings.length })
           : undefined,
     lit: sensors.some((sensor) => sensor.type === SensorType.Light && isSensorActive(sensor)),
     motion: sensors.some((sensor) => MOTION_TYPES.has(sensor.type) && isSensorActive(sensor)),
@@ -144,10 +143,10 @@ function opening(sensor: ReactiveSensor): HomePlanOpening | undefined {
   return undefined;
 }
 
-function roomList(key: string, rooms: HomePlanRoom[]): string {
+function roomList(key: 'motion' | 'open', rooms: HomePlanRoom[]): string {
   if (!rooms.length) return '';
-  const names = rooms.length > 2 ? t('views.home_dashboard.plan_room_count', { count: rooms.length }, rooms.length) : rooms.map((room) => room.name).join(', ');
-  return t(key, { rooms: names });
+  if (rooms.length > 2) return t(`home.floorplan.${key}_count`, { count: rooms.length });
+  return t(`home.floorplan.${key}_rooms`, { rooms: formatList(rooms.map((room) => room.name)) });
 }
 
 watch(

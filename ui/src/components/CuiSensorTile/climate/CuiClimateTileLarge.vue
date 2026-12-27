@@ -20,8 +20,8 @@
         </template>
 
         <template v-if="!isOff && !disabled" #bottom>
-          <CuiTileButton :icon="MinusIcon" :label="t('components.sensor_tile.colder')" :interactive @click="nudge(targets, -temperatureRange.step, true)" />
-          <CuiTileButton :icon="PlusIcon" :label="t('components.sensor_tile.warmer')" :interactive @click="nudge(targets, temperatureRange.step, true)" />
+          <CuiTileButton :icon="MinusIcon" :label="t('sensor_controls.thermostat.colder')" :interactive @click="nudge(targets, -temperatureRange.step, true)" />
+          <CuiTileButton :icon="PlusIcon" :label="t('sensor_controls.thermostat.warmer')" :interactive @click="nudge(targets, temperatureRange.step, true)" />
         </template>
       </CuiClimateDial>
 
@@ -76,11 +76,11 @@
 
       <div v-if="targetHumidity !== undefined" class="flex flex-col gap-2 w-full">
         <span class="text-xs font-medium text-muted">{{ propertyLabel(ThermostatProperty.TargetHumidity) }}</span>
-        <span v-if="disabled" class="text-sm font-semibold tabular-nums">{{ targetHumidity }} %</span>
+        <span v-if="disabled" class="text-sm font-semibold tabular-nums">{{ formatPercent(targetHumidity / 100) }}</span>
         <CuiLevelBar
           v-else
           :value="toRatio(targetHumidity, humidityRange)"
-          :label="`${targetHumidity} %`"
+          :label="formatPercent(targetHumidity / 100)"
           :aria-label="propertyLabel(ThermostatProperty.TargetHumidity)"
           :color="toneColor('info')"
           :disabled="!interactive"
@@ -105,6 +105,7 @@ import { ThermostatProperty } from '@camera.ui/sdk';
 import MinusIcon from '~icons/mdi/minus';
 import PlusIcon from '~icons/mdi/plus';
 
+import { formatPercent } from '@/common/format.js';
 import { sensorIcon, toneColor } from '@/common/sensorDisplay.js';
 
 import CuiLevelBar from '../frame/CuiLevelBar.vue';
@@ -165,9 +166,9 @@ const centerValue = computed(() => {
 });
 const reading = computed(() => {
   const parts = [
-    isOff.value ? t('components.sensor_tile.current') : current.value !== undefined && t('components.sensor_tile.current_value', { value: degrees(current.value) }),
+    isOff.value ? t('sensor_states.shared.current') : current.value !== undefined && t('sensor_states.shared.current_value', { value: degrees(current.value) }),
   ];
-  if (humidity.value !== undefined) parts.push(t('components.sensor_tile.humidity_value', { value: `${Math.round(humidity.value)} %` }));
+  if (humidity.value !== undefined) parts.push(t('sensor_states.thermostat.humidity', { value: formatPercent(humidity.value / 100) }));
   return parts.filter(Boolean).join(' · ');
 });
 

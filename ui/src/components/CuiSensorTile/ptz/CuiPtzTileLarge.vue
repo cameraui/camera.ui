@@ -1,5 +1,5 @@
 <template>
-  <CuiTilePanel fit :icon :title="name" :state="t(`components.camera_options.sensor_type_${sensor.type}`)" :color :active="moving" :offline="!online">
+  <CuiTilePanel fit :icon :title="name" :state="t(`sensor_types.type.${sensor.type}`)" :color :active="moving" :offline="!online">
     <div class="flex flex-col items-center gap-4">
       <div class="ptz-view">
         <CuiCameraCard
@@ -25,13 +25,13 @@
 
       <CuiTileReading :state="stateText" />
 
-      <CuiTileControl v-if="hasHome && !disabled" :caption="t('components.player.ptz_go_to_home')">
-        <CuiTileButton :icon="HomeIcon" :label="t('components.player.ptz_go_to_home')" :color :interactive="steerable" @click="goToHome" />
+      <CuiTileControl v-if="hasHome && !disabled" :caption="t('live.ptz.go_home')">
+        <CuiTileButton :icon="HomeIcon" :label="t('live.ptz.go_home')" :color :interactive="steerable" @click="goToHome" />
       </CuiTileControl>
 
       <CuiTileChips
         v-if="hasPresets && !disabled"
-        :label="t('components.player.ptz_presets')"
+        :label="t('live.ptz.presets')"
         :options="presetOptions"
         :limit="PRESET_CHIPS"
         :disabled="!steerable"

@@ -17,7 +17,7 @@
       >
         <header class="cui-edit-panel__head">
           <span class="cui-edit-panel__title">{{ title }}</span>
-          <Button text rounded severity="secondary" class="cui-icon-lg" :aria-label="t('components.form.button.close')" @click="visible = false">
+          <Button text rounded severity="secondary" class="cui-icon-lg" :aria-label="t('common.action.close')" @click="visible = false">
             <template #icon>
               <i-mdi:close />
             </template>

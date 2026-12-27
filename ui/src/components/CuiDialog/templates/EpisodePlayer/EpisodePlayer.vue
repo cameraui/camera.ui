@@ -111,7 +111,7 @@
 
             <Button
               v-if="canFind"
-              v-tooltip.top="{ value: t('components.similar.search') }"
+              v-tooltip.top="{ value: t('search.picture.find_object') }"
               fluid
               text
               severity="contrast"
@@ -126,7 +126,7 @@
 
             <Button
               v-if="availableAngle || angleCameraId"
-              v-tooltip.top="{ value: t('views.recordings.second_angle') }"
+              v-tooltip.top="{ value: t('recordings.page.second_angle') }"
               fluid
               text
               severity="contrast"
@@ -179,8 +179,8 @@
         <div class="absolute top-0 bottom-0 w-[2px] bg-white z-[2] pointer-events-none rounded-full" :style="{ left: `${playheadPx}px` }" />
       </div>
       <div class="flex justify-between mt-1 text-[10px] text-muted tabular-nums">
-        <span>{{ boundLabel(firstBlockMs) }}</span>
-        <span>{{ boundLabel(lastBlockMs) }}</span>
+        <span>{{ formatTimeWithSeconds(firstBlockMs) }}</span>
+        <span>{{ formatTimeWithSeconds(lastBlockMs) }}</span>
       </div>
     </div>
 
@@ -190,14 +190,14 @@
         <EpisodeStory v-else :title="episode.description?.title" :description="episode.description?.description" :chapters :active="blockIndex" @select="jumpTo" />
       </div>
 
-      <div v-if="pages.length > 1" role="tablist" :aria-label="t('components.timeline.views')" class="episode-dots">
+      <div v-if="pages.length > 1" role="tablist" :aria-label="t('timeline.page.views')" class="episode-dots">
         <button
           v-for="view in pages"
           :key="view"
           type="button"
           role="tab"
           :aria-selected="view === page"
-          :aria-label="view === 'find' ? t('components.similar.search') : t('views.recordings.episode_story')"
+          :aria-label="view === 'find' ? t('search.picture.find_object') : t('recordings.page.story')"
           class="episode-dot"
           @click="showPage(view)"
         >
@@ -224,6 +224,7 @@ import DownloadIcon from '~icons/tabler/download';
 import TraceIcon from '~icons/tabler/list-search';
 
 import { playerFrame } from '@/common/cameraOptions.js';
+import { formatDuration, formatTimeWithSeconds } from '@/common/format.js';
 import { extractErrorMessage, randomLetter } from '@/common/utils.js';
 import { FindObjectKey } from '@/components/CuiFindObjectView/types.js';
 import { PLAYBACK_NOTICES } from '@/components/CuiMediaNotice/types.js';
@@ -270,8 +271,6 @@ const HANDOFF_WAIT_MS = 1200;
 const TRANSITION_MAX_MS = 1500;
 const LEAD_RESYNC_MS = 1500;
 const JUMP_FRAME_TOLERANCE_MS = 5000;
-const SECONDS = new Intl.NumberFormat(undefined, { style: 'unit', unit: 'second', unitDisplay: 'narrow' });
-const MINUTES = new Intl.NumberFormat(undefined, { style: 'unit', unit: 'minute', unitDisplay: 'narrow' });
 
 const memberCameraIds = [...new Set(props.episode.members.map((m) => m.cameraId))];
 const angleBlocks = (props.episode.blocks ?? []).filter((block) => block.secondAngle);
@@ -284,7 +283,7 @@ const firstBlockMs = blocks[0]?.startMs ?? props.episode.startTime;
 const lastBlockMs = blocks[blocks.length - 1]?.endMs ?? props.episode.endTime;
 const chapters: EpisodeChapter[] = blocks.map((block) => ({
   camera: cameraName(block.cameraId),
-  time: boundLabel(block.startMs),
+  time: formatTimeWithSeconds(block.startMs),
   duration: durationLabel(block.endMs - block.startMs),
 }));
 
@@ -468,9 +467,7 @@ const framedContentStyle = computed(() => {
 
 const activeCameraName = computed(() => cameraName(visibleCameraId.value));
 
-const clockLabel = computed(() => {
-  return new Date(playheadMs.value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-});
+const clockLabel = computed(() => formatTimeWithSeconds(playheadMs.value));
 
 const chips = computed(() => {
   const width = stripWidth.value;
@@ -689,14 +686,8 @@ function blockAt(posMs: number): number {
   return 0;
 }
 
-function boundLabel(tMs: number): string {
-  return new Date(tMs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-}
-
 function durationLabel(ms: number): string {
-  const seconds = Math.max(Math.round(ms / 1000), 1);
-  if (seconds < 60) return SECONDS.format(seconds);
-  return [MINUTES.format(Math.floor(seconds / 60)), seconds % 60 ? SECONDS.format(seconds % 60) : ''].filter(Boolean).join(' ');
+  return formatDuration(Math.max(Math.round(ms / 1000), 1) * 1000, 'narrow');
 }
 
 function setStageEl(id: string, el: HTMLElement | null): void {
@@ -991,7 +982,7 @@ async function handleDownload(): Promise<void> {
     await download({ url: result.url, filename: result.filename });
   } catch (error) {
     log.error('Episode download failed:', error);
-    toast.add({ severity: 'error', summary: t('views.recordings.download_failed'), detail: extractErrorMessage(error), life: 5000 });
+    toast.add({ severity: 'error', summary: t('recordings.page.download_failed'), detail: extractErrorMessage(error), life: 5000 });
   } finally {
     isDownloading.value = false;
   }
@@ -1051,9 +1042,9 @@ watch(
     if (!dialogRefProps.headerActions) return;
     dialogRefProps.headerActions.value = [
       ...(isAdmin.value
-        ? [{ icon: TraceIcon, tooltip: t('views.recordings.episode_trace.open'), onClick: () => openEpisodeTrace(props.episode, props.cameraById), disabled: !available }]
+        ? [{ icon: TraceIcon, tooltip: t('event_trace.episode.open'), onClick: () => openEpisodeTrace(props.episode, props.cameraById), disabled: !available }]
         : []),
-      { icon: DownloadIcon, tooltip: t('views.recordings.download'), onClick: handleDownload, loading: isDownloading.value, disabled: !available },
+      { icon: DownloadIcon, tooltip: t('recordings.page.download'), onClick: handleDownload, loading: isDownloading.value, disabled: !available },
     ];
   },
   { immediate: true },

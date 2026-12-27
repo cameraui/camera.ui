@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="relative mb-4 rounded-xl overflow-hidden w-fit mx-auto">
-      <img :src="src" alt="Face recognition test image" class="block max-w-full max-h-[50vh] w-auto object-contain" />
+      <img :src="src" :alt="$t('detection.test.picture_alt')" class="block max-w-full max-h-[50vh] w-auto object-contain" />
       <span
         v-for="(point, i) in landmarks"
         :key="i"
@@ -11,28 +11,24 @@
     </div>
 
     <div class="text-sm text-muted mb-4">
-      {{ dimensions }}-dim
+      {{ $t('detection.test.dimensions', { count: dimensions }) }}
       <span v-if="embeddingModel" class="ml-1">({{ embeddingModel }})</span>
-      <span v-if="quality != null" class="ml-1">· {{ $t('components.face_recognition_interface.quality', { value: (quality * 100).toFixed(0) }) }}</span>
+      <span v-if="quality != null" class="ml-1">· {{ $t('detection.face.landmark_confidence', { percent: formatPercent(quality) }) }}</span>
     </div>
 
     <div class="flex gap-2 mb-4">
       <Select v-model="sensitivity" :options="sensitivityOptions" option-label="label" option-value="value" class="flex-1" />
-      <Button class="cui-button-medium" :label="$t('components.face_recognition_interface.match')" :loading="matching" @click="runMatch" />
+      <Button class="cui-button-medium" :label="$t('detection.face.recognize')" :loading="matching" @click="runMatch" />
     </div>
 
     <div v-if="results.length" class="flex flex-col gap-2">
       <div v-for="(result, i) in results" :key="i" class="flex items-center justify-between p-3 rounded-lg content-background">
         <span class="text-sm truncate flex-1 mr-3">
-          {{ result.identity ?? $t('components.face_recognition_interface.no_match') }}
+          {{ result.identity ?? $t('detection.face.nobody_recognized') }}
         </span>
         <div class="flex items-center gap-2 shrink-0">
-          <div v-if="result.score != null" class="text-sm font-medium">{{ (result.score * 100).toFixed(0) }}%</div>
-          <Tag
-            :value="$t(`components.face_recognition_interface.sensitivity_${result.sensitivity}`)"
-            :severity="result.identity ? 'success' : 'danger'"
-            class="text-xs"
-          />
+          <div v-if="result.score != null" class="text-sm font-medium">{{ formatPercent(result.score) }}</div>
+          <Tag :value="$t(`camera_settings.face.sensitivity_${result.sensitivity}`)" :severity="result.identity ? 'success' : 'danger'" class="text-xs" />
         </div>
       </div>
     </div>
@@ -40,6 +36,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatPercent } from '@/common/format.js';
 import { FACE_RECOGNITION_SENSITIVITIES } from './types.js';
 
 import type { CustomDialogComponent } from '@/composables/useCuiDialog.js';
@@ -54,9 +51,7 @@ const sensitivity = ref('balanced');
 const matching = ref(false);
 const results = ref<{ sensitivity: string; identity?: string; score?: number }[]>([]);
 
-const sensitivityOptions = computed(() =>
-  FACE_RECOGNITION_SENSITIVITIES.map((value) => ({ value, label: t(`components.face_recognition_interface.sensitivity_${value}`) })),
-);
+const sensitivityOptions = computed(() => FACE_RECOGNITION_SENSITIVITIES.map((value) => ({ value, label: t(`camera_settings.face.sensitivity_${value}`) })));
 
 async function runMatch() {
   if (matching.value) return;

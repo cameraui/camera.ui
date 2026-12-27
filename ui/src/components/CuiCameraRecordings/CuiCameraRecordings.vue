@@ -37,14 +37,14 @@
     <CuiFloatingButtonGroup v-if="!eventsUnavailable" contained :scroll-y="gridScrollY" :list="gridRef?.element">
       <CuiFloatingButton
         v-if="gridSearch"
-        :tooltip-props="{ value: $t('components.timeline.filter_zone_enable') }"
+        :tooltip-props="{ value: $t('timeline.filter.by_zone') }"
         :button-props="{ severity: gridSearch.active.value ? 'primary' : 'secondary' }"
         :icon="ZoneIcon"
         :icon-props="{ width: '100%', height: '100%' }"
         @click="toggleZone"
       />
       <CuiFloatingButton
-        :tooltip-props="{ value: $t('views.camera.recordings_filter') }"
+        :tooltip-props="{ value: $t('cameras.page.recordings_filter') }"
         :button-props="{ severity: filterActive ? 'primary' : 'secondary' }"
         :icon="filterActive ? FilterActiveIcon : FilterIcon"
         :icon-props="{ width: '100%', height: '100%' }"
@@ -166,9 +166,9 @@ const regionsKey = computed(() => JSON.stringify(gridSearch?.regions.value ?? []
 const filterActive = computed(() => cameraFilterSet(filter.value));
 
 const emptyState = computed<CuiEmptyStateProps>(() => {
-  if (eventsUnavailable.value) return { title: t('views.recordings.recordings_unavailable'), hint: t('views.recordings.recordings_unavailable_hint') };
-  if (licenseRequired.value) return { title: t('views.recordings.no_recordings'), hint: t('views.recordings.vehicle_filter_license') };
-  return { title: t('views.recordings.no_recordings'), hint: t(filterActive.value ? 'views.recordings.no_matches_hint' : 'views.recordings.no_recordings_hint') };
+  if (eventsUnavailable.value) return { title: t('recordings.page.unavailable'), hint: t('recordings.page.plugin_not_running') };
+  if (licenseRequired.value) return { title: t('recordings.page.empty'), hint: t('search.vehicle.license_required') };
+  return { title: t('recordings.page.empty'), hint: t(filterActive.value ? 'recordings.page.no_matches_hint' : 'recordings.page.empty_hint') };
 });
 
 function itemKey(item: UngroupedItem): string {
@@ -182,8 +182,8 @@ function openTrace(event: RecordedEvent, atMs?: number): void {
 function openFilter(): void {
   dialog.openComponentDialog<CameraRecordingsFilterProps>(CameraRecordingsFilterDialog, {
     data: {
-      title: t('views.camera.recordings_filter'),
-      confirmText: t('components.form.button.apply'),
+      title: t('cameras.page.recordings_filter'),
+      confirmText: t('common.action.apply'),
       contentProps: { cameraName: props.cameraName, camera: props.camera, filter: filter.value },
     },
     onConfirm: (result: CameraRecordingsFilterState) => {

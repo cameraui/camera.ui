@@ -1,7 +1,7 @@
 <template>
   <div>
     <CuiTopbarSlot position="center">
-      <span class="font-semibold text-xl truncate">{{ $t('views.assistant.title') }}</span>
+      <span class="font-semibold text-xl truncate">{{ $t('common.noun.assistant') }}</span>
     </CuiTopbarSlot>
 
     <CuiTopbarSlot position="left">
@@ -47,7 +47,7 @@
           <Button
             v-if="!sidebarOpen && state === 'ready'"
             id="assistant-sidebar-toggle"
-            v-tooltip.bottom="{ value: $t('views.assistant.show_sidebar') }"
+            v-tooltip.bottom="{ value: $t('assistant.conversation.show') }"
             severity="secondary"
             class="mr-2 cui-icon-lg relative z-2"
             text
@@ -60,7 +60,7 @@
           </Button>
 
           <h1 class="relative z-2 page-title !m-0">
-            {{ $t('views.assistant.title') }}
+            {{ $t('common.noun.assistant') }}
           </h1>
           <span v-if="activeTitle" class="relative z-2 ml-3 truncate text-[13.5px] text-muted max-w-[46ch]">{{ activeTitle }}</span>
 
@@ -76,7 +76,7 @@
 
         <div v-if="!phoneChrome && state === 'ready'" class="fixed right-0 z-10 h-[calc(40px+1rem)] py-2 pr-safe-offset-2 flex items-center">
           <Button
-            v-tooltip.bottom="{ value: $t('views.assistant.new_conversation') }"
+            v-tooltip.bottom="{ value: $t('assistant.conversation.new') }"
             severity="secondary"
             text
             rounded
@@ -96,13 +96,13 @@
 
           <CuiEmptyState
             v-else-if="state !== 'ready'"
-            :title="$t(state === 'disabled' ? 'views.assistant.disabled_title' : 'views.assistant.unconfigured_title')"
-            :hint="$t(isAdmin ? 'views.assistant.setup_hint_admin' : 'views.assistant.setup_hint_user')"
+            :title="$t(state === 'disabled' ? 'assistant.welcome.disabled' : 'assistant.welcome.not_configured')"
+            :hint="$t(isAdmin ? 'assistant.welcome.setup_hint' : 'assistant.welcome.setup_user_hint')"
           >
             <template #icon>
               <i-mdi:robot-outline />
             </template>
-            <Button v-if="isAdmin" class="cui-button-medium" :label="$t('views.assistant.open_settings')" @click="$router.push('/settings/assistant')" />
+            <Button v-if="isAdmin" class="cui-button-medium" :label="$t('common.action.open_settings')" @click="$router.push('/settings/assistant')" />
           </CuiEmptyState>
 
           <CuiAssistantConversation
@@ -183,11 +183,11 @@ const mainPaddingLeft = computed(() => {
 });
 
 const suggestions = computed(() => [
-  t('views.assistant.suggestion_today'),
-  t('views.assistant.suggestion_week'),
-  t('views.assistant.suggestion_offline'),
-  t('views.assistant.suggestion_sensors'),
-  t('views.assistant.suggestion_tools'),
+  t('assistant.welcome.suggestion_today'),
+  t('assistant.welcome.suggestion_week'),
+  t('assistant.welcome.suggestion_offline'),
+  t('assistant.welcome.suggestion_sensors'),
+  t('assistant.welcome.suggestion_tools'),
 ]);
 
 function newThreadId(): string {
@@ -245,9 +245,9 @@ async function onBranched(thread: DBAssistantThread): Promise<void> {
 function removeAllThreads(): void {
   openTextDialog({
     data: {
-      title: t('views.assistant.delete_all_conversations'),
-      contentText: t('views.assistant.delete_all_confirm'),
-      confirmText: t('components.form.button.remove'),
+      title: t('assistant.conversation.delete_all'),
+      contentText: t('assistant.conversation.delete_all_confirm'),
+      confirmText: t('common.action.remove'),
       confirmButtonProps: { severity: 'danger' },
     },
     onConfirm: async () => {

@@ -2,7 +2,7 @@
   <div class="flex flex-col gap-4">
     <div class="cui-banner cui-banner-info">
       <i-mdi:information-outline class="w-5 h-5 shrink-0" />
-      <span>{{ t('components.automation_nodes.condition_time_info') }}</span>
+      <span>{{ t('automation_conditions.time.hint') }}</span>
     </div>
 
     <div v-for="edge in edges" :key="edge.key" class="flex flex-col field-gap">
@@ -29,23 +29,23 @@
         :model-value="edge.offset ?? 0"
         :min="-720"
         :max="720"
-        :suffix="` ${t('components.automation_nodes.unit_minutes_short')}`"
+        :suffix="` ${t('common.duration.unit_minutes_short')}`"
         fluid
         @update:model-value="update(`${edge.key}Offset`, $event ?? 0)"
       />
     </div>
     <Message v-if="data.startSun || data.endSun" severity="secondary" variant="simple" size="small" class="cui-input-hint">
-      {{ t('components.automation_nodes.condition_time_sun_hint') }}
+      {{ t('automation_conditions.time.sun_hint') }}
     </Message>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.condition_time_days') }}</label>
+      <label class="cui-label">{{ t('automation_conditions.time.days') }}</label>
       <MultiSelect
         :model-value="data.days"
         :options="dayOptions"
         option-label="label"
         option-value="value"
-        :placeholder="t('components.automation_nodes.condition_time_days_all')"
+        :placeholder="t('automation_conditions.time.all_days')"
         class="w-full"
         @update:model-value="update('days', $event)"
       />
@@ -54,6 +54,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatMoment } from '@/common/format.js';
 import { useSunEventOptions } from './useSunEventOptions.js';
 
 import type { ConfigConditionTimeProps, ConfigNodeUpdateEmits } from '../types.js';
@@ -64,21 +65,16 @@ const emit = defineEmits<ConfigNodeUpdateEmits>();
 
 const { t } = useI18n();
 
-const dayOptions = [
-  { label: t('components.automation_nodes.day_monday'), value: 1 },
-  { label: t('components.automation_nodes.day_tuesday'), value: 2 },
-  { label: t('components.automation_nodes.day_wednesday'), value: 3 },
-  { label: t('components.automation_nodes.day_thursday'), value: 4 },
-  { label: t('components.automation_nodes.day_friday'), value: 5 },
-  { label: t('components.automation_nodes.day_saturday'), value: 6 },
-  { label: t('components.automation_nodes.day_sunday'), value: 0 },
-];
+const dayOptions = computed(() =>
+  // 7 January 2024 is a Sunday, the day with the value 0
+  [1, 2, 3, 4, 5, 6, 0].map((value) => ({ value, label: formatMoment(new Date(2024, 0, 7 + value), { weekday: 'long' }) })),
+);
 
-const boundaryOptions = [{ label: t('components.automation_nodes.condition_time_clock'), value: 'time' }, ...useSunEventOptions()];
+const boundaryOptions = [{ label: t('automation_conditions.time.time_of_day'), value: 'time' }, ...useSunEventOptions()];
 
 const edges = computed(() => [
-  { key: 'start', label: t('components.automation_nodes.condition_time_start'), time: props.data.startTime, sun: props.data.startSun, offset: props.data.startOffset },
-  { key: 'end', label: t('components.automation_nodes.condition_time_end'), time: props.data.endTime, sun: props.data.endSun, offset: props.data.endOffset },
+  { key: 'start', label: t('automation_conditions.time.start'), time: props.data.startTime, sun: props.data.startSun, offset: props.data.startOffset },
+  { key: 'end', label: t('automation_conditions.time.end'), time: props.data.endTime, sun: props.data.endSun, offset: props.data.endOffset },
 ]);
 
 function timeToDate(time: string): Date {

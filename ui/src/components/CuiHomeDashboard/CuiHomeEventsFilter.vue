@@ -1,12 +1,12 @@
 <template>
   <Button
-    v-tooltip.top="label ? undefined : t('components.camera_events.filter')"
+    v-tooltip.top="label ? undefined : t('cameras.event.filter')"
     :rounded="!label"
     :size="label ? undefined : 'small'"
     :fluid="!!label"
     :label
     :severity="active ? 'primary' : 'secondary'"
-    :aria-label="t('components.camera_events.filter')"
+    :aria-label="t('cameras.event.filter')"
     @click="openFilter"
   >
     <template #icon>
@@ -36,8 +36,8 @@ const { hidden, shown, active, saving, save } = useRecentEventTypes(() => props.
 function openFilter() {
   dialog.openComponentDialog<RecentEventsFilterProps>(RecentEventsFilterDialog, {
     data: {
-      title: t('components.camera_events.filter'),
-      confirmText: t('components.form.button.save'),
+      title: t('cameras.event.filter'),
+      confirmText: t('common.action.save'),
       loading: saving,
       contentProps: { cameras: props.cameras, hidden: hidden.value, shown: shown.value },
     },

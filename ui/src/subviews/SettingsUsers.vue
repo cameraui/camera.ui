@@ -2,11 +2,11 @@
   <div>
     <div class="flex flex-col w-full gap-6">
       <div>
-        <span class="card-title">{{ $t('views.settings.registered_users') }}</span>
+        <span class="card-title">{{ $t('account.user.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.registered_users_info') }}</span>
+              <span class="text-sm">{{ $t('account.user.description') }}</span>
 
               <CuiDataTable
                 ref="usersTableRef"
@@ -27,7 +27,7 @@
                   sortable
                   align-frozen="left"
                   :frozen="!mdBreakpoint"
-                  :header="$t('views.settings.title_user')"
+                  :header="$t('common.field.user')"
                   header-class="p-2 h-7 min-h-7 max-h-7 w-40 min-w-40 max-w-40"
                   class="p-2 h-7 min-h-7 max-h-7 w-40 min-w-40 max-w-40"
                 >
@@ -36,7 +36,7 @@
                       <CuiAvatar :src="data.avatar" :size="54" />
                       <div class="flex flex-col">
                         <span class="text-sm font-semibold text-color">{{ data.username }}</span>
-                        <span class="text-xs text-muted">{{ data.role }}</span>
+                        <span class="text-xs text-muted">{{ $t(`account.role.${data.role}`) }}</span>
                       </div>
                     </div>
                   </template>
@@ -52,7 +52,7 @@
               </CuiDataTable>
 
               <div class="flex flex-row items-end justify-end gap-2">
-                <Button :loading="isLoading" class="cui-button-medium mr-4 md:mr-0" :label="$t('components.form.button.create_new_user')" @click="openUserDialog()" />
+                <Button :loading="isLoading" class="cui-button-medium mr-4 md:mr-0" :label="$t('account.user.create')" @click="openUserDialog()" />
               </div>
             </div>
           </template>
@@ -60,11 +60,11 @@
       </div>
 
       <div>
-        <span class="card-title">{{ $t('views.settings.logged_in_users') }}</span>
+        <span class="card-title">{{ $t('account.session.all_title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.logged_in_users_info') }}</span>
+              <span class="text-sm">{{ $t('account.session.all_description') }}</span>
 
               <CuiDataTable ref="sessionsTableRef" :value="sessions" :loading="sessionsLoading" :pt="CUI_DATA_TABLE_PT" striped-rows scrollable>
                 <template #loading>
@@ -75,23 +75,25 @@
                   <template #body="{ data }">
                     <div class="flex items-center justify-center">
                       <Badge
-                        v-tooltip="{ value: data.is_current ? $t('components.user_table.you') : undefined }"
+                        v-tooltip="{ value: data.is_current ? $t('account.session.you') : undefined }"
                         :style="{ background: data.is_current ? 'var(--primary-500)' : 'transparent' }"
                       />
                     </div>
                   </template>
                 </Column>
-                <Column field="device.name" sortable :header="$t('components.user_table.title_device')">
+                <Column field="device.name" sortable :header="$t('common.field.device')">
                   <template #body="{ data }">
                     <span class="font-medium block max-w-[200px] truncate" :data-row-id="data.id">{{ data.device.name }}</span>
                   </template>
                 </Column>
-                <Column field="device.ip" sortable :header="$t('components.user_table.title_address')">
+                <Column field="device.ip" sortable :header="$t('common.field.address')">
                   <template #body="{ data }">
                     {{ data.device.ip ?? '-' }}
                   </template>
                 </Column>
-                <Column field="device.kind" sortable :header="$t('components.user_table.title_kind')" />
+                <Column field="device.kind" sortable :header="$t('common.field.type')">
+                  <template #body="{ data }">{{ $t(`account.session_kind.${data.device.kind}`) }}</template>
+                </Column>
                 <Column field="action" header-class="p-0 pr-2" class="p-0 pr-2 cui-entry-cell">
                   <template #body="{ data }">
                     <div v-if="!data.is_current && !data.managed" class="cui-entry-tools justify-end">
@@ -100,7 +102,7 @@
                   </template>
                 </Column>
                 <template #empty>
-                  <span class="text-muted text-sm">{{ $t('views.settings.no_sessions') }}</span>
+                  <span class="text-muted text-sm">{{ $t('account.session.all_empty') }}</span>
                 </template>
               </CuiDataTable>
             </div>
@@ -109,23 +111,23 @@
       </div>
 
       <div v-if="connectedApps?.length">
-        <span class="card-title">{{ $t('views.settings.connected_apps.all_title') }}</span>
+        <span class="card-title">{{ $t('account.app.all_title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.connected_apps.all_info') }}</span>
+              <span class="text-sm">{{ $t('account.app.all_description') }}</span>
 
               <CuiDataTable ref="appsTableRef" :value="connectedApps" data-key="id" :pt="CUI_DATA_TABLE_PT" striped-rows scrollable>
-                <Column field="name" sortable :header="$t('views.settings.connected_apps.name_label')">
+                <Column field="name" sortable :header="$t('common.noun.app')">
                   <template #body="{ data }">
                     <div class="flex flex-col min-w-0" :data-row-id="data.id">
-                      <span class="text-sm font-semibold text-color truncate">{{ data.name || $t('views.settings.connected_apps.unnamed') }}</span>
+                      <span class="text-sm font-semibold text-color truncate">{{ data.name || $t('login.authorize.unnamed_app') }}</span>
                       <span class="text-xs text-muted truncate font-mono">{{ data.redirect.host }}</span>
                     </div>
                   </template>
                 </Column>
-                <Column field="username" sortable :header="$t('views.settings.connected_apps.user_label')" />
-                <Column field="last_used_at" sortable :header="$t('views.settings.connected_apps.last_used')">
+                <Column field="username" sortable :header="$t('common.field.user')" />
+                <Column field="last_used_at" sortable :header="$t('account.token.last_used')">
                   <template #body="{ data }">
                     <span class="text-xs text-muted">{{ formatRelativeTime(data.last_used_at) }}</span>
                   </template>
@@ -157,7 +159,7 @@ import { AuthQuery } from '@/api/routes/auth.js';
 import { UsersQuery } from '@/api/routes/users.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
 import { entryRowId } from '@/common/entryMenu.js';
-import { formatRelativeTime } from '@/common/utils.js';
+import { formatRelativeTime } from '@/common/format.js';
 import { CUI_DATA_TABLE_PT } from '@/components/CuiDataTable/types.js';
 
 import type { SecretCreatedProps } from '@/components/CuiDialog/templates/SecretCreated/types.js';
@@ -207,10 +209,10 @@ function userMenuItems(entry: HTMLElement): MenuItem[] {
   if (!user) return [];
   const master = user.role === 'master';
   return [
-    { key: 'edit', label: t('views.settings.edit'), icon: EditIcon, disabled: isLoading.value, onClick: () => openUserDialog(user) },
+    { key: 'edit', label: t('common.action.edit'), icon: EditIcon, disabled: isLoading.value, onClick: () => openUserDialog(user) },
     {
       key: 'reset_password',
-      label: t('views.settings.reset_password'),
+      label: t('account.password.reset'),
       icon: ResetPasswordIcon,
       hide: master || user._id === authStore.user?._id,
       disabled: isLoading.value,
@@ -218,7 +220,7 @@ function userMenuItems(entry: HTMLElement): MenuItem[] {
     },
     {
       key: 'remove',
-      label: t('views.settings.remove'),
+      label: t('common.action.remove'),
       icon: TrashIcon,
       hide: master,
       disabled: isLoading.value,
@@ -234,7 +236,7 @@ function sessionMenuItems(entry: HTMLElement): MenuItem[] {
   return [
     {
       key: 'revoke',
-      label: t('views.settings.active_sessions.revoke'),
+      label: t('account.session.sign_out'),
       icon: LogoutIcon,
       disabled: revokeLoading.value,
       buttonProps: { severity: 'danger' },
@@ -249,7 +251,7 @@ function appMenuItems(entry: HTMLElement): MenuItem[] {
   return [
     {
       key: 'disconnect',
-      label: t('views.settings.connected_apps.disconnect'),
+      label: t('common.action.disconnect'),
       icon: DisconnectIcon,
       disabled: removingAppId.value === app.id,
       buttonProps: { severity: 'danger' },
@@ -261,9 +263,9 @@ function appMenuItems(entry: HTMLElement): MenuItem[] {
 function confirmRemoveApp(app: AccountAppInfo) {
   dialog.openTextDialog({
     data: {
-      title: t('views.settings.connected_apps.disconnect_title'),
-      contentText: t('views.settings.connected_apps.disconnect_confirm', { name: app.name || t('views.settings.connected_apps.unnamed') }),
-      confirmText: t('views.settings.connected_apps.disconnect'),
+      title: t('account.app.disconnect'),
+      contentText: app.name ? t('account.app.disconnect_confirm', { name: app.name }) : t('account.app.disconnect_unnamed_confirm'),
+      confirmText: t('common.action.disconnect'),
       confirmButtonProps: { severity: 'danger' },
     },
     onConfirm: async () => {
@@ -282,8 +284,8 @@ function confirmRemoveApp(app: AccountAppInfo) {
 function openUserDialog(user?: DBUser) {
   dialog.openComponentDialog<UserFormProps>(UserFormDialog, {
     data: {
-      title: user ? t('components.dialog.title.edit_user') : t('components.dialog.title.create_new_user'),
-      confirmText: user ? t('components.form.button.save') : t('components.form.button.add'),
+      title: user ? t('account.user.edit') : t('account.user.new'),
+      confirmText: user ? t('common.action.save') : t('common.action.add'),
       loading: isLoading,
       contentProps: {
         user: toRaw(user),
@@ -296,9 +298,9 @@ function openUserDialog(user?: DBUser) {
 function confirmRemoveUser(user: DBUser) {
   dialog.openTextDialog({
     data: {
-      title: t('components.dialog.title.confirm'),
-      contentText: t('views.settings.remove_user_confirm', { name: user.username }),
-      confirmText: t('components.form.button.remove'),
+      title: t('common.message.confirm'),
+      contentText: t('account.user.remove_confirm', { name: user.username }),
+      confirmText: t('common.action.remove'),
       confirmButtonProps: { severity: 'danger' },
     },
     onConfirm: () => {
@@ -310,9 +312,9 @@ function confirmRemoveUser(user: DBUser) {
 function confirmPasswordReset(user: DBUser) {
   dialog.openTextDialog({
     data: {
-      title: t('views.settings.reset_password'),
-      contentText: t('views.settings.reset_password_confirm', { name: user.username }),
-      confirmText: t('views.settings.reset_password'),
+      title: t('account.password.reset'),
+      contentText: t('account.password.reset_confirm', { name: user.username }),
+      confirmText: t('account.password.reset'),
       confirmButtonProps: { severity: 'danger' },
     },
     onConfirm: async () => {
@@ -329,12 +331,12 @@ function confirmPasswordReset(user: DBUser) {
 function openStartPasswordDialog(username: string, startPassword: string) {
   dialog.openComponentDialog<SecretCreatedProps>(SecretCreatedDialog, {
     data: {
-      title: t('views.settings.start_password'),
-      confirmText: t('components.form.button.close'),
+      title: t('account.password.start'),
+      confirmText: t('common.action.close'),
       hideCancelButton: true,
       contentProps: {
         secret: startPassword,
-        warning: t('views.settings.start_password_info', { name: username }),
+        warning: t('account.password.start_description', { name: username }),
       },
     },
   });

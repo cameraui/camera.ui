@@ -1,16 +1,19 @@
 /* eslint-disable @stylistic/max-len */
 import { setAudioSessionUse } from '@camera.ui/browser';
 
+import type { InterfaceTexts } from '@camera.ui/locales/interface';
 import type { CheckStatus } from '@shared/types';
+
+type DeviceText = keyof InterfaceTexts['diagnostics']['device'];
 
 export type DeviceCheckId = 'secure' | 'decoder' | 'mse' | 'drawing' | 'audio' | 'microphone';
 
 export interface DeviceCheck {
   id: DeviceCheckId;
   status: CheckStatus;
-  value: string;
+  value: DeviceText;
   params?: Record<string, string>;
-  hint?: string;
+  hint?: DeviceText;
 }
 
 interface Keyframe {

@@ -2,7 +2,7 @@
   <div class="plugin-detail">
     <div class="flex items-start gap-4">
       <div class="w-16 h-16 relative rounded-2xl flex-shrink-0 border-2 border-color overflow-hidden">
-        <CuiImage :src="logoSrc" alt="Plugin icon" class="block w-full h-full" image-container-class="w-full h-full" image-class="object-contain" />
+        <CuiImage :src="logoSrc" :alt="$t('plugins.card.icon')" class="block w-full h-full" image-container-class="w-full h-full" image-class="object-contain" />
       </div>
 
       <div class="flex flex-col min-w-0 flex-1">
@@ -23,7 +23,7 @@
       </span>
       <span v-if="relativeUpdated" class="detail-meta">
         <i-mdi:clock-outline class="detail-meta-icon" />
-        {{ $t('components.plugin_search.updated_ago', { time: relativeUpdated }) }}
+        {{ $t('plugins.store.updated_ago', { ago: relativeUpdated }) }}
       </span>
       <span v-if="plugin.license" class="detail-meta">
         <i-mdi:scale-balance class="detail-meta-icon" />
@@ -51,7 +51,7 @@
       </Button>
       <Button
         v-if="plugin.links?.repository"
-        v-tooltip.top="{ value: $t('components.plugin_search.repository') }"
+        v-tooltip.top="{ value: $t('plugins.store.repository') }"
         text
         rounded
         severity="secondary"
@@ -64,7 +64,7 @@
       </Button>
       <Button
         v-if="plugin.links?.homepage"
-        v-tooltip.top="{ value: $t('components.plugin_search.homepage') }"
+        v-tooltip.top="{ value: $t('plugins.store.homepage') }"
         text
         rounded
         severity="secondary"
@@ -77,7 +77,7 @@
       </Button>
       <Button
         v-if="plugin.links?.bugs"
-        v-tooltip.top="{ value: $t('components.plugin_search.bugs') }"
+        v-tooltip.top="{ value: $t('plugins.store.report_bug') }"
         text
         rounded
         severity="secondary"
@@ -95,7 +95,7 @@
         <Tag severity="success" class="self-start">
           <span class="flex items-center gap-1">
             <i-mdi:check-circle />
-            {{ $t('components.plugin_search.compatible_system') }}
+            {{ $t('plugins.compatibility.system') }}
           </span>
         </Tag>
 
@@ -110,24 +110,24 @@
         <i-mdi:alert-circle class="w-5 h-5 shrink-0 text-orange-400 mt-0.5" />
         <div class="flex flex-col gap-1 min-w-0">
           <span class="text-sm font-semibold text-orange-400">
-            {{ $t('components.plugin_search.incompatible_system') }}<span v-if="platformRequirement">: {{ platformRequirement }}</span>
+            {{ $t('plugins.compatibility.not_this_system') }}<span v-if="platformRequirement">: {{ platformRequirement }}</span>
           </span>
-          <span class="text-xs text-orange-600 dark:text-orange-300">{{ $t('components.plugin_search.incompatible_worker_hint') }}</span>
+          <span class="text-xs text-orange-600 dark:text-orange-300">{{ $t('plugins.compatibility.not_this_system_hint') }}</span>
         </div>
       </div>
 
       <div v-for="issue in compat?.issues ?? []" :key="issue.engine" class="flex items-start gap-3 px-4 py-3 rounded-xl bg-orange-500/10 border border-orange-500/30">
         <i-mdi:alert-circle class="w-5 h-5 shrink-0 text-orange-400 mt-0.5" />
         <span class="text-sm text-orange-400">
-          {{ $t('components.dialog.message.compatibility_engine', { engine: issue.engine, required: issue.required, current: issue.current }) }}
+          {{ $t('plugins.compatibility.engine', { engine: issue.engine, required: issue.required, current: issue.current }) }}
         </span>
       </div>
     </div>
 
     <div v-if="plugin.screenshots?.length" class="mt-5">
-      <h3 class="text-base font-semibold mb-2">{{ $t('components.plugin_search.screenshots') }}</h3>
+      <h3 class="text-base font-semibold mb-2">{{ $t('plugins.store.screenshots') }}</h3>
       <div class="screenshots-row custom-scrollbar">
-        <Image v-for="(shot, index) in plugin.screenshots" :key="index" :src="shot" alt="Screenshot" preview class="screenshot-thumb" />
+        <Image v-for="(shot, index) in plugin.screenshots" :key="index" :src="shot" :alt="$t('plugins.store.screenshot')" preview class="screenshot-thumb" />
       </div>
     </div>
 
@@ -137,7 +137,7 @@
       <div v-if="readmeLoading" class="flex w-full items-center justify-center py-10">
         <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
       </div>
-      <CuiMarkdownContent v-else :content="readme || $t('views.plugin.no_readme')" />
+      <CuiMarkdownContent v-else :content="readme || $t('plugins.page.no_readme')" />
     </div>
   </div>
 </template>
@@ -146,7 +146,7 @@
 import { PluginsQuery } from '@/api/routes/plugins.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
 import { humanizeCpu, humanizeLibc, humanizeOs } from '@/common/platformLabels.js';
-import { formatCompactNumber, formatRelativeTime } from '@/common/utils.js';
+import { formatCompactNumber, formatRelativeTime } from '@/common/format.js';
 
 import type { VersionsHandlerProps } from '@/components/CuiDialog/templates/VersionsHandler/types.js';
 import type { PluginDetailProps } from './types.js';
@@ -170,7 +170,7 @@ const logoSrc = computed(() => plugin.value.logo || pluginLogo.value);
 
 const weeklyDownloads = computed(() => {
   const weekly = plugin.value.downloads?.weekly;
-  return typeof weekly === 'number' ? t('components.plugin_search.downloads_per_week', { count: formatCompactNumber(weekly) }) : undefined;
+  return typeof weekly === 'number' ? t('plugins.store.downloads_per_week', { count: formatCompactNumber(weekly) }) : undefined;
 });
 
 const relativeUpdated = computed(() => (plugin.value.lastUpdated ? formatRelativeTime(plugin.value.lastUpdated) : undefined));
@@ -198,8 +198,8 @@ function onConfirm() {
 
   dialog.openComponentDialog<VersionsHandlerProps>(VersionsHandlerDialog, {
     data: {
-      title: t('components.dialog.title.install'),
-      confirmText: t('components.form.button.install'),
+      title: t('plugins.install.title'),
+      confirmText: t('common.action.install'),
       contentProps: {
         target: unref(plugin),
         installVersion: 'latest',

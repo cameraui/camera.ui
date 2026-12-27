@@ -19,12 +19,12 @@
     </template>
 
     <template v-if="!disabled">
-      <CuiTileAction v-if="runnable" show-label :icon="RunIcon" :label="t('components.scene_control.run')" :color :active :interactive @click="run" />
+      <CuiTileAction v-if="runnable" show-label :icon="RunIcon" :label="t('sensor_controls.scene.run')" :color :active :interactive @click="run" />
       <CuiTileAction
         v-else-if="sensor.type === SensorType.Doorbell"
         show-label
         :icon="RingIcon"
-        :label="t('components.sensor_tile.ring')"
+        :label="t('sensor_controls.doorbell.ring')"
         :color
         :active
         :interactive="interactive && !active"
@@ -58,7 +58,7 @@ const { name, online, interactive } = useTileSensor(props);
 const { runnable, moments, loaded, active, color, stateText, describe, run, ring } = useEventSensor(() => props.sensor);
 
 const icon = computed(() => sensorIcon(props.sensor.type, props.sensor));
-const typeLabel = computed(() => t(`components.camera_options.sensor_type_${props.sensor.type}`));
+const typeLabel = computed(() => t(`sensor_types.type.${props.sensor.type}`));
 </script>
 
 <style scoped>

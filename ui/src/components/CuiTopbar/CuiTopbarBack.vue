@@ -1,5 +1,5 @@
 <template>
-  <Button severity="secondary" text class="cui-button p-2 text-color non-draggable-region" :aria-label="$t('components.form.button.back')" @click="back">
+  <Button severity="secondary" text class="cui-button p-2 text-color non-draggable-region" :aria-label="$t('common.action.back')" @click="back">
     <template #icon>
       <i-weui:back-filled class="w-6 h-6" />
     </template>

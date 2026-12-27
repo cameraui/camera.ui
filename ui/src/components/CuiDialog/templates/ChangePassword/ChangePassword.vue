@@ -1,7 +1,7 @@
 <template>
   <Form ref="formRef" class="flex flex-col gap-6" :validation-schema="schema">
     <Field v-if="!isProxy" v-slot="{ field, errors }" name="currentPassword" as="div" class="flex flex-col field-gap">
-      <label for="currentPassword" class="cui-label">{{ $t('components.form.label.current_password') }}</label>
+      <label for="currentPassword" class="cui-label">{{ $t('account.password.current') }}</label>
       <InputGroup>
         <Password :invalid="errors.length > 0" v-bind="field" :loading="isLoading" :feedback="false" toggle-mask />
       </InputGroup>
@@ -12,7 +12,7 @@
     </Field>
 
     <Field v-slot="{ field, errors }" name="password" as="div" class="flex flex-col field-gap">
-      <label for="password" class="cui-label">{{ $t('components.form.label.new_password') }}</label>
+      <label for="password" class="cui-label">{{ $t('account.password.new') }}</label>
       <InputGroup>
         <Password :invalid="errors.length > 0" v-bind="field" :loading="isLoading" :feedback="false" toggle-mask />
       </InputGroup>
@@ -23,7 +23,7 @@
     </Field>
 
     <Field v-slot="{ field, errors }" name="passwordConfirm" as="div" class="flex flex-col field-gap">
-      <label for="passwordConfirm" class="cui-label">{{ $t('components.form.label.new_password_confirm') }}</label>
+      <label for="passwordConfirm" class="cui-label">{{ $t('account.password.confirm') }}</label>
       <InputGroup>
         <Password :invalid="errors.length > 0" v-bind="field" :loading="isLoading" :feedback="false" toggle-mask />
       </InputGroup>
@@ -80,7 +80,7 @@ async function onConfirm(): Promise<void | null> {
   saving.value = true;
   try {
     await authStore.updateUser({ password, passwordConfirm, ...(currentPassword && { currentPassword }) });
-    toast.add({ severity: 'success', detail: t('components.toast.password_updated'), life: 3000 });
+    toast.add({ severity: 'success', detail: t('account.password.updated'), life: 3000 });
     if (!isProxy) authStore.logout();
   } catch {
     // the mutation already shows the error

@@ -148,7 +148,7 @@ const zoneLabels = computed<ZoneLabel[]>(() => {
   const place = (kind: ZoneKind, zone: MotionZone | ObjectZone | AlertZone, index: number) => {
     if (zone.points.length < 3) return;
     const top = zone.points.reduce((best, point) => (point[1] < best[1] ? point : best), zone.points[0]);
-    const text = `${t(`components.polygon.kind_${kind}`)} · ${zone.name}`;
+    const text = `${t(`zones.kind.${kind}`)} · ${zone.name}`;
     const width = text.length * LABEL_CHAR_WIDTH + LABEL_PAD * 2;
     const px = (top[0] / 100) * w;
     const py = (top[1] / 100) * h;

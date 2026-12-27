@@ -18,9 +18,9 @@ export function useSwitchGroup(members: () => ReactiveSensor[]) {
   const color = sensorToneColor(SensorType.Switch, true);
 
   const stateText = computed(() => {
-    if (!online.value.length) return t('connection.offline');
-    if (!anyOn.value) return t('views.home_dashboard.groups.switches.off');
-    return t('views.home_dashboard.groups.switches.on', { on: on.value.length, total: members().length });
+    if (!online.value.length) return t('common.state.offline');
+    if (!anyOn.value) return t('home_groups.switches.all_off');
+    return t('home_groups.switches.count_on_of', { count: on.value.length, total: members().length });
   });
 
   function toggle() {

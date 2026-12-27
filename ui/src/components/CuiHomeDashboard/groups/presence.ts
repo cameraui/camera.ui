@@ -37,7 +37,7 @@ export function usePresenceGroup(sensors: () => ReactiveSensor[]) {
     members.value.map((sensor) => {
       const name = sensor.displayName.value;
       const offline = !sensor.online.value;
-      const place = offline ? t('connection.offline') : sensorStatus(sensor.type, sensor, t);
+      const place = offline ? t('common.state.offline') : sensorStatus(sensor.type, sensor, t);
       const time = since.get(sensor.id);
       return {
         sensor,
@@ -46,9 +46,8 @@ export function usePresenceGroup(sensors: () => ReactiveSensor[]) {
         home: !offline && sensor.getProperty(PresenceProperty.Detected) === true,
         offline,
         place,
-        label: t('views.home_dashboard.groups.presence.member', { name, place }),
-        detail:
-          offline || time === undefined ? place : t('views.home_dashboard.groups.presence.since', { place, time: shortMoment(time, now.value.getTime(), locale.value) }),
+        label: t('home_groups.member.state', { name, state: place }),
+        detail: offline || time === undefined ? place : sinceText(sensor, place, time),
       };
     }),
   );
@@ -56,6 +55,12 @@ export function usePresenceGroup(sensors: () => ReactiveSensor[]) {
   const away = computed(() => people.value.filter((person) => !person.home));
   const offline = computed(() => people.value.every((person) => person.offline));
   const color = sensorToneColor(SensorType.Presence, true);
+
+  function sinceText(sensor: ReactiveSensor, place: string, time: number): string {
+    const since = shortMoment(time, now.value.getTime());
+    const state = sensor.getProperty(PresenceProperty.Detected) === true ? 'home' : 'away';
+    return place === t(`sensor_states.presence.${state}`) ? t(`home_groups.presence.${state}_since`, { time: since }) : `${place} · ${since}`;
+  }
 
   return { people, home, away, offline, color };
 }

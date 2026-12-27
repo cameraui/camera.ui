@@ -1,16 +1,16 @@
 <template>
   <div class="flex flex-col gap-4">
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.notification_title') }}</label>
-      <InputText :model-value="data.title" :placeholder="t('components.automation_nodes.notification_title_placeholder')" @update:model-value="update('title', $event)" />
+      <label class="cui-label">{{ t('common.field.title') }}</label>
+      <InputText :model-value="data.title" :placeholder="t('automation_actions.notification.title_placeholder')" @update:model-value="update('title', $event)" />
       <VariableSuggestions :variables="availableVars" @select="insertInto('title', $event)" />
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.notification_body') }}</label>
+      <label class="cui-label">{{ t('automation_actions.notification.body') }}</label>
       <Textarea
         :model-value="data.body"
-        :placeholder="t('components.automation_nodes.notification_body_placeholder')"
+        :placeholder="t('automation_actions.notification.body_placeholder')"
         rows="3"
         class="w-full"
         @update:model-value="update('body', $event)"
@@ -19,7 +19,7 @@
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.notification_severity') }}</label>
+      <label class="cui-label">{{ t('automation_actions.notification.severity') }}</label>
       <Select
         :model-value="data.severity ?? 'info'"
         :options="severityOptions"
@@ -31,42 +31,42 @@
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.notification_image') }}</label>
+      <label class="cui-label">{{ t('automation_actions.notification.image') }}</label>
       <div class="flex gap-2">
         <VariableInput
           :model-value="data.image ?? ''"
           :node-id="nodeId"
-          :placeholder="t('components.automation_nodes.notification_image_placeholder')"
+          :placeholder="t('automation_actions.notification.image_placeholder')"
           class="flex-1"
           @update:model-value="update('image', $event)"
         />
-        <Button v-tooltip.top="t('components.automation_nodes.image_upload')" severity="secondary" outlined class="shrink-0 h-[42px] w-[42px] p-0" @click="triggerUpload">
+        <Button v-tooltip.top="t('automations.step.upload_image')" severity="secondary" outlined class="shrink-0 h-[42px] w-[42px] p-0" @click="triggerUpload">
           <template #icon><i-mdi:upload class="w-4 h-4" /></template>
         </Button>
         <input ref="fileInput" type="file" accept="image/*" class="hidden" @change="onFileSelected" />
       </div>
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('components.automation_nodes.notification_image_hint') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_actions.notification.image_hint') }}</Message>
       <div v-if="previewUrl" class="rounded-lg overflow-hidden border-[1px] border-color bg-black">
         <img :src="previewUrl" class="w-full max-h-32 object-cover" />
       </div>
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.notification_deep_link') }}</label>
+      <label class="cui-label">{{ t('automation_actions.notification.deep_link') }}</label>
       <InputText :model-value="data.deepLink" placeholder="/cameras/cam-1" @update:model-value="update('deepLink', $event)" />
       <VariableSuggestions :variables="availableVars" @select="insertInto('deepLink', $event)" />
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.notification_targets') }}</label>
-      <span class="text-xs text-muted-color">{{ t('components.automation_nodes.notification_targets_hint') }}</span>
+      <label class="cui-label">{{ t('automation_actions.notification.devices') }}</label>
+      <span class="text-xs text-muted-color">{{ t('automation_actions.notification.devices_hint') }}</span>
       <MultiSelect
         :model-value="data.targets ?? []"
         :options="deviceOptions"
         option-label="label"
         option-value="id"
         :loading="devicesLoading"
-        :placeholder="t('components.automation_nodes.notification_targets_placeholder')"
+        :placeholder="t('automation_actions.notification.devices_placeholder')"
         display="chip"
         filter
         class="w-full"
@@ -94,10 +94,10 @@ const { t } = useI18n();
 const { data: devices, isLoading: devicesLoading } = notificationsQuery.listDevicesQuery();
 
 const severityOptions = [
-  { label: t('components.automation_nodes.severity_info'), value: 'info' },
-  { label: t('components.automation_nodes.severity_warning'), value: 'warn' },
-  { label: t('components.automation_nodes.severity_error'), value: 'error' },
-  { label: t('components.automation_nodes.severity_critical'), value: 'critical' },
+  { label: t('common.severity.info'), value: 'info' },
+  { label: t('common.severity.warning'), value: 'warn' },
+  { label: t('common.severity.error'), value: 'error' },
+  { label: t('automation_actions.notification.severity_critical'), value: 'critical' },
 ];
 
 const fileInput = useTemplateRef<HTMLInputElement>('fileInput');

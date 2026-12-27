@@ -2,24 +2,24 @@
   <div>
     <div class="flex flex-col w-full gap-6">
       <div>
-        <span class="card-title">{{ $t('views.settings.notifications.general') }}</span>
+        <span class="card-title">{{ $t('common.section.general') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.notifications.general_info') }}</span>
+              <span class="text-sm">{{ $t('notification_settings.push.description') }}</span>
 
               <Message v-if="browserPermission === 'prompt'" severity="warn" size="small">
-                {{ $t('views.settings.notifications.browser_permission_prompt') }}
+                {{ $t('notification_settings.this_device.browser_not_asked') }}
                 <button type="button" class="underline cursor-pointer" @click="onToggleWebPush(true)">
-                  {{ $t('views.settings.notifications.browser_permission_allow') }}
+                  {{ $t('common.action.allow') }}
                 </button>
               </Message>
               <Message v-else-if="browserPermission === 'denied'" severity="warn" size="small">
-                {{ $t('views.settings.notifications.browser_permission_denied') }}
+                {{ $t('notification_settings.this_device.blocked_by_browser') }}
               </Message>
               <Message v-else-if="permissionStates.notifications === 'denied' && (isCapacitor || isElectronApp)" severity="warn" size="small">
-                {{ $t('views.settings.notifications.os_permission_denied') }}
-                <RouterLink to="/settings/permissions" class="underline">{{ $t('views.settings.notifications.os_permission_link') }}</RouterLink>
+                {{ $t('notification_settings.this_device.blocked_by_system') }}
+                <RouterLink to="/settings/permissions" class="underline">{{ $t('notification_settings.this_device.open_permissions') }}</RouterLink>
               </Message>
 
               <div v-if="settingsLoading && !draft" class="flex items-center justify-center py-8">
@@ -27,19 +27,19 @@
               </div>
 
               <div v-else-if="draft" class="flex flex-col gap-2">
-                <CuiToggleRow :label="$t('views.settings.notifications.enable')" :hint="$t('views.settings.notifications.enable_info')">
+                <CuiToggleRow :label="$t('notification_settings.push.enabled')" :hint="$t('notification_settings.push.enabled_hint')">
                   <ToggleSwitch :model-value="draft.enabled" :loading="enabling" @update:model-value="onToggleEnabled" />
                 </CuiToggleRow>
 
                 <CuiToggleRow
                   v-if="isCapacitor && draft.enabled && isDirectServer"
-                  :label="$t('views.settings.notifications.this_device')"
-                  :hint="$t('views.settings.notifications.this_device_direct')"
+                  :label="$t('common.field.this_device')"
+                  :hint="$t('notification_settings.this_device.cloud_required_hint')"
                 >
-                  <Button class="cui-button-small" :label="$t('views.settings.notifications.cloud_sign_in')" @click="bounceToCloudFrontend" />
+                  <Button class="cui-button-small" :label="$t('login.sign_in.submit')" @click="bounceToCloudFrontend" />
                 </CuiToggleRow>
 
-                <CuiToggleRow v-else-if="isCapacitor && draft.enabled && instanceStore.isHomeActive" :label="$t('views.settings.notifications.this_device')">
+                <CuiToggleRow v-else-if="isCapacitor && draft.enabled && instanceStore.isHomeActive" :label="$t('common.field.this_device')">
                   <template #hint>
                     <Message :severity="deviceSynced ? 'secondary' : 'warn'" variant="simple" size="small" class="cui-input-switch-hint">
                       {{ thisDeviceText }}
@@ -49,24 +49,20 @@
                     :severity="deviceSynced ? 'secondary' : undefined"
                     :loading="syncing"
                     class="cui-button-small"
-                    :label="deviceSynced ? $t('views.settings.notifications.resync') : $t('views.settings.notifications.sync')"
+                    :label="deviceSynced ? $t('notification_settings.this_device.sync_again') : $t('notification_settings.this_device.sync')"
                     @click="onSyncDevice"
                   />
                 </CuiToggleRow>
 
                 <CuiToggleRow
                   v-else-if="isElectronApp && draft.enabled"
-                  :label="$t('views.settings.notifications.this_device')"
-                  :hint="$t('views.settings.notifications.this_device_desktop')"
+                  :label="$t('common.field.this_device')"
+                  :hint="$t('notification_settings.this_device.desktop_hint')"
                 >
                   <ToggleSwitch :model-value="desktopEnabled" :loading="desktopLoading" @update:model-value="onToggleDesktop" />
                 </CuiToggleRow>
 
-                <CuiToggleRow
-                  v-else-if="!isCapacitor && draft.enabled && instanceStore.isHomeActive"
-                  :label="$t('views.settings.notifications.this_device')"
-                  :hint="webPushHint"
-                >
+                <CuiToggleRow v-else-if="!isCapacitor && draft.enabled && instanceStore.isHomeActive" :label="$t('common.field.this_device')" :hint="webPushHint">
                   <ToggleSwitch
                     v-if="!webPushSupport || webPushSupport === 'supported'"
                     :model-value="webPushOn"
@@ -78,20 +74,20 @@
 
                 <CuiToggleRow
                   v-if="isCapacitor && draft.enabled && muteActions !== undefined"
-                  :label="$t('views.settings.notifications.mute_actions')"
-                  :hint="$t('views.settings.notifications.mute_actions_info')"
+                  :label="$t('notification_settings.push.mute_buttons')"
+                  :hint="$t('notification_settings.push.mute_buttons_hint')"
                 >
                   <ToggleSwitch :model-value="muteActions" :loading="patchingThisDevice" @update:model-value="onToggleMuteActions" />
                 </CuiToggleRow>
 
                 <div v-if="draft.enabled" class="flex flex-col gap-2">
-                  <CuiToggleRow :label="$t('views.settings.notifications.quiet_hours')" :hint="$t('views.settings.notifications.quiet_hours_info')">
+                  <CuiToggleRow :label="$t('notification_settings.quiet_hours.title')" :hint="$t('notification_settings.quiet_hours.description')">
                     <ToggleSwitch :model-value="!!draft.quietHours" @update:model-value="toggleQuietHours" />
                   </CuiToggleRow>
 
                   <div v-if="draft.quietHours" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-2">
                     <div class="flex flex-col field-gap">
-                      <label for="qh-from" class="cui-label">{{ $t('views.settings.notifications.from') }}</label>
+                      <label for="qh-from" class="cui-label">{{ $t('notification_settings.quiet_hours.from') }}</label>
                       <DatePicker
                         input-id="qh-from"
                         :model-value="quietHoursFrom"
@@ -103,7 +99,7 @@
                       />
                     </div>
                     <div class="flex flex-col field-gap">
-                      <label for="qh-to" class="cui-label">{{ $t('views.settings.notifications.to') }}</label>
+                      <label for="qh-to" class="cui-label">{{ $t('notification_settings.quiet_hours.to') }}</label>
                       <DatePicker
                         input-id="qh-to"
                         :model-value="quietHoursTo"
@@ -115,7 +111,7 @@
                       />
                     </div>
                     <div class="flex flex-col field-gap">
-                      <label for="qh-tz" class="cui-label">{{ $t('views.settings.notifications.timezone') }}</label>
+                      <label for="qh-tz" class="cui-label">{{ $t('notification_settings.quiet_hours.time_zone') }}</label>
                       <InputText id="qh-tz" v-model="draft.quietHours.timezone" :placeholder="browserTz" />
                     </div>
                   </div>
@@ -128,7 +124,7 @@
                   :loading="saving === 'general'"
                   :disabled="!dirty.general || !!saving"
                   class="cui-button-medium ml-auto"
-                  :label="$t('components.form.button.save')"
+                  :label="$t('common.action.save')"
                   @click="saveCard('general')"
                 />
               </div>
@@ -140,18 +136,18 @@
       <CuiEventPopupSettings v-if="showRest && isElectronApp" />
 
       <div v-if="showRest">
-        <span class="card-title">{{ $t('views.settings.notifications.bell') }}</span>
+        <span class="card-title">{{ $t('notification_settings.bell.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.notifications.bell_info') }}</span>
+              <span class="text-sm">{{ $t('notification_settings.bell.description') }}</span>
 
               <div class="flex flex-col gap-2">
                 <CuiToggleRow
                   v-for="group in NOTIFICATION_BELL_GROUPS"
                   :key="group"
-                  :label="$t(`views.notifications.filter_${group}`)"
-                  :hint="$t(`views.settings.notifications.bell_groups.${group}`)"
+                  :label="$t(`notification_center.filter.${group}`)"
+                  :hint="$t(`notification_settings.bell_hint.${group}`)"
                 >
                   <ToggleSwitch :model-value="isSwitchedOn('bell', group)" @update:model-value="(v) => setSwitch('bell', group, v as boolean)" />
                 </CuiToggleRow>
@@ -163,7 +159,7 @@
                   :loading="saving === 'bell'"
                   :disabled="!dirty.bell || !!saving"
                   class="cui-button-medium ml-auto"
-                  :label="$t('components.form.button.save')"
+                  :label="$t('common.action.save')"
                   @click="saveCard('bell')"
                 />
               </div>
@@ -173,28 +169,22 @@
       </div>
 
       <div v-if="showRest && isAdmin">
-        <span class="card-title">{{ $t('views.settings.notifications.system_notifications') }}</span>
+        <span class="card-title">{{ $t('notification_settings.system.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.notifications.system_notifications_info') }}</span>
+              <span class="text-sm">{{ $t('notification_settings.system.description') }}</span>
 
               <div v-if="sourcesLoading && !sources" class="flex items-center justify-center py-8">
                 <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
               </div>
 
               <div v-else-if="!sources?.system?.length" class="text-sm text-muted text-center py-8">
-                {{ $t('views.settings.notifications.no_system_types') }}
+                {{ $t('notification_settings.system.empty') }}
               </div>
 
               <CuiDataTable v-else :value="systemRows" data-key="type" striped-rows :pt="CUI_DATA_TABLE_PT">
-                <Column
-                  field="label"
-                  :header="$t('views.settings.notifications.col_name')"
-                  sortable
-                  header-class="p-2 pl-4"
-                  class="p-2 pl-4 w-full min-w-[180px] max-w-0"
-                >
+                <Column field="label" :header="$t('common.field.name')" sortable header-class="p-2 pl-4" class="p-2 pl-4 w-full min-w-[180px] max-w-0">
                   <template #body="{ data }">
                     <div class="flex flex-col min-w-0">
                       <span v-tooltip="data.label" class="font-bold text-color truncate w-fit max-w-full">{{ data.label }}</span>
@@ -219,7 +209,7 @@
                   :loading="saving === 'system'"
                   :disabled="!dirty.system || !!saving"
                   class="cui-button-medium ml-auto"
-                  :label="$t('components.form.button.save')"
+                  :label="$t('common.action.save')"
                   @click="saveCard('system')"
                 />
               </div>
@@ -229,18 +219,18 @@
       </div>
 
       <div v-if="showRest">
-        <span class="card-title">{{ $t('views.settings.notifications.plugin_notifications') }}</span>
+        <span class="card-title">{{ $t('notification_settings.plugin.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.notifications.plugin_notifications_info') }}</span>
+              <span class="text-sm">{{ $t('notification_settings.plugin.description') }}</span>
 
               <div v-if="sourcesLoading && !sources" class="flex items-center justify-center py-8">
                 <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
               </div>
 
               <div v-else-if="!sources?.plugins?.length" class="text-sm text-muted text-center py-8">
-                {{ $t('views.settings.notifications.no_plugin_sources') }}
+                {{ $t('notification_settings.plugin.empty') }}
               </div>
 
               <template v-else>
@@ -248,18 +238,12 @@
                   <InputIcon>
                     <i-carbon:search class="w-4 h-4" />
                   </InputIcon>
-                  <InputText v-model="pluginSearch" :placeholder="$t('views.settings.notifications.plugin_search')" class="w-full" />
+                  <InputText v-model="pluginSearch" :placeholder="$t('notification_settings.plugin.search')" class="w-full" />
                 </IconField>
 
                 <CuiDataTable ref="pluginTableRef" :value="shownPluginRows" data-key="id" striped-rows :pt="CUI_DATA_TABLE_PT">
-                  <template #empty>{{ $t('views.settings.notifications.no_plugin_matches') }}</template>
-                  <Column
-                    field="displayName"
-                    :header="$t('views.settings.notifications.col_name')"
-                    sortable
-                    header-class="p-2 pl-4"
-                    class="p-2 pl-4 w-[50%] min-w-[180px] max-w-0"
-                  >
+                  <template #empty>{{ $t('notification_settings.plugin.no_matches') }}</template>
+                  <Column field="displayName" :header="$t('common.field.name')" sortable header-class="p-2 pl-4" class="p-2 pl-4 w-[50%] min-w-[180px] max-w-0">
                     <template #body="{ data }">
                       <RouterLink
                         v-tooltip="data.displayName"
@@ -272,7 +256,7 @@
                   </Column>
                   <Column
                     field="name"
-                    :header="$t('views.settings.notifications.col_package')"
+                    :header="$t('notification_settings.plugin.package')"
                     sortable
                     header-class="p-2 whitespace-nowrap"
                     class="p-2 w-[50%] min-w-[160px] max-w-0"
@@ -299,7 +283,7 @@
                   :loading="saving === 'plugins'"
                   :disabled="!dirty.plugins || !!saving"
                   class="cui-button-medium ml-auto"
-                  :label="$t('components.form.button.save')"
+                  :label="$t('common.action.save')"
                   @click="saveCard('plugins')"
                 />
               </div>
@@ -309,18 +293,18 @@
       </div>
 
       <div v-if="showRest" ref="sensorCardRef">
-        <span class="card-title">{{ $t('views.settings.notifications.sensor_notifications') }}</span>
+        <span class="card-title">{{ $t('notification_settings.sensor.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.notifications.sensor_notifications_info') }}</span>
+              <span class="text-sm">{{ $t('notification_settings.sensor.description') }}</span>
 
               <div v-if="sourcesLoading && !sources" class="flex items-center justify-center py-8">
                 <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
               </div>
 
               <div v-else-if="!sensorRows.length" class="text-sm text-muted text-center py-8">
-                {{ $t('views.settings.notifications.no_sensor_sources') }}
+                {{ $t('notification_settings.sensor.empty') }}
               </div>
 
               <template v-else>
@@ -328,18 +312,12 @@
                   <InputIcon>
                     <i-carbon:search class="w-4 h-4" />
                   </InputIcon>
-                  <InputText v-model="sensorSearch" :placeholder="$t('views.settings.notifications.sensor_search')" class="w-full" />
+                  <InputText v-model="sensorSearch" :placeholder="$t('notification_settings.sensor.search')" class="w-full" />
                 </IconField>
 
                 <CuiDataTable ref="sensorTableRef" :value="shownSensorRows" data-key="id" striped-rows :pt="CUI_DATA_TABLE_PT">
-                  <template #empty>{{ $t('views.settings.notifications.no_sensor_matches') }}</template>
-                  <Column
-                    field="name"
-                    :header="$t('views.settings.notifications.col_name')"
-                    sortable
-                    header-class="p-2 pl-4"
-                    class="p-2 pl-4 w-[40%] min-w-[180px] max-w-0"
-                  >
+                  <template #empty>{{ $t('notification_settings.sensor.no_matches') }}</template>
+                  <Column field="name" :header="$t('common.field.name')" sortable header-class="p-2 pl-4" class="p-2 pl-4 w-[40%] min-w-[180px] max-w-0">
                     <template #body="{ data }">
                       <div class="flex items-center gap-2 min-w-0">
                         <component :is="sensorTypeIcon(data.type)" class="w-5 h-5 shrink-0 text-muted" />
@@ -347,18 +325,18 @@
                       </div>
                     </template>
                   </Column>
-                  <Column field="address" :header="$t('views.sensors.native_id')" sortable header-class="p-2 whitespace-nowrap" class="p-2 w-[28%] min-w-[160px] max-w-0">
+                  <Column field="address" :header="$t('sensors.edit.native_id')" sortable header-class="p-2 whitespace-nowrap" class="p-2 w-[28%] min-w-[160px] max-w-0">
                     <template #body="{ data }">
                       <span v-if="data.address" v-tooltip="data.address" class="text-xs text-muted truncate font-mono block w-fit max-w-full">{{ data.address }}</span>
                       <span v-else class="text-xs text-muted">—</span>
                     </template>
                   </Column>
-                  <Column field="typeLabel" :header="$t('views.sensors.type')" sortable header-class="p-2 whitespace-nowrap" class="p-2 whitespace-nowrap">
+                  <Column field="typeLabel" :header="$t('common.field.type')" sortable header-class="p-2 whitespace-nowrap" class="p-2 whitespace-nowrap">
                     <template #body="{ data }">
                       <span class="text-xs text-muted whitespace-nowrap">{{ data.typeLabel }}</span>
                     </template>
                   </Column>
-                  <Column field="roomName" :header="$t('components.form.label.room')" sortable header-class="p-2 whitespace-nowrap" class="p-2 whitespace-nowrap">
+                  <Column field="roomName" :header="$t('common.noun.room')" sortable header-class="p-2 whitespace-nowrap" class="p-2 whitespace-nowrap">
                     <template #body="{ data }">
                       <Chip v-if="data.roomName" :label="data.roomName" class="text-xs whitespace-nowrap" />
                     </template>
@@ -366,7 +344,7 @@
                   <Column header="" header-class="p-2 pr-4" class="p-2 pr-4 w-px whitespace-nowrap">
                     <template #body="{ data }">
                       <RouterLink v-if="data.camera" :to="cameraPath(data.camera.name)" class="cui-row-link text-xs text-muted whitespace-nowrap">{{
-                        $t('views.settings.notifications.sensor_via_camera', { camera: data.camera.name })
+                        $t('notification_settings.sensor.through_camera', { camera: data.camera.name })
                       }}</RouterLink>
                       <ToggleSwitch v-else :model-value="isSensorOn(data)" :aria-label="data.name" @update:model-value="(v) => setSensor(data, v as boolean)" />
                     </template>
@@ -380,7 +358,7 @@
                   :loading="saving === 'sensors'"
                   :disabled="!dirty.sensors || !!saving"
                   class="cui-button-medium ml-auto"
-                  :label="$t('components.form.button.save')"
+                  :label="$t('common.action.save')"
                   @click="saveCard('sensors')"
                 />
               </div>
@@ -390,22 +368,22 @@
       </div>
 
       <div v-if="showRest">
-        <span class="card-title">{{ $t('views.settings.notifications.devices') }}</span>
+        <span class="card-title">{{ $t('common.noun.devices') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.notifications.devices_info') }}</span>
+              <span class="text-sm">{{ $t('notification_settings.device.description') }}</span>
 
               <div v-if="devicesLoading && !devices" class="flex items-center justify-center py-8">
                 <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
               </div>
 
               <div v-else-if="!devices?.length" class="text-sm text-muted text-center py-8">
-                {{ $t('views.settings.notifications.no_devices') }}
+                {{ $t('notification_settings.device.empty') }}
               </div>
 
               <CuiDataTable v-else ref="devicesTableRef" :value="devices" striped-rows :pt="CUI_DATA_TABLE_PT">
-                <Column field="name" sortable :header="$t('views.settings.notifications.col_name')" header-class="p-2 pl-4" class="p-2 pl-4">
+                <Column field="name" sortable :header="$t('common.field.name')" header-class="p-2 pl-4" class="p-2 pl-4">
                   <template #body="{ data }">
                     <InputText
                       :model-value="deviceEdits[data.id]?.name ?? data.name"
@@ -420,12 +398,12 @@
                 <Column
                   field="pluginName"
                   sortable
-                  :header="$t('views.settings.notifications.col_plugin')"
+                  :header="$t('notification_settings.device.sent_through')"
                   header-class="p-2 whitespace-nowrap"
                   class="p-2 whitespace-nowrap"
                 >
                   <template #body="{ data }">
-                    <CuiLinkChip v-if="data.pluginName === WEB_PUSH_NOTIFIER" :label="$t('views.settings.notifications.web_push')" />
+                    <CuiLinkChip v-if="data.pluginName === WEB_PUSH_NOTIFIER" :label="$t('notification_settings.device.web_push')" />
                     <CuiLinkChip v-else :label="data.pluginName" :to="`/plugins/${data.pluginName}`" />
                   </template>
                 </Column>
@@ -433,7 +411,7 @@
                   <template #body="{ data }">
                     <ToggleSwitch
                       :model-value="deviceEdits[data.id]?.active ?? data.active"
-                      :aria-label="$t('views.settings.notifications.col_active')"
+                      :aria-label="$t('notification_settings.device.active')"
                       @update:model-value="(v) => editDevice(data.id, { active: v as boolean })"
                     />
                   </template>
@@ -453,7 +431,7 @@
                   :loading="saving === 'devices'"
                   :disabled="!dirty.devices || !!saving"
                   class="cui-button-medium ml-auto"
-                  :label="$t('components.form.button.save')"
+                  :label="$t('common.action.save')"
                   @click="saveDevices"
                 />
               </div>
@@ -475,6 +453,7 @@ import PluginIcon from '~icons/mdi/puzzle-outline';
 
 import { NotificationsQuery } from '@/api/routes/notifications.js';
 import { cameraPath, entryRowId } from '@/common/entryMenu.js';
+import { roomName } from '@/common/roomName.js';
 import { sensorTypeIcon } from '@/common/sensorDisplay.js';
 import { CUI_DATA_TABLE_PT } from '@/components/CuiDataTable/types.js';
 import { factsPreview } from '@/components/CuiEntryFacts/preview.js';
@@ -484,6 +463,7 @@ import { claimPress } from '@/utils/longPress.js';
 import type { UpdateNotifierDevicePatch } from '@/api/routes/notifications.js';
 import type { EntryMenuPreview } from '@/components/CuiEntryMenu/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
+import type { InterfaceKey } from '@camera.ui/locales/interface';
 import type { DBNotificationSettings, SensorNotificationSource, SystemNotificationType } from '@shared/types';
 
 type Card = 'general' | 'bell' | 'system' | 'plugins' | 'sensors';
@@ -497,9 +477,23 @@ const CARD_FIELDS = {
   sensors: 'sensors',
 } as const satisfies Record<Card, keyof DBNotificationSettings>;
 
+const SYSTEM_TYPE_KEYS: Partial<Record<string, InterfaceKey>> = {
+  'system.plugin.update_available': 'notification_settings.system_type.plugin_update_available',
+  'system.plugin.crashed': 'notification_settings.system_type.plugin_crashed',
+  'system.plugin.incompatible': 'notification_settings.system_type.plugin_incompatible',
+  'system.update.available': 'notification_settings.system_type.update_available',
+  'system.app.update_available': 'notification_settings.system_type.app_update_available',
+  'system.worker.update_available': 'notification_settings.system_type.worker_update_available',
+  'system.cloud.reauth_required': 'notification_settings.system_type.cloud_reauth_required',
+  'system.backup.failed': 'notification_settings.system_type.backup_failed',
+  'system.worker.offline': 'notification_settings.system_type.worker_offline',
+  'system.remote.offline': 'notification_settings.system_type.remote_offline',
+  'system.update.failed': 'notification_settings.system_type.update_failed',
+};
+
 const notificationsQuery = new NotificationsQuery();
 
-const { t, te } = useI18n();
+const { t } = useI18n();
 const toast = useCuiToast();
 const route = useRoute();
 const instanceStore = useInstanceStore();
@@ -563,13 +557,13 @@ const browserPermission = computed(() =>
   draft.value?.enabled && webPushReady.value && permissionStates.notifications !== 'granted' ? permissionStates.notifications : undefined,
 );
 const thisDeviceText = computed(() => {
-  if (!deviceSynced.value) return t('views.settings.notifications.this_device_unsynced');
-  return t(noticesOnly.value ? 'views.settings.notifications.this_device_notices' : 'views.settings.notifications.this_device_synced');
+  if (!deviceSynced.value) return t('notification_settings.this_device.not_synced_hint');
+  return t(noticesOnly.value ? 'notification_settings.this_device.notices_only_hint' : 'notification_settings.this_device.synced_hint');
 });
 const webPushHint = computed(() => {
-  if (webPushSupport.value === 'home-screen') return t('views.settings.notifications.this_device_home_screen');
-  if (webPushSupport.value === 'unsupported') return t('views.settings.notifications.this_device_no_push');
-  return t('views.settings.notifications.this_device_browser');
+  if (webPushSupport.value === 'home-screen') return t('notification_settings.this_device.home_screen_hint');
+  if (webPushSupport.value === 'unsupported') return t('notification_settings.this_device.https_required_hint');
+  return t('notification_settings.this_device.browser_hint');
 });
 
 const dirty = computed(() => {
@@ -599,7 +593,7 @@ const pluginSearch = ref('');
 const showRest = computed(() => !!draft.value?.enabled);
 const sensorRows = computed(() =>
   (sources.value?.sensors ?? [])
-    .map((sensor) => ({ ...sensor, typeLabel: t(`components.camera_options.sensor_type_${sensor.type}`), roomName: sensor.room?.name ?? '' }))
+    .map((sensor) => ({ ...sensor, typeLabel: t(`sensor_types.type.${sensor.type}`), roomName: roomName(sensor.room?.name ?? '') }))
     // sensors without a room come last
     .sort((a, b) => Number(!a.roomName) - Number(!b.roomName) || a.roomName.localeCompare(b.roomName) || a.name.localeCompare(b.name)),
 );
@@ -701,8 +695,8 @@ function setSensor(sensor: SensorNotificationSource, on: boolean) {
 }
 
 function systemLabel(info: SystemNotificationType): string {
-  const key = `views.settings.notifications.system_types.${info.type.replaceAll('.', '_')}`;
-  return te(key) ? t(key) : info.label;
+  const key = SYSTEM_TYPE_KEYS[info.type];
+  return key ? t(key) : info.label;
 }
 
 async function onToggleEnabled(next: boolean) {
@@ -751,7 +745,7 @@ async function onToggleDesktop(next: boolean) {
 }
 
 function toastWebPushError(err: unknown) {
-  if (err instanceof WebPushBlockedError) toast.add({ severity: 'warn', detail: t('views.settings.notifications.brave_push_off'), life: 10_000 });
+  if (err instanceof WebPushBlockedError) toast.add({ severity: 'warn', detail: t('notification_settings.this_device.blocked_by_brave'), life: 10_000 });
   else toast.add({ severity: 'error', detail: err, life: 3000 });
 }
 
@@ -794,12 +788,12 @@ function pluginRowOf(entry: HTMLElement) {
 function pluginMenuItems(entry: HTMLElement): MenuItem[] {
   const row = pluginRowOf(entry);
   if (!row) return [];
-  return [{ key: 'plugin', label: t('components.entry_menu.open_plugin'), icon: PluginIcon, to: `/plugins/${row.name}` }];
+  return [{ key: 'plugin', label: t('navigation.menu.open_plugin'), icon: PluginIcon, to: `/plugins/${row.name}` }];
 }
 
 function pluginPreview(entry: HTMLElement): EntryMenuPreview | undefined {
   const row = pluginRowOf(entry);
-  return row && factsPreview(row.displayName, [{ label: t('views.settings.notifications.col_package'), value: row.name }]);
+  return row && factsPreview(row.displayName, [{ label: t('notification_settings.plugin.package'), value: row.name }]);
 }
 
 function sensorRowOf(entry: HTMLElement) {
@@ -811,8 +805,8 @@ function sensorMenuItems(entry: HTMLElement): MenuItem[] {
   const row = sensorRowOf(entry);
   if (!row) return [];
   return [
-    { key: 'sensors', label: t('components.entry_menu.open_sensors'), icon: SensorIcon, to: '/sensors' },
-    { key: 'camera', label: t('components.entry_menu.open_camera'), icon: CameraIcon, hide: !row.camera, to: row.camera && cameraPath(row.camera.name) },
+    { key: 'sensors', label: t('navigation.menu.open_sensors'), icon: SensorIcon, to: '/sensors' },
+    { key: 'camera', label: t('cameras.page.open'), icon: CameraIcon, hide: !row.camera, to: row.camera && cameraPath(row.camera.name) },
   ];
 }
 
@@ -821,10 +815,10 @@ function sensorPreview(entry: HTMLElement): EntryMenuPreview | undefined {
   return (
     row &&
     factsPreview(row.name, [
-      { label: t('views.sensors.native_id'), value: row.address ?? '' },
-      { label: t('views.sensors.type'), value: row.typeLabel },
-      { label: t('components.form.label.room'), value: row.roomName },
-      { label: t('components.entry_menu.camera'), value: row.camera?.name ?? '' },
+      { label: t('sensors.edit.native_id'), value: row.address ?? '' },
+      { label: t('common.field.type'), value: row.typeLabel },
+      { label: t('common.noun.room'), value: row.roomName },
+      { label: t('common.noun.camera'), value: row.camera?.name ?? '' },
     ])
   );
 }
@@ -836,10 +830,10 @@ function deviceMenuItems(entry: HTMLElement): MenuItem[] {
   return [
     ...(device.pluginName === WEB_PUSH_NOTIFIER
       ? []
-      : [{ key: 'plugin', label: t('components.entry_menu.open_plugin'), icon: PluginIcon, to: `/plugins/${device.pluginName}` }]),
+      : [{ key: 'plugin', label: t('navigation.menu.open_plugin'), icon: PluginIcon, to: `/plugins/${device.pluginName}` }]),
     {
       key: 'revoke',
-      label: t('views.settings.notifications.revoke'),
+      label: t('common.action.remove'),
       icon: TrashIcon,
       disabled: revokingId.value === id,
       buttonProps: { severity: 'danger' },
@@ -877,7 +871,7 @@ async function saveDevices() {
   saving.value = 'devices';
   try {
     await Promise.all(devicePatches.value.map(({ deviceId, patch }) => updateDevice({ deviceId, patch }).then(() => delete deviceEdits[deviceId])));
-    toast.add({ severity: 'success', detail: t('views.settings.notifications.saved'), life: 3000 });
+    toast.add({ severity: 'success', detail: t('common.message.settings_saved'), life: 3000 });
   } catch {
     // the mutation shows the error
   } finally {

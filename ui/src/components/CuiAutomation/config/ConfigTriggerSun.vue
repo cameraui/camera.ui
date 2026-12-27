@@ -1,12 +1,12 @@
 <template>
   <div class="flex flex-col gap-4">
     <Message v-if="noLocation" severity="warn" size="small">
-      {{ t('components.automation_nodes.sun_no_location') }}
-      <RouterLink :to="{ name: 'SettingsSystem' }" class="underline">{{ t('components.automation_nodes.sun_settings_link') }}</RouterLink>
+      {{ t('automation_triggers.sun.no_location') }}
+      <RouterLink :to="{ name: 'SettingsSystem' }" class="underline">{{ t('automation_triggers.sun.set_location') }}</RouterLink>
     </Message>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.sun_event') }}</label>
+      <label class="cui-label">{{ t('automation_triggers.sun.event') }}</label>
       <Select
         :model-value="data.event"
         :options="sunEventOptions"
@@ -18,16 +18,16 @@
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.sun_offset') }}</label>
+      <label class="cui-label">{{ t('automation_triggers.sun.offset') }}</label>
       <CuiNumberStepper
         :model-value="data.offsetMinutes"
         :min="-720"
         :max="720"
-        :suffix="` ${t('components.automation_nodes.unit_minutes_short')}`"
+        :suffix="` ${t('common.duration.unit_minutes_short')}`"
         fluid
         @update:model-value="update('offsetMinutes', $event ?? 0)"
       />
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('components.automation_nodes.sun_offset_hint') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_triggers.sun.offset_hint') }}</Message>
     </div>
   </div>
 </template>

@@ -2,14 +2,14 @@
   <div ref="rootRef" class="flex flex-col gap-3 h-full min-h-0">
     <div class="flex items-center justify-between gap-2 text-sm">
       <div class="min-w-0 flex items-center gap-2">
-        <Tag :severity="currentStatus === 'verified' ? 'success' : 'info'" :value="$t(`views.training.status_${currentStatus}`)" class="shrink-0" />
+        <Tag :severity="currentStatus === 'verified' ? 'success' : 'info'" :value="$t(`training.status.${currentStatus}`)" class="shrink-0" />
         <span class="font-medium truncate">{{ cameraName(current.cameraId) }}</span>
         <span class="text-muted shrink-0">{{ formatRelativeTime(current.createdAt) }}</span>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <Button
           v-if="hasBoxContent || boxesHidden"
-          v-tooltip.bottom="$t(boxesHidden ? 'components.training_editor.boxes_show' : 'components.training_editor.boxes_hide')"
+          v-tooltip.bottom="$t(boxesHidden ? 'training.editor.show_boxes' : 'training.editor.hide_boxes')"
           :severity="boxesHidden ? 'primary' : 'secondary'"
           text
           rounded
@@ -23,7 +23,7 @@
         </Button>
         <Button
           v-if="previousBoxes.length > 0"
-          v-tooltip.bottom="$t('components.training_editor.ghosts_toggle')"
+          v-tooltip.bottom="$t('training.editor.show_previous_boxes')"
           :severity="showGhosts ? 'primary' : 'secondary'"
           text
           rounded
@@ -150,7 +150,7 @@
             <button
               v-for="(ghost, i) in ghosts"
               :key="`ghost-chip-${i}`"
-              v-tooltip.top="$t('components.training_editor.ghost_take')"
+              v-tooltip.top="$t('training.editor.take_box')"
               type="button"
               class="ghost-chip"
               :class="{ faded: dragging }"
@@ -167,7 +167,7 @@
             <button
               v-for="suggestion in suggestions"
               :key="`suggestion-chip-${suggestion.proposal}`"
-              v-tooltip.top="$t('components.training_editor.suggestion_take')"
+              v-tooltip.top="$t('training.editor.take_suggestion')"
               type="button"
               class="ghost-chip"
               :class="{ faded: dragging }"
@@ -179,7 +179,7 @@
             >
               <i-mdi:plus class="w-3.5 h-3.5 shrink-0" />
               <component :is="styleFor(suggestion.label).icon" class="bbox-label-icon" />
-              <span class="bbox-label-confidence">{{ Math.round((suggestion.score ?? 0) * 100) }}%</span>
+              <span class="bbox-label-confidence">{{ formatPercent(suggestion.score ?? 0) }}</span>
             </button>
 
             <div
@@ -204,7 +204,7 @@
               <component :is="styleFor(box.label).icon" class="bbox-label-icon" />
               <span class="bbox-label-text">{{ labelText(box.label) }}</span>
               <span v-if="box.text" class="bbox-label-confidence">{{ box.text }}</span>
-              <span v-else-if="box.score !== undefined" class="bbox-label-confidence">{{ Math.round(box.score * 100) }}%</span>
+              <span v-else-if="box.score !== undefined" class="bbox-label-confidence">{{ formatPercent(box.score) }}</span>
             </div>
           </template>
         </div>
@@ -264,7 +264,7 @@
     </div>
 
     <div v-if="selectedPlateBox" class="flex items-center justify-center gap-2">
-      <label class="text-muted text-sm" for="plate-text">{{ $t('components.training_editor.plate_text') }}</label>
+      <label class="text-muted text-sm" for="plate-text">{{ $t('training.editor.plate_text') }}</label>
       <InputText
         id="plate-text"
         :model-value="selectedPlateBox.text ?? ''"
@@ -278,27 +278,27 @@
 
     <div class="flex flex-col items-center gap-0.5">
       <div class="flex items-center justify-center gap-1.5">
-        <span class="text-muted text-sm text-center">{{ $t('components.training_editor.hint') }}</span>
+        <span class="text-muted text-sm text-center">{{ $t('training.editor.hint') }}</span>
         <Button v-if="hasFinePointer" severity="secondary" text rounded class="cui-icon-sm shrink-0" @click="showShortcuts = !showShortcuts">
           <template #icon><i-mdi:help-circle-outline class="w-4 h-4" /></template>
         </Button>
       </div>
-      <span class="text-muted text-sm text-center">{{ $t('components.training_editor.hint_wrong') }}</span>
+      <span class="text-muted text-sm text-center">{{ $t('training.editor.correct_hint') }}</span>
     </div>
 
     <div v-if="hasFinePointer && showShortcuts" class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 justify-center mx-auto text-sm text-muted">
       <span><kbd>Tab</kbd></span
-      ><span>{{ $t('components.training_editor.sc_select') }}</span> <span><kbd>←↑→↓</kbd></span
-      ><span>{{ $t('components.training_editor.sc_move') }}</span> <span><kbd>Shift</kbd> + <kbd>←↑→↓</kbd></span
-      ><span>{{ $t('components.training_editor.sc_resize') }}</span> <span><kbd>S</kbd></span
-      ><span>{{ $t('components.training_editor.sc_label') }}</span> <span><kbd>Del</kbd></span
-      ><span>{{ $t('components.training_editor.sc_delete') }}</span> <span><kbd>V</kbd></span
-      ><span>{{ $t('components.training_editor.sc_ghosts') }}</span> <span><kbd>Shift</kbd> + <kbd>V</kbd></span
-      ><span>{{ $t('components.training_editor.sc_ghosts_all') }}</span> <span><kbd>H</kbd></span
-      ><span>{{ $t('components.training_editor.sc_hide') }}</span> <span><kbd>Esc</kbd></span
-      ><span>{{ $t('components.training_editor.sc_deselect') }}</span> <span><kbd>Space</kbd></span
-      ><span>{{ $t('components.training_editor.sc_verify') }}</span> <span><kbd>←</kbd> / <kbd>→</kbd></span
-      ><span>{{ $t('components.training_editor.sc_nav') }}</span>
+      ><span>{{ $t('training.shortcut.select_next') }}</span> <span><kbd>←↑→↓</kbd></span
+      ><span>{{ $t('training.shortcut.move') }}</span> <span><kbd>Shift</kbd> + <kbd>←↑→↓</kbd></span
+      ><span>{{ $t('training.shortcut.resize') }}</span> <span><kbd>S</kbd></span
+      ><span>{{ $t('training.shortcut.change_label') }}</span> <span><kbd>Del</kbd></span
+      ><span>{{ $t('training.shortcut.delete') }}</span> <span><kbd>V</kbd></span
+      ><span>{{ $t('training.shortcut.previous_boxes') }}</span> <span><kbd>Shift</kbd> + <kbd>V</kbd></span
+      ><span>{{ $t('training.shortcut.take_previous_boxes') }}</span> <span><kbd>H</kbd></span
+      ><span>{{ $t('training.shortcut.toggle_boxes') }}</span> <span><kbd>Esc</kbd></span
+      ><span>{{ $t('training.shortcut.deselect') }}</span> <span><kbd>Space</kbd></span
+      ><span>{{ $t('training.shortcut.verify') }}</span> <span><kbd>←</kbd> / <kbd>→</kbd></span
+      ><span>{{ $t('training.shortcut.navigate') }}</span>
     </div>
 
     <CuiMenu ref="labelMenuRef" :sheet="false" :items="labelMenuItems" />
@@ -310,7 +310,10 @@ import VueZoomable from 'vue-zoomable';
 import TrashIcon from '~icons/mdi/delete-outline';
 
 import { detectionStyle } from '@/common/detectionLabels';
-import { formatRelativeTime, randomLetter } from '@/common/utils.js';
+import { eventKindKey } from '@/common/eventLabels.js';
+import { formatPercent, formatRelativeTime } from '@/common/format.js';
+import { textOr } from '@/common/textOr.js';
+import { randomLetter } from '@/common/utils.js';
 import CuiMenu from '@/components/CuiMenu/CuiMenu.vue';
 import { STAGE_MAX_ZOOM } from '@/composables/useStageZoom.js';
 import { TRAINING_LABELS } from './types';
@@ -339,7 +342,7 @@ interface DragState {
 const props = defineProps<TrainingBoxEditorProps>();
 
 const dialogRef = inject<Ref<DynamicDialogInstance>>('dialogRef')!;
-const { t, te } = useI18n();
+const { t } = useI18n();
 const toast = useCuiToast();
 const trainingSocket = useTrainingSocket();
 
@@ -449,7 +452,7 @@ const labelMenuItems = computed<MenuItem[]>(() => [
   })),
   {
     key: 'remove',
-    label: t('components.training_editor.remove_box'),
+    label: t('training.editor.remove_box'),
     icon: TrashIcon,
     iconProps: { class: 'text-red-500' },
     labelProps: { class: 'text-red-500' },
@@ -478,8 +481,7 @@ function layerRank({ box, i }: { box: DBTrainingCandidateBox; i: number }): numb
 }
 
 function labelText(label: string): string {
-  const key = `components.training_editor.labels.${label}`;
-  return te(key) ? t(key) : label;
+  return textOr(eventKindKey(label), label);
 }
 
 function styleFor(label: string) {
@@ -829,7 +831,7 @@ function dropRemoved(ids: string[]): void {
   }
   if (!currentGone) return;
 
-  toast.add({ severity: 'warn', detail: t('components.training_editor.removed_meanwhile'), life: 4000 });
+  toast.add({ severity: 'warn', detail: t('training.editor.picture_removed'), life: 4000 });
   if (!step(1, false) && !step(-1, false)) dialogRef.value.close({ status: 'cancel' });
 }
 

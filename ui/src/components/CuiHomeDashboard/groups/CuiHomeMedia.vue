@@ -28,20 +28,20 @@
         <CuiTileAction
           v-if="hasSkip"
           :icon="PreviousIcon"
-          :label="t('components.automation_nodes.mediaPlayer_state_previous')"
+          :label="t('sensor_controls.mediaPlayer.previous')"
           :interactive="interactive && canSkip"
           @click="skip(MediaPlayerCommand.Previous)"
         />
         <CuiTileAction
           :icon="playing.length ? PauseIcon : PlayIcon"
-          :label="playing.length ? t('views.home_dashboard.groups.media.pause_all') : t('components.automation_nodes.mediaPlayer_state_play')"
+          :label="playing.length ? t('home_groups.media.pause_all') : t('sensor_controls.mediaPlayer.play')"
           :interactive="interactive && canPlayPause"
           @click="playPause"
         />
         <CuiTileAction
           v-if="hasSkip"
           :icon="NextIcon"
-          :label="t('components.automation_nodes.mediaPlayer_state_next')"
+          :label="t('sensor_controls.mediaPlayer.next')"
           :interactive="interactive && canSkip"
           @click="skip(MediaPlayerCommand.Next)"
         />
@@ -50,8 +50,8 @@
         v-if="hasVolume && (!narrow || !hasTransport)"
         class="home-media__volume"
         :value="volume"
-        :label="muted ? t('components.sensor_tile.muted') : `${percent} %`"
-        :aria-label="t('components.automation_nodes.sensor_property_volume')"
+        :label="muted ? t('sensor_states.mediaPlayer.muted') : formatPercent(percent / 100)"
+        :aria-label="t('sensor_types.property.volume')"
         :color
         :disabled="!interactive || !canSetVolume"
         @input="inputVolume"
@@ -77,6 +77,7 @@ import PlayIcon from '~icons/mdi/play';
 import NextIcon from '~icons/mdi/skip-next';
 import PreviousIcon from '~icons/mdi/skip-previous';
 
+import { formatPercent } from '@/common/format.js';
 import { sensorTypeIcon } from '@/common/sensorDisplay.js';
 import CuiPopoverSheet from '@/components/CuiPopoverSheet/CuiPopoverSheet.vue';
 import CuiSensorTileSheet from '@/components/CuiSensorTile/CuiSensorTileSheet.vue';

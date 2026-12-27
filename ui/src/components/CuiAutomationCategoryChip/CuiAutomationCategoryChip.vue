@@ -1,18 +1,18 @@
 <template>
   <span v-if="category" class="cui-category-chip">
-    <component :is="meta.icon" class="cui-category-chip-icon" />
-    <span class="cui-category-chip-label">{{ $t(meta.labelKey) }}</span>
+    <component :is="AUTOMATION_CATEGORY_ICONS[known]" class="cui-category-chip-icon" />
+    <span class="cui-category-chip-label">{{ $t(`automations.category.${known}`) }}</span>
   </span>
 </template>
 
 <script setup lang="ts">
-import { getAutomationCategoryMeta } from './types.js';
+import { AUTOMATION_CATEGORY_ICONS, knownCategory } from './types.js';
 
 import type { CuiAutomationCategoryChipProps } from './types.js';
 
 const props = defineProps<CuiAutomationCategoryChipProps>();
 
-const meta = computed(() => getAutomationCategoryMeta(props.category));
+const known = computed(() => knownCategory(props.category));
 </script>
 
 <style scoped>

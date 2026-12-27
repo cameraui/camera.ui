@@ -7,18 +7,18 @@
     :color
     :active="!!shown"
     :offline="!online"
-    :hero="shown || t('components.sensor_state.empty')"
+    :hero="shown || t('sensor_states.display.empty')"
     extra-shows-hero
     @open="emit('expand', $event)"
   >
     <template #extra>
-      <CuiDisplayScreen :text="shown" :empty="t('components.sensor_state.empty')" fill />
+      <CuiDisplayScreen :text="shown" :empty="t('sensor_states.display.empty')" fill />
     </template>
 
     <template v-if="!disabled" #default="{ form }">
       <CuiTileChoiceRow v-if="form === 'tall' && presets.length > 0" :options="presets" :selected="preset" :interactive @select="showPreset" />
-      <CuiTileAction v-if="shown" show-label :icon="ClearIcon" :label="t('components.sensor_tile.clear_display')" :interactive @click="clear" />
-      <CuiTileAction v-else show-label :icon="PencilIcon" :label="t('components.sensor_tile.message')" :interactive="online" @click="emit('expand', $event)" />
+      <CuiTileAction v-if="shown" show-label :icon="ClearIcon" :label="t('sensor_controls.display.clear')" :interactive @click="clear" />
+      <CuiTileAction v-else show-label :icon="PencilIcon" :label="t('sensor_controls.display.message')" :interactive="online" @click="emit('expand', $event)" />
     </template>
   </CuiTileWidget>
 </template>
@@ -47,5 +47,5 @@ const { name, online, interactive } = useTileSensor(props);
 const { color, preset, presets, shown, stateText, showPreset, clear } = useDisplay(() => props.sensor);
 
 const icon = computed(() => sensorIcon(props.sensor.type, props.sensor));
-const typeLabel = computed(() => t(`components.camera_options.sensor_type_${props.sensor.type}`));
+const typeLabel = computed(() => t(`sensor_types.type.${props.sensor.type}`));
 </script>

@@ -13,15 +13,15 @@
           </div>
           <h1 class="m-0 text-[clamp(24px,4vw,32px)] font-semibold leading-tight tracking-tight text-color">
             {{ greeting }}
-            <span class="mt-2 block text-[15px] font-normal tracking-normal text-muted">{{ $t('views.assistant.greeting_sub') }}</span>
+            <span class="mt-2 block text-[15px] font-normal tracking-normal text-muted">{{ $t('assistant.welcome.question') }}</span>
           </h1>
         </div>
 
         <CuiAssistantNotice
           v-if="activeModel?.capabilities?.toolCalling === false"
           class="mb-4"
-          :title="$t('views.assistant.notice_tools_title', { model: activeModel.name })"
-          :text="$t('views.assistant.notice_tools_text')"
+          :title="$t('assistant.notice.tools', { model: activeModel.name })"
+          :text="$t('assistant.notice.tools_hint')"
         />
 
         <CuiAssistantComposer
@@ -30,7 +30,7 @@
           :blocked-hint="blockedHint"
           :vision-missing="visionMissing"
           :compact="compact"
-          :placeholder="$t('views.assistant.composer_placeholder')"
+          :placeholder="$t('assistant.composer.placeholder')"
           :tray-open="Boolean(tray)"
           :style="{ '--cui-tray-max': `${trayMax}px` }"
           @send="send"
@@ -56,7 +56,7 @@
           <template #tools>
             <span class="relative shrink-0">
               <Button
-                v-tooltip.top="{ value: $t('views.assistant.tools_title') }"
+                v-tooltip.top="{ value: $t('assistant.setting.title') }"
                 type="button"
                 severity="secondary"
                 text
@@ -71,7 +71,7 @@
               <span v-if="disabledGroups.length" class="cui-assistant-badge">{{ enabledGroups.length }}</span>
             </span>
             <span class="relative shrink-0">
-              <Button v-tooltip.top="{ value: $t('views.assistant.memory_title') }" type="button" severity="secondary" text rounded @click="toggleTray('memory')">
+              <Button v-tooltip.top="{ value: $t('assistant.memory.title') }" type="button" severity="secondary" text rounded @click="toggleTray('memory')">
                 <template #icon>
                   <i-mdi:brain class="w-4 h-4" />
                 </template>
@@ -149,9 +149,9 @@
           @skip="interrupt.cancel()"
         />
 
-        <div v-if="chat.pausedElsewhere.value" class="cui-assistant-note pl-3 text-[13.5px] text-muted">{{ $t('views.assistant.paused_elsewhere') }}</div>
+        <div v-if="chat.pausedElsewhere.value" class="cui-assistant-note pl-3 text-[13.5px] text-muted">{{ $t('assistant.chat.paused_elsewhere') }}</div>
 
-        <div v-if="chat.blocked.value && !chat.busy.value" class="cui-assistant-note pl-3 text-[13.5px] text-muted">{{ $t('views.assistant.answer_blocked') }}</div>
+        <div v-if="chat.blocked.value && !chat.busy.value" class="cui-assistant-note pl-3 text-[13.5px] text-muted">{{ $t('assistant.answer.blocked') }}</div>
 
         <div v-if="chat.error.value" class="cui-assistant-note pl-3 text-[13.5px] text-muted">
           <strong class="font-medium text-color-faded">{{ chat.failureText(chat.error.value) }}</strong>
@@ -164,9 +164,9 @@
         <div v-if="chat.queue.value.length" class="mb-2 flex flex-col gap-1">
           <div v-for="item in chat.queue.value" :key="item.id" class="cui-assistant-queued flex items-center gap-2 rounded-lg px-3 py-1.5 text-[13px] text-muted">
             <i-mdi:clock-outline class="w-3.5 h-3.5 shrink-0" />
-            <span class="min-w-0 flex-1 truncate">{{ typeof item.content === 'string' ? item.content : $t('views.assistant.queued_attachment') }}</span>
+            <span class="min-w-0 flex-1 truncate">{{ typeof item.content === 'string' ? item.content : $t('assistant.composer.queued_attachment') }}</span>
             <Button
-              v-tooltip.top="{ value: $t('views.assistant.queue_cancel') }"
+              v-tooltip.top="{ value: $t('assistant.composer.remove_queued') }"
               type="button"
               severity="secondary"
               text
@@ -186,7 +186,7 @@
           :blocked-hint="blockedHint"
           :vision-missing="visionMissing"
           :compact="compact"
-          :placeholder="$t('views.assistant.composer_placeholder')"
+          :placeholder="$t('assistant.composer.placeholder')"
           :tray-open="Boolean(tray)"
           :style="{ '--cui-tray-max': `${trayMax}px` }"
           @send="send"
@@ -196,7 +196,7 @@
             <Transition name="cui-assistant-fade">
               <Button
                 v-if="!atBottom && !tray"
-                v-tooltip.top="{ value: $t('views.assistant.scroll_to_latest') }"
+                v-tooltip.top="{ value: $t('assistant.chat.scroll_to_latest') }"
                 type="button"
                 rounded
                 severity="secondary"
@@ -232,7 +232,7 @@
           <template #tools>
             <span class="relative shrink-0">
               <Button
-                v-tooltip.top="{ value: $t('views.assistant.tools_title') }"
+                v-tooltip.top="{ value: $t('assistant.setting.title') }"
                 type="button"
                 severity="secondary"
                 text
@@ -247,7 +247,7 @@
               <span v-if="disabledGroups.length" class="cui-assistant-badge">{{ enabledGroups.length }}</span>
             </span>
             <span class="relative shrink-0">
-              <Button v-tooltip.top="{ value: $t('views.assistant.memory_title') }" type="button" severity="secondary" text rounded @click="toggleTray('memory')">
+              <Button v-tooltip.top="{ value: $t('assistant.memory.title') }" type="button" severity="secondary" text rounded @click="toggleTray('memory')">
                 <template #icon>
                   <i-mdi:brain class="w-4 h-4" />
                 </template>
@@ -256,7 +256,7 @@
             </span>
           </template>
         </CuiAssistantComposer>
-        <div class="mt-2 text-center text-[11.5px] text-muted">{{ $t('views.assistant.disclaimer') }}</div>
+        <div class="mt-2 text-center text-[11.5px] text-muted">{{ $t('assistant.composer.disclaimer') }}</div>
       </div>
     </div>
   </div>
@@ -345,7 +345,7 @@ const visionMissing = computed(() => (activeModel.value?.capabilities?.vision ==
 const pendingInput = computed(() => chat.approvals.value.length + chat.questions.value.length);
 const blockedHint = computed(() => {
   if (!chat.hasPendingInterrupts.value) return undefined;
-  return chat.questions.value.length ? t('views.assistant.pending_question') : t('views.assistant.pending_approval');
+  return chat.questions.value.length ? t('assistant.question.pending') : t('assistant.approval.pending');
 });
 const waiting = computed(() => chat.busy.value && !pendingInput.value && !chat.pausedElsewhere.value);
 const pendingAnswer = computed(() => waiting.value && chat.messages.value.at(-1)?.role !== 'assistant');
@@ -372,7 +372,7 @@ const toolGroups = computed<ToolGroupOption[]>(() => {
   const groups = new Map<string, ToolGroupOption>();
   for (const tool of props.tools) {
     const label = BUILTIN_TOOL_GROUPS.includes(tool.group)
-      ? t(`views.assistant.tool_group_${tool.group}`)
+      ? t(`assistant.tool_group.${tool.group}`)
       : tool.source.kind === 'plugin'
         ? tool.source.pluginName
         : tool.source.kind === 'external'
@@ -395,10 +395,10 @@ const enabledGroups = computed({
 
 const greeting = computed(() => {
   const hour = new Date().getHours();
-  if (hour < 5) return t('views.assistant.greeting_night');
-  if (hour < 11) return t('views.assistant.greeting_morning');
-  if (hour < 18) return t('views.assistant.greeting_day');
-  return t('views.assistant.greeting_evening');
+  if (hour < 5) return t('assistant.welcome.greeting_night');
+  if (hour < 11) return t('assistant.welcome.greeting_morning');
+  if (hour < 18) return t('assistant.welcome.greeting_day');
+  return t('assistant.welcome.greeting_evening');
 });
 
 function mergedAnswer(sources: UIMessage[]): UIMessage {
@@ -546,7 +546,7 @@ async function branchAt(index: number): Promise<void> {
     const thread = await branchAssistantThread(props.threadId, exchangeEnd(index) - 1);
     emit('branched', thread);
   } catch (error: any) {
-    toast.add({ severity: 'error', detail: error?.response?.status === 404 ? t('views.assistant.branch_unsaved') : error.message, life: 5000 });
+    toast.add({ severity: 'error', detail: error?.response?.status === 404 ? t('assistant.answer.branch_unsaved') : error.message, life: 5000 });
   }
 }
 
@@ -581,7 +581,7 @@ async function reloadThread(): Promise<void> {
   const thread = await getAssistantThread(props.threadId).catch(() => undefined);
   if (!thread) return;
   chat.replaceFromStore(thread.messages as UIMessage[], thread.attachments);
-  toast.add({ severity: 'info', detail: t('views.assistant.thread_reloaded'), life: 5000 });
+  toast.add({ severity: 'info', detail: t('assistant.chat.continued_elsewhere'), life: 5000 });
 }
 
 function refreshFromStore(thread: DBAssistantThread): boolean {

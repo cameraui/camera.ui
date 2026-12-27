@@ -1,7 +1,7 @@
 <template>
   <div>
     <form @submit.prevent="searchPlugin">
-      <label class="cui-label">{{ $t('components.form.label.name') }}</label>
+      <label class="cui-label">{{ $t('common.field.name') }}</label>
       <InputGroup>
         <InputText v-model.trim="searchValue" :loading="pluginsAreLoading" placeholder="camera-ui-" type="text" />
 
@@ -22,7 +22,7 @@
         option-label="label"
         option-value="value"
         class="flex-1 min-w-[140px]"
-        :placeholder="$t('components.plugin_search.filter_category')"
+        :placeholder="$t('plugins.store.category')"
       />
       <Select
         v-model="trustFilter"
@@ -30,20 +30,13 @@
         option-label="label"
         option-value="value"
         class="flex-1 min-w-[140px]"
-        :placeholder="$t('components.plugin_search.filter_trust')"
+        :placeholder="$t('plugins.trust.title')"
       />
-      <Select
-        v-model="sortBy"
-        :options="sortOptions"
-        option-label="label"
-        option-value="value"
-        class="flex-1 min-w-[140px]"
-        :placeholder="$t('components.plugin_search.sort_by')"
-      />
+      <Select v-model="sortBy" :options="sortOptions" option-label="label" option-value="value" class="flex-1 min-w-[140px]" :placeholder="$t('plugins.store.sort_by')" />
     </div>
 
     <div v-if="!pluginsAreLoading && featuredPlugins.length" class="mt-6">
-      <h3>{{ $t('components.plugin_search.featured') }}</h3>
+      <h3>{{ $t('plugins.store.featured') }}</h3>
       <div class="featured-row custom-scrollbar mt-3">
         <div v-for="plugin in featuredPlugins" :key="plugin.pluginName" class="featured-item">
           <CuiPluginStoreCard
@@ -60,8 +53,8 @@
     </div>
 
     <div class="flex flex-row items-center justify-center w-full mt-8">
-      <h3>{{ $t('components.plugin_search.plugins') }}</h3>
-      <Button v-tooltip.left="{ value: $t('components.plugin_search.refresh') }" text rounded severity="secondary" class="cui-icon-md ml-auto" @click="refreshPlugins">
+      <h3>{{ $t('common.noun.plugins') }}</h3>
+      <Button v-tooltip.left="{ value: $t('common.action.refresh') }" text rounded severity="secondary" class="cui-icon-md ml-auto" @click="refreshPlugins">
         <template #icon>
           <i-material-symbols:refresh-rounded width="100%" height="100%" />
         </template>
@@ -76,7 +69,7 @@
       <div class="text-muted mb-2">
         <i-mdi:package-variant-plus class="w-12 h-12 mx-auto opacity-30" />
       </div>
-      <p class="text-muted">{{ $t('views.plugins.no_plugins') }}</p>
+      <p class="text-muted">{{ $t('plugins.page.empty') }}</p>
     </div>
 
     <div v-else-if="pluginsAreLoading" class="w-full">
@@ -87,7 +80,7 @@
       <CuiPluginStoreCard
         v-for="plugin in filteredPlugins"
         :key="plugin.pluginName"
-        v-tooltip="{ value: isPluginInProgress(plugin.pluginName) ? $t('components.plugin_search.in_progress') : undefined }"
+        v-tooltip="{ value: isPluginInProgress(plugin.pluginName) ? $t('plugins.store.in_progress') : undefined }"
         :plugin
         :in-progress="isPluginInProgress(plugin.pluginName)"
         :selectable="Boolean(selected)"
@@ -138,21 +131,21 @@ const pluginsAreLoading = computed(() => pluginsLoading.value || pluginsProgress
 const isLoading = computed(() => Boolean(dialogRefProps.loading?.value || pluginsAreLoading.value));
 
 const categoryOptions = computed(() => [
-  { label: t('components.plugin_search.filter_all_categories'), value: 'all' },
+  { label: t('plugins.store.all_categories'), value: 'all' },
   ...PLUGIN_CATEGORY_ORDER.map((category) => ({ label: t(PLUGIN_CATEGORY_META[category].labelKey), value: category })),
 ]);
 
 const trustOptions = computed(() => [
-  { label: t('components.plugin_search.filter_all_trust'), value: 'all' },
-  { label: t('components.plugin_search.trust_official'), value: 'official' },
-  { label: t('components.plugin_search.trust_verified'), value: 'verified' },
-  { label: t('components.plugin_search.trust_community'), value: 'community' },
+  { label: t('plugins.store.all_sources'), value: 'all' },
+  { label: t('plugins.trust.official'), value: 'official' },
+  { label: t('plugins.trust.verified'), value: 'verified' },
+  { label: t('plugins.trust.community'), value: 'community' },
 ]);
 
 const sortOptions = computed(() => [
-  { label: t('components.plugin_search.sort_name'), value: 'name' },
-  { label: t('components.plugin_search.sort_downloads'), value: 'downloads' },
-  { label: t('components.plugin_search.sort_updated'), value: 'updated' },
+  { label: t('common.field.name'), value: 'name' },
+  { label: t('plugins.store.sort_downloads'), value: 'downloads' },
+  { label: t('plugins.store.sort_updated'), value: 'updated' },
 ]);
 
 const filteredPlugins = computed(() => {
@@ -211,7 +204,7 @@ function refreshPlugins() {
 function openDialog(plugin: CameraUiPlugin) {
   dialog.openComponentDialog<VersionsHandlerProps>(VersionsHandlerDialog, {
     data: {
-      title: t('components.dialog.title.install'),
+      title: t('plugins.install.title'),
       loading: isLoading,
       contentProps: {
         target: unref(plugin),
@@ -222,8 +215,8 @@ function openDialog(plugin: CameraUiPlugin) {
 }
 
 function detailConfirmText(plugin: CameraUiPlugin): string {
-  if (!props.selected) return t('components.form.button.install');
-  return props.selected.includes(plugin.pluginName) ? t('components.form.button.remove') : t('components.form.button.select');
+  if (!props.selected) return t('common.action.install');
+  return props.selected.includes(plugin.pluginName) ? t('common.action.remove') : t('common.action.select');
 }
 
 function openDetail(plugin: CameraUiPlugin) {
@@ -232,7 +225,7 @@ function openDetail(plugin: CameraUiPlugin) {
 
   dialog.openComponentDialog<PluginDetailProps>(PluginDetailDialog, {
     data: {
-      title: t('components.dialog.title.details'),
+      title: t('common.section.details'),
       confirmText: detailConfirmText(plugin),
       hideConfirmButton: Boolean(plugin.installPath || unselectable),
       contentProps: {

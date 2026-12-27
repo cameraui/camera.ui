@@ -40,14 +40,14 @@ export function useCoverGroup(members: () => ReactiveSensor[]) {
   const percent = computed(() => Math.round(level.value * 100));
 
   const stateText = computed(() => {
-    if (!online.value.length) return t('connection.offline');
-    if (obstructed.value) return t('components.sensor_tile.obstructed');
-    if (members().some((cover) => stateOf(cover) === CoverState.Opening)) return t('components.sensor_state.opening');
-    if (members().some((cover) => stateOf(cover) === CoverState.Closing)) return t('components.sensor_state.closing');
+    if (!online.value.length) return t('common.state.offline');
+    if (obstructed.value) return t('sensor_states.cover.obstructed');
+    if (members().some((cover) => stateOf(cover) === CoverState.Opening)) return t('sensor_states.cover.opening');
+    if (members().some((cover) => stateOf(cover) === CoverState.Closing)) return t('sensor_states.cover.closing');
     const closed = members().length - open.value.length;
-    if (!open.value.length) return t('views.home_dashboard.groups.covers.all_closed');
-    if (!closed) return t('views.home_dashboard.groups.covers.all_open');
-    return t('views.home_dashboard.groups.covers.some_open', { open: open.value.length, closed });
+    if (!open.value.length) return t('home_groups.covers.all_closed');
+    if (!closed) return t('home_groups.covers.all_open');
+    return `${t('home_groups.covers.count_open', { count: open.value.length })} · ${t('home_groups.covers.count_closed', { count: closed })}`;
   });
 
   function moveAll(direction: CoverDirection) {

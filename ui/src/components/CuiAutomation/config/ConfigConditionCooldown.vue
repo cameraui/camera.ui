@@ -1,15 +1,15 @@
 <template>
   <div class="flex flex-col gap-4">
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.cooldown_period') }}</label>
+      <label class="cui-label">{{ t('automation_conditions.cooldown.period') }}</label>
       <DurationInput :model-value="data.periodMs" @update:model-value="update('periodMs', $event)" />
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('components.automation_nodes.cooldown_period_hint') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_conditions.cooldown.period_hint') }}</Message>
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.cooldown_key') }}</label>
+      <label class="cui-label">{{ t('automation_conditions.cooldown.key') }}</label>
       <VariableInput :model-value="data.key ?? ''" :node-id="nodeId" placeholder="{{event.cameraId}}" @update:model-value="update('key', $event)" />
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('components.automation_nodes.cooldown_key_hint') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_conditions.cooldown.key_hint') }}</Message>
     </div>
   </div>
 </template>

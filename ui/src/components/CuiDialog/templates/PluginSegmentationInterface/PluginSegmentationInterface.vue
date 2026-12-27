@@ -2,7 +2,7 @@
   <div>
     <div class="mb-4 flex justify-center">
       <div class="relative w-fit">
-        <img :src alt="Segmentation test image" class="block max-w-full max-h-[60vh] w-auto" @load="paint" />
+        <img :src :alt="$t('detection.test.picture_alt')" class="block max-w-full max-h-[60vh] w-auto" @load="paint" />
         <canvas ref="canvas" class="segmentation-outlines" />
       </div>
     </div>
@@ -10,11 +10,11 @@
     <div class="flex flex-col gap-2">
       <div v-for="(object, i) in objects" :key="i" class="flex items-center justify-between gap-3 p-3 rounded-lg content-background text-sm">
         <span class="truncate">
-          {{ object.label ? t(detectionLabelKey(object.label)) : t('components.segmentation_interface.whole_picture') }}
-          <span v-if="object.confidence != null" class="text-muted ml-1">{{ Math.round(object.confidence * 100) }}%</span>
+          {{ object.label ? t(eventKindKey(object.label)) : t('detection.test.whole_picture') }}
+          <span v-if="object.confidence != null" class="text-muted ml-1">{{ formatPercent(object.confidence) }}</span>
         </span>
         <span class="text-muted shrink-0">
-          {{ object.mask ? `${object.mask.width} × ${object.mask.height} px` : t('components.segmentation_interface.no_outline') }}
+          {{ object.mask ? `${object.mask.width} × ${object.mask.height} px` : t('detection.test.no_outline') }}
         </span>
       </div>
     </div>
@@ -22,7 +22,8 @@
 </template>
 
 <script setup lang="ts">
-import { detectionLabelKey } from '@/common/eventLabels.js';
+import { eventKindKey } from '@/common/eventLabels.js';
+import { formatPercent } from '@/common/format.js';
 import { drawOutlines } from '@/utils/objectMask.js';
 
 import type { CustomDialogComponent } from '@/composables/useCuiDialog.js';

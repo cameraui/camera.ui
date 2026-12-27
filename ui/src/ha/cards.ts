@@ -2,7 +2,7 @@ import '@/plugins/logger.js';
 
 import { reactive } from 'vue';
 
-import { APPEARANCE_FIELD } from './editorForm.js';
+import { appearanceField } from './editorForm.js';
 import HaCameraCard from './HaCameraCard.vue';
 import HaEventsCard from './HaEventsCard.vue';
 import HaSensorCard from './HaSensorCard.vue';
@@ -10,10 +10,12 @@ import HaViewCard from './HaViewCard.vue';
 import './sensorEditor.js';
 import { ensureShell } from './shell.js';
 import { adoptStyles } from './styles.js';
+import { fieldLabel, haOptions } from './texts.js';
 import { cameraAttributes, cameraEntities, firstCameraUiCamera } from './types.js';
 import './viewEditor.js';
 
 import type { Component } from 'vue';
+import type { HaForm } from './editorForm.js';
 import type { Shell } from './shell.js';
 import type { HaCameraAttributes, HaCameraCardConfig, HaEventsCardConfig, HomeAssistant } from './types.js';
 
@@ -22,6 +24,11 @@ export type CardKind = 'camera' | 'events' | 'view' | 'sensor';
 export interface CardConfig {
   type: string;
   [key: string]: unknown;
+}
+
+export interface ConfigForm {
+  schema: unknown[];
+  computeLabel?: HaForm['computeLabel'];
 }
 
 export interface CardController {
@@ -40,25 +47,23 @@ interface KindSpec {
   readonly gridOptions: Record<string, number | string>;
   readonly hostStyle?: string;
   stubConfig(hass?: HomeAssistant): Partial<CardConfig>;
-  configForm?(): { schema: unknown[] };
+  configForm?(): ConfigForm;
   configElement?(): HTMLElement;
   extraProps?(config: CardConfig, hass: HomeAssistant, memo: Record<string, unknown>): Record<string, unknown>;
   unavailable(config: CardConfig, hass: HomeAssistant): boolean;
 }
 
-const MODE_OPTIONS = [
-  { value: 'snapshot', label: 'Snapshot' },
-  { value: 'live', label: 'Live player' },
-];
-const FIT_OPTIONS = [
-  { value: 'contain', label: 'Fit inside (black bars)' },
-  { value: 'cover', label: 'Crop to fill' },
-];
-const CLICK_OPTIONS = [
-  { value: 'popup', label: 'camera.ui dialog' },
-  { value: 'ha', label: 'Open in camera.ui' },
-  { value: 'none', label: 'Nothing' },
-];
+const CAMERA_LABEL = fieldLabel({
+  entity: 'camera',
+  mode: 'mode',
+  click: 'click',
+  fit: 'fit',
+  controls: 'controls',
+  toolbar: 'toolbar',
+  detection_indicator: 'detection_indicator',
+  appearance: 'appearance',
+});
+const EVENTS_LABEL = fieldLabel({ entities: 'cameras', appearance: 'appearance' });
 
 const HOST_STYLE = `
   /* keeps the card's z-indexes below HA's fixed toolbar */
@@ -141,16 +146,17 @@ const KINDS: Record<CardKind, KindSpec> = {
           type: 'grid',
           name: '',
           schema: [
-            { name: 'mode', selector: { select: { mode: 'dropdown', options: MODE_OPTIONS } } },
-            { name: 'click', selector: { select: { mode: 'dropdown', options: CLICK_OPTIONS } } },
-            { name: 'fit', selector: { select: { mode: 'dropdown', options: FIT_OPTIONS } } },
+            { name: 'mode', selector: { select: { mode: 'dropdown', options: haOptions('mode', ['snapshot', 'live']) } } },
+            { name: 'click', selector: { select: { mode: 'dropdown', options: haOptions('click', ['popup', 'ha', 'none']) } } },
+            { name: 'fit', selector: { select: { mode: 'dropdown', options: haOptions('fit', ['contain', 'cover']) } } },
             { name: 'controls', selector: { boolean: {} } },
             { name: 'toolbar', selector: { boolean: {} } },
             { name: 'detection_indicator', selector: { boolean: {} } },
-            APPEARANCE_FIELD,
+            appearanceField(),
           ],
         },
       ],
+      computeLabel: CAMERA_LABEL,
     }),
     // HA strips attributes while unavailable, keep the last identity so the card stays mounted
     extraProps: (config, hass, memo) => {
@@ -165,7 +171,7 @@ const KINDS: Record<CardKind, KindSpec> = {
     cardSize: 4,
     gridOptions: { rows: 3, min_rows: 3, max_rows: 3, columns: 12, min_columns: 4 },
     stubConfig: () => ({}),
-    configForm: () => ({ schema: [{ name: 'entities', selector: { entity: { domain: 'camera', multiple: true } } }, APPEARANCE_FIELD] }),
+    configForm: () => ({ schema: [{ name: 'entities', selector: { entity: { domain: 'camera', multiple: true } } }, appearanceField()], computeLabel: EVENTS_LABEL }),
     unavailable: (config, hass) => {
       const entities = (config as unknown as HaEventsCardConfig).entities;
       return anyCameraUnavailable(entities?.length ? entities : cameraEntities(hass), hass);
@@ -316,7 +322,7 @@ export function stubConfig(kind: CardKind, hass?: HomeAssistant): Partial<CardCo
   return KINDS[kind].stubConfig(hass);
 }
 
-export function configForm(kind: CardKind): { schema: unknown[] } | null {
+export function configForm(kind: CardKind): ConfigForm | null {
   return KINDS[kind].configForm?.() ?? null;
 }
 

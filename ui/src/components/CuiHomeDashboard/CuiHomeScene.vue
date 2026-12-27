@@ -8,14 +8,14 @@
     :active="busy || done"
     compact
     role="button"
-    :aria-label="t('views.home_dashboard.scene_run', { name: automation.name })"
+    :aria-label="t('home.scene.run', { name: automation.name })"
     :aria-disabled="busy"
     tabindex="0"
     @click="run"
     @keydown="onToggleKey($event, run)"
   />
-  <CuiTileWidget v-else :icon :title="automation.name" :state="t('views.home_dashboard.scene')" :summary="stateText" :color :active="busy || done" :hero="stateText">
-    <CuiTileAction show-label :icon="RunIcon" :label="t('components.scene_control.run')" :color :active="done" :interactive="!busy" @click="run" />
+  <CuiTileWidget v-else :icon :title="automation.name" :state="t('home.scene.kind')" :summary="stateText" :color :active="busy || done" :hero="stateText">
+    <CuiTileAction show-label :icon="RunIcon" :label="t('sensor_controls.scene.run')" :color :active="done" :interactive="!busy" @click="run" />
   </CuiTileWidget>
 </template>
 
@@ -51,11 +51,12 @@ const failed = computed(() => props.automation.lastRun?.status === 'error');
 const color = computed(() => (failed.value ? toneColor('alarm') : (sensorToneColor(SensorType.Scene, true) ?? toneColor('info'))));
 
 const stateText = computed(() => {
-  if (busy.value) return t('components.sensor_state.running');
-  if (done.value) return t('views.home_dashboard.scene_started');
+  if (busy.value) return t('sensor_states.scene.running');
+  if (done.value) return t('home.scene.started');
   const last = props.automation.lastRun;
-  if (!last?.timestamp) return t('components.sensor_state.ready');
-  return t(failed.value ? 'views.home_dashboard.scene_failed' : 'components.scene_control.ran', { time: timeAgo(last.timestamp) });
+  if (!last?.timestamp) return t('sensor_states.scene.ready');
+  const ago = timeAgo(last.timestamp);
+  return failed.value ? t('home.scene.failed', { ago }) : t('sensor_states.scene.ran_ago', { ago });
 });
 
 const resetDone = useTimeoutFn(() => (done.value = false), DONE_MS, { immediate: false });
@@ -68,7 +69,7 @@ async function run() {
     done.value = true;
     resetDone.start();
   } catch {
-    toast.add({ severity: 'error', detail: t('views.automation.trigger_failed'), life: 3000 });
+    toast.add({ severity: 'error', detail: t('automations.editor.trigger_failed'), life: 3000 });
   } finally {
     busy.value = false;
   }

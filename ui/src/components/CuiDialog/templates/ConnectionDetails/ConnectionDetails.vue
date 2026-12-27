@@ -12,20 +12,20 @@
       <AccordionPanel value="attempts">
         <AccordionHeader class="px-0">
           <span class="flex items-center gap-3 w-full pr-3">
-            <span class="text-color font-normal flex-1 min-w-0">{{ $t('components.connection_details.last_attempt') }}</span>
+            <span class="text-color font-normal flex-1 min-w-0">{{ $t('servers.attempt.last_attempt') }}</span>
             <Tag class="shrink-0" :severity="attemptState.severity" :value="attemptState.value" />
           </span>
         </AccordionHeader>
         <AccordionContent :pt="{ content: { class: 'px-0' } }">
           <DiagnosticsSteps v-if="steps.length" :steps="steps" />
-          <p v-else class="text-sm text-muted">{{ $t('components.connection_details.no_attempts') }}</p>
+          <p v-else class="text-sm text-muted">{{ $t('servers.attempt.empty') }}</p>
         </AccordionContent>
       </AccordionPanel>
 
       <AccordionPanel value="server">
         <AccordionHeader class="px-0">
           <span class="flex items-center gap-3 w-full pr-3">
-            <span class="text-color font-normal flex-1 min-w-0">{{ $t('components.connection_details.server_view') }}</span>
+            <span class="text-color font-normal flex-1 min-w-0">{{ $t('servers.attempt.server_view') }}</span>
             <Tag class="shrink-0" severity="secondary" :value="currentType" />
           </span>
         </AccordionHeader>
@@ -42,6 +42,7 @@ import IconCheck from '~icons/mdi/check-circle';
 import IconError from '~icons/mdi/close-circle';
 
 import { ApiQuery } from '@/api/routes/api.js';
+import { formatDuration } from '@/common/format.js';
 import { copyToClipboard } from '@/common/utils.js';
 import { useBootMode } from '@/connection/bootApp.js';
 import { isLanTarget } from '@/connection/endpointScope.js';
@@ -66,9 +67,7 @@ const bootMode = useBootMode();
 const round = computed(() => connection?.attempts.rounds.value[0]);
 
 const target = computed(() => connection?.target.value?.endpoint);
-const summary = computed(() =>
-  target.value ? `${t('components.connection_details.state_connected')} · ${scopeLabel(target.value)}` : t('components.connection_details.no_target'),
-);
+const summary = computed(() => (target.value ? `${t('servers.attempt.state_connected')} · ${scopeLabel(target.value)}` : t('servers.attempt.not_connected')));
 
 const rows = computed<AttemptRow[]>(
   () =>
@@ -79,18 +78,18 @@ const rows = computed<AttemptRow[]>(
 );
 
 const steps = computed<DiagnosticStep[]>(() =>
-  rows.value.map((row) => ({ status: stepStatus(row), label: row.modeLabel, lines: [`${formatDuration(row)} · ${outcomeLabel(row)}`, row.url] })),
+  rows.value.map((row) => ({ status: stepStatus(row), label: row.modeLabel, lines: [`${elapsed(row)} · ${outcomeLabel(row)}`, row.url] })),
 );
 
 const attemptState = computed(() => {
-  if (!rows.value.length) return { severity: 'secondary', value: t('components.connection_details.state_none') };
-  if (rows.value.some((row) => row.outcome === 'connected')) return { severity: 'success', value: t('components.connection_details.state_connected') };
-  if (rows.value.some((row) => row.outcome === 'pending')) return { severity: 'secondary', value: t('components.connection_details.state_pending') };
-  return { severity: 'danger', value: t('components.connection_details.state_failed') };
+  if (!rows.value.length) return { severity: 'secondary', value: t('servers.attempt.state_none') };
+  if (rows.value.some((row) => row.outcome === 'connected')) return { severity: 'success', value: t('servers.attempt.state_connected') };
+  if (rows.value.some((row) => row.outcome === 'pending')) return { severity: 'secondary', value: t('servers.attempt.state_pending') };
+  return { severity: 'danger', value: t('servers.attempt.state_failed') };
 });
 
 function scopeLabel(endpoint: Endpoint): string {
-  return isLanTarget(endpoint, bootMode) ? t('components.connection_details.mode_lan') : t('components.connection_details.mode_wan');
+  return isLanTarget(endpoint, bootMode) ? t('servers.attempt.scope_lan') : t('servers.attempt.scope_wan');
 }
 
 function isInUse(row: AttemptRow): boolean {
@@ -103,18 +102,17 @@ function stepStatus(row: AttemptRow): CheckStatus {
   return 'skipped';
 }
 
-function formatDuration(row: AttemptRow): string {
-  if (row.durationMs === undefined) return '…';
-  return row.durationMs >= 1000 ? `${(row.durationMs / 1000).toFixed(1)} s` : `${row.durationMs} ms`;
+function elapsed(row: AttemptRow): string {
+  return row.durationMs === undefined ? '…' : formatDuration(row.durationMs);
 }
 
 function outcomeLabel(row: AttemptRow): string {
-  if (isInUse(row)) return t('components.connection_details.outcome_connected');
-  if (row.outcome === 'connected') return t('components.connection_details.outcome_reachable');
-  if (row.outcome === 'superseded') return t('components.connection_details.outcome_superseded');
-  if (row.outcome === 'pending') return t('components.connection_details.outcome_pending');
-  if (row.reason?.includes('timeout')) return t('components.connection_details.outcome_timeout');
-  return row.reason ?? t('components.connection_details.outcome_failed');
+  if (isInUse(row)) return t('servers.attempt.outcome_connected');
+  if (row.outcome === 'connected') return t('servers.attempt.outcome_reachable');
+  if (row.outcome === 'superseded') return t('servers.attempt.outcome_superseded');
+  if (row.outcome === 'pending') return t('servers.attempt.outcome_pending');
+  if (row.reason?.includes('timeout')) return t('servers.attempt.outcome_timeout');
+  return row.reason ?? t('servers.attempt.outcome_failed');
 }
 
 async function onConfirm(): Promise<void | null> {
@@ -127,16 +125,16 @@ async function onConfirm(): Promise<void | null> {
     '',
   ];
   for (const row of rows.value) {
-    lines.push(`${isInUse(row) ? '+' : '-'} ${row.modeLabel} ${row.url} ${formatDuration(row)} ${outcomeLabel(row)}`);
+    lines.push(`${isInUse(row) ? '+' : '-'} ${row.modeLabel} ${row.url} ${elapsed(row)} ${outcomeLabel(row)}`);
   }
   if (round.value?.reason) lines.push('', round.value.reason);
 
   if (await copyToClipboard(lines.join('\n'))) {
-    toast.add({ severity: 'success', detail: t('components.connection_details.copied'), life: 2000 });
+    toast.add({ severity: 'success', detail: t('servers.attempt.copied'), life: 2000 });
     return;
   }
 
-  toast.add({ severity: 'error', detail: t('components.connection_details.copy_failed'), life: 3000 });
+  toast.add({ severity: 'error', detail: t('servers.attempt.copy_failed'), life: 3000 });
   return null;
 }
 

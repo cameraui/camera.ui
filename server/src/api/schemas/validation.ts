@@ -5,15 +5,15 @@ type Values = Record<string, string | number>;
 export const VALIDATION_TEXT = {
   required: 'Required',
   number: 'Enter a number',
-  exact_length: 'Exactly {length} characters',
-  min_length: 'At least {min} characters',
-  max_length: 'At most {max} characters',
+  exact_length: 'Exactly {count} characters',
+  min_length: 'At least {count} characters',
+  max_length: 'At most {count} characters',
   min_value: 'At least {min}',
   more_than: 'More than {min}',
   max_value: 'At most {max}',
   less_than: 'Less than {max}',
-  min_items: 'At least {min} entries',
-  max_items: 'At most {max} entries',
+  min_items: 'At least {count} entries',
+  max_items: 'At most {count} entries',
   email: 'Enter a valid email address',
   url: 'Enter a valid URL',
   web_address: 'Enter an address starting with http:// or https://',
@@ -67,17 +67,17 @@ export function issueText(issue: zod.core.$ZodRawIssue): string | undefined {
       return NUMBER_ORIGINS.has(issue.expected) ? validationText('number') : undefined;
     case 'too_small': {
       const min = Number(issue.minimum);
-      if (issue.exact && issue.origin === 'string') return validationText('exact_length', { length: min });
-      if (issue.origin === 'string') return min <= 1 ? validationText('required') : validationText('min_length', { min });
-      if (LIST_ORIGINS.has(issue.origin)) return min <= 1 ? validationText('required') : validationText('min_items', { min });
+      if (issue.exact && issue.origin === 'string') return validationText('exact_length', { count: min });
+      if (issue.origin === 'string') return min <= 1 ? validationText('required') : validationText('min_length', { count: min });
+      if (LIST_ORIGINS.has(issue.origin)) return min <= 1 ? validationText('required') : validationText('min_items', { count: min });
       if (NUMBER_ORIGINS.has(issue.origin)) return validationText(issue.inclusive === false ? 'more_than' : 'min_value', { min });
       return undefined;
     }
     case 'too_big': {
       const max = Number(issue.maximum);
-      if (issue.exact && issue.origin === 'string') return validationText('exact_length', { length: max });
-      if (issue.origin === 'string') return validationText('max_length', { max });
-      if (LIST_ORIGINS.has(issue.origin)) return validationText('max_items', { max });
+      if (issue.exact && issue.origin === 'string') return validationText('exact_length', { count: max });
+      if (issue.origin === 'string') return validationText('max_length', { count: max });
+      if (LIST_ORIGINS.has(issue.origin)) return validationText('max_items', { count: max });
       if (NUMBER_ORIGINS.has(issue.origin)) return validationText(issue.inclusive === false ? 'less_than' : 'max_value', { max });
       return undefined;
     }

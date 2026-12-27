@@ -12,7 +12,7 @@
 
     <div class="absolute right-5 bottom-3 z-2 flex flex-col gap-2">
       <Button
-        v-tooltip.left="{ value: $t('components.form.tooltip.zoom_in') }"
+        v-tooltip.left="{ value: $t('common.action.zoom_in') }"
         type="button"
         severity="secondary"
         rounded
@@ -25,7 +25,7 @@
         </template>
       </Button>
       <Button
-        v-tooltip.left="{ value: $t('components.form.tooltip.zoom_out') }"
+        v-tooltip.left="{ value: $t('common.action.zoom_out') }"
         type="button"
         severity="secondary"
         rounded
@@ -87,9 +87,9 @@ function confirmSave(): Promise<boolean> {
   return new Promise((resolve) => {
     dialog.openTextDialog({
       data: {
-        title: t('components.dialog.title.confirm'),
-        contentText: go2rtc ? t('views.settings.streaming.editor_confirm') : t('components.dialog.message.confirm_restart_server'),
-        confirmText: go2rtc ? t('components.form.button.save') : t('components.form.button.save_and_restart'),
+        title: t('common.message.confirm'),
+        contentText: go2rtc ? t('system.config.go2rtc_edit_confirm') : t('system.server.restart_confirm'),
+        confirmText: go2rtc ? t('common.action.save') : t('common.action.save_and_restart'),
       },
       onConfirm: () => resolve(true),
       onCancel: () => resolve(false),

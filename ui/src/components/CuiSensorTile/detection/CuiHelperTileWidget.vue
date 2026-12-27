@@ -10,7 +10,7 @@
     @open="emit('expand', $event)"
   >
     <template #default="{ form }">
-      <p v-if="form === 'tall'" class="helper-widget__text">{{ t(`components.sensor_tile.helper_${sensor.type}`) }}</p>
+      <p v-if="form === 'tall'" class="helper-widget__text">{{ t(`sensor_types.helper.${sensor.type}`) }}</p>
     </template>
   </CuiTileWidget>
 </template>
@@ -35,7 +35,7 @@ const { stateText, cameraDisabled } = useDetection(() => props.sensor);
 const cameraName = useCameraName(props.sensor.boundCameraId);
 
 const icon = computed(() => sensorIcon(props.sensor.type, props.sensor));
-const typeLabel = computed(() => t(`components.camera_options.sensor_type_${props.sensor.type}`));
+const typeLabel = computed(() => t(`sensor_types.type.${props.sensor.type}`));
 </script>
 
 <style scoped>

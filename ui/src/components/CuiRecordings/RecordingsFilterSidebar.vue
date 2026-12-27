@@ -10,7 +10,7 @@
   >
     <div class="flex-1 min-h-0 flex flex-col gap-4 p-4 overflow-x-hidden overflow-y-auto" :style="{ width: `${SIDEBAR_WIDTH}px` }">
       <div class="flex flex-col gap-2">
-        <label class="sidebar-section-title">{{ $t('views.recordings.content_kind') }}</label>
+        <label class="sidebar-section-title">{{ $t('recordings.filter.kind') }}</label>
         <SelectButton
           :model-value="filters.contentKind"
           :options="contentKindOptions"
@@ -22,7 +22,7 @@
         />
         <template v-if="episodesOnly">
           <span class="text-xs text-muted">{{ resultLabel }}</span>
-          <span class="text-xs text-muted">{{ $t('views.recordings.content_kind_episodes_hint') }}</span>
+          <span class="text-xs text-muted">{{ $t('recordings.filter.kind_episodes_hint') }}</span>
         </template>
       </div>
 
@@ -48,7 +48,7 @@
         <template v-if="activeSearchMode.value === 'text'">
           <InputText
             :model-value="filters.search"
-            :placeholder="$t('views.recordings.search_placeholder')"
+            :placeholder="$t('search.text.placeholder')"
             class="w-full text-sm"
             @update:model-value="updateSearchDebounced($event as string)"
           />
@@ -58,13 +58,13 @@
         <template v-else-if="activeSearchMode.value === 'semantic'">
           <Textarea
             v-model="semanticInput"
-            :placeholder="$t('views.recordings.semantic_search_placeholder')"
+            :placeholder="$t('search.text.semantic_placeholder')"
             class="w-full text-sm semantic-textarea"
             rows="3"
             :disabled="!semanticSearchAvailable"
           />
           <Button
-            :label="$t('views.recordings.semantic_search_button')"
+            :label="$t('common.action.search')"
             severity="secondary"
             outlined
             size="small"
@@ -75,10 +75,10 @@
           />
           <span v-if="semanticCount != null" class="inline-flex items-center gap-1 text-xs text-muted">
             <i-tabler:sparkles class="w-3 h-3" />
-            {{ $t('views.recordings.semantic_results', { count: semanticCount }) }}
+            {{ $t('search.text.semantic_count', { count: semanticCount }) }}
           </span>
           <div v-if="filters.semanticQuery" class="flex flex-col gap-1.5 mt-1">
-            <label class="text-xs text-muted">{{ $t('views.recordings.min_match_score') }}</label>
+            <label class="text-xs text-muted">{{ $t('search.text.minimum_match') }}</label>
             <div class="flex items-center gap-3">
               <Slider
                 :model-value="filters.minSemanticScore"
@@ -88,7 +88,7 @@
                 class="flex-1"
                 @update:model-value="updateFilter('minSemanticScore', $event as number)"
               />
-              <span class="text-xs font-mono w-8 text-right shrink-0">{{ Math.round(filters.minSemanticScore * 100) }}%</span>
+              <span class="text-xs font-mono w-10 text-right shrink-0">{{ formatPercent(filters.minSemanticScore) }}</span>
             </div>
           </div>
         </template>
@@ -96,13 +96,13 @@
         <template v-else-if="activeSearchMode.value === 'assistant'">
           <InputText
             v-model="assistantInput"
-            :placeholder="$t('views.recordings.assistant_search_placeholder')"
+            :placeholder="$t('search.text.assistant_placeholder')"
             class="w-full text-sm"
             :disabled="assistantSearchLoading"
             @keydown.enter.prevent="submitAssistantSearch"
           />
           <Button
-            :label="$t('views.recordings.assistant_search_button')"
+            :label="$t('common.action.search')"
             severity="secondary"
             outlined
             size="small"
@@ -123,7 +123,7 @@
           @drop.prevent="onImageDrop"
         >
           <i-tabler:photo-search class="w-6 h-6" />
-          <span class="text-xs text-center">{{ $t('views.recordings.image_search_drop') }}</span>
+          <span class="text-xs text-center">{{ $t('search.picture.drop_hint') }}</span>
           <input type="file" accept="image/*" class="hidden" @change="onImageSelect" />
         </label>
       </div>
@@ -131,13 +131,13 @@
       <div v-if="activeSearchMode" class="sidebar-divider" />
 
       <div v-if="roomOptions.length > 1" class="flex flex-col gap-2">
-        <label class="sidebar-section-title">{{ $t('views.recordings.rooms') }}</label>
+        <label class="sidebar-section-title">{{ $t('common.noun.rooms') }}</label>
         <MultiSelect
           :model-value="filters.rooms"
           :options="roomOptions"
           option-label="name"
           option-value="id"
-          :placeholder="$t('views.recordings.all_rooms')"
+          :placeholder="$t('home.room.all')"
           class="w-full text-sm"
           :max-selected-labels="2"
           :show-toggle-all="false"
@@ -147,13 +147,13 @@
       </div>
 
       <div class="flex flex-col gap-2">
-        <label class="sidebar-section-title">{{ $t('views.recordings.cameras') }}</label>
+        <label class="sidebar-section-title">{{ $t('common.noun.cameras') }}</label>
         <MultiSelect
           :model-value="filters.cameraIds"
           :options="cameraOptions"
           option-label="name"
           option-value="id"
-          :placeholder="$t('views.recordings.all_cameras')"
+          :placeholder="$t('cameras.page.all')"
           class="w-full text-sm"
           :max-selected-labels="2"
           :show-toggle-all="false"
@@ -165,13 +165,13 @@
       <template v-if="selectedCameraId && !episodesOnly">
         <div class="sidebar-divider" />
         <div class="flex flex-col gap-2">
-          <label class="sidebar-section-title">{{ $t('views.recordings.grid_search') }}</label>
+          <label class="sidebar-section-title">{{ $t('search.text.grid') }}</label>
           <div class="relative rounded-lg overflow-hidden">
             <CuiCameraSnapshot :camera="selectedCameraId" object-fit="cover" />
             <CuiGridSearch :model-value="filters.gridRegions" @update:model-value="updateFilter('gridRegions', $event)" />
           </div>
           <Button
-            :label="$t('views.recordings.grid_clear')"
+            :label="$t('search.text.grid_clear')"
             severity="secondary"
             outlined
             size="small"
@@ -185,7 +185,7 @@
       <div v-if="!episodesOnly" class="sidebar-divider" />
 
       <div v-if="!episodesOnly" class="flex flex-col gap-2">
-        <label class="sidebar-section-title">{{ $t('views.recordings.confidence') }}</label>
+        <label class="sidebar-section-title">{{ $t('recordings.filter.confidence') }}</label>
         <div class="flex items-center gap-3">
           <Slider
             :model-value="filters.minConfidence"
@@ -195,14 +195,14 @@
             class="flex-1"
             @update:model-value="updateFilter('minConfidence', $event as number)"
           />
-          <span class="text-xs font-mono w-8 text-right shrink-0">{{ Math.round(filters.minConfidence * 100) }}%</span>
+          <span class="text-xs font-mono w-10 text-right shrink-0">{{ formatPercent(filters.minConfidence) }}</span>
         </div>
       </div>
 
       <div class="sidebar-divider" />
 
       <div class="flex flex-col gap-2">
-        <label class="sidebar-section-title">{{ $t('views.recordings.time_range') }}</label>
+        <label class="sidebar-section-title">{{ $t('recordings.filter.time_range') }}</label>
         <div class="flex flex-wrap gap-1">
           <Button
             v-for="range in timeRangeOptions"
@@ -222,7 +222,7 @@
 
         <div class="flex flex-col gap-2">
           <button class="cui-press-dim sidebar-section-title flex items-center justify-between w-full cursor-pointer" @click="toggleSection('sensorEvents')">
-            <span>{{ $t('views.recordings.sensor_events') }}</span>
+            <span>{{ $t('recordings.filter.triggers') }}</span>
             <component :is="sections.sensorEvents ? chevronUp : chevronDown" class="w-4 h-4 text-muted" />
           </button>
           <RecordingsSensorFilter
@@ -251,7 +251,7 @@
 
         <div class="flex flex-col gap-2">
           <button class="cui-press-dim sidebar-section-title flex items-center justify-between w-full cursor-pointer" @click="toggleSection('eventTypes')">
-            <span>{{ $t('views.recordings.event_type') }}</span>
+            <span>{{ $t('recordings.filter.labels') }}</span>
             <component :is="sections.eventTypes ? chevronUp : chevronDown" class="w-4 h-4 text-muted" />
           </button>
           <div v-if="sections.eventTypes" class="flex flex-col gap-2">
@@ -283,7 +283,7 @@
 
         <div class="flex flex-col gap-2">
           <button class="cui-press-dim sidebar-section-title flex items-center justify-between w-full cursor-pointer" @click="toggleSection('attributes')">
-            <span>{{ $t('views.recordings.attributes') }}</span>
+            <span>{{ $t('recordings.filter.attributes') }}</span>
             <component :is="sections.attributes ? chevronUp : chevronDown" class="w-4 h-4 text-muted" />
           </button>
           <div v-if="sections.attributes" class="flex flex-col gap-2">
@@ -310,7 +310,7 @@
 
         <div class="flex flex-col gap-2">
           <button class="cui-press-dim sidebar-section-title flex items-center justify-between w-full cursor-pointer" @click="toggleSection('vehicles')">
-            <span>{{ $t('views.recordings.vehicles') }}</span>
+            <span>{{ $t('search.vehicle.title') }}</span>
             <component :is="sections.vehicles ? chevronUp : chevronDown" class="w-4 h-4 text-muted" />
           </button>
           <RecordingsVehicleFilter
@@ -325,7 +325,7 @@
     </div>
 
     <div class="sidebar-footer shrink-0 p-4" :style="{ width: `${SIDEBAR_WIDTH}px` }">
-      <Button :label="$t('views.recordings.reset_filters')" severity="secondary" size="small" class="w-full text-xs" :disabled="!filtersActive" @click="emit('reset')" />
+      <Button :label="$t('recordings.filter.reset')" severity="secondary" size="small" class="w-full text-xs" :disabled="!filtersActive" @click="emit('reset')" />
     </div>
   </nav>
 </template>
@@ -340,7 +340,9 @@ import PhotoSearchIcon from '~icons/tabler/photo-search';
 import SearchIcon from '~icons/tabler/search';
 import SparklesIcon from '~icons/tabler/sparkles';
 
-import { attributeLabelKey } from '@/common/eventLabels.js';
+import { eventKindKey } from '@/common/eventLabels.js';
+import { formatNumber, formatPercent, formatUnit } from '@/common/format.js';
+import { roomName } from '@/common/roomName.js';
 import { resolveEventIcons } from '@/utils/eventIcons.js';
 
 import type { Component } from 'vue';
@@ -380,7 +382,7 @@ const { edgeStyle } = useEdgeSidebar({ width: SIDEBAR_WIDTH, isOpen: () => props
 const roomOptions = computed(() => {
   const names = [...new Set(props.cameras.map((c) => c.room).filter((room): room is string => !!room))];
   names.sort((a, b) => a.localeCompare(b));
-  return names.map((room) => ({ id: room, name: room === 'Default' ? t('components.form.label.room_default') : room }));
+  return names.map((room) => ({ id: room, name: roomName(room) }));
 });
 
 const cameraOptions = computed(() => {
@@ -398,59 +400,58 @@ const episodesOnly = computed(() => props.filters.contentKind === 'episodes');
 
 const resultLabel = computed(() => {
   const unit = episodesOnly.value ? 'episodes' : 'recordings';
-  if (props.resultTotal === undefined) return t(`views.recordings.result_count_${unit}`, { count: props.resultCount });
-  const total = props.resultCapped ? `${props.resultTotal}+` : props.resultTotal;
-  return t(`views.recordings.result_count_${unit}_of`, { count: props.resultCount, total });
+  if (props.resultTotal === undefined) return t(`recordings.count.${unit}`, { count: props.resultCount });
+  return t(`recordings.count.${unit}_${props.resultCapped ? 'of_more' : 'of'}`, { shown: formatNumber(props.resultCount), count: props.resultTotal });
 });
 
 const searchModeOptions = computed(() => {
   const options: { value: RecordingsSearchMode; label: string; icon: Component }[] = [];
   if (!episodesOnly.value) {
-    options.push({ value: 'text', label: t('views.recordings.search'), icon: SearchIcon });
-    options.push({ value: 'semantic', label: t('views.recordings.semantic_search'), icon: SparklesIcon });
+    options.push({ value: 'text', label: t('search.text.title'), icon: SearchIcon });
+    options.push({ value: 'semantic', label: t('search.text.semantic'), icon: SparklesIcon });
   }
-  if (props.assistantSearchAvailable) options.push({ value: 'assistant', label: t('views.recordings.assistant_search'), icon: RobotIcon });
-  if (props.imageSearchAvailable && !episodesOnly.value) options.push({ value: 'image', label: t('views.recordings.image_search'), icon: PhotoSearchIcon });
+  if (props.assistantSearchAvailable) options.push({ value: 'assistant', label: t('assistant.chat.ask'), icon: RobotIcon });
+  if (props.imageSearchAvailable && !episodesOnly.value) options.push({ value: 'image', label: t('search.picture.title'), icon: PhotoSearchIcon });
   return options;
 });
 
 const activeSearchMode = computed(() => searchModeOptions.value.find((option) => option.value === searchMode.value) ?? searchModeOptions.value[0]);
 
 const contentKindOptions = computed(() => [
-  { label: t('views.recordings.content_kind_all'), value: 'all' as const },
-  { label: t('views.recordings.content_kind_events'), value: 'events' as const },
-  { label: t('views.recordings.content_kind_episodes'), value: 'episodes' as const },
+  { label: t('recordings.filter.kind_all'), value: 'all' as const },
+  { label: t('common.noun.events'), value: 'events' as const },
+  { label: t('recordings.filter.kind_episodes'), value: 'episodes' as const },
 ]);
 
 const filterLogicOptions = computed(() => [
-  { label: t('views.recordings.filter_and'), value: 'and' as const },
-  { label: t('views.recordings.filter_or'), value: 'or' as const },
+  { label: t('recordings.filter.and'), value: 'and' as const },
+  { label: t('recordings.filter.or'), value: 'or' as const },
 ]);
 
 const timeRangeOptions = computed(() => [
-  { label: t('views.recordings.time_1h'), value: '1h' as const },
-  { label: t('views.recordings.time_1d'), value: '1d' as const },
-  { label: t('views.recordings.time_1w'), value: '1w' as const },
-  { label: t('views.recordings.time_1m'), value: '1m' as const },
+  { label: formatUnit(1, 'hour', 'narrow'), value: '1h' as const },
+  { label: formatUnit(1, 'day', 'narrow'), value: '1d' as const },
+  { label: formatUnit(1, 'week', 'narrow'), value: '1w' as const },
+  { label: formatUnit(1, 'month', 'narrow'), value: '1m' as const },
 ]);
 
 const eventTypeOptions = computed(() =>
   DETECTION_LABELS.filter((l) => !NON_FILTER_LABELS.has(l)).map((type) => ({
-    label: t(`views.recordings.type_${type}`),
+    label: t(eventKindKey(type)),
     value: type as string,
     icon: DETECTION_ICONS[type] ?? GENERIC_ICON,
   })),
 );
 
 const otherOption = computed(() => ({
-  label: t('views.recordings.type_other'),
+  label: t('events.kind.other'),
   value: EVENT_TYPE_OTHER,
   icon: DETECTION_ICONS['other'] ?? GENERIC_ICON,
 }));
 
 const attributeOptions = computed(() =>
   DETECTION_ATTRIBUTES.map((attr) => ({
-    label: t(attributeLabelKey(attr)),
+    label: t(eventKindKey(attr)),
     value: attr as string,
     icon: DETECTION_ICONS[attr] ?? GENERIC_ICON,
   })),

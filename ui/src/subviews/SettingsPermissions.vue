@@ -2,36 +2,36 @@
   <div>
     <div class="flex flex-col w-full gap-6">
       <div>
-        <span class="card-title">{{ $t('views.settings.permissions.general') }}</span>
+        <span class="card-title">{{ $t('system.permission.title') }}</span>
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('views.settings.permissions.general_info') }}</span>
+              <span class="text-sm">{{ $t('system.permission.description') }}</span>
 
               <div class="flex flex-col gap-6">
-                <CuiToggleRow v-for="row in rows" :key="row.name" plain :label="$t(`views.settings.permissions.${row.name}`)">
+                <CuiToggleRow v-for="row in rows" :key="row.name" plain :label="$t(`system.permission_name.${row.name}`)">
                   <template #hint>
                     <Message severity="secondary" variant="simple" size="small" class="cui-input-switch-hint">
-                      {{ $t(`views.settings.permissions.${row.name}_info`) }}
+                      {{ $t(`system.permission_hint.${row.name}`) }}
                     </Message>
                     <Message v-if="states[row.name] === 'denied' && !canOpenSettings" severity="warn" variant="simple" size="small" class="cui-input-switch-hint">
-                      {{ $t('views.settings.permissions.browser_hint') }}
+                      {{ $t('system.permission.browser_hint') }}
                     </Message>
                   </template>
-                  <div class="flex items-center gap-2">
-                    <Tag :severity="stateSeverity(states[row.name])" :value="$t(`views.settings.permissions.state_${states[row.name]}`)" />
+                  <div class="flex flex-col items-end gap-2 sm:flex-row sm:items-center">
+                    <Tag :severity="stateSeverity(states[row.name])" :value="$t(`system.permission_state.${states[row.name]}`)" />
                     <Button
                       v-if="states[row.name] === 'prompt' || states[row.name] === 'unknown'"
                       :loading="busy === row.name"
                       class="cui-button-small"
-                      :label="$t('views.settings.permissions.request')"
+                      :label="$t('system.permission.request')"
                       @click="onRequest(row.name)"
                     />
                     <Button
                       v-else-if="states[row.name] === 'denied' && canOpenSettings"
                       severity="secondary"
                       class="cui-button-small"
-                      :label="$t('views.settings.permissions.open_settings')"
+                      :label="$t('common.action.open_settings')"
                       @click="openSettings"
                     />
                   </div>

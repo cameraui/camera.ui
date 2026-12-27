@@ -1,18 +1,18 @@
 <template>
   <div class="flex flex-col gap-4 w-full">
     <div class="flex flex-col field-gap">
-      <label for="sensorDeviceName" class="cui-label">{{ $t('views.sensors.device_name') }}</label>
+      <label for="sensorDeviceName" class="cui-label">{{ $t('sensors.device.name') }}</label>
       <InputText id="sensorDeviceName" v-model.trim="displayName" :placeholder="device.sourceName" class="w-full" />
       <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
-        {{ $t('views.sensors.device_name_hint') }}
+        {{ $t('sensors.device.name_hint') }}
       </Message>
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ $t('components.form.label.room') }}</label>
+      <label class="cui-label">{{ $t('common.noun.room') }}</label>
       <CuiRoomSelect v-model="roomId" />
       <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
-        {{ $t('views.sensors.device_room_hint') }}
+        {{ $t('sensors.assign.device_room_hint') }}
       </Message>
     </div>
 
@@ -24,17 +24,17 @@
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ $t('views.sensors.device_sensors_title') }}</label>
+      <label class="cui-label">{{ $t('common.noun.sensors') }}</label>
       <div class="flex flex-wrap gap-2">
         <Chip v-for="sensor in sensors" :key="sensor.id">
           <component :is="sensorTypeIcon(sensor.type)" class="w-4 h-4 shrink-0" />
           <span class="text-sm">{{ sensor.shortName }}</span>
-          <i-mdi:star v-if="sensor.primary" v-tooltip="$t('views.sensors.main_sensor')" class="w-3.5 h-3.5 shrink-0 text-muted" />
+          <i-mdi:star v-if="sensor.primary" v-tooltip="$t('sensors.device.main_sensor')" class="w-3.5 h-3.5 shrink-0 text-muted" />
         </Chip>
       </div>
     </div>
 
-    <CuiToggleRow :label="$t('views.sensors.device_exposed')" :hint="$t('views.sensors.device_exposed_hint')">
+    <CuiToggleRow :label="$t('sensors.expose.device')" :hint="$t('sensors.expose.device_hint')">
       <ToggleSwitch v-model="exposed" />
     </CuiToggleRow>
   </div>
@@ -59,11 +59,11 @@ const roomId = ref(roomBefore);
 
 const infoFields = computed(() =>
   [
-    { label: t('views.sensors.manufacturer'), value: props.device.manufacturer },
-    { label: t('views.sensors.model'), value: props.device.model },
-    { label: t('views.sensors.firmware'), value: props.device.firmware },
-    { label: t('views.sensors.serial_number'), value: props.device.serialNumber, mono: true },
-    { label: t('views.sensors.plugin'), value: props.pluginName },
+    { label: t('common.field.manufacturer'), value: props.device.manufacturer },
+    { label: t('common.field.device_model'), value: props.device.model },
+    { label: t('sensors.device.firmware'), value: props.device.firmware },
+    { label: t('common.field.serial_number'), value: props.device.serialNumber, mono: true },
+    { label: t('common.noun.plugin'), value: props.pluginName },
   ].filter((field) => field.value),
 );
 

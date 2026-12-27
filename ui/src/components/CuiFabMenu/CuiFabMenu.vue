@@ -50,7 +50,7 @@ const inRail = inject(FAB_RAIL_KEY, ref(false));
 
 const bar = computed(() => props.count !== undefined);
 const barOpen = computed(() => bar.value && open.value);
-const closeText = computed(() => props.closeLabel ?? t('components.form.button.close'));
+const closeText = computed(() => props.closeLabel ?? t('common.action.close'));
 
 useEventListener(
   document,

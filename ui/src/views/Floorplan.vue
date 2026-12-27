@@ -8,7 +8,7 @@
       <template #left>
         <CuiTopNavbarItem
           type="dropdown"
-          :label="currentLevel?.name ?? $t('views.floorplan.no_levels')"
+          :label="currentLevel?.name ?? $t('floorplan.level.empty')"
           :menu-open="levelMenuRef?.isOpen"
           :disabled="!levels.length && !editable"
           @click="(event) => levelMenuRef?.toggleMenu(event)"
@@ -121,7 +121,7 @@
       <CuiEditBar :open="editing" :saving discardable @done="finishEdit" @discard="cancelEdit">
         <CuiFloatingButton
           tonal
-          :tooltip-props="{ value: $t('views.floorplan.palette') }"
+          :tooltip-props="{ value: $t('floorplan.page.palette') }"
           :button-props="{ severity: 'secondary', disabled: !levels.length, 'aria-expanded': smBreakpoint ? showMobilePalette : paletteOpen }"
           :icon="PlusIcon"
           :icon-props="{ width: '100%', height: '100%' }"
@@ -129,7 +129,7 @@
         />
       </CuiEditBar>
       <CuiFloatingButton
-        :tooltip-props="{ value: $t('views.floorplan.edit') }"
+        :tooltip-props="{ value: $t('floorplan.page.edit') }"
         :button-props="{ severity: 'secondary', disabled: editing }"
         :icon="PencilIcon"
         :icon-props="{ width: '100%', height: '100%' }"
@@ -137,7 +137,7 @@
       />
     </CuiFloatingButtonGroup>
 
-    <CuiBottomSheet v-model="showMobilePalette" :lowered="paletteLowered" :title="$t('views.floorplan.palette')">
+    <CuiBottomSheet v-model="showMobilePalette" :lowered="paletteLowered" :title="$t('floorplan.page.palette')">
       <CuiFloorplanPalette
         :cameras="unplacedCameras"
         :sensors="unplacedSensors"
@@ -184,7 +184,7 @@
         <div v-if="previewCamera" class="flex items-center gap-2 pl-3 pr-2 py-1.5">
           <span class="flex-1 min-w-0 text-sm font-semibold truncate text-color">{{ previewCamera.name }}</span>
           <Button
-            v-tooltip.top="{ value: $t('views.floorplan.open_camera') }"
+            v-tooltip.top="{ value: $t('cameras.page.open') }"
             severity="secondary"
             text
             class="cui-button p-1.5"
@@ -373,13 +373,13 @@ const fabRight = computed(() => (smBreakpoint.value || !selection.value ? undefi
 const levelIndex = computed(() => levels.value.findIndex((level) => level.id === levelId.value));
 
 const levelEditItems = computed<MenuItem[]>(() => [
-  { key: 'add', label: t('views.floorplan.add_level'), icon: markRaw(PlusIcon), position: 'footer', onClick: addLevel },
+  { key: 'add', label: t('floorplan.level.add'), icon: markRaw(PlusIcon), position: 'footer', onClick: addLevel },
   ...(currentLevel.value
     ? [
-        { key: 'rename', label: t('views.floorplan.rename_level'), icon: markRaw(PencilIcon), position: 'footer' as const, onClick: renameLevel },
+        { key: 'rename', label: t('floorplan.level.rename'), icon: markRaw(PencilIcon), position: 'footer' as const, onClick: renameLevel },
         {
           key: 'up',
-          label: t('views.floorplan.level_up'),
+          label: t('floorplan.level.up'),
           icon: markRaw(ChevronUpIcon),
           position: 'footer' as const,
           disabled: levelIndex.value >= levels.value.length - 1,
@@ -388,14 +388,14 @@ const levelEditItems = computed<MenuItem[]>(() => [
         },
         {
           key: 'down',
-          label: t('views.floorplan.level_down'),
+          label: t('floorplan.level.down'),
           icon: markRaw(ChevronDownIcon),
           position: 'footer' as const,
           disabled: levelIndex.value < 1,
           keepOpen: true,
           onClick: () => moveLevel(-1),
         },
-        { key: 'remove', label: t('views.floorplan.remove_level'), icon: markRaw(TrashIcon), position: 'footer' as const, onClick: removeLevel },
+        { key: 'remove', label: t('floorplan.level.remove'), icon: markRaw(TrashIcon), position: 'footer' as const, onClick: removeLevel },
       ]
     : []),
 ]);
@@ -655,7 +655,7 @@ function onSettleRoom(id: string): void {
   Object.assign(part, { roomId, name });
   followCameras();
 
-  toast.add({ severity: 'info', detail: t('views.floorplan.room_detached', { name }), life: 4000 });
+  toast.add({ severity: 'info', detail: t('floorplan.room.detached', { name }), life: 4000 });
 }
 
 function joinRoom(part: FloorplanRoom, roomId: string): void {
@@ -971,7 +971,7 @@ function addRoom(x: number, y: number, roomId?: string): void {
   const room: FloorplanRoom = {
     id: randomId(),
     roomId: known?.id ?? randomId(),
-    name: known?.name ?? t('views.floorplan.new_room'),
+    name: known?.name ?? t('floorplan.room.new'),
     note: known?.note ?? '',
     publicSpace: known?.publicSpace ?? false,
     levelId: levelId.value,
@@ -1040,7 +1040,7 @@ function placeSensor(sensorId: string, sensorType: string, x: number, y: number)
 
   const cameraRoomId = cameraRoomOf(sensorId);
   if (cameraRoomId && !partsOf(cameraRoomId).length) {
-    toast.add({ severity: 'warn', detail: t('views.floorplan.sensor_camera_room_missing'), life: 4000 });
+    toast.add({ severity: 'warn', detail: t('floorplan.sensor.camera_room_missing'), life: 4000 });
     return;
   }
 
@@ -1109,9 +1109,9 @@ function cancelEdit(): void {
 
   dialog.openTextDialog({
     data: {
-      title: t('views.floorplan.unsaved_title'),
-      contentText: t('views.floorplan.unsaved_message'),
-      confirmText: t('views.floorplan.discard'),
+      title: t('floorplan.conflict.unsaved_title'),
+      contentText: t('floorplan.conflict.unsaved_message'),
+      confirmText: t('common.action.discard'),
       confirmButtonProps: { severity: 'danger' },
     },
     onConfirm: async () => {
@@ -1136,8 +1136,8 @@ function onPaletteDragEnd(item: FloorplanPaletteItem, point: FloorplanClientPoin
 function addLevel(): void {
   dialog.openComponentDialog<FloorplanLevelProps>(FloorplanLevelDialog, {
     data: {
-      title: t('views.floorplan.add_level'),
-      confirmText: t('components.form.button.add'),
+      title: t('floorplan.level.add'),
+      confirmText: t('common.action.add'),
       contentProps: {},
     },
     onConfirm: (name: string | null) => {
@@ -1158,8 +1158,8 @@ function renameLevel(): void {
 
   dialog.openComponentDialog<FloorplanLevelProps>(FloorplanLevelDialog, {
     data: {
-      title: t('views.floorplan.rename_level'),
-      confirmText: t('components.form.button.save'),
+      title: t('floorplan.level.rename'),
+      confirmText: t('common.action.save'),
       contentProps: { name: level.name },
     },
     onConfirm: (name: string | null) => {
@@ -1214,9 +1214,9 @@ async function onSave(): Promise<void> {
   const roomsChanged = stale.value === 'rooms';
   dialog.openTextDialog({
     data: {
-      title: t('views.floorplan.conflict_title'),
-      contentText: t(roomsChanged ? 'views.floorplan.conflict_rooms_message' : 'views.floorplan.conflict_message'),
-      confirmText: t(roomsChanged ? 'views.floorplan.discard' : 'views.floorplan.save_anyway'),
+      title: t('floorplan.conflict.title'),
+      contentText: t(roomsChanged ? 'floorplan.conflict.rooms_message' : 'floorplan.conflict.message'),
+      confirmText: t(roomsChanged ? 'common.action.discard' : 'floorplan.conflict.save_anyway'),
       confirmButtonProps: roomsChanged ? { severity: 'danger' } : undefined,
     },
     onConfirm: () => (roomsChanged ? revert() : save()),
@@ -1230,7 +1230,7 @@ async function save(version?: number): Promise<void> {
     const plan = await putFloorPlan(toPayload(), version);
     applyPlan(plan, await getRooms());
     await refreshCameras();
-    toast.add({ severity: 'success', detail: t('views.floorplan.saved'), life: 3000 });
+    toast.add({ severity: 'success', detail: t('floorplan.page.saved'), life: 3000 });
   } catch (error: any) {
     conflict = error?.response?.status === 409;
     toast.add({ severity: 'error', detail: extractErrorMessage(error), life: 5000 });
@@ -1241,7 +1241,7 @@ async function save(version?: number): Promise<void> {
 }
 
 function markStale(cause: 'plan' | 'rooms', notify: boolean): void {
-  if (!stale.value && notify) toast.add({ severity: 'warn', detail: t('views.floorplan.changed_elsewhere'), life: 5000 });
+  if (!stale.value && notify) toast.add({ severity: 'warn', detail: t('floorplan.conflict.changed_elsewhere'), life: 5000 });
   if (stale.value !== 'rooms') stale.value = cause;
 }
 
@@ -1384,9 +1384,9 @@ onBeforeRouteLeave((to) => {
 
   dialog.openTextDialog({
     data: {
-      title: t('views.floorplan.unsaved_title'),
-      contentText: t('views.floorplan.unsaved_message'),
-      confirmText: t('views.floorplan.discard'),
+      title: t('floorplan.conflict.unsaved_title'),
+      contentText: t('floorplan.conflict.unsaved_message'),
+      confirmText: t('common.action.discard'),
       confirmButtonProps: { severity: 'danger' },
     },
     onConfirm: async () => {

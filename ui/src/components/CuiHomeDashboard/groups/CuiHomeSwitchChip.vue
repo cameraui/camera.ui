@@ -5,7 +5,7 @@
     :on
     :color
     :tail
-    :tail-label="inUse ? t('components.sensor_tile.in_use') : undefined"
+    :tail-label="inUse ? t('sensor_states.outlet.in_use') : undefined"
     :disabled
     @toggle="toggle"
   />

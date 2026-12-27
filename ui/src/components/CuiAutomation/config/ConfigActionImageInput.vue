@@ -1,21 +1,21 @@
 <template>
   <div class="flex flex-col gap-4">
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.image_source') }}</label>
+      <label class="cui-label">{{ t('automation_actions.image.source') }}</label>
       <div class="flex gap-2">
         <VariableInput
           :model-value="data.source"
           :node-id="nodeId"
-          :placeholder="t('components.automation_nodes.image_source_placeholder')"
+          :placeholder="t('automation_actions.image.source_placeholder')"
           class="flex-1"
           @update:model-value="update('source', $event)"
         />
-        <Button v-tooltip.top="t('components.automation_nodes.image_upload')" severity="secondary" outlined class="shrink-0 h-[42px] w-[42px] p-0" @click="triggerUpload">
+        <Button v-tooltip.top="t('automations.step.upload_image')" severity="secondary" outlined class="shrink-0 h-[42px] w-[42px] p-0" @click="triggerUpload">
           <template #icon><i-mdi:upload class="w-4 h-4" /></template>
         </Button>
         <input ref="fileInput" type="file" accept="image/*" class="hidden" @change="onFileSelected" />
       </div>
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('components.automation_nodes.image_source_hint') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_actions.image.source_hint') }}</Message>
     </div>
 
     <div v-if="previewUrl" class="rounded-lg overflow-hidden border-[1px] border-color bg-black">
@@ -23,25 +23,25 @@
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.variable_name') }}</label>
+      <label class="cui-label">{{ t('automations.step.variable_name') }}</label>
       <InputText :model-value="data.variableName" placeholder="image" @update:model-value="update('variableName', $event)" />
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('components.automation_nodes.image_variable_hint') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_actions.image.variable_hint') }}</Message>
     </div>
 
     <Divider />
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.image_width') }}</label>
+      <label class="cui-label">{{ t('common.field.width') }}</label>
       <InputNumber :model-value="data.resizeWidth ?? 0" :min="0" :max="7680" class="w-full" @update:model-value="update('resizeWidth', $event)" />
     </div>
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.image_height') }}</label>
+      <label class="cui-label">{{ t('common.field.height') }}</label>
       <InputNumber :model-value="data.resizeHeight ?? 0" :min="0" :max="4320" class="w-full" @update:model-value="update('resizeHeight', $event)" />
     </div>
-    <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('components.automation_nodes.image_resize_hint') }}</Message>
+    <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_actions.image.resize_hint') }}</Message>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.image_output_format') }}</label>
+      <label class="cui-label">{{ t('automation_actions.image.output_format') }}</label>
       <Select
         :model-value="data.outputFormat ?? 'jpeg'"
         :options="formatOptions"

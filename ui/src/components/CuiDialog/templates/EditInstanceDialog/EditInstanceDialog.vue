@@ -1,31 +1,31 @@
 <template>
   <div class="flex flex-col gap-6 w-full">
     <div class="flex flex-col field-gap">
-      <label for="instanceName" class="cui-label">{{ $t('views.settings.instances.name') }}</label>
-      <InputText id="instanceName" v-model="name" :placeholder="$t('views.settings.instances.name')" class="w-full" autofocus />
+      <label for="instanceName" class="cui-label">{{ $t('common.field.name') }}</label>
+      <InputText id="instanceName" v-model="name" :placeholder="$t('common.field.name')" class="w-full" autofocus />
     </div>
     <div class="flex flex-col field-gap">
-      <label for="instanceUrl" class="cui-label">{{ $t('views.settings.instances.url') }}</label>
-      <InputText v-if="isAddMode" id="instanceUrl" v-model="url" :placeholder="$t('views.settings.instances.url_placeholder')" class="w-full" />
+      <label for="instanceUrl" class="cui-label">{{ $t('common.field.url') }}</label>
+      <InputText v-if="isAddMode" id="instanceUrl" v-model="url" :placeholder="$t('servers.edit.url_placeholder')" class="w-full" />
       <InputText v-else id="instanceUrl" :model-value="currentUrl" class="w-full" readonly />
     </div>
     <div class="flex flex-col field-gap">
-      <label for="credUsername" class="cui-label">{{ $t('views.settings.instances.credentials_username') }}</label>
+      <label for="credUsername" class="cui-label">{{ $t('common.field.username') }}</label>
       <InputText
         id="credUsername"
         v-model="credUsername"
-        :placeholder="hasExistingCredentials ? $t('views.settings.instances.credentials_unchanged') : $t('views.settings.instances.credentials_username')"
+        :placeholder="hasExistingCredentials ? $t('servers.edit.credentials_unchanged') : $t('common.field.username')"
         class="w-full"
         autocomplete="off"
       />
     </div>
     <div class="flex flex-col field-gap">
-      <label for="credPassword" class="cui-label">{{ $t('views.settings.instances.credentials_password') }}</label>
+      <label for="credPassword" class="cui-label">{{ $t('common.field.password') }}</label>
       <InputText
         id="credPassword"
         v-model="credPassword"
         type="password"
-        :placeholder="hasExistingCredentials ? $t('views.settings.instances.credentials_unchanged') : $t('views.settings.instances.credentials_password')"
+        :placeholder="hasExistingCredentials ? $t('servers.edit.credentials_unchanged') : $t('common.field.password')"
         class="w-full"
         autocomplete="new-password"
       />
@@ -62,7 +62,7 @@ defineExpose<CustomDialogComponent>({
 
       const trimmedUsername = credUsername.value.trim();
       if (!trimmedUsername || !credPassword.value) {
-        toast.add({ severity: 'warn', detail: t('views.settings.instances.credentials_required'), life: 3000 });
+        toast.add({ severity: 'warn', detail: t('servers.edit.credentials_required'), life: 3000 });
         return null;
       }
 

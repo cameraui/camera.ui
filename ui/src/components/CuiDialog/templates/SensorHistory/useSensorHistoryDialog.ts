@@ -16,7 +16,7 @@ export function useSensorHistoryDialog() {
   return function openSensorHistory({ id, name, type, propertySpecs }: SensorHistoryTarget) {
     dialog.openComponentDialog(SensorHistoryDialog, {
       data: {
-        title: `${name} · ${t('views.sensors.history')}`,
+        title: `${name} · ${t('common.section.history')}`,
         hideConfirmButton: true,
         contentProps: { sensorId: id, sensorType: type, propertySpecs },
       },

@@ -1,7 +1,7 @@
 <template>
   <div>
     <CuiTopbarSlot position="center">
-      <span class="font-semibold text-xl truncate">{{ $t('views.recordings.title') }}</span>
+      <span class="font-semibold text-xl truncate">{{ $t('common.noun.recordings') }}</span>
     </CuiTopbarSlot>
 
     <DefineFilterButton>
@@ -65,7 +65,7 @@
     >
       <div v-if="imageDrags > 0" class="image-drop-overlay">
         <i-tabler:photo-search class="w-10 h-10" />
-        <span class="text-sm font-semibold">{{ $t('views.recordings.image_drop_overlay') }}</span>
+        <span class="text-sm font-semibold">{{ $t('search.picture.drop_now') }}</span>
       </div>
 
       <div class="w-full h-full relative">
@@ -74,11 +74,11 @@
             <FilterButton v-if="!xlBreakpoint" />
 
             <h1 class="page-title !m-0 recordings-header__title">
-              {{ $t('views.recordings.title') }}
+              {{ $t('common.noun.recordings') }}
             </h1>
 
             <Button
-              v-tooltip.bottom="{ value: $t('views.recordings.view_options') }"
+              v-tooltip.bottom="{ value: $t('recordings.filter.view_options') }"
               severity="secondary"
               text
               rounded
@@ -175,7 +175,7 @@
               v-if="loadFailed && !eventsUnavailable && !isSimilarActive && !filterNeedsLicense"
               severity="secondary"
               class="cui-button-medium"
-              :label="$t('views.recordings.load_failed_retry')"
+              :label="$t('common.action.retry')"
               @click="reloadEvents"
             />
           </CuiEmptyState>
@@ -200,10 +200,10 @@
         :disabled="reindexStatus?.running"
         :label="
           reindexChecking
-            ? $t('views.recordings.reindex.checking')
+            ? $t('search.index.checking')
             : reindexStatus?.running
-              ? $t('views.recordings.reindex.progress', { done: reindexStatus.done, total: reindexStatus.total })
-              : $t('views.recordings.reindex.button')
+              ? $t('search.index.progress', { done: reindexStatus.done, total: reindexStatus.total })
+              : $t('search.index.title')
         "
         @click="openReindexDialog"
       >
@@ -219,21 +219,21 @@
         v-if="selectionMode || (isAdmin && selectableCards.length && !isSimilarActive)"
         v-model:open="selectionMode"
         :count="selectedIds.size"
-        :label="$t('views.recordings.select')"
-        :close-label="$t('components.form.tooltip.cancel_selection')"
+        :label="$t('recordings.page.select_events')"
+        :close-label="$t('common.action.cancel_selection')"
         @select-all="!allSelected && toggleSelectAll()"
         @delete="selectedIds.size && confirmBulkDelete()"
       >
         <CuiFloatingButton
           v-if="selectedIds.size"
-          :tooltip-props="{ value: $t('components.form.tooltip.delete_selected') }"
+          :tooltip-props="{ value: $t('common.action.delete_selected') }"
           :button-props="{ severity: 'danger', disabled: bulkBusy }"
           :icon="TrashIcon"
           :icon-props="{ width: '100%', height: '100%' }"
           @click="confirmBulkDelete"
         />
         <CuiFloatingButton
-          :tooltip-props="{ value: allSelected ? $t('components.form.tooltip.deselect_all') : $t('components.form.tooltip.select_all') }"
+          :tooltip-props="{ value: allSelected ? $t('common.action.deselect_all') : $t('common.action.select_all') }"
           :button-props="{ severity: allSelected ? 'primary' : 'secondary' }"
           :icon="SelectAllIcon"
           :icon-props="{ width: '100%', height: '100%' }"
@@ -241,7 +241,7 @@
         />
       </CuiFabMenu>
       <CuiFloatingButton
-        :tooltip-props="{ value: $t('views.recordings.export.title') }"
+        :tooltip-props="{ value: $t('recordings.export.title') }"
         :button-props="{ class: 'text-white' }"
         :icon="DownloadIcon"
         :icon-props="{ width: '100%', height: '100%' }"
@@ -576,12 +576,12 @@ const showEmptyState = computed(() => {
 });
 
 const emptyState = computed<CuiEmptyStateProps>(() => {
-  if (isSimilarActive.value) return { title: t('views.recordings.similar_empty'), hint: t('views.recordings.similar_empty_hint') };
-  if (filterNeedsLicense.value) return { title: t('views.recordings.no_recordings'), hint: t('views.recordings.vehicle_filter_license') };
-  if (eventsUnavailable.value) return { title: t('views.recordings.recordings_unavailable'), hint: t('views.recordings.recordings_unavailable_hint') };
+  if (isSimilarActive.value) return { title: t('search.similar.empty'), hint: t('search.similar.empty_hint') };
+  if (filterNeedsLicense.value) return { title: t('recordings.page.empty'), hint: t('search.vehicle.license_required') };
+  if (eventsUnavailable.value) return { title: t('recordings.page.unavailable'), hint: t('recordings.page.plugin_not_running') };
   // a query that failed says nothing about what is recorded
-  if (loadFailed.value) return { title: t('views.recordings.load_failed'), hint: t('views.recordings.load_failed_hint') };
-  return { title: t('views.recordings.no_recordings'), hint: t(filtersActive.value ? 'views.recordings.no_matches_hint' : 'views.recordings.no_recordings_hint') };
+  if (loadFailed.value) return { title: t('recordings.page.load_failed'), hint: t('recordings.page.load_failed_hint') };
+  return { title: t('recordings.page.empty'), hint: t(filtersActive.value ? 'recordings.page.no_matches_hint' : 'recordings.page.empty_hint') };
 });
 
 const displayEvents = computed(() => {
@@ -694,9 +694,9 @@ function confirmBulkDelete() {
 
   dialog.openTextDialog({
     data: {
-      title: t('components.dialog.title.confirm'),
-      contentText: t('views.recordings.delete_selected_confirm', { count: ids.length }),
-      confirmText: t('components.form.button.remove'),
+      title: t('common.message.confirm'),
+      contentText: t('recordings.delete.events_confirm', { count: ids.length }),
+      confirmText: t('common.action.delete'),
       confirmButtonProps: {
         severity: 'danger',
       },
@@ -706,7 +706,7 @@ function confirmBulkDelete() {
       try {
         await deleteEvents(ids);
         exitSelectionMode();
-        toast.add({ severity: 'success', detail: t('views.recordings.delete_selected_done', { count: ids.length }), life: 5000 });
+        toast.add({ severity: 'success', detail: t('recordings.delete.events_deleted', { count: ids.length }), life: 5000 });
       } catch (error: any) {
         toast.add({ severity: 'error', detail: error?.message ?? String(error), life: 5000 });
       } finally {
@@ -719,8 +719,8 @@ function confirmBulkDelete() {
 const viewMenuItems = computed<MenuItem[]>(() => [
   {
     key: 'ungroup',
-    label: t('views.recordings.ungroup'),
-    description: t('views.recordings.ungroup_hint'),
+    label: t('recordings.filter.ungroup'),
+    description: t('recordings.filter.ungroup_hint'),
     toggle: true,
     toggleState: ungrouped.value,
     onClick: () => {
@@ -731,8 +731,8 @@ const viewMenuItems = computed<MenuItem[]>(() => [
   },
   {
     key: 'onlyWithRecordings',
-    label: t('views.recordings.only_with_recordings'),
-    description: t('views.recordings.only_with_recordings_hint'),
+    label: t('recordings.filter.only_with_recordings'),
+    description: t('recordings.filter.only_with_recordings_hint'),
     toggle: true,
     toggleState: filters.value.onlyWithRecordings,
     onClick: () => {
@@ -743,8 +743,8 @@ const viewMenuItems = computed<MenuItem[]>(() => [
     ? [
         {
           key: 'favoritesOnly',
-          label: t('views.recordings.favorites_only'),
-          description: t('views.recordings.favorites_hint'),
+          label: t('recordings.filter.favorites_only'),
+          description: t('recordings.filter.favorites_only_hint'),
           toggle: true,
           toggleState: filters.value.favoritesOnly,
           onClick: () => {
@@ -758,9 +758,9 @@ const viewMenuItems = computed<MenuItem[]>(() => [
 function openReindexDialog(): void {
   dialog.openComponentDialog(ClipReindexDialog, {
     data: {
-      title: t('views.recordings.reindex.title'),
+      title: t('search.index.title'),
       contentProps: {},
-      confirmText: t('views.recordings.reindex.start'),
+      confirmText: t('search.index.start'),
     },
   });
 }
@@ -768,12 +768,12 @@ function openReindexDialog(): void {
 function openExportDialog(): void {
   dialog.openComponentDialog(ExportRecordings, {
     data: {
-      title: t('views.recordings.export.title'),
+      title: t('recordings.export.title'),
       contentProps: {
         cameras: availableCameras.value,
         preselect: filters.value.cameraIds?.length ? filters.value.cameraIds : [],
       },
-      confirmText: t('views.recordings.export.confirm'),
+      confirmText: t('recordings.export.action'),
     },
   });
 }
@@ -814,7 +814,7 @@ async function onAssistantSearch(text: string): Promise<void> {
     else clearSemantic();
     assistantNote.value = result.note;
   } catch (error: any) {
-    toast.add({ severity: 'error', detail: error?.response?.data?.message ?? t('views.recordings.assistant_search_failed'), life: 5000 });
+    toast.add({ severity: 'error', detail: error?.response?.data?.message ?? t('search.text.assistant_failed'), life: 5000 });
   } finally {
     assistantSearching.value = false;
   }
@@ -891,7 +891,7 @@ function openTraceDialog(event: RecordedEvent, atMs?: number): void {
 function openImageSearch(image: File): void {
   dialog.openComponentDialog<SimilarImageSearchProps>(SimilarImageSearchDialog, {
     data: {
-      title: t('components.similar.image_search_title'),
+      title: t('search.picture.title'),
       hideConfirmButton: true,
       contentProps: { image },
     },

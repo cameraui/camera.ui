@@ -3,7 +3,7 @@
     v-if="sensor && open"
     type="button"
     class="cui-press-dim home-member-icon"
-    :aria-label="label ?? t('views.home_dashboard.show_sensor', { name: sensor.displayName.value })"
+    :aria-label="label ?? t('home.page.show_device', { name: sensor.displayName.value })"
     @click="open(sensor, $event)"
   >
     <slot />

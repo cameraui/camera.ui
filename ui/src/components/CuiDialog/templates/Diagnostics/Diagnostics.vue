@@ -4,17 +4,11 @@
       <ProgressSpinner v-if="running" class="w-6 h-6 m-0 shrink-0" stroke-width="5" />
       <component :is="summaryIcon.icon" v-else class="w-6 h-6 shrink-0" :class="summaryIcon.color" />
       <span class="text-base font-semibold text-color min-w-0">{{ summary }}</span>
-      <Button
-        v-if="status?.text"
-        severity="secondary"
-        class="cui-button-medium ml-auto shrink-0"
-        :label="$t('components.form.button.download')"
-        @click="downloadReport"
-      />
+      <Button v-if="status?.text" severity="secondary" class="cui-button-medium ml-auto shrink-0" :label="$t('common.action.download')" @click="downloadReport" />
     </div>
 
     <div v-if="serverGroups.length" class="flex flex-col gap-2">
-      <span class="section-chip">{{ $t('components.diagnostics.server') }}</span>
+      <span class="section-chip">{{ $t('common.noun.server') }}</span>
       <Accordion v-model:value="opened" multiple>
         <AccordionPanel v-for="group in serverGroups" :key="group.id" :value="group.id" :disabled="group.running">
           <AccordionHeader class="px-0">
@@ -31,7 +25,7 @@
     </div>
 
     <div class="flex flex-col gap-2">
-      <span class="section-chip">{{ $t('components.diagnostics.this_device') }}</span>
+      <span class="section-chip">{{ $t('common.field.this_device') }}</span>
       <Accordion v-model:value="opened" multiple>
         <AccordionPanel value="device">
           <AccordionHeader class="px-0">
@@ -42,11 +36,11 @@
           </AccordionHeader>
           <AccordionContent :pt="{ content: { class: 'px-0' } }">
             <div class="flex flex-col gap-5">
-              <span class="text-sm text-color">{{ $t('components.diagnostics.device.info') }}</span>
+              <span class="text-sm text-color">{{ $t('diagnostics.device.description') }}</span>
               <Button
                 severity="secondary"
                 class="cui-button-medium self-start"
-                :label="$t('components.diagnostics.device.start')"
+                :label="$t('diagnostics.device.start')"
                 :loading="deviceRunning"
                 @click="runDeviceCheck"
               />
@@ -64,20 +58,20 @@
           </AccordionHeader>
           <AccordionContent :pt="{ content: { class: 'px-0' } }">
             <div class="flex flex-col gap-5">
-              <span class="text-sm text-color">{{ $t('components.diagnostics.live.info') }}</span>
+              <span class="text-sm text-color">{{ $t('diagnostics.live.description') }}</span>
               <div class="flex flex-col sm:flex-row gap-3">
                 <Select
                   v-model="liveCamera"
                   class="flex-1 min-w-0"
                   :options="cameraOptions"
                   option-label="name"
-                  :placeholder="$t('components.diagnostics.live.camera')"
+                  :placeholder="$t('common.noun.camera')"
                   :disabled="liveRunning"
                 />
                 <Button
                   severity="secondary"
                   class="cui-button-medium shrink-0"
-                  :label="$t('components.diagnostics.live.start')"
+                  :label="$t('diagnostics.live.start')"
                   :loading="liveRunning"
                   :disabled="!liveCamera"
                   @click="runLiveTest"
@@ -105,11 +99,13 @@ import { copyToClipboard } from '@/common/utils.js';
 import { checkDevice } from '@/utils/deviceCheck.js';
 import DiagnosticsBadge from './DiagnosticsBadge.vue';
 import DiagnosticsSteps from './DiagnosticsSteps.vue';
+import { interfaceWording, reportWording } from './wording.js';
 
 import type { LiveViewTestResult, LiveViewVerdict } from '@camera.ui/browser';
 import type { CheckStatus, DiagnosticCheck, DiagnosticStatus, LanguageAbbreviations } from '@shared/types';
 import type { DeviceCheck } from '@/utils/deviceCheck.js';
 import type { DiagnosticGroup } from './types.js';
+import type { Wording } from './wording.js';
 
 interface LiveCamera {
   name: string;
@@ -157,20 +153,20 @@ const serverGroups = computed<DiagnosticGroup[]>(() =>
 
 const deviceGroup = computed<DiagnosticGroup>(() => ({
   id: 'device',
-  title: t('components.diagnostics.device.title'),
+  title: t('diagnostics.device.title'),
   running: deviceRunning.value,
   steps: deviceTexts(deviceResult.value).map(toStep),
 }));
 
 const liveGroup = computed<DiagnosticGroup>(() => ({
   id: 'live',
-  title: t('components.diagnostics.live.title'),
+  title: t('diagnostics.live.title'),
   running: liveRunning.value,
   steps: liveResult.value
     ? [
         {
           status: liveStatus(liveResult.value),
-          label: t(`components.diagnostics.live.verdict_${liveResult.value.verdict}`),
+          label: t(`diagnostics.live.verdict_${liveResult.value.verdict}`),
           lines: liveDetails(liveResult.value),
           hint: liveHint(liveResult.value),
         },
@@ -179,17 +175,14 @@ const liveGroup = computed<DiagnosticGroup>(() => ({
 }));
 
 const summary = computed(() => {
-  if (failed.value) return t('components.diagnostics.failed');
+  if (failed.value) return t('diagnostics.test.failed');
   if (running.value) {
     const done = serverGroups.value.filter((group) => !group.running).length;
-    return t('components.diagnostics.running', { done, total: serverGroups.value.length });
+    return t('diagnostics.test.running', { done, total: serverGroups.value.length });
   }
   const { errors = 0, warnings = 0 } = report.value ?? {};
-  const found = [
-    ...(errors ? [t('components.diagnostics.badge_errors', { count: errors }, errors)] : []),
-    ...(warnings ? [t('components.diagnostics.badge_warnings', { count: warnings }, warnings)] : []),
-  ];
-  return found.length ? found.join(', ') : t('components.diagnostics.no_problems');
+  const found = [...(errors ? [t('diagnostics.test.errors', { count: errors })] : []), ...(warnings ? [t('diagnostics.test.warnings', { count: warnings })] : [])];
+  return found.length ? found.join(', ') : t('diagnostics.test.no_problems');
 });
 
 const summaryIcon = computed(() => {
@@ -245,9 +238,13 @@ async function runDeviceCheck(): Promise<void> {
   }
 }
 
-function deviceTexts(checks: DeviceCheck[], language = locale.value): DiagnosticCheck[] {
-  const text = (key: string, params: Record<string, string> = {}) => t(`components.diagnostics.device.${key}`, params, { locale: language });
-  return checks.map(({ id, status, value, params, hint }) => ({ label: text(id), status, value: text(value, params), hint: hint && text(hint) }));
+function deviceTexts(checks: DeviceCheck[], { text }: Wording = interfaceWording): DiagnosticCheck[] {
+  return checks.map(({ id, status, value, params, hint }) => ({
+    label: text(`diagnostics.device.${id}`),
+    status,
+    value: text(`diagnostics.device.${value}`, params),
+    hint: hint && text(`diagnostics.device.${hint}`),
+  }));
 }
 
 function liveStatus({ verdict }: LiveViewTestResult): CheckStatus {
@@ -255,48 +252,52 @@ function liveStatus({ verdict }: LiveViewTestResult): CheckStatus {
   return verdict === 'tcp_only' ? 'warning' : 'error';
 }
 
-function liveDetails(result: LiveViewTestResult, language = locale.value): string[] {
+function liveDetails(result: LiveViewTestResult, { text, number, list }: Wording = interfaceWording): string[] {
   if (NO_ROUTE_TRIED.has(result.verdict)) return [];
 
-  const text = (key: string, params: Record<string, unknown> = {}) => t(`components.diagnostics.live.${key}`, params, { locale: language });
-  const kinds = (list: LiveViewTestResult['viewer']) => (list.length ? list.map((kind) => text(`kind_${kind}`)).join(', ') : text('kind_none'));
+  const kinds = (addresses: LiveViewTestResult['viewer']) =>
+    addresses.length ? list(addresses.map((kind) => text(`diagnostics.live.address_${kind}`))) : text('diagnostics.live.address_none');
 
-  const lines = [text('viewer', { kinds: kinds(result.viewer) }), text('server', { kinds: kinds(result.server) })];
-  const route = [result.route && text(`kind_${result.route}`), result.protocol?.toUpperCase()].filter(Boolean).join(', ');
-  if (route) lines.push(text('route', { route }));
-  if (result.connectMs !== undefined) lines.push(text('connected', { ms: result.connectMs }));
-  if (result.pictureMs !== undefined) lines.push(text('picture', { ms: result.pictureMs, codec: result.codec ?? '?', loss: result.lossPercent ?? 0 }));
+  const lines = [text('diagnostics.live.viewer_addresses', { kinds: kinds(result.viewer) }), text('diagnostics.live.server_addresses', { kinds: kinds(result.server) })];
+  const route = [result.route && text(`diagnostics.live.address_${result.route}`), result.protocol?.toUpperCase()].filter(Boolean).join(', ');
+  if (route) lines.push(text('diagnostics.live.route', { route }));
+  if (result.connectMs !== undefined) lines.push(text('diagnostics.live.connected_after', { ms: number(result.connectMs) }));
+  if (result.pictureMs !== undefined) {
+    const loss = number((result.lossPercent ?? 0) / 100, { style: 'percent', maximumFractionDigits: 1 });
+    lines.push(text('diagnostics.live.picture_after', { ms: number(result.pictureMs), codec: result.codec ?? '?', loss }));
+  }
   return lines;
 }
 
-function liveHint(result: LiveViewTestResult, language = locale.value): string | undefined {
-  let key: string = result.verdict;
-  if (key === 'ok') return undefined;
-  if (key === 'no_route' && !result.server.length) key = 'no_address';
-  else if (key === 'no_route' && result.server.includes('relay')) key = 'blocked';
-  return t(`components.diagnostics.live.hint_${key}`, {}, { locale: language });
+function liveHint({ verdict, server }: LiveViewTestResult, { text }: Wording = interfaceWording): string | undefined {
+  if (verdict === 'ok') return undefined;
+  if (verdict === 'no_route' && !server.length) return text('diagnostics.live.no_address_hint');
+  if (verdict === 'no_route' && server.includes('relay')) return text('diagnostics.live.blocked_hint');
+  return text(`diagnostics.live.${verdict}_hint`);
 }
 
 function shareText(): string {
   const parts = [status.value?.text ?? ''];
 
   if (deviceResult.value.length) {
-    const lines = deviceTexts(deviceResult.value, 'en').flatMap(({ label, status, value, hint }) => [`[${status}] ${label}: ${value}`, ...(hint ? [`> ${hint}`] : [])]);
+    const lines = deviceTexts(deviceResult.value, reportWording).flatMap(({ label, status, value, hint }) => [
+      `[${status}] ${label}: ${value}`,
+      ...(hint ? [`> ${hint}`] : []),
+    ]);
     parts.push(shareSection('device', [...lines, navigator.userAgent]));
   }
 
   const result = liveResult.value;
   if (result) {
-    const hint = liveHint(result, 'en');
-    const verdict = t(`components.diagnostics.live.verdict_${result.verdict}`, {}, { locale: 'en' });
-    parts.push(shareSection('live', [verdict, ...liveDetails(result, 'en'), navigator.userAgent, ...(hint ? [`> ${hint}`] : [])]));
+    const hint = liveHint(result, reportWording);
+    const verdict = reportWording.text(`diagnostics.live.verdict_${result.verdict}`);
+    parts.push(shareSection('live', [verdict, ...liveDetails(result, reportWording), navigator.userAgent, ...(hint ? [`> ${hint}`] : [])]));
   }
   return parts.join('\n');
 }
 
 function shareSection(area: 'device' | 'live', lines: string[]): string {
-  const text = (key: string) => t(`components.diagnostics.${key}`, {}, { locale: 'en' });
-  return `${text('this_device')}: ${text(`${area}.title`)}\n${lines.map((line) => `  ${line}`).join('\n')}\n`;
+  return `This device: ${reportWording.text(`diagnostics.${area}.title`)}\n${lines.map((line) => `  ${line}`).join('\n')}\n`;
 }
 
 async function downloadReport(): Promise<void> {
@@ -307,7 +308,7 @@ async function onConfirm(): Promise<null> {
   const copied = await copyToClipboard(shareText());
   toast.add({
     severity: copied ? 'success' : 'error',
-    detail: copied ? t('components.diagnostics.copied') : t('components.diagnostics.copy_failed'),
+    detail: copied ? t('diagnostics.test.report_copied') : t('diagnostics.test.copy_failed'),
     life: 3000,
   });
   return null;

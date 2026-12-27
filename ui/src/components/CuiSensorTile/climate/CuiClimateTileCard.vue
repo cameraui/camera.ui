@@ -3,7 +3,7 @@
     ref="cardRef"
     :icon
     :title="name"
-    :caption="dragging ? t('components.sensor_tile.target') : stateText"
+    :caption="dragging ? t('sensor_controls.tile.target') : stateText"
     :value="cardValue"
     :color
     :active="!isOff"

@@ -1,3 +1,5 @@
+import { formatUnit } from '@/common/format.js';
+
 import type { ReactiveSensor } from '@camera.ui/browser';
 import type { Component, MaybeRefOrGetter } from 'vue';
 
@@ -59,18 +61,13 @@ export function matrixRows(height: number): number {
 }
 
 export function useDuration() {
-  const { locale } = useI18n();
   const now = useNow({ scheduler: (tick) => useIntervalFn(tick, 30_000) });
 
   function duration(since: number): string {
     const minutes = Math.max(1, Math.floor((now.value.getTime() - since) / MINUTE));
-    if (minutes < 60) return inUnit(minutes, 'minute');
-    if (minutes < 24 * 60) return inUnit(Math.floor(minutes / 60), 'hour');
-    return inUnit(Math.floor(minutes / (24 * 60)), 'day');
-  }
-
-  function inUnit(value: number, unit: string): string {
-    return new Intl.NumberFormat(locale.value, { style: 'unit', unit, unitDisplay: 'short' }).format(value);
+    if (minutes < 60) return formatUnit(minutes, 'minute');
+    if (minutes < 24 * 60) return formatUnit(Math.floor(minutes / 60), 'hour');
+    return formatUnit(Math.floor(minutes / (24 * 60)), 'day');
   }
 
   return { duration };

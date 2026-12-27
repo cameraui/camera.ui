@@ -2,21 +2,21 @@
   <div class="flex flex-col gap-4">
     <div v-for="(entry, index) in data.variables" :key="index" class="flex flex-col gap-2">
       <div class="flex items-center justify-between">
-        <span class="text-xs font-medium text-muted">{{ t('components.automation_nodes.variable') }} #{{ index + 1 }}</span>
+        <span class="text-xs font-medium text-muted">{{ t('automations.step.variable') }} #{{ index + 1 }}</span>
         <Button severity="danger" text rounded class="cui-icon-sm" @click="removeEntry(index)">
           <template #icon><i-mdi:close width="100%" height="100%" /></template>
         </Button>
       </div>
       <div class="flex flex-col field-gap">
-        <label class="cui-label">{{ t('components.automation_nodes.output_label') }}</label>
+        <label class="cui-label">{{ t('automation_actions.output.label') }}</label>
         <InputText
           :model-value="entry.label"
-          :placeholder="t('components.automation_nodes.output_label_placeholder')"
+          :placeholder="t('automation_actions.output.label_placeholder')"
           @update:model-value="updateEntry(index, 'label', String($event ?? ''))"
         />
       </div>
       <div class="flex flex-col field-gap">
-        <label class="cui-label">{{ t('components.automation_nodes.condition_value') }}</label>
+        <label class="cui-label">{{ t('common.field.value') }}</label>
         <VariableInput
           :model-value="entry.value"
           :node-id="nodeId"
@@ -27,8 +27,8 @@
       <Divider v-if="index < data.variables.length - 1" />
     </div>
 
-    <Button severity="secondary" outlined class="cui-button-small" :label="t('components.automation_nodes.output_add')" @click="addEntry" />
-    <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('components.automation_nodes.output_hint') }}</Message>
+    <Button severity="secondary" outlined class="cui-button-small" :label="t('automation_actions.output.add')" @click="addEntry" />
+    <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_actions.output.hint') }}</Message>
   </div>
 </template>
 

@@ -1,5 +1,6 @@
 import { MediaPlayerCommand, MediaPlayerProperty, MediaPlayerState, SensorType } from '@camera.ui/sdk';
 
+import { formatList } from '@/common/format.js';
 import { sensorOffers, sensorPropertySpec, sensorToneColor } from '@/common/sensorDisplay.js';
 import { fromRatio, sensorRange, toRatio } from '@/components/CuiSensorTile/range.js';
 
@@ -50,14 +51,14 @@ export function useMediaGroup(players: () => ReactiveSensor[]) {
   const muted = computed(() => volumeTargets.value.length > 0 && volumeTargets.value.every((player) => player.getProperty(MediaPlayerProperty.Muted) === true));
 
   const stateText = computed(() => {
-    if (!online.value.length) return t('connection.offline');
-    if (playing.value.length) return t('views.home_dashboard.groups.media.playing', { names: playing.value.map((player) => player.displayName.value).join(', ') });
+    if (!online.value.length) return t('common.state.offline');
+    if (playing.value.length) return t('home_groups.media.playing', { names: formatList(playing.value.map((player) => player.displayName.value)) });
     const first = paused.value[0] ?? awake.value[0];
-    return first ? stateWord(first) : t('views.home_dashboard.groups.media.off');
+    return first ? stateWord(first) : t('home_groups.media.all_off');
   });
   const hero = computed(() => {
     if (main.value) return nowPlaying(main.value) ?? stateWord(main.value);
-    return awake.value.length ? stateWord(awake.value[0]) : t('components.sensor_state.off');
+    return awake.value.length ? stateWord(awake.value[0]) : t('sensor_states.mediaPlayer.off');
   });
   const heroNote = computed(() => (main.value && playerText(main.value, MediaPlayerProperty.Title) ? playerText(main.value, MediaPlayerProperty.Artist) : undefined));
 
@@ -81,8 +82,8 @@ export function useMediaGroup(players: () => ReactiveSensor[]) {
 
   function stateWord(player: ReactiveSensor): string {
     const state = playerState(player);
-    if (state) return t(`components.automation_nodes.mediaPlayer_state_${state}`);
-    return t(`components.sensor_state.${isAwake(player) ? 'on' : 'off'}`);
+    if (state) return t(`sensor_states.mediaPlayer.${state}`);
+    return t(`sensor_states.mediaPlayer.${isAwake(player) ? 'on' : 'off'}`);
   }
 
   return {

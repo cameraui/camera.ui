@@ -1,19 +1,19 @@
 <template>
   <div class="flex flex-col gap-4">
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.mqtt_topic') }}</label>
+      <label class="cui-label">{{ t('automations.step.mqtt_topic') }}</label>
       <VariableInput :model-value="data.topic" :node-id="nodeId" placeholder="home/notify/doorbell" @update:model-value="update('topic', $event)" />
     </div>
 
     <div v-if="recentTopics.length" class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.mqtt_recent_topics') }}</label>
+      <label class="cui-label">{{ t('automations.step.mqtt_recent_topics') }}</label>
       <div class="flex flex-wrap gap-1.5">
         <Button v-for="topic in recentTopics" :key="topic" severity="secondary" outlined size="small" :label="topic" class="font-mono" @click="update('topic', topic)" />
       </div>
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.mqtt_payload') }}</label>
+      <label class="cui-label">{{ t('automations.step.mqtt_payload') }}</label>
       <Textarea
         :model-value="data.payload"
         :placeholder="'{&quot;event&quot;: &quot;{{event.label}}&quot;}'"
@@ -24,7 +24,7 @@
       <VariableSuggestions :variables="availableVars" @select="insertVariable($event)" />
     </div>
 
-    <CuiToggleRow :label="t('components.automation_nodes.mqtt_retain')" :hint="t('components.automation_nodes.mqtt_retain_hint')">
+    <CuiToggleRow :label="t('automation_actions.mqtt.retain')" :hint="t('automation_actions.mqtt.retain_hint')">
       <ToggleSwitch :model-value="data.retain" @update:model-value="update('retain', $event)" />
     </CuiToggleRow>
   </div>

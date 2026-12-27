@@ -27,7 +27,7 @@
         severity="danger"
         size="small"
         class="cui-button-medium"
-        :label="t('components.sensor_tile.retry')"
+        :label="t('common.action.retry')"
         :disabled="!interactive"
         @click="retry"
       />
@@ -66,7 +66,7 @@ const icon = computed(() => sensorIcon(props.sensor.type, props.sensor));
 
 const { progress, holding, onKey } = useLockPress(dialEl, lock, () => interactive.value);
 
-const caption = computed(() => t(`components.sensor_tile.${wantsLocked.value ? 'hold_to_unlock' : 'tap_to_lock'}`));
+const caption = computed(() => t(`sensor_controls.lock.${wantsLocked.value ? 'hold_to_unlock' : 'tap_to_lock'}`));
 </script>
 
 <style scoped>

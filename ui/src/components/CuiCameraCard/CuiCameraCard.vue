@@ -45,20 +45,20 @@
         >
           <TransitionGroup name="fade">
             <div v-if="cameraDisabled && !nvrPlaybackVisible" key="disabled" class="absolute inset-0 bg-black flex items-center justify-center z-8 pointer-events-none">
-              <CuiMediaNotice :title="$t('views.camera.camera_disabled')" :hint="$t('views.camera.camera_disabled_hint')" :compact="!fullNotice">
+              <CuiMediaNotice :title="$t('cameras.state.disabled')" :hint="$t('cameras.state.disabled_hint')" :compact="!fullNotice">
                 <template #icon><i-fluent:video-off-32-filled /></template>
               </CuiMediaNotice>
             </div>
 
             <div v-if="isPrivate && !nvrPlaybackVisible" key="privacy" class="absolute inset-0 bg-black flex items-center justify-center z-5 pointer-events-none">
-              <CuiMediaNotice :title="privacyText" :hint="$t('components.player.privacy_hint')" :compact="!fullNotice">
+              <CuiMediaNotice :title="privacyText" :hint="$t('quick_actions.privacy.hint')" :compact="!fullNotice">
                 <template #icon><i-mdi:eye-off /></template>
                 <Button
                   v-if="hasPermission(undefined, 'admin')"
                   severity="secondary"
                   size="small"
                   class="dark-mode pointer-events-auto mt-2"
-                  :label="$t('components.player.privacy_off')"
+                  :label="$t('quick_actions.privacy.turn_off')"
                   :loading="privacySwitching"
                   @click.stop="setPrivacy(cameraName, false)"
                 />
@@ -70,7 +70,7 @@
               key="sleep"
               class="absolute inset-0 bg-black/80 flex items-center justify-center z-7 pointer-events-none"
             >
-              <CuiMediaNotice :title="$t('components.player.stream_paused')" :hint="$t('components.player.stream_paused_hint')" :compact="!fullNotice">
+              <CuiMediaNotice :title="$t('live.error.paused')" :hint="$t('live.error.paused_hint')" :compact="!fullNotice">
                 <template #icon><i-solar:moon-sleep-bold /></template>
               </CuiMediaNotice>
             </div>
@@ -81,9 +81,7 @@
               class="absolute inset-0 flex flex-col items-center justify-center z-6 pointer-events-none"
             >
               <ProgressSpinner class="w-[30px] h-[30px] m-0" :class="nvrPlaybackVisible ? 'nvr-spinner' : ''" stroke-width="5" />
-              <span v-if="reconnecting && !nvrPlaybackVisible && isFullPlayer" class="mt-3 text-white text-sm text-shadow"
-                >{{ $t('components.player.reconnecting') }}...</span
-              >
+              <span v-if="reconnecting && !nvrPlaybackVisible && isFullPlayer" class="mt-3 text-white text-sm text-shadow">{{ $t('live.error.reconnecting') }}</span>
             </div>
 
             <div v-if="infoText && !inStandby && !liveBlocked" key="info" class="absolute w-full flex justify-center z-6 mt-4 pointer-events-none">
@@ -123,7 +121,6 @@
                   :only-events="find?.keys.value"
                   :locks="embeddedLocks"
                   :overlay-class="cameraStream.isFullscreen.value ? 'timeline-overlay !z-0' : undefined"
-                  :locale-settings="timelineLocale"
                   :md-breakpoint="mdBreakpoint"
                   class="absolute bottom-0 left-0 w-full h-[200px] max-h-full"
                   card-class="h-full"
@@ -165,7 +162,7 @@
             <div v-if="showPtzToolbar" key="ptz" class="flex items-center gap-1 rounded-full bg-black/40 p-1">
               <Button
                 v-if="hasPtzHome"
-                v-tooltip.bottom="{ value: t('components.player.ptz_go_to_home') }"
+                v-tooltip.bottom="{ value: t('live.ptz.go_home') }"
                 class="dark-mode cui-icon-lg hover:bg-black/40 active:bg-black/60"
                 rounded
                 text
@@ -180,7 +177,7 @@
 
               <Button
                 v-if="hasPtzPresets"
-                v-tooltip.bottom="{ value: t('components.player.ptz_presets') }"
+                v-tooltip.bottom="{ value: t('live.ptz.presets') }"
                 class="dark-mode cui-icon-lg hover:bg-black/40 active:bg-black/60"
                 rounded
                 text
@@ -194,7 +191,7 @@
               </Button>
 
               <Button
-                v-tooltip.bottom="{ value: t('components.player.ptz') }"
+                v-tooltip.bottom="{ value: t('live.ptz.title') }"
                 class="dark-mode cui-icon-lg hover:bg-black/40 active:bg-black/60"
                 :class="{ 'bg-black/60': ptzState }"
                 rounded
@@ -226,13 +223,13 @@
             <i-mdi:cloud-arrow-right-outline
               v-if="streamPathIcon === 'relay'"
               key="relay"
-              v-tooltip.bottom="{ value: t('components.player.relay_connected') }"
+              v-tooltip.bottom="{ value: t('live.player.relay_connected') }"
               class="w-5 h-5 shrink-0 text-white/80 drop-shadow-md"
             />
             <i-material-symbols:info-outline
               v-else-if="streamPathIcon === 'relay-off'"
               key="relay-off"
-              v-tooltip.bottom="{ value: t('components.player.relay_off_hint') }"
+              v-tooltip.bottom="{ value: t('live.player.relay_suggestion') }"
               class="w-5 h-5 shrink-0 text-white/80 drop-shadow-md"
             />
           </TransitionGroup>
@@ -298,7 +295,7 @@
                     !liveResting &&
                     !liveBlocked
                   "
-                  v-tooltip.bottom="{ value: shortcutsEditMode ? t('components.player.finish_editing') : t('components.player.edit_shortcuts') }"
+                  v-tooltip.bottom="{ value: shortcutsEditMode ? t('live.shortcut.finish_editing') : t('live.shortcut.edit') }"
                   class="cui-card-top-start dark-mode pointer-events-auto absolute top-[10px] bg-black/20 hover:bg-black/40 active:bg-black/60"
                   :class="besideBackButton ? 'left-16' : 'left-4'"
                   rounded
@@ -357,7 +354,7 @@
                 <div v-if="findUnavailable" class="find-unavailable">
                   <span class="find-unavailable-pill">
                     <i-tabler:zoom-cancel class="w-4 h-4 shrink-0" />
-                    <span class="truncate">{{ $t('components.similar.no_object_detection') }}</span>
+                    <span class="truncate">{{ $t('search.picture.no_object_detection') }}</span>
                   </span>
                 </div>
               </div>
@@ -495,7 +492,7 @@
                 <div class="flex items-center gap-0.5 pointer-events-auto">
                   <Button
                     v-if="canFind && controlBarLayout.search.inline"
-                    v-tooltip.top="{ value: $t('components.similar.search') }"
+                    v-tooltip.top="{ value: $t('search.picture.find_object') }"
                     fluid
                     text
                     severity="contrast"
@@ -555,7 +552,7 @@
 
                   <Button
                     v-if="expandableCard && controlBarLayout.expand.inline && !tapsForExpand"
-                    v-tooltip.top="{ value: isExpanded ? $t('components.player.shrink') : $t('components.player.expand') }"
+                    v-tooltip.top="{ value: isExpanded ? $t('live.player.shrink') : $t('live.player.expand') }"
                     fluid
                     text
                     severity="contrast"
@@ -591,7 +588,7 @@
 
                   <Button
                     v-if="showOpenCameraButton"
-                    v-tooltip.top="{ value: $t('components.player.open_camera') }"
+                    v-tooltip.top="{ value: $t('cameras.page.open') }"
                     fluid
                     text
                     severity="contrast"
@@ -648,7 +645,7 @@
                     "
                   >
                     <i-tabler:zoom-scan class="w-[18px] h-[18px] shrink-0" />
-                    <span>{{ $t('components.similar.search') }}</span>
+                    <span>{{ $t('search.picture.find_object') }}</span>
                   </button>
 
                   <button
@@ -661,7 +658,7 @@
                     "
                   >
                     <i-mdi:rewind-30 class="w-[18px] h-[18px] shrink-0" />
-                    <span>{{ $t('components.player.rewind') }}</span>
+                    <span>{{ $t('live.player.rewind') }}</span>
                   </button>
 
                   <button
@@ -674,12 +671,12 @@
                     "
                   >
                     <i-mdi:fast-forward-30 class="w-[18px] h-[18px] shrink-0" />
-                    <span>{{ $t('components.player.fast_forward') }}</span>
+                    <span>{{ $t('live.player.fast_forward') }}</span>
                   </button>
 
                   <button v-if="controlBarLayout.speed.inMenu" :disabled="nvrMode === 'idle'" class="more-menu-item" @click="openSpeedFromMore($event)">
                     <i-mdi:speedometer class="w-[18px] h-[18px] shrink-0" />
-                    <span>{{ $t('components.player.speed') }} ({{ nvr?.speed.value ?? 1 }}×)</span>
+                    <span>{{ $t('live.player.speed', { speed: nvr?.speed.value ?? 1 }) }}</span>
                   </button>
 
                   <button
@@ -693,7 +690,7 @@
                   >
                     <i-heroicons:speaker-wave-16-solid v-if="speakerOn" class="w-[18px] h-[18px] shrink-0" />
                     <i-heroicons:speaker-x-mark-16-solid v-else class="w-[18px] h-[18px] shrink-0" />
-                    <span>{{ speakerOn ? $t('components.form.tooltip.mute') : $t('components.form.tooltip.unmute') }}</span>
+                    <span>{{ speakerOn ? $t('common.action.mute') : $t('common.action.unmute') }}</span>
                   </button>
 
                   <button
@@ -706,7 +703,7 @@
                   >
                     <i-eva:collapse-outline v-if="isExpanded" class="w-[18px] h-[18px] shrink-0" />
                     <i-eva:expand-outline v-else class="w-[18px] h-[18px] shrink-0" />
-                    <span>{{ isExpanded ? $t('components.player.shrink') : $t('components.player.expand') }}</span>
+                    <span>{{ isExpanded ? $t('live.player.shrink') : $t('live.player.expand') }}</span>
                   </button>
 
                   <button
@@ -720,7 +717,7 @@
                   >
                     <i-mage:microphone-fill v-if="micActive" class="w-[18px] h-[18px] shrink-0" />
                     <i-mage:microphone-mute-fill v-else class="w-[18px] h-[18px] shrink-0" />
-                    <span>{{ $t('components.form.tooltip.intercom') }}</span>
+                    <span>{{ $t('live.player.two_way_audio') }}</span>
                   </button>
 
                   <button
@@ -734,7 +731,7 @@
                   >
                     <i-fluent:picture-in-picture-16-regular v-if="!isPip" class="w-[18px] h-[18px] shrink-0" />
                     <i-fluent:picture-in-picture-16-filled v-else class="w-[18px] h-[18px] shrink-0" />
-                    <span>{{ isPip ? $t('components.player.hide_pip') : $t('components.player.show_pip') }}</span>
+                    <span>{{ isPip ? $t('live.player.hide_pip') : $t('live.player.show_pip') }}</span>
                   </button>
 
                   <template v-if="showFullscreenMenu">
@@ -784,9 +781,9 @@
               :class="pictureBlocked ? 'bg-gray-500' : nvrPlaybackVisible ? 'bg-sky-500' : 'bg-primary-500'"
             ></div>
             <span class="text-base font-semibold truncate">{{ cameraName }}</span>
-            <i-fluent:video-off-32-filled v-if="cameraDisabled" v-tooltip.top="{ value: $t('views.camera.camera_disabled') }" class="w-4 h-4 text-red-400 shrink-0" />
+            <i-fluent:video-off-32-filled v-if="cameraDisabled" v-tooltip.top="{ value: $t('cameras.state.disabled') }" class="w-4 h-4 text-red-400 shrink-0" />
             <i-mdi:eye-off v-else-if="isPrivate" v-tooltip.top="{ value: privacyText }" class="w-4 h-4 text-violet-400 shrink-0" />
-            <i-solar:moon-sleep-bold v-else-if="isSnoozed" v-tooltip.top="{ value: $t('views.camera.camera_snoozed') }" class="w-4 h-4 text-amber-400 shrink-0" />
+            <i-solar:moon-sleep-bold v-else-if="isSnoozed" v-tooltip.top="{ value: $t('quick_actions.snooze.status') }" class="w-4 h-4 text-amber-400 shrink-0" />
           </div>
 
           <div class="ml-auto"></div>
@@ -794,7 +791,7 @@
           <template v-if="!liveBlocked">
             <Button
               v-if="toolbarPipToggleButton"
-              v-tooltip.top="{ value: $t('components.player.toggle_pip') }"
+              v-tooltip.top="{ value: $t('live.player.toggle_pip') }"
               fluid
               text
               severity="contrast"
@@ -809,7 +806,7 @@
 
             <Button
               v-if="toolbarShortcutsButton"
-              v-tooltip.top="{ value: shortcutsEditMode ? $t('components.player.finish_editing') : $t('components.player.shortcuts') }"
+              v-tooltip.top="{ value: shortcutsEditMode ? $t('live.shortcut.finish_editing') : $t('live.shortcut.title') }"
               fluid
               text
               :severity="shortcutsEditMode ? 'danger' : 'contrast'"
@@ -827,7 +824,7 @@
 
           <Button
             v-if="toolbarTimelineButton"
-            v-tooltip.top="{ value: timelineState ? $t('components.player.hide_timeline') : $t('components.player.show_timeline') }"
+            v-tooltip.top="{ value: timelineState ? $t('live.player.hide_timeline') : $t('live.player.show_timeline') }"
             :disabled="showPtz"
             fluid
             text
@@ -844,7 +841,7 @@
 
           <Button
             v-if="toolbarAskButton && !liveBlocked"
-            v-tooltip.top="{ value: $t('components.player.ask_assistant') }"
+            v-tooltip.top="{ value: $t('assistant.chat.ask') }"
             fluid
             text
             severity="contrast"
@@ -858,7 +855,7 @@
 
           <Button
             v-if="castTargets.length && hasPermission(undefined, 'admin')"
-            v-tooltip.top="{ value: $t('components.player.cast') }"
+            v-tooltip.top="{ value: $t('live.player.cast') }"
             fluid
             text
             severity="contrast"
@@ -872,7 +869,7 @@
 
           <Button
             v-if="!liveBlocked"
-            v-tooltip.top="{ value: $t('components.player.layers') }"
+            v-tooltip.top="{ value: $t('live.player.layers') }"
             fluid
             text
             severity="contrast"
@@ -887,7 +884,7 @@
 
           <Button
             v-if="actionMenuItems.length"
-            v-tooltip.top="{ value: $t('components.player.more') }"
+            v-tooltip.top="{ value: $t('common.action.more') }"
             fluid
             text
             severity="contrast"
@@ -901,7 +898,7 @@
 
           <Button
             v-if="toolbarSettingsButton && hasPermission(undefined, 'admin')"
-            v-tooltip.top="{ value: $t('components.player.settings') }"
+            v-tooltip.top="{ value: $t('common.section.settings') }"
             fluid
             text
             severity="contrast"
@@ -958,6 +955,7 @@ import { castFn } from '@/api/routes/cast.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
 import { playerFrame } from '@/common/cameraOptions.js';
 import { usePrivacyActive, usePrivacyLabel, usePrivacySwitch } from '@/common/cameraPrivacy.js';
+import { formatMoment } from '@/common/format.js';
 import { hapticImpact } from '@/common/haptics.js';
 import { enterNativePip, nativePipActive, registerAutoPipCandidate, unregisterAutoPipCandidate } from '@/common/pipService.js';
 import { randomLetter } from '@/common/utils.js';
@@ -1019,7 +1017,6 @@ const { mdBreakpoint } = useSharedCuiBreakpoint();
 const { width: windowWidth } = useSharedWindowSize();
 const { isPipSupported, isAndroid } = useSharedCuiUserAgent();
 const { t } = useI18n();
-const timelineLocale = useTimelineLocale();
 const { switching: privacySwitching, setPrivacy } = usePrivacySwitch();
 const { pressed: isMousePressed } = useMousePressed();
 
@@ -1235,19 +1232,14 @@ const codecDegraded = computed(() => {
 const codecDegradedTooltip = computed(() => {
   const degraded = codecDegraded.value;
   if (!degraded) return '';
-  const roleLabel = (role: string) =>
-    role.startsWith('high')
-      ? t('components.player.source_role_high')
-      : role.startsWith('mid')
-        ? t('components.player.source_role_mid')
-        : t('components.player.source_role_low');
+  const roleLabel = (role: string) => (role.startsWith('high') ? t('live.quality.high') : role.startsWith('mid') ? t('live.quality.mid') : t('live.quality.low'));
   const quality = roleLabel(degraded.to);
-  if (degraded.reason === 'coverage') return t('components.player.quality_degraded', { from: roleLabel(degraded.from), quality });
-  if (degraded.reason === 'speed') return t('components.player.speed_degraded', { quality });
-  return t('components.player.codec_degraded', { quality });
+  if (degraded.reason === 'coverage') return t('live.quality_info.coverage', { from: roleLabel(degraded.from), quality });
+  if (degraded.reason === 'speed') return t('live.quality_info.speed', { quality });
+  return t('live.quality_info.codec', { quality });
 });
 const liveFailedTooltip = computed(() =>
-  liveFailureReason.value ? t('components.player.stream_unavailable_reason', { reason: liveFailureReason.value.message }) : t('components.player.stream_unavailable'),
+  liveFailureReason.value ? t('live.error.unavailable_reason', { reason: liveFailureReason.value.message }) : t('live.error.unavailable'),
 );
 
 const selectedStreamingMode = computed<VideoStreamingMode>(() => streamingMode.value ?? camera.value?.interfaceSettings.streamingMode ?? 'auto');
@@ -1598,7 +1590,7 @@ const layerMenuItems = computed<MenuItem[]>(() => {
   if (toolbarDescriptionButton.value) {
     items.push({
       key: 'ai-descriptions',
-      label: t('components.player.ai_descriptions'),
+      label: t('live.player.ai_descriptions'),
       toggle: true,
       toggleState: showDescription.value,
       onClick: () => {
@@ -1610,7 +1602,7 @@ const layerMenuItems = computed<MenuItem[]>(() => {
   if (toolbarDetectionButton.value && (hasMotionDetector.value || hasObjectDetector.value)) {
     items.push({
       key: 'detections',
-      label: t('components.player.detections'),
+      label: t('live.player.detections'),
       toggle: true,
       toggleState: bboxEnabled.value,
       disabled: nvrPlaybackVisible.value,
@@ -1619,12 +1611,12 @@ const layerMenuItems = computed<MenuItem[]>(() => {
   }
 
   if (toolbarZoneButton.value) {
-    items.push({ key: 'zones', label: t('components.player.zones'), toggle: true, toggleState: zoneState.value, onClick: () => toggleZones() });
+    items.push({ key: 'zones', label: t('common.noun.zones'), toggle: true, toggleState: zoneState.value, onClick: () => toggleZones() });
   }
 
   items.push({
     key: 'heatmap',
-    label: t('components.player.heatmap'),
+    label: t('live.player.heatmap'),
     toggle: true,
     toggleState: heatmapEnabled.value,
     onClick: () => {
@@ -1642,21 +1634,21 @@ const actionMenuItems = computed<MenuItem[]>(() => {
   const admin = hasPermission(undefined, 'admin');
 
   if (!pictureBlocked.value && toolbarSnapshotButton.value) {
-    items.push({ key: 'snapshot', label: t('components.player.capture_snapshot'), onClick: () => captureScreenshot() });
+    items.push({ key: 'snapshot', label: t('live.player.capture_snapshot'), onClick: () => captureScreenshot() });
   }
 
   if (!liveBlocked.value && toolbarShareButton.value && admin) {
-    items.push({ key: 'share', label: t('components.player.share_camera'), onClick: () => openShareDialog() });
+    items.push({ key: 'share', label: t('cameras.share.action'), onClick: () => openShareDialog() });
   }
 
   if (admin && camera.value && (camera.value.recordingSettings?.enabled ?? true)) {
-    items.push({ key: 'record', label: t('components.record_on_request.title'), onClick: () => openRecordOnRequest() });
+    items.push({ key: 'record', label: t('recordings.request.action'), onClick: () => openRecordOnRequest() });
   }
 
   if (props.onOpenTrace && nvrPlaybackVisible.value && admin) {
     items.push({
       key: 'trace',
-      label: t('views.recordings.open_trace'),
+      label: t('event_trace.view.open'),
       disabled: !currentEvent.value,
       onClick: () => props.onOpenTrace?.(),
     });
@@ -1682,9 +1674,9 @@ async function sendCast(deviceId: string, name: string): Promise<void> {
   const startMs = nvrPlaybackVisible.value && timestamp > 0 ? Math.round(timestamp / 1000) : undefined;
   try {
     await castFn({ deviceId, cameraId: id, startMs });
-    toast.add({ severity: 'success', detail: t('components.player.cast_sent', { name }), life: 2500 });
+    toast.add({ severity: 'success', detail: t('live.player.cast_started', { name }), life: 2500 });
   } catch {
-    toast.add({ severity: 'error', detail: t('components.player.cast_failed'), life: 3000 });
+    toast.add({ severity: 'error', detail: t('live.player.cast_failed'), life: 3000 });
   }
 }
 
@@ -1749,7 +1741,7 @@ const fullscreenMenuItems = computed<MenuItem[]>(() => {
   if (shortcutsAvailable.value) {
     items.push({
       key: 'shortcuts',
-      label: t('components.player.shortcuts'),
+      label: t('live.shortcut.title'),
       icon: ShortcutsIcon,
       toggle: true,
       toggleState: shortcutsVisible.value,
@@ -1760,7 +1752,7 @@ const fullscreenMenuItems = computed<MenuItem[]>(() => {
   if (fullscreenTimeline.value) {
     items.push({
       key: 'timeline',
-      label: t('views.camera.timeline'),
+      label: t('cameras.page.view_timeline'),
       icon: timelineState.value ? TimelineFillIcon : TimelineIcon,
       toggle: true,
       toggleState: timelineState.value,
@@ -1772,7 +1764,7 @@ const fullscreenMenuItems = computed<MenuItem[]>(() => {
   if (toolbarPipToggleButton.value) {
     items.push({
       key: 'pip-source',
-      label: t('components.form.label.pip_source'),
+      label: t('cameras.source.pip_source'),
       icon: PipSourceIcon,
       toggle: true,
       toggleState: toolbarPipToggleActive.value,
@@ -1807,9 +1799,9 @@ function askAssistant() {
 }
 
 function assistantPrompt(): string {
-  if (!nvrPlaybackVisible.value || !nvrCurrentTimestamp.value) return t('components.player.ask_assistant_prompt', { camera: cameraName.value });
-  const time = new Date(nvrCurrentTimestamp.value / 1000).toLocaleString();
-  return t('components.player.ask_assistant_prompt_playback', { camera: cameraName.value, time });
+  if (!nvrPlaybackVisible.value || !nvrCurrentTimestamp.value) return t('live.player.ask_assistant_prompt', { camera: cameraName.value });
+  const time = formatMoment(nvrCurrentTimestamp.value / 1000, { dateStyle: 'medium', timeStyle: 'medium' });
+  return t('live.player.ask_assistant_prompt_playback', { camera: cameraName.value, time });
 }
 
 function clearLiveFailure() {
@@ -2278,8 +2270,8 @@ function openShareDialog() {
 
   dialog.openComponentDialog<ShareFormProps>(ShareForm, {
     data: {
-      title: t('shares.create_share'),
-      confirmText: t('shares.create'),
+      title: t('cameras.share.action'),
+      confirmText: t('common.action.create'),
       contentProps: {
         cameraId: id,
         cameraName: cameraName.value,
@@ -2298,8 +2290,8 @@ function openRecordOnRequest() {
 
   dialog.openComponentDialog<RecordOnRequestProps>(RecordOnRequest, {
     data: {
-      title: `${t('components.record_on_request.title')}: ${cameraName.value}`,
-      confirmText: t('components.record_on_request.start'),
+      title: t('recordings.request.title', { camera: cameraName.value }),
+      confirmText: t('recordings.request.action'),
       contentProps: { cameraId: id },
     },
     dialogSize: {

@@ -1,6 +1,6 @@
 <template>
   <div class="tile-history flex flex-col gap-2 w-full">
-    <CuiTileHistoryHead :sensor :label="t('components.sensor_tile.recent')" />
+    <CuiTileHistoryHead :sensor :label="t('sensors.history.recent')" />
     <ul v-if="rows.length > 0" class="tile-moments">
       <li v-for="row in rows" :key="row.key" class="tile-moments__row">
         <span class="tile-moments__dot" :style="{ background: row.color ?? 'var(--tile-color, var(--text-secondary-color))' }" />
@@ -11,7 +11,7 @@
         <span class="tile-moments__time">{{ row.time }}</span>
       </li>
     </ul>
-    <span v-else class="tile-moments tile-moments--empty">{{ loaded ? t('components.sensor_tile.nothing_yet') : '' }}</span>
+    <span v-else class="tile-moments tile-moments--empty">{{ loaded ? t('sensors.history.nothing_yet') : '' }}</span>
   </div>
 </template>
 
@@ -23,7 +23,7 @@ import type { CuiTileMomentsProps } from './types.js';
 
 const props = defineProps<CuiTileMomentsProps>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 
 const ROWS = 3;
 
@@ -31,7 +31,7 @@ const rows = computed(() => {
   const now = Date.now();
   return props.moments.slice(0, ROWS).map((moment) => ({
     key: `${moment.property}:${moment.timestamp}`,
-    time: shortMoment(moment.timestamp, now, locale.value),
+    time: shortMoment(moment.timestamp, now),
     ...props.describe(moment),
   }));
 });

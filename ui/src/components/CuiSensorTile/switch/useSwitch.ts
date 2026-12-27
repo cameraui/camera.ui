@@ -17,9 +17,9 @@ export function useSwitch(sensor: () => ReactiveSensor<object>) {
   const color = computed(() => sensorToneColor(sensor().type, true));
 
   const stateText = computed(() => {
-    if (!sensor().online.value) return t('connection.offline');
-    if (inUse.value) return t('components.sensor_tile.in_use');
-    return t(`components.sensor_state.${on.value ? 'on' : 'off'}`);
+    if (!sensor().online.value) return t('common.state.offline');
+    if (inUse.value) return t('sensor_states.outlet.in_use');
+    return t(`sensor_states.${sensor().type}.${on.value ? 'on' : 'off'}`);
   });
 
   function setOn(value: boolean) {

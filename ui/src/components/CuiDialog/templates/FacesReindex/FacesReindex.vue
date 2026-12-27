@@ -5,22 +5,24 @@
     <div v-if="started || running" class="flex flex-col gap-2">
       <ProgressBar :mode="checking ? 'indeterminate' : 'determinate'" :value="progressPercent" :show-value="false" class="h-2" />
       <div v-if="running && !checking" class="text-sm text-muted">
-        {{ $t('views.faces.reindex.progress', { done: status?.done ?? 0, total: status?.total ?? 0 }) }}
+        {{ $t('faces.index.progress', { done: status?.done ?? 0, total: status?.total ?? 0 }) }}
       </div>
     </div>
 
     <span v-if="skippedNames.length" class="text-sm text-pretty text-muted">
-      {{ $t('views.faces.reindex.skipped_pictures', { names: skippedNames.join(', ') }) }}
+      {{ $t('faces.index.skipped_hint', { names: formatList(skippedNames) }) }}
     </span>
 
     <span v-if="unusable.length" class="text-sm text-pretty text-muted">
-      {{ $t('views.faces.reindex.unusable', { names: unusable.join(', ') }) }}
+      {{ $t('faces.index.unusable_hint', { names: formatList(unusable) }) }}
     </span>
   </div>
 </template>
 
 <script setup lang="ts">
 import { useFacesReindex } from '@camera.ui/nvr';
+
+import { formatList } from '@/common/format.js';
 
 import type { CustomDialogComponent, DialogRefProps } from '@/composables/useCuiDialog.js';
 
@@ -39,13 +41,13 @@ const skippedNames = computed(() => (running.value ? [] : (status.value?.skipped
 
 const message = computed(() => {
   if (finished.value) {
-    if (!status.value?.total) return t('views.faces.reindex.up_to_date');
+    if (!status.value?.total) return t('faces.index.up_to_date');
     const { done, total } = status.value;
-    return t('views.faces.reindex.result', { done, total });
+    return t('faces.index.result', { done, count: total });
   }
-  if (checking.value) return t('views.faces.reindex.checking');
-  if (running.value) return t('views.faces.reindex.running_intro');
-  return t('views.faces.reindex.intro');
+  if (checking.value) return t('faces.index.checking');
+  if (running.value) return t('faces.index.running_hint');
+  return t('faces.index.description');
 });
 
 const progressPercent = computed(() => {
@@ -75,7 +77,7 @@ watch(running, (now, was) => {
 watchEffect(() => {
   if (dialogRefProps.hideConfirmButton) dialogRefProps.hideConfirmButton.value = finished.value;
   if (dialogRefProps.confirmText) {
-    dialogRefProps.confirmText.value = running.value ? t('views.faces.reindex.stop') : t('views.faces.reindex.start');
+    dialogRefProps.confirmText.value = running.value ? t('common.action.stop') : t('search.index.start');
   }
   if (dialogRefProps.confirmButtonProps) dialogRefProps.confirmButtonProps.value = running.value ? { severity: 'danger' } : {};
   if (dialogRefProps.disabled) dialogRefProps.disabled.value = isBusy.value;

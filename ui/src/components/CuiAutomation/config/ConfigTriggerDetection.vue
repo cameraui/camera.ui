@@ -1,29 +1,29 @@
 <template>
   <div class="flex flex-col gap-4">
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.cameras') }}</label>
+      <label class="cui-label">{{ t('common.noun.cameras') }}</label>
       <MultiSelect
         :model-value="data.cameraIds"
         :options="cameraOptions"
         option-label="label"
         option-value="value"
-        :placeholder="t('components.automation_nodes.cameras_all')"
+        :placeholder="t('automations.step.all_cameras')"
         filter
         class="w-full"
         @update:model-value="update('cameraIds', $event)"
       />
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('components.automation_nodes.cameras_hint') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automations.step.cameras_hint') }}</Message>
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.event_phase') }}</label>
+      <label class="cui-label">{{ t('automation_triggers.detection.phase') }}</label>
       <MultiSelect
         v-if="allPhases"
         :model-value="data.eventPhase"
         :options="eventPhaseOptions"
         option-label="label"
         option-value="value"
-        :placeholder="t('components.automation_nodes.event_phase_placeholder')"
+        :placeholder="t('automation_triggers.detection.phase_placeholder')"
         class="w-full"
         @update:model-value="update('eventPhase', $event)"
       />
@@ -37,33 +37,33 @@
         @update:model-value="update('eventPhase', [$event])"
       />
       <Message v-if="allPhases" severity="secondary" variant="simple" size="small" class="cui-input-hint">
-        {{ t('components.automation_nodes.event_phase_multi_hint') }}
+        {{ t('automation_triggers.detection.phase_hint') }}
       </Message>
       <Button
         text
         size="small"
         class="self-start"
-        :label="t(allPhases ? 'components.automation_nodes.event_phase_less' : 'components.automation_nodes.event_phase_more')"
+        :label="t(allPhases ? 'automation_triggers.detection.fewer_phases' : 'automation_triggers.detection.more_phases')"
         @click="togglePhases"
       />
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.detection_labels') }}</label>
+      <label class="cui-label">{{ t('automations.step.detections') }}</label>
       <MultiSelect
         :model-value="kinds"
         :options="kindOptions"
         option-label="label"
         option-value="value"
-        :placeholder="t('components.automation_nodes.detection_labels_placeholder')"
+        :placeholder="t('automations.step.detections_placeholder')"
         class="w-full"
         @update:model-value="setKinds"
       />
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('components.automation_nodes.detection_labels_hint') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_triggers.detection.detections_hint') }}</Message>
     </div>
 
     <div v-if="showsConfidence" class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.confidence') }}</label>
+      <label class="cui-label">{{ t('automations.step.confidence') }}</label>
       <div class="flex items-center gap-3">
         <Slider
           :model-value="data.confidenceThreshold * 100"
@@ -74,60 +74,60 @@
         />
         <span class="text-sm text-muted w-10 text-right">{{ Math.round(data.confidenceThreshold * 100) }}%</span>
       </div>
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('components.automation_nodes.confidence_hint') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_triggers.detection.confidence_hint') }}</Message>
     </div>
 
     <div v-if="kinds.includes('face')" class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.face_filter') }}</label>
+      <label class="cui-label">{{ t('automation_triggers.detection.face_filter') }}</label>
       <AutoComplete
         :model-value="data.faceFilter"
         multiple
         :typeahead="false"
-        :placeholder="t('components.automation_nodes.face_filter_placeholder')"
+        :placeholder="t('automation_triggers.detection.face_filter_placeholder')"
         @update:model-value="update('faceFilter', $event)"
       />
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('components.automation_nodes.face_filter_hint') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_triggers.detection.face_filter_hint') }}</Message>
       <div v-if="faceSuggestions.length" class="flex flex-wrap gap-1.5">
         <Button v-for="name in faceSuggestions" :key="name" severity="secondary" outlined size="small" :label="name" @click="addFace(name)" />
       </div>
     </div>
 
     <div v-if="kinds.includes('license_plate')" class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.license_plate_filter') }}</label>
+      <label class="cui-label">{{ t('automation_triggers.detection.plate_filter') }}</label>
       <AutoComplete
         :model-value="data.licensePlateFilter"
         multiple
         :typeahead="false"
-        :placeholder="t('components.automation_nodes.license_plate_filter_placeholder')"
+        :placeholder="t('automation_triggers.detection.plate_filter_placeholder')"
         @update:model-value="update('licensePlateFilter', $event)"
       />
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('components.automation_nodes.license_plate_filter_hint') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_triggers.detection.plate_filter_hint') }}</Message>
     </div>
 
     <div v-if="kinds.includes('audio')" class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.audio_labels') }}</label>
+      <label class="cui-label">{{ t('automation_triggers.detection.audio_filter') }}</label>
       <MultiSelect
         :model-value="data.audioLabels"
         :options="audioLabelOptions"
         option-label="label"
         option-value="value"
-        :placeholder="t('components.automation_nodes.audio_labels_placeholder')"
+        :placeholder="t('automation_triggers.detection.audio_filter_placeholder')"
         class="w-full"
         @update:model-value="update('audioLabels', $event)"
       />
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('components.automation_nodes.audio_labels_hint') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_triggers.detection.audio_filter_hint') }}</Message>
     </div>
 
     <div v-if="kinds.includes('classifier')" class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.classifier_filter') }}</label>
+      <label class="cui-label">{{ t('automation_triggers.detection.classifier_filter') }}</label>
       <AutoComplete
         :model-value="data.classifierFilter"
         multiple
         :typeahead="false"
-        :placeholder="t('components.automation_nodes.classifier_filter_placeholder')"
+        :placeholder="t('automation_triggers.detection.classifier_filter_placeholder')"
         @update:model-value="update('classifierFilter', $event)"
       />
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('components.automation_nodes.classifier_filter_hint') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_triggers.detection.classifier_filter_hint') }}</Message>
     </div>
   </div>
 </template>
@@ -171,18 +171,18 @@ const simplePhase = computed(() => {
 const allPhases = ref(simplePhase.value === undefined);
 
 const eventPhaseOptions = [
-  { label: t('components.automation_nodes.event_phase_start'), value: 'start' },
-  { label: t('components.automation_nodes.event_phase_update'), value: 'update' },
-  { label: t('components.automation_nodes.event_phase_end'), value: 'end' },
-  { label: t('components.automation_nodes.event_phase_segment_start'), value: 'segment-start' },
-  { label: t('components.automation_nodes.event_phase_segment_update'), value: 'segment-update' },
-  { label: t('components.automation_nodes.event_phase_segment_end'), value: 'segment-end' },
+  { label: t('automation_triggers.detection.phase_start'), value: 'start' },
+  { label: t('automation_triggers.detection.phase_update'), value: 'update' },
+  { label: t('automation_triggers.detection.phase_end'), value: 'end' },
+  { label: t('automation_triggers.detection.phase_segment-start'), value: 'segment-start' },
+  { label: t('automation_triggers.detection.phase_segment-update'), value: 'segment-update' },
+  { label: t('automation_triggers.detection.phase_segment-end'), value: 'segment-end' },
 ];
 
 const whenOptions = [
-  { label: t('components.automation_nodes.when_detected'), value: 'start' },
-  { label: t('components.automation_nodes.when_ended'), value: 'end' },
-  { label: t('components.automation_nodes.when_repeated'), value: 'update' },
+  { label: t('automation_triggers.detection.when_start'), value: 'start' },
+  { label: t('automation_triggers.detection.when_end'), value: 'end' },
+  { label: t('automation_triggers.detection.when_update'), value: 'update' },
 ];
 
 const allKindOptions = detectionKindOptions(t);

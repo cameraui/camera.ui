@@ -15,12 +15,15 @@ import SnoozeIcon from '~icons/solar/moon-sleep-linear';
 import { bulkPatchCamerasFn } from '@/api/routes/cameras.js';
 import { muteNotificationsFn, NotificationsQuery, unmuteNotificationsFn } from '@/api/routes/notifications.js';
 import { toneColor } from '@/common/sensorDisplay.js';
-import { extractErrorMessage, formatDayTime } from '@/common/utils.js';
+import { formatDayTime, formatDuration, formatList } from '@/common/format.js';
+import { extractErrorMessage } from '@/common/utils.js';
 
 import type { BulkPatchCamerasInput, DBCamera, DBHomeAction } from '@shared/types';
 import type { CuiHomeActionProps, HomeActionCamera, HomeActionLook, HomeActionPress, HomeActionReason, HomeActionState } from './types.js';
 
 type PauseAction = Exclude<DBHomeAction, 'mute'>;
+type ActionText =
+  'label' | 'title' | 'idle' | 'idle_title' | 'on' | 'on_title' | 'status' | 'start' | 'start_all' | 'start_for_label' | 'starting' | 'end' | 'end_all' | 'ending';
 
 export const HOME_ACTION_MINUTES = 60;
 export const EXTEND_MINUTES = 60;
@@ -166,11 +169,11 @@ export function useHomeActions(scope: () => CuiHomeActionProps) {
   function pressOf(state: HomeActionState): HomeActionPress | undefined {
     const { action } = state;
     if (state.pending || state.mode === 'na') return undefined;
-    if (isActionOn(state)) return { resumes: true, label: say(action, 'back'), short: say(action, 'back'), guarded: false, run: () => back(action) };
+    if (isActionOn(state)) return { resumes: true, label: say(action, 'end'), short: say(action, 'end'), guarded: false, run: () => back(action) };
     return {
       resumes: false,
       label: goLabel(action, state.minutes),
-      short: say(action, 'go_short'),
+      short: say(action, 'start'),
       guarded: HOME_ACTION_LOOKS[action].hold,
       run: () => go(action, state.minutes),
     };
@@ -185,8 +188,7 @@ export function useHomeActions(scope: () => CuiHomeActionProps) {
     pending.set(action, direction);
     try {
       const { failed } = await bulkPatchCamerasFn({ cameranames: cameras.map((camera) => camera.name), cameraData });
-      if (failed.length)
-        toast.add({ severity: 'error', detail: t('views.home_dashboard.actions.failed', { names: failed.map((entry) => entry.id).join(', ') }), life: 5000 });
+      if (failed.length) toast.add({ severity: 'error', detail: t('quick_actions.menu.failed', { names: formatList(failed.map((entry) => entry.id)) }), life: 5000 });
     } catch (error) {
       toast.add({ severity: 'error', detail: extractErrorMessage(error), life: 4000 });
     } finally {
@@ -199,87 +201,87 @@ export function useHomeActions(scope: () => CuiHomeActionProps) {
 }
 
 export function useActionText() {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const now = useNow({ scheduler: (tick) => useIntervalFn(tick, TICK_MS) });
 
-  function say(action: DBHomeAction, key: string): string {
-    return t(`views.home_dashboard.actions.${action}.${key}`);
+  function say(action: DBHomeAction, key: ActionText): string {
+    return t(`quick_actions.${action}.${key}`);
   }
 
   function goLabel(action: DBHomeAction, minutes: number): string {
-    const label = minutes ? `${say(action, 'go_for')} ${durationLabel(minutes)}` : say(action, 'go_no_end');
-    return HOME_ACTION_LOOKS[action].hold ? t('views.home_dashboard.actions.hold_aria', { label }) : label;
+    const duration = durationLabel(minutes);
+    if (action === 'recording') return minutes ? t('quick_actions.recording.start_for_hold', { duration }) : t('quick_actions.recording.start_no_end_hold');
+    return minutes ? t(`quick_actions.${action}.start_for`, { duration }) : t(`quick_actions.${action}.start_no_end`);
   }
 
   function durationLabel(minutes: number): string {
-    if (!minutes) return t('views.home_dashboard.actions.no_end');
-    return minutes < 60 ? t('views.home_dashboard.actions.minutes', { count: minutes }) : t('views.home_dashboard.actions.hours', { count: minutes / 60 });
+    return minutes ? formatDuration(minutes * MINUTE) : t('common.time.no_end');
   }
 
   function leftText(state: HomeActionState): string {
-    const minutes = minutesLeft(state);
-    const hours = Math.floor(minutes / 60);
-    if (!hours) return t('views.home_dashboard.actions.minutes', { count: minutes });
-    return minutes % 60 ? t('views.home_dashboard.actions.hours_minutes', { hours, minutes: minutes % 60 }) : t('views.home_dashboard.actions.hours', { count: hours });
+    return formatDuration(minutesLeft(state) * MINUTE);
   }
 
   function heroLeft(state: HomeActionState): string {
-    const minutes = minutesLeft(state);
-    if (minutes < 60) return t('views.home_dashboard.actions.minutes', { count: minutes });
-    return t('views.home_dashboard.actions.hours', { count: `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}` });
+    return formatDuration(minutesLeft(state) * MINUTE, 'narrow');
   }
 
   function minutesLeft(state: HomeActionState): number {
     return Math.max(1, Math.ceil(((state.until ?? 0) - now.value.getTime()) / MINUTE));
   }
 
-  function clock(ms: number): string {
-    return formatDayTime(ms, locale.value);
+  function countText(state: HomeActionState): string {
+    return t('quick_actions.menu.count', { count: state.count, total: state.cameras.length });
   }
 
-  function countText(state: HomeActionState): string {
-    return t('views.home_dashboard.actions.count', { count: state.count, total: state.cameras.length });
+  function partlyText(state: HomeActionState): string {
+    return t(`quick_actions.${state.action}.on_partly`, { count: state.count, total: state.cameras.length });
   }
 
   function onText(action: DBHomeAction, { since, until }: Pick<HomeActionCamera, 'since' | 'until'>): string {
-    if (until) return `${say(action, 'on')} ${t('views.home_dashboard.actions.until', { time: clock(until) })}`;
-    return since ? `${say(action, 'on')} ${t('views.home_dashboard.actions.since', { time: clock(since) })}` : say(action, 'on');
+    if (until) return t(`quick_actions.${action}.on_until`, { time: formatDayTime(until) });
+    return since && action !== 'mute' ? t(`quick_actions.${action}.on_since`, { time: formatDayTime(since) }) : say(action, 'on');
+  }
+
+  function statusText(action: DBHomeAction, { since, until }: Pick<HomeActionCamera, 'since' | 'until'>): string {
+    if (until) return t(`quick_actions.${action}.status_until`, { time: formatDayTime(until) });
+    return since && action !== 'mute' ? t(`quick_actions.${action}.status_since`, { time: formatDayTime(since) }) : say(action, 'status');
   }
 
   function busyText(state: HomeActionState): string {
-    return say(state.action, state.pending === 'off' ? 'backing' : 'going');
+    return say(state.action, state.pending === 'off' ? 'ending' : 'starting');
   }
 
   function camerasText(state: HomeActionState): string {
-    return t('views.home_dashboard.dock_camera_count', { count: state.cameras.length }, state.cameras.length);
+    return t('cameras.page.count', { count: state.cameras.length });
   }
 
   function lineOf(state: HomeActionState, place: string): string {
-    if (state.mode === 'na') return t(`views.home_dashboard.actions.na.${state.reason}`);
+    if (state.mode === 'na') return t(`quick_actions.unavailable.${state.reason!}`);
     if (state.pending) return busyText(state);
     if (state.mode === 'idle') return `${place} · ${say(state.action, 'idle')}`;
     if (state.mode === 'on') return `${place} · ${onText(state.action, state)}`;
-    return `${place} · ${countText(state)} ${say(state.action, 'on')}`;
+    return `${place} · ${partlyText(state)}`;
   }
 
   function summaryOf(state: HomeActionState): string {
     const { action } = state;
-    if (state.mode === 'na') return t(`views.home_dashboard.actions.na.${state.reason}`);
+    if (state.mode === 'na') return t(`quick_actions.unavailable.${state.reason!}`);
     if (state.pending) return busyText(state);
     if (state.mode === 'idle') return state.cameras.length ? `${say(action, 'idle_title')} · ${camerasText(state)}` : say(action, 'idle_title');
-    if (state.mode === 'partial') return `${countText(state)} ${say(action, 'on')}`;
-    if (state.until) return `${say(action, 'on_title')} · ${t('views.home_dashboard.actions.left', { time: leftText(state) })}`;
-    return state.since ? `${say(action, 'on_title')} ${t('views.home_dashboard.actions.since', { time: clock(state.since) })}` : say(action, 'on_title');
+    if (state.mode === 'partial') return partlyText(state);
+    if (state.until) return `${say(action, 'on_title')} · ${t('common.time.left', { duration: leftText(state) })}`;
+    return state.since && action !== 'mute' ? t(`quick_actions.${action}.on_title_since`, { time: formatDayTime(state.since) }) : say(action, 'on_title');
   }
 
   function shortOf(state: HomeActionState): string {
-    if (state.mode === 'na') return t('views.home_dashboard.actions.missing');
+    if (state.mode === 'na') return t('quick_actions.menu.unavailable');
     if (state.mode === 'idle') return say(state.action, 'idle');
     if (state.mode === 'partial') return countText(state);
     return state.until ? leftText(state) : say(state.action, 'on');
   }
 
-  return { say, goLabel, durationLabel, leftText, heroLeft, clock, countText, onText, busyText, camerasText, lineOf, summaryOf, shortOf };
+  return { say, goLabel, durationLabel, leftText, heroLeft, countText, onText, statusText, busyText, camerasText, lineOf, summaryOf, shortOf };
 }
 
 function pauseFields(action: PauseAction, camera: DBCamera): [boolean | undefined, number | undefined, number | undefined] {

@@ -1,5 +1,6 @@
 import { sensorMeta, ThermostatAction, ThermostatMode, ThermostatProperty } from '@camera.ui/sdk';
 
+import { formatNumber } from '@/common/format.js';
 import { decimalsOf, decimalText, sensorOffers, sensorPropertySpec, toneColor } from '@/common/sensorDisplay.js';
 import { shownRange, shownValue, storedValue } from '@/common/units.js';
 
@@ -80,12 +81,12 @@ export function useClimate(sensor: () => ReactiveSensor<object>) {
   const doing = computed(() => {
     if (isOff.value || !mode.value) return modeLabel(OFF_MODE);
     const step = temperatureRange.value.step;
-    if (activity.value === 'heat') return t('components.sensor_tile.heating_to', { value: degrees(hasRange.value ? targets.value.low : targets.value.target, step) });
-    if (activity.value === 'cool') return t('components.sensor_tile.cooling_to', { value: degrees(hasRange.value ? targets.value.high : targets.value.target, step) });
-    if (hasRange.value) return t('components.sensor_tile.keeping', { value: targetText.value });
+    if (activity.value === 'heat') return t('sensor_states.thermostat.heating_to', { value: degrees(hasRange.value ? targets.value.low : targets.value.target, step) });
+    if (activity.value === 'cool') return t('sensor_states.thermostat.cooling_to', { value: degrees(hasRange.value ? targets.value.high : targets.value.target, step) });
+    if (hasRange.value) return t('sensor_states.thermostat.keeping', { value: targetText.value });
     return `${modeLabel(mode.value)} · ${targetText.value}`;
   });
-  const stateText = computed(() => (sensor().online.value ? [...flags.value, doing.value].join(' · ') : t('connection.offline')));
+  const stateText = computed(() => (sensor().online.value ? [...flags.value, doing.value].join(' · ') : t('common.state.offline')));
 
   let lastMode: string | undefined;
 
@@ -128,7 +129,7 @@ export function useClimate(sensor: () => ReactiveSensor<object>) {
   }
 
   function modeLabel(value: string): string {
-    return t(`components.automation_nodes.${type}_state_${value}`);
+    return t(`sensor_states.${type}.${value}`);
   }
 
   function degrees(value: number, step?: number): string {
@@ -199,6 +200,6 @@ function write(property: ReturnType<typeof useLiveProperty<number>>, value: numb
   else property.input(value);
 }
 
-function rounded(value: number, step = 0.1): number {
-  return Number(value.toFixed(decimalsOf(step)));
+function rounded(value: number, step: number): string {
+  return formatNumber(value, { maximumFractionDigits: decimalsOf(step) });
 }

@@ -1,12 +1,12 @@
 <template>
   <div class="flex flex-col gap-6">
     <div v-if="camera.address" class="flex flex-col field-gap">
-      <label class="cui-label">{{ $t('views.devices.address') }}</label>
+      <label class="cui-label">{{ $t('common.field.address') }}</label>
       <InputText :model-value="camera.address" readonly />
     </div>
 
     <div v-if="schema.length === 0" class="text-center py-4">
-      <p class="text-muted">{{ $t('views.devices.no_settings_required') }}</p>
+      <p class="text-muted">{{ $t('cameras.device.no_settings') }}</p>
     </div>
     <CuiSchema v-else ref="schemaFormRef" :schema-form="schemaForm" :loading="isLoading" />
   </div>
@@ -48,7 +48,7 @@ async function onConfirm(): Promise<void | null> {
         log.error('Validation failed', result);
         toast.add({
           severity: 'error',
-          detail: t('components.toast.validation_failed'),
+          detail: t('common.message.validation_failed'),
           life: 3000,
         });
         return null;
@@ -61,7 +61,7 @@ async function onConfirm(): Promise<void | null> {
   } catch (error) {
     toast.add({
       severity: 'error',
-      summary: t('views.devices.connect'),
+      summary: t('common.action.connect'),
       detail: error,
       life: 3000,
     });

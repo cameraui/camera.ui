@@ -40,9 +40,9 @@ export const MEASUREMENT_SCALES: Partial<Record<string, MeasurementScale>> = {
     max: 2000,
     decimals: 0,
     zones: [
-      { upTo: 800, tone: 'ok', word: 'co2_good' },
-      { upTo: 1200, tone: 'warn', word: 'co2_fair' },
-      { upTo: Infinity, tone: 'alarm', word: 'co2_poor' },
+      { upTo: 800, tone: 'ok', word: 'good' },
+      { upTo: 1200, tone: 'warn', word: 'fair' },
+      { upTo: Infinity, tone: 'alarm', word: 'poor' },
     ],
   },
   [SensorType.Battery]: {

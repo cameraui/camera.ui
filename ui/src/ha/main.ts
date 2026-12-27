@@ -1,8 +1,9 @@
 window.__CUI_HA_CARDS__ = true;
 
+import { haText } from './texts.js';
 import { cameraAttributes, cameraEntities, entryIdFromPanels, firstCameraUiCamera, isCameraUiCamera } from './types.js';
 
-import type { CardConfig, CardController, CardKind } from './cards.js';
+import type { CardConfig, CardController, CardKind, ConfigForm } from './cards.js';
 import type { HaCameraCardConfig, HaEventsCardConfig, HaSensorCardConfig, HaViewCardConfig, HomeAssistant } from './types.js';
 
 const CARDS_CONTRACT = 2;
@@ -13,7 +14,7 @@ interface CardBackend {
   readonly kinds?: readonly CardKind[];
   createCard(kind: CardKind, host: HTMLElement): CardController;
   stubConfig(kind: CardKind, hass?: HomeAssistant): Partial<CardConfig>;
-  configForm(kind: CardKind): { schema: unknown[] } | null;
+  configForm(kind: CardKind): ConfigForm | null;
   configElement(kind: CardKind): HTMLElement | null;
   unavailable(kind: CardKind, config: CardConfig, hass: HomeAssistant): boolean;
 }
@@ -163,7 +164,7 @@ abstract class CardHull extends HTMLElement {
     const entryId = entryIdFor(this.kind, config, hass);
     if (!entryId) {
       const backend = anyBackend();
-      this.show('message', backend?.unavailable(this.kind, config, hass) ? 'camera.ui is not reachable' : 'Not a camera.ui entity');
+      this.show('message', backend?.unavailable(this.kind, config, hass) ? haText('problem.unreachable') : haText('problem.not_our_entity'));
       return;
     }
     const backend = backends.get(entryId);
@@ -172,11 +173,11 @@ abstract class CardHull extends HTMLElement {
       return;
     }
     if (backend.contract !== CARDS_CONTRACT) {
-      this.show('message', 'This camera.ui server needs an update, its dashboard cards do not match the ones already loaded');
+      this.show('message', haText('problem.cards_differ'));
       return;
     }
     if (!(backend.kinds ?? ['camera', 'events', 'view']).includes(this.kind)) {
-      this.show('message', 'This camera.ui server needs an update for this card');
+      this.show('message', haText('problem.card_unknown'));
       return;
     }
     this.stopWaiting();
@@ -194,7 +195,7 @@ abstract class CardHull extends HTMLElement {
     waiters.add(this.wake);
     this.waitTimer = setTimeout(() => {
       this.stopWaiting();
-      this.show('message', 'camera.ui cards for this server are not loaded (server too old?)');
+      this.show('message', haText('problem.not_loaded'));
     }, BACKEND_WAIT_MS);
   }
 
@@ -228,7 +229,7 @@ class CameraUiCardElement extends CardHull {
     return anyBackend()?.stubConfig('camera', hass) ?? { entity: firstCameraUiCamera(hass) ?? '' };
   }
 
-  public static getConfigForm(): { schema: unknown[] } {
+  public static getConfigForm(): ConfigForm {
     return anyBackend()?.configForm('camera') ?? { schema: [{ name: 'entity', required: true, selector: { entity: { domain: 'camera' } } }] };
   }
 }
@@ -240,7 +241,7 @@ class CameraUiEventsCardElement extends CardHull {
     return anyBackend()?.stubConfig('events') ?? {};
   }
 
-  public static getConfigForm(): { schema: unknown[] } {
+  public static getConfigForm(): ConfigForm {
     return anyBackend()?.configForm('events') ?? { schema: [] };
   }
 }
@@ -279,8 +280,12 @@ if (!window.customCards.some((card) => (card as { type?: string }).type === 'cam
   window.customCards.push(
     {
       type: 'cameraui-card',
-      name: 'camera.ui Camera',
-      description: 'The camera.ui camera card: snapshot tile or live player, and the camera.ui dialog with timeline.',
+      get name() {
+        return haText('card.camera');
+      },
+      get description() {
+        return haText('card.camera_description');
+      },
       documentationURL: 'https://github.com/cameraui/homeassistant-integration',
       preview: true,
       getEntitySuggestion: (hass: HomeAssistant, entityId: string) => {
@@ -290,20 +295,32 @@ if (!window.customCards.some((card) => (card as { type?: string }).type === 'cam
     },
     {
       type: 'cameraui-view-card',
-      name: 'camera.ui View',
-      description: 'A camera.ui camview view as a widget: the saved camera grid with drag and drop.',
+      get name() {
+        return haText('card.view');
+      },
+      get description() {
+        return haText('card.view_description');
+      },
       documentationURL: 'https://github.com/cameraui/homeassistant-integration',
     },
     {
       type: 'cameraui-events-card',
-      name: 'camera.ui Events',
-      description: 'Recent camera.ui events with thumbnails, click opens the camera.ui dialog.',
+      get name() {
+        return haText('card.events');
+      },
+      get description() {
+        return haText('card.events_description');
+      },
       documentationURL: 'https://github.com/cameraui/homeassistant-integration',
     },
     {
       type: 'cameraui-sensor-card',
-      name: 'camera.ui Sensor',
-      description: 'A camera.ui sensor tile that picks its design from the card size.',
+      get name() {
+        return haText('card.sensor');
+      },
+      get description() {
+        return haText('card.sensor_description');
+      },
       documentationURL: 'https://github.com/cameraui/homeassistant-integration',
     },
   );

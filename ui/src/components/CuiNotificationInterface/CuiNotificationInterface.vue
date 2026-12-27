@@ -1,58 +1,52 @@
 <template>
   <div>
     <h3 class="text-base font-semibold border-b-[1px] border-color mb-3 pb-3">
-      {{ $t('components.notification_interface.template') }}
+      {{ $t('notification_center.send.title') }}
     </h3>
 
     <div class="flex flex-col gap-4">
       <div class="flex flex-col field-gap">
-        <label class="cui-label">{{ $t('components.notification_interface.title') }}</label>
-        <InputText
-          v-model="form.title"
-          :placeholder="$t('components.notification_interface.title')"
-          :invalid="titleError"
-          class="w-full"
-          @update:model-value="titleError = false"
-        />
-        <p v-if="titleError" class="text-red-500 text-sm">{{ $t('components.notification_interface.title_required') }}</p>
+        <label class="cui-label">{{ $t('common.field.title') }}</label>
+        <InputText v-model="form.title" :placeholder="$t('common.field.title')" :invalid="titleError" class="w-full" @update:model-value="titleError = false" />
+        <p v-if="titleError" class="text-red-500 text-sm">{{ $t('common.validation.required') }}</p>
       </div>
 
       <div class="flex flex-col field-gap">
-        <label class="cui-label">{{ $t('components.notification_interface.subtitle') }}</label>
-        <InputText v-model="form.subtitle" :placeholder="$t('components.notification_interface.subtitle')" class="w-full" />
+        <label class="cui-label">{{ $t('notification_center.send.subtitle') }}</label>
+        <InputText v-model="form.subtitle" :placeholder="$t('notification_center.send.subtitle')" class="w-full" />
       </div>
 
       <div class="flex flex-col field-gap">
-        <label class="cui-label">{{ $t('components.notification_interface.body') }}</label>
-        <Textarea v-model="form.body" :placeholder="$t('components.notification_interface.body')" rows="3" class="w-full" />
+        <label class="cui-label">{{ $t('automation_actions.notification.body') }}</label>
+        <Textarea v-model="form.body" :placeholder="$t('automation_actions.notification.body')" rows="3" class="w-full" />
       </div>
 
       <div class="flex flex-col field-gap">
-        <label class="cui-label">{{ $t('components.notification_interface.severity') }}</label>
+        <label class="cui-label">{{ $t('notification_center.send.severity') }}</label>
         <Select v-model="form.severity" :options="severityOptions" option-label="label" option-value="value" class="w-full" />
       </div>
 
       <div class="flex flex-col field-gap">
-        <label class="cui-label">{{ $t('components.notification_interface.tag') }}</label>
+        <label class="cui-label">{{ $t('notification_center.send.tag') }}</label>
         <InputText v-model="form.tag" placeholder="motion:cam-1" class="w-full" />
       </div>
 
       <div class="flex flex-col field-gap">
-        <label class="cui-label">{{ $t('components.notification_interface.image_url') }}</label>
+        <label class="cui-label">{{ $t('notification_center.send.image_url') }}</label>
         <InputText v-model="form.imageUrl" placeholder="https://…" class="w-full" />
       </div>
 
       <div class="flex flex-col field-gap">
-        <label class="cui-label">{{ $t('components.notification_interface.deep_link') }}</label>
+        <label class="cui-label">{{ $t('automation_actions.notification.deep_link') }}</label>
         <InputText v-model="form.deepLink" placeholder="/cameras/cam-1" class="w-full" />
       </div>
 
       <div class="flex flex-col field-gap">
-        <label class="cui-label">{{ $t('components.notification_interface.data') }}</label>
+        <label class="cui-label">{{ $t('notification_center.send.data') }}</label>
 
         <div v-for="(entry, index) in dataEntries" :key="index" class="flex gap-2 items-center">
-          <InputText v-model="entry.key" :placeholder="$t('components.notification_interface.data_key')" class="flex-1 min-w-0" />
-          <InputText v-model="entry.value" :placeholder="$t('components.notification_interface.data_value')" class="flex-1 min-w-0" />
+          <InputText v-model="entry.key" :placeholder="$t('notification_center.send.data_key')" class="flex-1 min-w-0" />
+          <InputText v-model="entry.value" :placeholder="$t('common.field.value')" class="flex-1 min-w-0" />
           <Button text rounded severity="danger" class="cui-icon-md shrink-0" @click="removeDataEntry(index)">
             <template #icon>
               <i-mdi:close-circle width="100%" height="100%" />
@@ -60,7 +54,7 @@
           </Button>
         </div>
 
-        <Button severity="secondary" outlined fluid class="cui-button-medium" :label="$t('components.notification_interface.add_data')" @click="addDataEntry">
+        <Button severity="secondary" outlined fluid class="cui-button-medium" :label="$t('notification_center.send.add_field')" @click="addDataEntry">
           <template #icon>
             <i-mdi:plus class="w-4 h-4" />
           </template>
@@ -70,7 +64,7 @@
 
     <div class="mt-8">
       <h3 class="text-base font-semibold border-b-[1px] border-color mb-3 pb-3">
-        {{ $t('components.notification_interface.targets') }}
+        {{ $t('notification_center.send.targets') }}
       </h3>
 
       <div v-if="devicesLoading" class="flex items-center justify-center w-full py-4">
@@ -78,17 +72,17 @@
       </div>
 
       <div v-else-if="!deviceOptions.length" class="flex items-center justify-center text-sm text-muted py-4 text-center">
-        {{ $t('components.notification_interface.no_devices') }}
+        {{ $t('notification_center.send.no_devices') }}
       </div>
 
       <div v-else class="flex flex-col field-gap">
-        <span class="text-xs text-muted">{{ $t('components.notification_interface.targets_hint') }}</span>
+        <span class="text-xs text-muted">{{ $t('notification_center.send.targets_hint') }}</span>
         <MultiSelect
           v-model="selectedDeviceIds"
           :options="deviceOptions"
           option-label="label"
           option-value="id"
-          :placeholder="$t('components.notification_interface.all_devices')"
+          :placeholder="$t('notification_center.send.all_devices')"
           display="chip"
           filter
           class="w-full"
@@ -98,7 +92,7 @@
 
     <div v-if="notificationSettingsSchema?.length" class="mt-8">
       <h3 class="text-base font-semibold border-b-[1px] border-color mb-3 pb-3">
-        {{ $t('components.notification_interface.settings') }}
+        {{ $t('notification_center.send.plugin_settings') }}
       </h3>
 
       <CuiSchema :schema-form="{ schema: notificationSettingsSchema, config: {} }" :loading="schemaLoading" />
@@ -109,7 +103,7 @@
       class="mt-8 cui-button-medium"
       :loading="sending"
       :disabled="!pluginProxy || sending"
-      :label="$t('components.notification_interface.send_test')"
+      :label="$t('notification_center.send.send_test')"
       @click="sendTest"
     />
   </div>
@@ -136,15 +130,15 @@ const { plugin: pluginProxy } = usePlugin(pluginName);
 
 const severityOptions = computed(() =>
   Object.values(Severity).map((value) => ({
-    label: t(`components.notification_interface.severity_${value}`),
+    label: t(`notification_center.send_severity.${value}`),
     value,
   })),
 );
 
 const form = reactive({
-  title: 'Test notification',
+  title: t('notification_center.send.test_title'),
   subtitle: '',
-  body: 'This is a test notification from camera.ui',
+  body: t('notification_center.send.test_body'),
   severity: Severity.Info as Severity,
   tag: '',
   imageUrl: '',
@@ -234,7 +228,7 @@ async function sendTest(): Promise<void> {
 
     await proxy.sendNotification?.(targetIds, notification);
 
-    toast.add({ severity: 'success', detail: t('components.notification_interface.sent'), life: 3000 });
+    toast.add({ severity: 'success', detail: t('notification_center.send.sent'), life: 3000 });
   } catch (error) {
     toast.add({ severity: 'error', detail: error, life: 3000 });
   } finally {

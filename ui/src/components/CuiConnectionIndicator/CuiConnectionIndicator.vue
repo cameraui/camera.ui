@@ -9,7 +9,14 @@
           {{ visible ? statusText : noticeText }}
         </span>
 
-        <Button v-if="visible && showEscape" size="small" rounded class="cui-connection-indicator__button" :aria-label="t('connection.pick_server')" @click="onEscape">
+        <Button
+          v-if="visible && showEscape"
+          size="small"
+          rounded
+          class="cui-connection-indicator__button"
+          :aria-label="t('servers.connection.pick_server')"
+          @click="onEscape"
+        >
           <i-mdi:cloud-outline class="w-4 h-4" />
         </Button>
       </div>
@@ -46,12 +53,12 @@ const visible = computed(() => isLoggedIn.value && (bannerMode.value !== null ||
 const statusText = computed(() => {
   if (bannerMode.value === 'connecting') {
     const name = getServerName();
-    return name ? t('connection.connecting_to', { name }) : t('connection.connecting_remote');
+    return name ? t('servers.connection.connecting_to', { name }) : t('servers.connection.connecting');
   }
-  if (bannerMode.value === 'degraded') return t('connection.degraded');
-  if (troubleHint.value) return t(`connection.${troubleHint.value}`);
-  if (bannerMode.value !== null) return t('connection.reconnecting');
-  return t('connection.restarting');
+  if (bannerMode.value === 'degraded') return t('servers.connection.syncing');
+  if (troubleHint.value) return t(`servers.trouble.${troubleHint.value}`);
+  if (bannerMode.value !== null) return t('servers.connection.reconnecting');
+  return t('servers.connection.restarting');
 });
 
 const connectionKind = computed<'lan' | 'wan' | null>(() => {
@@ -61,7 +68,7 @@ const connectionKind = computed<'lan' | 'wan' | null>(() => {
   return isLanTarget(endpoint, mode) ? 'lan' : 'wan';
 });
 
-const noticeText = computed(() => (notice.value === 'lan' ? t('connection.connected_lan') : t('connection.connected_wan')));
+const noticeText = computed(() => (notice.value === 'lan' ? t('servers.connection.connected_lan') : t('servers.connection.connected_wan')));
 
 const noticeIcon = computed(() => (notice.value === 'lan' ? LanIcon : EarthIcon));
 

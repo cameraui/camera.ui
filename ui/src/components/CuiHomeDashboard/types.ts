@@ -213,8 +213,11 @@ export interface CuiHomeCameraProps {
   editing: boolean;
 }
 
+export type HomeGroupDesignKey =
+  'lights' | 'covers' | 'climate' | 'readings' | 'locks' | 'openings' | 'switches' | 'media' | 'safety' | 'alarm' | 'robots' | 'valves' | 'presence' | 'states';
+
 export interface HomeGroupDesign {
-  key: string;
+  key: HomeGroupDesignKey;
   component: Component;
   core: readonly string[];
   extras?: readonly string[];

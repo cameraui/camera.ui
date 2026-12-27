@@ -1,13 +1,13 @@
 <template>
   <div class="flex flex-col gap-4">
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.sensor_label') }}</label>
+      <label class="cui-label">{{ t('common.noun.sensor') }}</label>
       <Select
         :model-value="data.sensorId"
         :options="sensorOptions"
         option-label="label"
         option-value="value"
-        :placeholder="t('components.automation_nodes.sensor_placeholder')"
+        :placeholder="t('automations.step.select_sensor')"
         class="w-full"
         :loading="isLoading"
         filter
@@ -16,27 +16,27 @@
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.sensor_properties') }}</label>
+      <label class="cui-label">{{ t('automations.step.sensor_properties') }}</label>
       <MultiSelect
         :model-value="data.properties"
         :options="propertyOptions"
         option-label="label"
         option-value="value"
-        :placeholder="t('components.automation_nodes.sensor_properties_placeholder')"
+        :placeholder="t('automation_triggers.sensor.properties_placeholder')"
         class="w-full"
         :disabled="!data.sensorId"
         @update:model-value="update('properties', $event)"
       />
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('components.automation_nodes.sensor_properties_hint') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_triggers.sensor.properties_hint') }}</Message>
     </div>
 
-    <CuiToggleRow :label="t('components.automation_nodes.sensor_trigger_value_only')">
+    <CuiToggleRow :label="t('automation_triggers.sensor.only_for_value')">
       <ToggleSwitch :model-value="valueMode" :disabled="!data.sensorId" @update:model-value="onValueMode" />
     </CuiToggleRow>
 
     <template v-if="valueMode">
       <div class="flex flex-col field-gap">
-        <label class="cui-label">{{ t('components.automation_nodes.condition_value') }}</label>
+        <label class="cui-label">{{ t('common.field.value') }}</label>
         <ConfigSensorValueInput
           :sensor-type="data.sensorType"
           :property="valueProperty"
@@ -47,25 +47,21 @@
       </div>
 
       <div class="flex flex-col field-gap">
-        <label class="cui-label">{{ t('components.automation_nodes.sensor_trigger_held') }}</label>
-        <DurationInput
-          :model-value="data.forMs"
-          :placeholder="t('components.automation_nodes.sensor_trigger_held_placeholder')"
-          @update:model-value="update('forMs', $event)"
-        />
-        <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('components.automation_nodes.sensor_trigger_held_hint') }}</Message>
+        <label class="cui-label">{{ t('automation_triggers.sensor.held_for') }}</label>
+        <DurationInput :model-value="data.forMs" :placeholder="t('automation_triggers.sensor.held_for_placeholder')" @update:model-value="update('forMs', $event)" />
+        <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_triggers.sensor.held_for_hint') }}</Message>
       </div>
     </template>
 
     <div v-if="!data.forMs" class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.sensor_trigger_throttle') }}</label>
+      <label class="cui-label">{{ t('automation_triggers.sensor.at_most_every') }}</label>
       <DurationInput
         :model-value="data.throttleMs"
         default-unit="seconds"
-        :placeholder="t('components.automation_nodes.sensor_trigger_throttle_placeholder')"
+        :placeholder="t('automation_triggers.sensor.at_most_every_placeholder')"
         @update:model-value="update('throttleMs', $event)"
       />
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('components.automation_nodes.sensor_trigger_throttle_hint') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_triggers.sensor.at_most_every_hint') }}</Message>
     </div>
   </div>
 </template>

@@ -9,7 +9,7 @@
           severity="secondary"
           text
           class="cui-button p-2 text-color absolute top-2 left-2 z-20 print:hidden"
-          :aria-label="$t('components.form.button.back')"
+          :aria-label="$t('common.action.back')"
           @click="emit('back')"
         >
           <template #icon>

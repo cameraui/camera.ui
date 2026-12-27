@@ -13,7 +13,7 @@
         @click="toggleType(type.value)"
       />
     </div>
-    <span class="text-xs text-muted">{{ $t('views.recordings.vehicle_filter_hint') }}</span>
+    <span class="text-xs text-muted">{{ $t('search.vehicle.hint') }}</span>
   </div>
 </template>
 

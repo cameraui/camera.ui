@@ -1,12 +1,19 @@
+import { LANGUAGES } from '@camera.ui/locales';
+import { Logger } from '@camera.ui/logger';
 import { usePrimeVue } from 'openvue/config';
 
 import { isHomeAssistant } from '@/common/base.js';
-import { currentLanguage, getSupportedLanguage, i18n, LANGUAGE_LIST, SUPPORTED_LOCALES } from '@/i18n/index.js';
-import { PRIMEVUE_LANGUAGE_LIST } from '@/i18n/primevue.js';
+import { componentTexts, i18n, showLanguage, supportedLanguage } from '@/i18n/index.js';
 
-import type { SupportedLanguageAbbreviatons, UserLanguage } from '@shared/types';
+import type { LanguageCode } from '@camera.ui/locales';
+import type { UserLanguage } from '@shared/types';
+
+const log = new Logger('Language');
 
 const HA_LANGUAGE_KEY = 'selectedLanguage';
+
+const language = useLocalStorage<UserLanguage>('language', 'auto');
+const locale = computed<LanguageCode>(() => (language.value === 'auto' ? supportedLanguage() : supportedLanguage(language.value)));
 
 function readHaLanguage(): string | null {
   const raw = localStorage.getItem(HA_LANGUAGE_KEY);
@@ -26,33 +33,22 @@ function readHostLanguage(): string | null {
   return isHomeAssistant() ? readHaLanguage() : null;
 }
 
+export async function loadStartLanguage(): Promise<void> {
+  const host = readHostLanguage();
+  await showLanguage(host ? supportedLanguage(host) : locale.value);
+}
+
 export const useLocaleStore = defineStore('locale', () => {
   const authStore = useAuthStore();
   const primevue = usePrimeVue();
   const { electron } = useElectron();
-  const i18nGlobal = i18n.global;
-
-  const language = useLocalStorage<UserLanguage>('language', 'auto');
-  const locale = computed<SupportedLanguageAbbreviatons>(() => (language.value === 'auto' ? currentLanguage() : getSupportedLanguage(language.value)));
 
   const languageOptions = computed(() => [
-    { label: i18nGlobal.t('components.form.label.language_system'), value: 'auto' as UserLanguage },
-    ...SUPPORTED_LOCALES.map((l) => ({ label: LANGUAGE_LIST[l], value: l as UserLanguage })),
+    { label: i18n.global.t('appearance.language.system'), value: 'auto' as UserLanguage },
+    ...LANGUAGES.map(({ code, name }) => ({ label: name, value: code as UserLanguage })),
   ]);
 
   let serverLanguage: UserLanguage | null = null;
-
-  function setI18Nlocale(l: SupportedLanguageAbbreviatons) {
-    electron?.send('change-language', l);
-    i18nGlobal.locale.value = l;
-  }
-
-  async function setPrimeVueLocale(l: SupportedLanguageAbbreviatons) {
-    const lang = PRIMEVUE_LANGUAGE_LIST[l];
-    if (lang) {
-      primevue.config.locale = lang;
-    }
-  }
 
   function applyServerLanguage(l: UserLanguage) {
     serverLanguage = l;
@@ -60,7 +56,7 @@ export const useLocaleStore = defineStore('locale', () => {
   }
 
   function applyHostLanguage(hostLang: string) {
-    applyServerLanguage(currentLanguage(hostLang));
+    applyServerLanguage(supportedLanguage(hostLang));
   }
 
   watch(language, (l) => {
@@ -72,9 +68,27 @@ export const useLocaleStore = defineStore('locale', () => {
   });
 
   watch(locale, (l) => {
-    setI18Nlocale(l);
-    setPrimeVueLocale(l);
+    electron?.send('change-language', l);
+    showLanguage(l).catch((error) => log.error('The language could not be loaded', error));
   });
+
+  watch(
+    componentTexts,
+    (texts) => {
+      primevue.config.locale = { ...primevue.config.locale, ...texts } as typeof primevue.config.locale;
+    },
+    { immediate: true },
+  );
+
+  if (!isHomeAssistant()) {
+    watch(
+      i18n.global.locale,
+      (l) => {
+        document.documentElement.lang = l;
+      },
+      { immediate: true },
+    );
+  }
 
   const hostLanguage = readHostLanguage();
   if (hostLanguage) {
@@ -89,8 +103,7 @@ export const useLocaleStore = defineStore('locale', () => {
     });
   }
 
-  setI18Nlocale(locale.value);
-  setPrimeVueLocale(locale.value);
+  electron?.send('change-language', locale.value);
 
   const channel = useSocket('/camera.ui');
   channel.on<{ language: UserLanguage }>('user-language', (payload) => {
@@ -105,7 +118,5 @@ export const useLocaleStore = defineStore('locale', () => {
     locale,
     applyServerLanguage,
     applyHostLanguage,
-    setI18Nlocale,
-    setPrimeVueLocale,
   };
 });

@@ -11,6 +11,7 @@ import { getConnection } from '@/connection/instance.js';
 import type { AssistantReference } from '@/components/CuiAssistantReferences/types.js';
 import type { AssistantStop } from '@/components/CuiAssistantMessage/types.js';
 import type { ToolResultImage } from '@/components/CuiAssistantToolCall/types.js';
+import type { InterfaceTexts } from '@camera.ui/locales/interface';
 import type {
   AssistantQuestion,
   AssistantSettingKey,
@@ -53,7 +54,7 @@ export interface UseAssistantChatOptions {
   onError?: (error: Error) => void;
 }
 
-const PROVIDER_FAILURES: Record<string, string> = {
+const PROVIDER_FAILURES: Record<string, keyof InterfaceTexts['assistant']['failure']> = {
   overloaded_error: 'overloaded',
   529: 'overloaded',
   503: 'overloaded',
@@ -216,7 +217,7 @@ export function useAssistantChat(options: UseAssistantChatOptions) {
     ...transport,
     hydrate: async (threadId: string) => {
       const result = await hydrateAssistantThread(threadId).catch(() => {
-        throw new Error(t('views.assistant.thread_load_failed'));
+        throw new Error(t('assistant.chat.load_failed'));
       });
       seedAttachments(result.attachments);
       return result;
@@ -336,7 +337,7 @@ export function useAssistantChat(options: UseAssistantChatOptions) {
     // the client error keeps only message and code, the provider's error type comes with the run error event
     if (failure?.message !== error.message) return error.message;
     const kind = PROVIDER_FAILURES[failure.metadata?.tanstack?.errorType ?? ''] ?? PROVIDER_FAILURES[failure.code ?? ''];
-    return kind ? t(`views.assistant.failure_${kind}`) : error.message;
+    return kind ? t(`assistant.failure.${kind}`) : error.message;
   }
 
   return {

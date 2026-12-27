@@ -1,5 +1,5 @@
 <template>
-  <CuiTilePanel fit :icon :title="name" :state="t(`components.camera_options.sensor_type_${sensor.type}`)" :color :active :offline="!online">
+  <CuiTilePanel fit :icon :title="name" :state="t(`sensor_types.type.${sensor.type}`)" :color :active :offline="!online">
     <div class="flex flex-col items-center gap-4">
       <CuiBellScene class="tile-art" :ringing="active" />
 
@@ -41,14 +41,14 @@
         <CuiLevelBar
           v-if="!disabled"
           :value="ratio"
-          :label="`${percent} %`"
+          :label="formatPercent(percent / 100)"
           :aria-label="propertyLabel(ChimeProperty.Volume)"
           :color
           :disabled="!interactive"
           @input="inputVolume"
           @commit="commitVolume"
         />
-        <span v-else class="text-sm font-semibold tabular-nums">{{ percent }} %</span>
+        <span v-else class="text-sm font-semibold tabular-nums">{{ formatPercent(percent / 100) }}</span>
       </div>
 
       <div v-if="hasRepeat" class="flex items-center justify-between gap-3 w-full">
@@ -76,6 +76,7 @@ import { ChimeProperty } from '@camera.ui/sdk';
 import PlayIcon from '~icons/mdi/play';
 import StopIcon from '~icons/mdi/stop';
 
+import { formatPercent } from '@/common/format.js';
 import { sensorIcon } from '@/common/sensorDisplay.js';
 
 import CuiBellScene from '../event/CuiBellScene.vue';
@@ -121,9 +122,9 @@ const { moments, loaded } = useSensorMoments(() => props.sensor, [ChimeProperty.
 const MAX_TONE_BUTTONS = 3;
 
 const icon = computed(() => sensorIcon(props.sensor.type, props.sensor));
-const playLabel = computed(() => t(`components.sensor_tile.${active.value ? 'stop' : 'play'}`));
+const playLabel = computed(() => t(`sensor_controls.chime.${active.value ? 'stop' : 'play'}`));
 
 function describe(): TileMomentRow {
-  return { label: t('components.sensor_tile.rang') };
+  return { label: t('sensor_states.chime.rang') };
 }
 </script>

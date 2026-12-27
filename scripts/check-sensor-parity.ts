@@ -9,23 +9,20 @@ import {
   SENSOR_PROPERTY_MAP,
   SENSOR_TYPE_CONFIG,
 } from '../server/src/sensors/types.js';
-import de from '../ui/src/i18n/locales/de.js';
-import en from '../ui/src/i18n/locales/en.js';
+import texts from '../ui/node_modules/@camera.ui/locales/dist/texts/sensor_types/en.js';
 
 const errors: string[] = [];
 
 const PLUGIN_INFO = { id: 'parity', name: 'parity' };
 
-function checkI18n(name: string, dict: typeof en): void {
-  const typeKeys = (dict.components.camera_options ?? {}) as Record<string, string>;
-  for (const type of getValidSensorTypes()) {
-    if (!(`sensor_type_${type}` in typeKeys)) errors.push(`i18n ${name}: missing sensor_type_${type}`);
-  }
+function checkTexts(): void {
+  // English is the template, the package checks the other languages against it
 
-  const propKeys = (dict.components.automation_nodes ?? {}) as Record<string, string>;
-  const properties = new Set(Object.values(SENSOR_PROPERTY_MAP).flat());
-  for (const property of properties) {
-    if (!(`sensor_property_${property}` in propKeys)) errors.push(`i18n ${name}: missing sensor_property_${property}`);
+  for (const type of getValidSensorTypes()) {
+    if (!(type in texts.type)) errors.push(`locales: missing sensor_types.type.${type}`);
+  }
+  for (const property of new Set(Object.values(SENSOR_PROPERTY_MAP).flat())) {
+    if (!(property in texts.property)) errors.push(`locales: missing sensor_types.property.${property}`);
   }
 }
 
@@ -72,8 +69,7 @@ function checkPythonDetectionTypes(): void {
   }
 }
 
-checkI18n('en', en);
-checkI18n('de', de);
+checkTexts();
 checkAssignmentsSchema();
 checkPythonDetectionTypes();
 

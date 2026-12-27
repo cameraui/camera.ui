@@ -2,12 +2,12 @@
   <CuiTileWidget
     :icon
     :title="name"
-    :state="hint ? t('components.sensor_tile.hold_to_open') : sinceText"
-    :summary="hint ? t('components.sensor_tile.hold_to_open') : stateText"
+    :state="hint ? t('sensor_controls.valve.hold_to_open') : sinceText"
+    :summary="hint ? t('sensor_controls.valve.hold_to_open') : stateText"
     :color
     :active="isOpen"
     :offline="!online"
-    :hero="hasPosition ? `${Math.round(position)} %` : stateText"
+    :hero="hasPosition ? formatPercent(position / 100) : stateText"
     :hero-note="hasPosition ? stateText : undefined"
     @open="emit('expand', $event)"
   >
@@ -35,7 +35,7 @@
       <div v-if="!disabled" class="valve-widget__actions">
         <CuiTileHoldAction
           :icon="OpenIcon"
-          :label="t('components.sensor_tile.open')"
+          :label="t('sensor_controls.valve.open')"
           :show-label="!isOpen"
           :color
           :active="isOpen"
@@ -44,7 +44,7 @@
           @press="open"
           @hint="hint = $event"
         />
-        <CuiTileAction :icon="CloseIcon" :label="t('components.sensor_tile.close')" :show-label="isOpen" :interactive @click="close" />
+        <CuiTileAction :icon="CloseIcon" :label="t('sensor_controls.valve.close')" :show-label="isOpen" :interactive @click="close" />
       </div>
     </template>
   </CuiTileWidget>
@@ -55,6 +55,7 @@ import { ValveProperty } from '@camera.ui/sdk';
 import CloseIcon from '~icons/mdi/valve-closed';
 import OpenIcon from '~icons/mdi/valve-open';
 
+import { formatPercent } from '@/common/format.js';
 import { sensorIcon } from '@/common/sensorDisplay.js';
 
 import CuiLevelBar from '../frame/CuiLevelBar.vue';

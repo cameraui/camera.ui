@@ -1,9 +1,9 @@
 <template>
-  <CuiEditPanel v-model="visible" :title="t('views.camview.cameras')" :floating :right :top drag-in=".camview-drag-in" ignore=".camview-panel-toggle">
+  <CuiEditPanel v-model="visible" :title="t('common.noun.cameras')" :floating :right :top drag-in=".camview-drag-in" ignore=".camview-panel-toggle">
     <SelectButton v-model="tab" :options="tabs" option-label="label" option-value="value" :allow-empty="false" fluid />
 
     <template v-if="tab === 'cameras'">
-      <span class="cui-edit-panel__hint">{{ floating ? t('views.camview.panel_hint_drag') : t('views.camview.panel_hint_tap') }}</span>
+      <span class="cui-edit-panel__hint">{{ floating ? t('live.edit.drag_hint') : t('live.edit.tap_hint') }}</span>
 
       <div class="flex flex-col gap-1" @dragstart="startDrag" @dragstop="stopDrag">
         <button
@@ -17,7 +17,7 @@
           <span class="cui-edit-panel__preview cui-edit-panel__preview--wide camview-place-preview">
             <i-mdi:plus />
           </span>
-          <span class="flex-1 min-w-0 truncate text-sm font-semibold text-color">{{ t('views.camview.empty_place') }}</span>
+          <span class="flex-1 min-w-0 truncate text-sm font-semibold text-color">{{ t('live.tile.empty') }}</span>
           <i-mdi:drag v-if="floating && canAddPlace" class="cui-edit-panel__grip" />
         </button>
 
@@ -35,27 +35,27 @@
             <CuiCameraSnapshot :camera width="100%" height="100%" />
           </span>
           <span class="flex-1 min-w-0 truncate text-sm font-semibold text-color">{{ camera.name }}</span>
-          <span v-if="isDropped(camera)" class="text-xs text-muted shrink-0">{{ t('views.camview.in_view') }}</span>
+          <span v-if="isDropped(camera)" class="text-xs text-muted shrink-0">{{ t('live.edit.in_view') }}</span>
           <i-mdi:drag v-else class="cui-edit-panel__grip" />
         </button>
       </div>
 
-      <span v-if="!cameras.length" class="text-sm text-muted text-center py-4">{{ t('views.camview.no_cameras') }}</span>
+      <span v-if="!cameras.length" class="text-sm text-muted text-center py-4">{{ t('cameras.page.empty') }}</span>
     </template>
 
     <template v-else>
-      <Button severity="secondary" fluid :label="t('views.camview.change_grid_size')" @click="emit('changeViewSize')" />
+      <Button severity="secondary" fluid :label="t('live.edit.change_grid_size')" @click="emit('changeViewSize')" />
       <Button
         v-if="floating"
         severity="secondary"
         outlined
         fluid
-        :label="t('views.camview.rearrange_fit_aspect')"
+        :label="t('live.edit.fit_aspect_ratios')"
         :disabled="!droppedCameras.length"
         @click="emit('fitAspect')"
       />
-      <Button severity="secondary" outlined fluid :label="t('views.camview.fill_cameras')" :disabled="!canFill" @click="emit('fill')" />
-      <Button severity="danger" outlined fluid :label="t('views.camview.clear_cameras')" :disabled="!droppedCameras.length" @click="emit('clear')" />
+      <Button severity="secondary" outlined fluid :label="t('live.edit.add_all_cameras')" :disabled="!canFill" @click="emit('fill')" />
+      <Button severity="danger" outlined fluid :label="t('live.edit.remove_all_cameras')" :disabled="!droppedCameras.length" @click="emit('clear')" />
     </template>
   </CuiEditPanel>
 </template>
@@ -74,8 +74,8 @@ const tab = ref<'cameras' | 'view'>('cameras');
 let dragging = false;
 
 const tabs = computed(() => [
-  { value: 'cameras', label: t('views.camview.cameras') },
-  { value: 'view', label: t('views.camview.tab_view') },
+  { value: 'cameras', label: t('common.noun.cameras') },
+  { value: 'view', label: t('live.edit.tab_view') },
 ]);
 
 function isDropped(camera: DBCamera): boolean {

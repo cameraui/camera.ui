@@ -1,5 +1,6 @@
 import { AirPurifierProperty, AirPurifierState, FanDirection, FanProperty, sensorMeta, SensorType } from '@camera.ui/sdk';
 
+import { formatPercent } from '@/common/format.js';
 import { sensorOffers, sensorToneColor, toneColor } from '@/common/sensorDisplay.js';
 
 import { useLevelSwitch } from '../useLevelSwitch.js';
@@ -39,7 +40,7 @@ export function useFan(sensor: () => ReactiveSensor<object>) {
   const step = computed(() => Math.round(ratio.value * steps.value));
   const speedText = computed(() => {
     if (!hasSpeed.value) return undefined;
-    return steps.value > 0 ? t('components.sensor_tile.speed_step', { step: step.value, count: steps.value }) : `${percent.value} %`;
+    return steps.value > 0 ? t('sensor_states.fan.speed_step', { step: step.value, total: steps.value }) : formatPercent(percent.value / 100);
   });
 
   const hasDirection = computed(() => offers(names.direction));
@@ -63,26 +64,24 @@ export function useFan(sensor: () => ReactiveSensor<object>) {
   });
 
   const doing = computed(() =>
-    lit.value && purifierState.value && purifierState.value !== AirPurifierState.Inactive
-      ? t(`components.automation_nodes.${sensor().type}_state_${purifierState.value}`)
-      : undefined,
+    lit.value && purifierState.value && purifierState.value !== AirPurifierState.Inactive ? t(`sensor_states.${sensor().type}.${purifierState.value}`) : undefined,
   );
   const notes = computed(() => {
     const running = lit.value
       ? [
           doing.value,
-          oscillating.value ? t('components.sensor_tile.oscillating') : undefined,
-          reverse.value ? t(`components.automation_nodes.${sensor().type}_state_${FanDirection.Reverse}`) : undefined,
+          oscillating.value ? t('sensor_states.fan.oscillating') : undefined,
+          reverse.value ? t(`sensor_states.${sensor().type}.${FanDirection.Reverse}`) : undefined,
           ...flags.value,
           presetName.value,
         ]
       : [];
-    return [...running, changeFilter.value ? t('components.sensor_state.change_filter') : undefined].filter(Boolean);
+    return [...running, changeFilter.value ? t('sensor_states.airPurifier.change_filter') : undefined].filter(Boolean);
   });
   const caption = computed(() => notes.value.join(' · ') || undefined);
   const stateText = computed(() => {
-    if (!sensor().online.value) return t('connection.offline');
-    const head = doing.value ? [] : [t(`components.sensor_state.${lit.value ? 'on' : 'off'}`)];
+    if (!sensor().online.value) return t('common.state.offline');
+    const head = doing.value ? [] : [t(`sensor_states.${sensor().type}.${lit.value ? 'on' : 'off'}`)];
     return [...head, ...notes.value].join(' · ');
   });
   function setStep(value: number) {

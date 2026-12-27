@@ -29,7 +29,7 @@
     <div v-if="!disabled && panel && !alarmed" class="home-alarm__modes">
       <CuiTileHoldAction
         :icon="DisarmIcon"
-        :label="armed ? t('views.home_dashboard.groups.alarm.disarm_hold') : t('components.sensor_tile.disarm')"
+        :label="armed ? t('home_groups.alarm.disarm_hold') : t('sensor_controls.securitySystem.disarm')"
         :color="MUTED"
         :active="!armed"
         :guarded="armed"
@@ -43,7 +43,7 @@
         v-for="value in armModes"
         :key="value"
         :icon="securityModeIcon(value)"
-        :label="t('views.home_dashboard.groups.alarm.arm', { mode: modeLabel(value) })"
+        :label="t(`home_groups.alarm_arm.${modeName(value)}`)"
         :color="securityColor(value)"
         :active="mode === value"
         :interactive="canArm"
@@ -57,8 +57,8 @@
       class="home-alarm__main"
       show-label
       :icon="tight ? undefined : DisarmIcon"
-      :label="t('components.sensor_tile.disarm')"
-      :aria-label="t('views.home_dashboard.groups.alarm.disarm_hold')"
+      :label="t('sensor_controls.securitySystem.disarm')"
+      :aria-label="t('home_groups.alarm.disarm_hold')"
       guarded
       :interactive="canArm"
       :waiting
@@ -136,6 +136,7 @@ const {
   watchRows,
   memberRows,
   modeLabel,
+  modeName,
   arm,
   disarm,
 } = useAlarmGroup(() => props.sensors);
@@ -159,46 +160,45 @@ const offline = computed(() => props.sensors.filter((sensor) => sensor.type !== 
 const interactive = computed(() => !props.disabled);
 const canArm = computed(() => interactive.value && ready.value.length > 0);
 const panelOnline = computed(() => !!panel.value?.online.value);
-const title = computed(() => (!panel.value && props.name === t('views.home_dashboard.groups.alarm.title') ? t('views.home_dashboard.groups.alarm.sirens') : props.name));
-const hintText = computed(() => hint.value && t(`components.sensor_tile.${hint.value === 'disarm' ? 'hold_to_disarm' : 'hold_to_sound'}`));
+const title = computed(() => (!panel.value && props.name === t('home_groups.alarm.title') ? t('home_groups.alarm.sirens') : props.name));
+const hintText = computed(() => hint.value && t(hint.value === 'disarm' ? 'sensor_controls.securitySystem.hold_to_disarm' : 'sensor_controls.siren.hold_to_sound'));
 const icon = computed(() => {
   if (!panel.value) return sensorTypeIcon(SensorType.Siren, sounding.value.length > 0);
   const shown = alarmed.value ?? panel.value;
   return sensorIcon(shown.type, shown);
 });
 const active = computed(() => (panel.value ? !!alarmed.value || armed.value : sounding.value.length > 0));
-const soundingCount = computed(() => t('views.home_dashboard.groups.alarm.count_on', { count: sounding.value.length }));
+const soundingCount = computed(() => t('home_groups.alarm.count_on', { count: sounding.value.length }));
 const line = computed(() => {
-  if (!panel.value)
-    return sounding.value.length ? sirenText.value : t('views.home_dashboard.groups.alarm.sirens_all_off', { count: sirens.value.length }, sirens.value.length);
-  if (!panelOnline.value) return t('connection.offline');
-  if (alarmed.value) return cause.value ? t('views.home_dashboard.groups.alarm.triggered_by', { cause: cause.value }) : t('views.home_dashboard.groups.alarm.triggered');
-  if (pending.value) return t(`components.sensor_tile.${armed.value ? 'arming' : 'disarming'}`);
+  if (!panel.value) return sounding.value.length ? sirenText.value : t('home_groups.alarm.sirens_off', { count: sirens.value.length });
+  if (!panelOnline.value) return t('common.state.offline');
+  if (alarmed.value) return cause.value ? t('home_groups.alarm.triggered_by', { cause: cause.value }) : t('home_groups.alarm.triggered');
+  if (pending.value) return t(`sensor_states.securitySystem.${armed.value ? 'arming' : 'disarming'}`);
   return !armed.value && contacts.value.length ? openText.value : sinceText.value;
 });
 const summary = computed(() => {
-  if (!panel.value) return sounding.value.length ? soundingCount.value : t('views.home_dashboard.groups.alarm.all_off');
-  if (!panelOnline.value) return t('connection.offline');
-  if (alarmed.value) return t('views.home_dashboard.groups.alarm.triggered');
+  if (!panel.value) return sounding.value.length ? soundingCount.value : t('home_groups.alarm.all_off');
+  if (!panelOnline.value) return t('common.state.offline');
+  if (alarmed.value) return t('home_groups.alarm.triggered');
   return !armed.value && opened.value.length ? openText.value : modeLabel(mode.value);
 });
 const hero = computed(() => {
   if (!panel.value) {
     if (sounding.value.length === 1) return sounding.value[0].displayName.value;
-    return sounding.value.length ? soundingCount.value : t('views.home_dashboard.groups.alarm.all_off');
+    return sounding.value.length ? soundingCount.value : t('home_groups.alarm.all_off');
   }
-  if (alarmed.value) return t('views.home_dashboard.groups.alarm.hero_triggered');
-  return panelOnline.value ? modeLabel(mode.value) : t('connection.offline');
+  if (alarmed.value) return t('home_groups.alarm.triggered_short');
+  return panelOnline.value ? modeLabel(mode.value) : t('common.state.offline');
 });
 const heroNote = computed(() => {
   if (narrow.value) return undefined;
   if (panel.value) return alarmed.value ? cause.value : undefined;
-  return sounding.value.length === 1 ? t('views.home_dashboard.groups.alarm.note_on') : undefined;
+  return sounding.value.length === 1 ? t('home_groups.alarm.on_after_name') : undefined;
 });
 const heroToned = computed(() => (panel.value ? !!alarmed.value : sounding.value.length > 0));
 const sirensLabel = computed(() => {
   const key = sounding.value.length ? 'silence' : 'sound';
-  return narrow.value ? t(`components.sensor_tile.${key}`) : t(`views.home_dashboard.groups.alarm.${key}_all`);
+  return narrow.value ? t(`sensor_controls.siren.${key}`) : t(`home_groups.alarm.${key}_all`);
 });
 const extraRows = computed(() => (panel.value ? [...(sirens.value.length ? [sirensRow.value] : []), ...watchRows.value] : [...sirenRows.value, ...watchRows.value]));
 

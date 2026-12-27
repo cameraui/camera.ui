@@ -15,7 +15,7 @@ export function useSecuritySystem(sensor: () => ReactiveSensor<object>) {
   const { send } = useSensorSettings(sensor);
 
   const type = sensor().type;
-  const states = sensorMeta(type)!.semantics!.states!;
+  const states = sensorMeta(type)!.properties[SecuritySystemProperty.CurrentState].values!;
 
   const current = computed(() => sensor().getProperty<number>(SecuritySystemProperty.CurrentState));
   const target = computed(() => sensor().getProperty<number>(SecuritySystemProperty.TargetState) ?? current.value);
@@ -31,8 +31,8 @@ export function useSecuritySystem(sensor: () => ReactiveSensor<object>) {
   const calm = computed(() => securityColor(target.value) ?? 'var(--text-secondary-color)');
 
   const stateText = computed(() => {
-    if (!sensor().online.value) return t('connection.offline');
-    if (pending.value) return t(`components.sensor_tile.${wantsArmed.value ? 'arming' : 'disarming'}`);
+    if (!sensor().online.value) return t('common.state.offline');
+    if (pending.value) return t(`sensor_states.securitySystem.${wantsArmed.value ? 'arming' : 'disarming'}`);
     return sensorStatus(type, sensor(), t);
   });
 
@@ -48,7 +48,7 @@ export function useSecuritySystem(sensor: () => ReactiveSensor<object>) {
 
   function modeLabel(mode: number): string {
     const name = Object.entries(states).find(([, value]) => value === mode)?.[0];
-    return name ? t(`components.sensor_state.${name}`) : String(mode);
+    return name ? t(`sensor_states.securitySystem.${name}`) : String(mode);
   }
 
   function arm(mode = lastMode ?? defaultMode()) {

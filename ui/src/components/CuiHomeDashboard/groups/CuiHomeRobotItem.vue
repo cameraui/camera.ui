@@ -19,7 +19,7 @@
     v-else-if="variant === 'chip'"
     :sensor
     :label="name"
-    :detail="battery && `${battery.level} %`"
+    :detail="battery && formatPercent(battery.level / 100)"
     :icon
     :on="lit"
     :color
@@ -36,7 +36,7 @@
       v-if="main && !disabled"
       class="home-robot-row__action"
       :icon="main === VacuumCommand.Pause ? PauseIcon : PlayIcon"
-      :label="t(`views.home_dashboard.groups.robots.${main === VacuumCommand.Pause ? 'pause_name' : 'start_name'}`, { name })"
+      :label="t(`home_groups.robots.${main === VacuumCommand.Pause ? 'pause_one' : 'start_one'}`, { name })"
       :interactive
       @click="press"
     />
@@ -48,6 +48,7 @@ import { VacuumCommand } from '@camera.ui/sdk';
 import PauseIcon from '~icons/mdi/pause';
 import PlayIcon from '~icons/mdi/play';
 
+import { formatPercent } from '@/common/format.js';
 import { sensorIcon } from '@/common/sensorDisplay.js';
 import CuiTileAction from '@/components/CuiSensorTile/frame/CuiTileAction.vue';
 import { mainCommand, useRobot } from '@/components/CuiSensorTile/robot/useRobot.js';
@@ -77,8 +78,8 @@ const main = computed(() => mainCommand(commands.value, busy.value));
 const interactive = computed(() => !props.disabled && online.value && !!main.value);
 const ariaLabel = computed(() => {
   const state = stateText.value;
-  if (!props.battery) return t('views.home_dashboard.groups.robots.member', { name: name.value, state });
-  return t('views.home_dashboard.groups.robots.member_battery', { name: name.value, state, level: props.battery.level });
+  if (!props.battery) return t('home_groups.member.state', { name: name.value, state });
+  return t('home_groups.member.state_battery', { name: name.value, state, level: formatPercent(props.battery.level / 100) });
 });
 
 function press() {

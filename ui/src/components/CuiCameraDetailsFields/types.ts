@@ -1,3 +1,4 @@
+import type { InterfaceKey } from '@camera.ui/locales/interface';
 import type { CameraInformation, CameraType } from '@camera.ui/sdk';
 
 export interface CameraDetailsForm {
@@ -9,13 +10,13 @@ export interface CameraDetailsForm {
 }
 
 export const BRANDING_FIELDS = [
-  { key: 'manufacturer', label: 'components.form.label.manufacturer', hint: 'components.form.hint.manufacturer' },
-  { key: 'model', label: 'components.form.label.model', hint: 'components.form.hint.model' },
-  { key: 'hardware', label: 'components.form.label.hardware_version', hint: 'components.form.hint.hardware_version' },
-  { key: 'firmwareVersion', label: 'components.form.label.firmware_version', hint: 'components.form.hint.firmware_version' },
-  { key: 'serialNumber', label: 'components.form.label.serial_number', hint: 'components.form.hint.serial_number' },
-  { key: 'supportUrl', label: 'components.form.label.support_url', hint: 'components.form.hint.support_url' },
-] as const satisfies { key: keyof CameraInformation; label: string; hint: string }[];
+  { key: 'manufacturer', label: 'common.field.manufacturer', hint: 'camera_settings.general.manufacturer_hint' },
+  { key: 'model', label: 'common.field.device_model', hint: 'camera_settings.general.model_hint' },
+  { key: 'hardware', label: 'camera_settings.general.hardware_version', hint: 'camera_settings.general.hardware_version_hint' },
+  { key: 'firmwareVersion', label: 'camera_settings.general.firmware_version', hint: 'camera_settings.general.firmware_version_hint' },
+  { key: 'serialNumber', label: 'common.field.serial_number', hint: 'camera_settings.general.serial_number_hint' },
+  { key: 'supportUrl', label: 'camera_settings.general.support_url', hint: 'camera_settings.general.support_url_hint' },
+] as const satisfies { key: keyof CameraInformation; label: InterfaceKey; hint: InterfaceKey }[];
 
 export interface CuiCameraDetailsFieldsProps {
   form: CameraDetailsForm;

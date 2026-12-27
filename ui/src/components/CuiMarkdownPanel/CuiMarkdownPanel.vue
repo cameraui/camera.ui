@@ -8,7 +8,7 @@
             <h3 class="hidden lg:block text-base font-semibold">{{ title }}</h3>
             <Button
               v-if="canExpand"
-              v-tooltip.left="{ value: expanded ? $t('components.form.button.collapse') : $t('components.form.button.expand') }"
+              v-tooltip.left="{ value: expanded ? $t('common.action.collapse') : $t('common.action.expand') }"
               severity="secondary"
               text
               class="cui-button ml-auto p-1"

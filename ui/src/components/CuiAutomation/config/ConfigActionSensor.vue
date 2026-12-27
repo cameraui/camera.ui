@@ -1,13 +1,13 @@
 <template>
   <div class="flex flex-col gap-4">
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.sensor_label') }}</label>
+      <label class="cui-label">{{ t('common.noun.sensor') }}</label>
       <Select
         :model-value="data.sensorId"
         :options="sensorOptions"
         option-label="label"
         option-value="value"
-        :placeholder="t('components.automation_nodes.sensor_placeholder')"
+        :placeholder="t('automations.step.select_sensor')"
         class="w-full"
         :loading="isLoading"
         filter
@@ -16,7 +16,7 @@
     </div>
 
     <div v-if="data.sensorId && propertyOptions.length" class="flex flex-col gap-3">
-      <label class="cui-label">{{ t('components.automation_nodes.sensor_properties') }}</label>
+      <label class="cui-label">{{ t('automations.step.sensor_properties') }}</label>
       <div v-for="prop in propertyOptions" :key="prop.value" class="flex flex-col gap-1.5 p-2 rounded-lg border-color">
         <div class="flex items-center gap-2">
           <label class="flex items-center gap-2 cursor-pointer select-none flex-1 min-w-0">
@@ -74,8 +74,8 @@ const { useSensorOptions, getPropertiesForSensor } = useCameraOptions();
 const modeOverride = reactive<Record<string, boolean>>({});
 
 const modeOptions = [
-  { value: 'fixed', icon: EqualIcon, tooltipKey: 'components.automation_nodes.sensor_value_fixed' },
-  { value: 'variable', icon: VariableIcon, tooltipKey: 'components.automation_nodes.sensor_value_variable' },
+  { value: 'fixed', icon: EqualIcon, tooltipKey: 'automations.step.value_fixed' },
+  { value: 'variable', icon: VariableIcon, tooltipKey: 'automations.step.value_variable' },
 ];
 
 const { sensorOptions, sensorById, isLoading } = useSensorOptions((sensor) => isWritableSensor(sensor.type, sensor.pluginId));

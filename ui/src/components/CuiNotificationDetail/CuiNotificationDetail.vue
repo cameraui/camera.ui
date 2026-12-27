@@ -35,7 +35,7 @@
       </div>
 
       <div v-if="notification.log">
-        <span class="section-title mb-1">{{ $t('views.notifications.messages') }}</span>
+        <span class="section-title mb-1">{{ $t('notification_center.detail.messages') }}</span>
         <ul class="flex flex-col divide-y divide-(--border-color)">
           <li v-for="message in shownMessages" :key="message.text" class="flex flex-col gap-1 py-2.5">
             <code class="font-mono text-xs text-color break-words">{{ message.text }}</code>
@@ -45,19 +45,19 @@
       </div>
 
       <div class="flex flex-wrap gap-2">
-        <Button v-if="logLink" class="cui-button-medium" :label="$t('views.notifications.open_log')" @click="go(logLink)" />
+        <Button v-if="logLink" class="cui-button-medium" :label="$t('notification_center.detail.open_log')" @click="go(logLink)" />
         <template v-else>
           <Button
             v-if="openLink"
             class="cui-button-medium"
-            :label="isRecordingLink ? $t('views.notifications.recording') : $t('views.notifications.open')"
+            :label="isRecordingLink ? $t('notification_center.detail.recording') : $t('common.action.open')"
             @click="go(openLink)"
           />
-          <Button v-if="liveLink" severity="secondary" class="cui-button-medium" :label="$t('views.notifications.live_view')" @click="go(liveLink)" />
+          <Button v-if="liveLink" severity="secondary" class="cui-button-medium" :label="$t('notification_center.detail.live_view')" @click="go(liveLink)" />
         </template>
         <Button
           v-if="assistantReady"
-          v-tooltip.top="{ value: $t('views.notifications.ask_assistant') }"
+          v-tooltip.top="{ value: $t('assistant.chat.ask') }"
           severity="secondary"
           outlined
           class="cui-button-medium"
@@ -72,7 +72,7 @@
           <Button
             v-if="cameraId"
             v-tooltip.top="{
-              value: cameraMuteEnd ? muteLabel('unmute_camera', cameraMuteEnd) : $t('components.notification_mute.mute_camera'),
+              value: cameraMuteEnd ? muteLabel('unmute_camera', cameraMuteEnd) : $t('quick_actions.mute.mute_camera'),
             }"
             severity="secondary"
             outlined
@@ -85,7 +85,7 @@
             </template>
           </Button>
           <Button
-            v-tooltip.top="{ value: notification.seenAt == null ? $t('components.notification_menu.mark_read') : $t('views.notifications.mark_unread') }"
+            v-tooltip.top="{ value: notification.seenAt == null ? $t('notification_center.list.mark_read') : $t('notification_center.list.mark_unread') }"
             severity="secondary"
             outlined
             class="cui-button-medium"
@@ -96,13 +96,7 @@
               <i-mdi:email-open-outline v-else class="w-4.5 h-4.5" />
             </template>
           </Button>
-          <Button
-            v-tooltip.top="{ value: $t('components.notification_menu.delete') }"
-            severity="danger"
-            outlined
-            class="cui-button-medium"
-            @click="emit('remove', notification)"
-          >
+          <Button v-tooltip.top="{ value: $t('common.action.delete') }" severity="danger" outlined class="cui-button-medium" @click="emit('remove', notification)">
             <template #icon>
               <i-mdi:delete-outline class="w-4.5 h-4.5" />
             </template>
@@ -112,7 +106,7 @@
     </div>
 
     <div class="p-4 border-t border-color">
-      <span class="section-title mb-1">{{ $t('views.notifications.details') }}</span>
+      <span class="section-title mb-1">{{ $t('common.section.details') }}</span>
       <dl class="flex flex-col divide-y divide-(--border-color) text-sm">
         <div v-for="row in detailRows" :key="row.label" class="flex items-center justify-between gap-4 py-2.5">
           <dt class="text-muted shrink-0">{{ row.label }}</dt>
@@ -129,7 +123,7 @@
         severity="secondary"
         text
         class="cui-button-small"
-        :label="$t('components.notification_menu.show_in_center')"
+        :label="$t('notification_center.detail.show_in_list')"
         @click="go(`/notifications?id=${encodeURIComponent(notification.id)}`)"
       />
     </div>
@@ -140,6 +134,7 @@
 import { notificationCameraId, notificationPluginId } from '@shared/types';
 
 import { AssistantQuery } from '@/api/routes/assistant.js';
+import { formatDateTime, formatNumber } from '@/common/format.js';
 
 import { CUI_NOTIFICATION_DETAIL_DEFAULTS } from './types.js';
 
@@ -154,7 +149,7 @@ const emit = defineEmits<CuiNotificationDetailEmits>();
 
 const router = useRouter();
 const { t } = useI18n();
-const { sourceOf, cameraNameOf, imageOf, videoOf, severityLabel, severityTextClass, tileClass, occurrenceLabel, showsSource, formatDateTime } = useNotificationDisplay();
+const { sourceOf, cameraNameOf, imageOf, videoOf, severityLabel, severityTextClass, tileClass, occurrenceLabel, showsSource } = useNotificationDisplay();
 
 const { data: assistantStatus } = assistantQuery.getAssistantStatusQuery();
 const { cameraMutedUntil, muteLabel, muteFor, unmute } = useNotificationMute();
@@ -200,16 +195,16 @@ const sourceLink = computed(() => {
 const detailRows = computed(() => {
   const item = props.notification;
   const rows: { label: string; value: string; to?: string }[] = [
-    ...(cameraName.value ? [{ label: t('views.notifications.camera'), value: cameraName.value, to: liveLink.value }] : []),
-    { label: t('views.notifications.source'), value: source.value.label, to: sourceLink.value },
+    ...(cameraName.value ? [{ label: t('common.noun.camera'), value: cameraName.value, to: liveLink.value }] : []),
+    { label: t('notification_center.detail.source'), value: source.value.label, to: sourceLink.value },
   ];
-  if (!item.log) return [...rows, { label: t('views.notifications.received'), value: formatDateTime(item.createdAt) }];
+  if (!item.log) return [...rows, { label: t('notification_center.detail.received'), value: formatDateTime(item.createdAt) }];
 
   return [
     ...rows,
-    { label: t('views.notifications.first_seen'), value: formatDateTime(item.createdAt) },
-    { label: t('views.notifications.last_seen'), value: formatDateTime(item.log.lastAt) },
-    { label: t('views.notifications.occurrences'), value: String(item.log.count) },
+    { label: t('notification_center.detail.first_seen'), value: formatDateTime(item.createdAt) },
+    { label: t('notification_center.detail.last_seen'), value: formatDateTime(item.log.lastAt) },
+    { label: t('notification_center.detail.occurrences'), value: formatNumber(item.log.count) },
   ];
 });
 
@@ -220,20 +215,27 @@ function assistantPrompt(): string {
     const { count, lastAt, messages } = item.log;
     const values = { source: label, camera: cameraName.value, first: formatDateTime(item.createdAt), last: formatDateTime(lastAt) };
     if (messages.length === 1) {
-      return t(
-        cameraName.value ? 'views.notifications.ask_assistant_log_camera' : 'views.notifications.ask_assistant_log',
-        { ...values, count, message: messages[0].text },
-        count,
-      );
+      const message = messages[0].text;
+      if (count === 1) {
+        return t(cameraName.value ? 'notification_center.prompt.camera_message_once' : 'notification_center.prompt.message_once', {
+          source: label,
+          camera: cameraName.value,
+          date: values.first,
+          message,
+        });
+      }
+      return t(cameraName.value ? 'notification_center.prompt.camera_message_repeated' : 'notification_center.prompt.message_repeated', { ...values, count, message });
     }
-    const lines = shownMessages.value.map((message) => t('views.notifications.ask_assistant_log_line', { text: message.text, count: message.count }, message.count));
+    const lines = shownMessages.value.map(({ text, count }) =>
+      count === 1 ? t('notification_center.prompt.line_once', { text }) : t('notification_center.prompt.line_repeated', { text, count }),
+    );
     const others = messages.length - lines.length;
-    if (others) lines.push(`- ${t('views.notifications.log_other', { count: others }, others)}`);
-    return t(cameraName.value ? 'views.notifications.ask_assistant_logs_camera' : 'views.notifications.ask_assistant_logs', { ...values, messages: lines.join('\n') });
+    if (others) lines.push(`- ${t('notification_center.list.other_messages', { count: others })}`);
+    return t(cameraName.value ? 'notification_center.prompt.camera_messages' : 'notification_center.prompt.messages', { ...values, messages: lines.join('\n') });
   }
 
   const text = [item.title, item.subtitle, item.body].filter(Boolean).join(': ');
-  return t('views.notifications.ask_assistant_entry', { source: label, time: formatDateTime(item.createdAt), text });
+  return t('notification_center.prompt.notification', { source: label, time: formatDateTime(item.createdAt), text });
 }
 
 function toggleCameraMute() {

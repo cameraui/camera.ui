@@ -34,6 +34,7 @@ import { installHoverGate } from '@/plugins/hover.js';
 import { registerUiPlugins } from '@/plugins/index.js';
 import { installValidationMessages } from '@/plugins/validation.js';
 import Router from '@/router/index.js';
+import { loadStartLanguage } from '@/stores/locale.js';
 
 logLastReload();
 
@@ -46,9 +47,7 @@ window.addEventListener('vite:preloadError', () =>
 
 installCertTrustBridge();
 
-const { connection } = await bootApp({
-  logger: new Logger('Connection'),
-});
+const [{ connection }] = await Promise.all([bootApp({ logger: new Logger('Connection') }), loadStartLanguage()]);
 
 installApiErrorHandling();
 

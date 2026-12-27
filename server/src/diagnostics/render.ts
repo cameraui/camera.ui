@@ -1,4 +1,5 @@
-import { translate } from '../i18n/translate.js';
+import { translate } from '@camera.ui/locales';
+import diagnostics from '@camera.ui/locales/diagnostics';
 
 import type { LanguageAbbreviations } from '../api/schemas/users.schema.js';
 import type { CheckStatus, DiagnosticCheck, DiagnosticReport, Report, Text } from './types.js';
@@ -6,7 +7,7 @@ import type { CheckStatus, DiagnosticCheck, DiagnosticReport, Report, Text } fro
 const MARKS: Record<CheckStatus, string> = { ok: '[ok]     ', info: '         ', warning: '[warning]', error: '[error]  ', skipped: '[skipped]' };
 
 export function localizeReport(report: Report, language: LanguageAbbreviations): DiagnosticReport {
-  const text = (value: Text) => (typeof value === 'string' ? value : translate(language, `diagnostics.${value.key}`, value.params));
+  const text = (value: Text) => (typeof value === 'string' ? value : translate(diagnostics, language, value.key, value.params));
   const checks = report.sections.flatMap((section) => section.checks);
 
   return {
@@ -32,10 +33,10 @@ export function localizeReport(report: Report, language: LanguageAbbreviations):
 export function reportText(report: Report): string {
   const { sections, errors, warnings, createdAt, scope } = localizeReport(report, 'en');
   const lines = [
-    translate('en', 'diagnostics.title'),
+    translate(diagnostics, 'en', 'title'),
     new Date(createdAt).toISOString(),
-    translate('en', `diagnostics.scope_${scope}`),
-    errors || warnings ? translate('en', 'diagnostics.summary', { errors, warnings }) : translate('en', 'diagnostics.summary_ok'),
+    translate(diagnostics, 'en', `scope_${scope}`),
+    errors || warnings ? translate(diagnostics, 'en', 'summary', { errors, warnings }) : translate(diagnostics, 'en', 'summary_ok'),
   ];
 
   for (const section of sections) {

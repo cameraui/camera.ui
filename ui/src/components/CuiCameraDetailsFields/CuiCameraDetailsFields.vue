@@ -2,7 +2,7 @@
   <!-- eslint-disable vue/no-mutating-props -- form is a shared reactive object owned by the parent dialog -->
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-6">
     <Field v-slot="{ field, errors }" v-model.trim="form.name" name="name" as="div" class="flex flex-col field-gap sm:col-span-2">
-      <label for="name" class="cui-label">{{ $t('components.form.label.name') }}</label>
+      <label for="name" class="cui-label">{{ $t('common.field.name') }}</label>
       <InputGroup>
         <InputText v-bind="field" :invalid="errors.length > 0" :loading="isLoading" type="text" />
       </InputGroup>
@@ -11,21 +11,21 @@
         <ErrorMessage name="name" class="cui-input-error" />
       </Transition>
 
-      <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('components.form.hint.camera_name') }}</Message>
+      <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('camera_settings.general.name_hint') }}</Message>
     </Field>
 
     <div class="flex flex-col field-gap">
-      <label for="type" class="cui-label">{{ $t('components.form.label.type') }}</label>
+      <label for="type" class="cui-label">{{ $t('common.field.type') }}</label>
       <InputGroup>
         <Select :model-value="form.type" :options="typeOptions" option-label="label" option-value="value" :loading="isLoading" @value-change="(e) => (form.type = e)" />
       </InputGroup>
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('components.form.hint.camera_type') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('camera_settings.general.type_hint') }}</Message>
     </div>
 
     <div class="flex flex-col field-gap">
-      <label for="room" class="cui-label">{{ $t('components.form.label.room') }}</label>
+      <label for="room" class="cui-label">{{ $t('common.noun.room') }}</label>
       <CuiRoomSelect v-model="roomSelection" :new-room="form.room" />
-      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('components.form.hint.room') }}</Message>
+      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('cameras.room.assign_hint') }}</Message>
     </div>
 
     <div class="sm:col-span-2 empty:hidden"><slot /></div>

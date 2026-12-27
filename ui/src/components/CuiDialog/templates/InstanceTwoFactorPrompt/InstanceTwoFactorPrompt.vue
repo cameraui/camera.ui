@@ -1,9 +1,9 @@
 <template>
   <div class="flex flex-col gap-6">
-    <p class="text-muted">{{ $t('instances.two_factor_hint', { name: instanceName }) }}</p>
+    <p class="text-muted">{{ $t('servers.two_factor.code_hint', { name: instanceName }) }}</p>
 
     <div class="flex flex-col gap-2 justify-center items-center mt-2">
-      <label class="cui-label">{{ $t('views.settings.security.enter_code') }}</label>
+      <label class="cui-label">{{ $t('account.two_factor.enter_code') }}</label>
       <InputOtp v-model="code" :length="6" integer-only class="justify-center" />
     </div>
   </div>

@@ -10,11 +10,11 @@
           <div class="cui-assistant-drawer-mark flex h-8 w-8 items-center justify-center rounded-lg">
             <i-tabler:sparkles class="w-4.5 h-4.5 text-color" />
           </div>
-          <span class="min-w-0 truncate text-sm font-semibold text-color">{{ $t('views.assistant.title') }}</span>
+          <span class="min-w-0 truncate text-sm font-semibold text-color">{{ $t('common.noun.assistant') }}</span>
 
           <div class="ml-auto flex shrink-0 items-center gap-0.5">
             <Button
-              v-tooltip.bottom="{ value: $t('views.assistant.conversations') }"
+              v-tooltip.bottom="{ value: $t('assistant.conversation.title') }"
               type="button"
               severity="secondary"
               text
@@ -27,22 +27,14 @@
                 <i-mdi:history width="100%" height="100%" />
               </template>
             </Button>
-            <Button
-              v-tooltip.bottom="{ value: $t('views.assistant.new_conversation') }"
-              type="button"
-              severity="secondary"
-              text
-              rounded
-              class="cui-icon-md"
-              @click="startNew"
-            >
+            <Button v-tooltip.bottom="{ value: $t('assistant.conversation.new') }" type="button" severity="secondary" text rounded class="cui-icon-md" @click="startNew">
               <template #icon>
                 <i-mdi:plus width="100%" height="100%" />
               </template>
             </Button>
             <Button
               v-if="!smBreakpoint"
-              v-tooltip.bottom="{ value: $t(mini ? 'views.assistant.drawer_panel' : 'views.assistant.drawer_minimize') }"
+              v-tooltip.bottom="{ value: $t(mini ? 'assistant.chat.side_panel' : 'assistant.chat.small_window') }"
               type="button"
               severity="secondary"
               text
@@ -56,7 +48,7 @@
               </template>
             </Button>
             <Button
-              v-tooltip.bottom="{ value: $t('views.assistant.open_full_view') }"
+              v-tooltip.bottom="{ value: $t('assistant.chat.open_full_view') }"
               type="button"
               severity="secondary"
               text
@@ -78,19 +70,19 @@
 
         <div v-if="state !== 'ready'" class="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
           <i-mdi:robot-off-outline class="w-8 h-8 text-muted" />
-          <div class="text-sm text-muted">{{ $t(isAdmin ? 'views.assistant.setup_hint_admin' : 'views.assistant.setup_hint_user') }}</div>
-          <Button v-if="isAdmin" class="cui-button-small" :label="$t('views.assistant.open_settings')" @click="openSettings(closeCallback)" />
+          <div class="text-sm text-muted">{{ $t(isAdmin ? 'assistant.welcome.setup_hint' : 'assistant.welcome.setup_user_hint') }}</div>
+          <Button v-if="isAdmin" class="cui-button-small" :label="$t('common.action.open_settings')" @click="openSettings(closeCallback)" />
         </div>
 
         <div v-else-if="view === 'history'" class="flex flex-1 min-h-0 flex-col" :class="{ 'pb-safe': !mini }">
           <div v-if="threadsLoading" class="flex items-center justify-center py-8">
             <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
           </div>
-          <div v-else-if="!threads?.length" class="px-4 py-8 text-center text-sm text-muted">{{ $t('views.assistant.no_conversations') }}</div>
+          <div v-else-if="!threads?.length" class="px-4 py-8 text-center text-sm text-muted">{{ $t('assistant.conversation.empty') }}</div>
           <template v-else>
             <div ref="threadListRef" class="flex-1 min-h-0 overflow-y-auto">
               <template v-for="group in threadGroups" :key="group.key">
-                <span class="block px-4 pt-3.5 pb-1 text-[11.5px] font-medium text-muted">{{ $t(`views.assistant.group_${group.key}`) }}</span>
+                <span class="block px-4 pt-3.5 pb-1 text-[11.5px] font-medium text-muted">{{ $t(THREAD_GROUP_LABELS[group.key]) }}</span>
                 <div
                   v-for="thread in group.threads"
                   :key="thread.id"
@@ -100,7 +92,7 @@
                   @click="selectThread(thread.id)"
                 >
                   <span class="min-w-0 flex-1 truncate text-[13.5px] text-color">{{ thread.title }}</span>
-                  <span class="shrink-0 text-xs text-muted">{{ formatDate(thread.updatedAt) }}</span>
+                  <span class="shrink-0 text-xs text-muted">{{ formatMoment(thread.updatedAt, THREAD_TIME) }}</span>
                   <CuiEntryMore @click="threadMenu.openFrom" />
                 </div>
               </template>
@@ -111,7 +103,7 @@
                 outlined
                 type="button"
                 class="cui-button-small w-full"
-                :label="$t('views.assistant.delete_all_conversations')"
+                :label="$t('assistant.conversation.delete_all')"
                 @click="removeAllThreads"
               />
             </div>
@@ -140,13 +132,15 @@
 <script setup lang="ts">
 import { AssistantQuery, getAssistantThread } from '@/api/routes/assistant.js';
 import { groupThreads } from '@/common/assistantThreads.js';
+import { formatMoment } from '@/common/format.js';
+import { THREAD_GROUP_LABELS, THREAD_TIME } from '@/components/CuiAssistantSidebar/types.js';
 
 import { CUI_ASSISTANT_DRAWER_MINI_PROPS, CUI_ASSISTANT_DRAWER_PROPS } from './types.js';
 
 const assistantQuery = new AssistantQuery();
 
 const router = useRouter();
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const drawer = useCuiAssistantDrawer();
 const { openTextDialog } = useCuiDialog();
 const { smBreakpoint } = useSharedCuiBreakpoint();
@@ -171,11 +165,7 @@ const state = computed(() => info.value?.status.state ?? 'disabled');
 const isAdmin = computed(() => user.value?.role === 'admin' || user.value?.role === 'master');
 const approvalTools = computed(() => (info.value?.tools ?? []).filter((tool) => tool.approval));
 
-const suggestions = computed(() => [t('views.assistant.suggestion_today'), t('views.assistant.suggestion_offline'), t('views.assistant.suggestion_sensors')]);
-
-function formatDate(timestamp: number): string {
-  return new Date(timestamp).toLocaleString(locale.value, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-}
+const suggestions = computed(() => [t('assistant.welcome.suggestion_today'), t('assistant.welcome.suggestion_offline'), t('assistant.welcome.suggestion_sensors')]);
 
 function startNew(): void {
   drawer.reset();
@@ -190,9 +180,9 @@ async function removeThread(threadId: string): Promise<void> {
 function removeAllThreads(): void {
   openTextDialog({
     data: {
-      title: t('views.assistant.delete_all_conversations'),
-      contentText: t('views.assistant.delete_all_confirm'),
-      confirmText: t('components.form.button.remove'),
+      title: t('assistant.conversation.delete_all'),
+      contentText: t('assistant.conversation.delete_all_confirm'),
+      confirmText: t('common.action.remove'),
       confirmButtonProps: { severity: 'danger' },
     },
     onConfirm: async () => {

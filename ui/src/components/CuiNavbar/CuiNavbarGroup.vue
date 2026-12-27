@@ -17,14 +17,14 @@
         <div class="flex items-center h-full absolute left-[14px] gap-3">
           <i-mdi:chevron-down v-if="open" class="w-[22px] h-[22px]" />
           <i-mdi:chevron-up v-else class="w-[22px] h-[22px]" />
-          <span v-if="expanded" class="text-[11px] font-semibold uppercase tracking-widest whitespace-nowrap">{{ $t(`navigation.group_${group.key}`) }}</span>
+          <span v-if="expanded" class="text-[11px] font-semibold uppercase tracking-widest whitespace-nowrap">{{ $t(NAV_GROUP_TITLES[group.key]) }}</span>
         </div>
       </template>
     </Button>
   </div>
   <div v-else-if="group.key !== 'main'" class="w-full flex items-center h-[26px] mb-1" :class="{ 'mt-5': !group.first }">
     <span v-if="expanded" class="pl-[17px] text-[11px] font-semibold uppercase tracking-widest text-[#7a7a7a] whitespace-nowrap">{{
-      $t(`navigation.group_${group.key}`)
+      $t(NAV_GROUP_TITLES[group.key])
     }}</span>
     <div v-else class="w-[22px] mx-auto border-t border-[#313131]"></div>
   </div>
@@ -36,7 +36,7 @@
           :icon="item.icon"
           :active-icon="item.activeIcon"
           :to="item.to"
-          :label="$t(`navigation.${item.labelKey}`)"
+          :label="$t(item.labelKey)"
           :expanded
           dark-mode
           show-tooltip

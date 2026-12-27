@@ -105,7 +105,7 @@ export class ConfigQuery {
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['config'] });
         await this._queryClient.invalidateQueries({ queryKey: ['settings'] });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.config_updated'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('common.message.settings_saved'), life: 3000 });
       },
     });
   }
@@ -116,7 +116,7 @@ export class ConfigQuery {
       onSuccess: async ({ streamingRestarted }) => {
         await this._queryClient.refetchQueries({ queryKey: ['go2rtcConfig'] });
         await this._queryClient.invalidateQueries({ queryKey: ['settings'] });
-        const detail = streamingRestarted ? 'components.toast.config_go2rtc_updated_restarted' : 'components.toast.config_go2rtc_updated';
+        const detail = streamingRestarted ? 'system.config.go2rtc_saved_restarted' : 'system.config.go2rtc_saved';
         this.toast.add({ severity: 'success', detail: this.t(detail), life: 3000 });
       },
     });
@@ -135,7 +135,7 @@ export class ConfigQuery {
       onSuccess: async (settings) => {
         this._queryClient.setQueryData(['settings'], settings);
         await Promise.all([this._queryClient.invalidateQueries({ queryKey: ['config'] }), this._queryClient.invalidateQueries({ queryKey: ['go2rtcConfig'] })]);
-        const detail = settings.streamingRestarted ? 'components.toast.settings_updated_restarted' : 'components.toast.settings_updated';
+        const detail = settings.streamingRestarted ? 'system.config.settings_saved_restarted' : 'common.message.settings_saved';
         this.toast.add({ severity: 'success', detail: this.t(detail), life: 3000 });
       },
     });
@@ -146,7 +146,7 @@ export class ConfigQuery {
       mutationFn: deleteConfigFn,
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['config'] });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.config_deleted'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('system.config.deleted'), life: 3000 });
       },
     });
   }
@@ -156,7 +156,7 @@ export class ConfigQuery {
       mutationFn: deleteGo2RtcConfigFn,
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['go2rtcConfig'] });
-        this.toast.add({ severity: 'success', detail: this.t('components.toast.config_go2rtc_deleted'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('system.config.go2rtc_deleted'), life: 3000 });
       },
     });
   }

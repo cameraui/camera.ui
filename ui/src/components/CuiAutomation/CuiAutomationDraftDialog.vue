@@ -2,7 +2,7 @@
   <div class="flex flex-col gap-3">
     <Textarea
       v-model="text"
-      :placeholder="t('views.automation.draft_placeholder')"
+      :placeholder="t('automations.draft.placeholder')"
       rows="4"
       auto-resize
       fluid
@@ -12,7 +12,7 @@
       @keydown.enter.ctrl.prevent="confirm"
     />
     <Message v-if="error" severity="error" size="small">{{ error }}</Message>
-    <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('views.automation.draft_hint') }}</Message>
+    <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automations.draft.hint') }}</Message>
   </div>
 </template>
 
@@ -39,7 +39,7 @@ async function onConfirm() {
     props.onDraft(draft);
     return draft;
   } catch (err: any) {
-    error.value = err?.response?.data?.message ?? t('views.automation.draft_failed');
+    error.value = err?.response?.data?.message ?? t('automations.draft.failed');
     return null;
   }
 }

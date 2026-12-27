@@ -32,7 +32,7 @@
       <CuiCameraSnapshot v-else :camera="cameraObject as unknown as DBCamera" :src="latestSnapshotSrc" width="100%" height="100%" />
       <CuiTileCornerButton
         v-if="!cameraObject.disabled"
-        :label="live ? $t('components.sensor_tile.show_snapshot') : $t('components.sensor_tile.show_live')"
+        :label="live ? $t('sensor_controls.tile.show_snapshot') : $t('sensor_controls.tile.show_live')"
         class="!absolute top-2 right-2 z-21"
         @click="live = !live"
       >
@@ -42,7 +42,7 @@
     </div>
 
     <div class="overview-section">
-      <h3 class="overview-section-title">{{ $t('components.camera_options.overview') }}</h3>
+      <h3 class="overview-section-title">{{ $t('common.section.overview') }}</h3>
 
       <CuiDataTable :value="overviewRows" striped-rows :show-headers="false" table-style="table-layout: fixed" class="card-border rounded-lg overflow-hidden">
         <Column field="label" class="p-2 font-medium text-sm w-2/5" />
@@ -64,27 +64,22 @@
         </Column>
       </CuiDataTable>
 
-      <Button v-if="!onCameraPage" class="w-full mt-4" :label="$t('components.entry_menu.open_camera')" @click="router.push(cameraPath(camera.name))" />
+      <Button v-if="!onCameraPage" class="w-full mt-4" :label="$t('cameras.page.open')" @click="router.push(cameraPath(camera.name))" />
     </div>
 
     <div v-if="detectionSensors.length" class="overview-section">
-      <h3 class="overview-section-title">{{ $t('components.camera_options.detection') }}</h3>
+      <h3 class="overview-section-title">{{ $t('camera_settings.section.detection') }}</h3>
       <div class="flex flex-col gap-2">
         <CuiSensorTile v-for="sensor in detectionSensors" :key="sensor.id" :sensor size="small" :disabled="!canControl">
           <template v-if="isSource(sensor)" #corner>
-            <Tag
-              v-tooltip.top="$t('components.camera_options.sensor_source_hint')"
-              severity="secondary"
-              :value="$t('components.camera_options.sensor_source')"
-              class="text-[10px]"
-            />
+            <Tag v-tooltip.top="$t('cameras.sensor.event_source_hint')" severity="secondary" :value="$t('cameras.sensor.event_source')" class="text-[10px]" />
           </template>
         </CuiSensorTile>
       </div>
     </div>
 
     <div v-for="section in sensorSections" :key="section.type" class="overview-section">
-      <h3 class="overview-section-title">{{ $t(`components.camera_options.sensor_type_${section.type}`) }}</h3>
+      <h3 class="overview-section-title">{{ $t(`sensor_types.type.${section.type}`) }}</h3>
       <div class="flex flex-col gap-2">
         <CuiSensorTile v-for="sensor in section.sensors" :key="sensor.id" :sensor size="small" :disabled="!canControl" />
       </div>
@@ -92,7 +87,7 @@
 
     <div v-if="!sensorSections.length && !detectionSensors.length" class="overview-section">
       <div class="no-sensors">
-        {{ $t('components.camera_options.no_sensors') }}
+        {{ $t('cameras.sensor.empty') }}
       </div>
     </div>
   </div>
@@ -105,7 +100,8 @@ import { chosenSensorId, isSingleProviderType } from '@shared/types';
 
 import { usePrivacyActive } from '@/common/cameraPrivacy.js';
 import { cameraPath } from '@/common/entryMenu.js';
-import { cameraAspectRatio, formatDayTime } from '@/common/utils.js';
+import { formatDayTime, formatRelativeTime } from '@/common/format.js';
+import { cameraAspectRatio } from '@/common/utils.js';
 import CuiSensorTile from '@/components/CuiSensorTile/CuiSensorTile.vue';
 import { DETECTION_TYPES, HELPER_TYPES } from '@/components/CuiSensorTile/detection/groups.js';
 import CuiTileCornerButton from '@/components/CuiSensorTile/frame/CuiTileCornerButton.vue';
@@ -121,11 +117,13 @@ import type { CameraOptionsTabProps, OverviewRow } from '../../types.js';
 
 const props = defineProps<CameraOptionsTabProps>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const router = useRouter();
 const { getCameraStatus, connect: connectStreamStatus } = useStreamStatus();
 const { camera, cameraDevice, latestSnapshotSrc } = toRefs(props);
 const { sensors: allSensors } = useSensors(cameraDevice);
+
+const now = useNow({ scheduler: (tick) => useIntervalFn(tick, 30_000) });
 
 const canControl = canControlSensors();
 
@@ -141,7 +139,7 @@ const isPrivate = usePrivacyActive(cameraObject);
 const cameraStatus = computed<StreamStatus>(() => getCameraStatus(cameraObject.value?._id));
 const snoozedLabel = computed(() => {
   const until = cameraObject.value?.detectionSettings?.snoozeUntil;
-  return until ? t('views.camera.camera_snoozed_until', { time: formatDayTime(until, locale.value) }) : t('views.camera.camera_snoozed');
+  return until ? t('quick_actions.snooze.status_until', { time: formatDayTime(until) }) : t('quick_actions.snooze.status');
 });
 
 const statusSeverity = computed<'success' | 'warn' | 'danger' | 'secondary' | 'contrast'>(() => {
@@ -162,15 +160,15 @@ const statusSeverity = computed<'success' | 'warn' | 'danger' | 'secondary' | 'c
 const statusLabel = computed(() => {
   switch (cameraStatus.value) {
     case 'connected':
-      return t('components.camera_table.online');
+      return t('common.state.online');
     case 'connecting':
-      return t('components.camera_table.connecting');
+      return t('cameras.state.connecting');
     case 'error':
-      return t('components.camera_table.error');
+      return t('common.state.error');
     case 'partial':
-      return t('components.camera_table.partial');
+      return t('cameras.state.partial');
     default:
-      return t('components.camera_table.idle');
+      return t('cameras.state.idle');
   }
 });
 
@@ -201,35 +199,32 @@ const lastMotionTriggered = computed<number | undefined>(() => {
   return latest;
 });
 
-const lastMotionTimestamp = computed(() => new Date(lastMotionTriggered.value ?? 0));
-const lastMotionAgo = useTimeAgo(lastMotionTimestamp);
-
 const overviewRows = computed<OverviewRow[]>(() => {
   const rows: OverviewRow[] = [
-    { label: t('components.camera_options.overview_status'), value: statusLabel.value, tag: true, tagSeverity: statusSeverity.value },
-    { label: t('components.camera_options.overview_sources'), value: String(cameraObject.value?.sources.length ?? 0) },
+    { label: t('common.field.status'), value: statusLabel.value, tag: true, tagSeverity: statusSeverity.value },
+    { label: t('cameras.source.title'), value: String(cameraObject.value?.sources.length ?? 0) },
   ];
 
   const info = cameraObject.value?.info;
-  if (info?.manufacturer) rows.push({ label: t('components.form.label.manufacturer'), value: info.manufacturer });
-  if (info?.model) rows.push({ label: t('components.camera_options.model'), value: info.model });
-  if (info?.hardware) rows.push({ label: t('components.form.label.hardware_version'), value: info.hardware });
-  if (info?.serialNumber) rows.push({ label: t('components.form.label.serial_number'), value: info.serialNumber });
-  if (info?.firmwareVersion) rows.push({ label: t('components.form.label.firmware_version'), value: info.firmwareVersion });
-  if (info?.supportUrl) rows.push({ label: t('components.form.label.support_url'), ...linkValue(info.supportUrl) });
+  if (info?.manufacturer) rows.push({ label: t('common.field.manufacturer'), value: info.manufacturer });
+  if (info?.model) rows.push({ label: t('common.field.device_model'), value: info.model });
+  if (info?.hardware) rows.push({ label: t('camera_settings.general.hardware_version'), value: info.hardware });
+  if (info?.serialNumber) rows.push({ label: t('common.field.serial_number'), value: info.serialNumber });
+  if (info?.firmwareVersion) rows.push({ label: t('camera_settings.general.firmware_version'), value: info.firmwareVersion });
+  if (info?.supportUrl) rows.push({ label: t('camera_settings.general.support_url'), ...linkValue(info.supportUrl) });
 
   if (motionSensors.value.length > 0) {
     if (isMotionActive.value) {
       rows.push({
-        label: t('components.camera_options.overview_last_motion'),
-        value: t('components.camera_options.overview_motion_active'),
+        label: t('cameras.overview.last_motion'),
+        value: t('cameras.overview.motion_active'),
         tag: true,
         tagSeverity: 'danger',
       });
     } else if (lastMotionTriggered.value) {
-      rows.push({ label: t('components.camera_options.overview_last_motion'), value: lastMotionAgo.value });
+      rows.push({ label: t('cameras.overview.last_motion'), value: formatRelativeTime(Math.min(lastMotionTriggered.value, now.value.getTime()), now.value.getTime()) });
     } else {
-      rows.push({ label: t('components.camera_options.overview_last_motion'), value: t('components.camera_options.overview_no_motion') });
+      rows.push({ label: t('cameras.overview.last_motion'), value: t('cameras.overview.no_motion') });
     }
   }
 

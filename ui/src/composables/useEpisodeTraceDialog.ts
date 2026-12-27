@@ -17,7 +17,7 @@ export function useEpisodeTraceDialog() {
 
     return dialog.openComponentDialog<EpisodeTraceProps>(EpisodeTraceDialog, {
       data: {
-        title: episode.description?.title ?? t('views.recordings.episode_trace.title'),
+        title: episode.description?.title ?? t('event_trace.episode.title'),
         dedupeKey: `episode-trace:${episode.id}`,
         stayActive: true,
         hideCancelButton: true,

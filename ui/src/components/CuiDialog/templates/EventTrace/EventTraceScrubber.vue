@@ -18,6 +18,8 @@
 </template>
 
 <script setup lang="ts">
+import { formatNumber } from '@/common/format.js';
+
 import type { EventTraceScrubberEmits, EventTraceScrubberProps } from './types.js';
 
 const props = defineProps<EventTraceScrubberProps>();
@@ -41,7 +43,7 @@ function clock(ms: number): string {
   const total = Math.max(ms, 0) / 1000;
   const minutes = Math.floor(total / 60);
   const seconds = total - minutes * 60;
-  return `${minutes}:${seconds.toFixed(1).padStart(4, '0')}`;
+  return `${minutes}:${formatNumber(seconds, { minimumIntegerDigits: 2, minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
 }
 
 function scrubFraction(tMs: number): number {

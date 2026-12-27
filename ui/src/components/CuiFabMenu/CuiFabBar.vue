@@ -33,7 +33,7 @@ const measureRef = useTemplateRef<HTMLElement>('measureRef');
 const { width: countWidth } = useElementSize(countRef);
 const { width: labelWidth } = useElementSize(measureRef);
 
-const label = computed(() => t('components.fab_menu.selected', { count: props.count }));
+const label = computed(() => t('common.selection.selected', { count: props.count }));
 const labelFits = computed(() => labelWidth.value <= countWidth.value);
 </script>
 

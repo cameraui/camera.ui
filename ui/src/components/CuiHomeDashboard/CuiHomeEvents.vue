@@ -18,9 +18,7 @@ const props = defineProps<CuiHomeEventsProps>();
 const { t } = useI18n();
 const { query, ready } = useRecentEventTypes(() => props.cameras);
 
-const title = computed(() =>
-  props.room ? t('views.home_dashboard.scoped_title', { title: t('views.home_dashboard.events'), room: props.room }) : t('views.home_dashboard.events'),
-);
+const title = computed(() => (props.room ? `${t('common.noun.events')} · ${props.room}` : t('common.noun.events')));
 </script>
 
 <style scoped>

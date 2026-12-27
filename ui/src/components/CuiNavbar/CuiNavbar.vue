@@ -32,7 +32,7 @@
               <RouterLink to="/" class="text-white font-bold text-lg text-shadow">camera.ui</RouterLink>
               <Button
                 v-if="!navEditMode"
-                v-tooltip.bottom="$t('navigation.edit_nav')"
+                v-tooltip.bottom="$t('navigation.menu.edit')"
                 text
                 rounded
                 severity="secondary"
@@ -86,7 +86,7 @@
                 :active-icon="route.meta!.navbar!.icon.active"
                 :to="route.path === '/settings' ? `/settings/${defaultSettingsPage}` : route.path"
                 :fallback-active-path="route.path"
-                :label="$t(`navigation.${(route.name as string).toLowerCase()}`)"
+                :label="$t(route.meta!.titleKey!)"
                 :expanded="navbarWidth === NAVBAR_SIZE.EXPANDED"
                 dark-mode
                 show-tooltip
@@ -109,14 +109,14 @@
           <div class="flex flex-col flex-1">
             <div class="flex flex-col space-y-1">
               <template v-for="groupKey in editGroupKeys" :key="`edit-${groupKey}`">
-                <CuiNavbarEditGroupLabel :group="groupKey" :label="$t(`navigation.group_${groupKey}`)" :first="groupKey === 'main'" :move-to-end="moveEditToEnd" />
+                <CuiNavbarEditGroupLabel :group="groupKey" :label="$t(NAV_GROUP_TITLES[groupKey])" :first="groupKey === 'main'" :move-to-end="moveEditToEnd" />
                 <TransitionGroup name="nav-edit" tag="div" class="relative flex flex-col space-y-1">
                   <CuiNavbarEditItem
                     v-for="name in editLists[groupKey]"
                     :key="name"
                     :name="name"
                     :icon="editEntry(name)?.icon"
-                    :label="$t(`navigation.${editEntry(name)?.labelKey ?? name.toLowerCase()}`)"
+                    :label="editLabel(name)"
                     :expanded="navbarWidth === NAVBAR_SIZE.EXPANDED"
                     :hideable="editEntry(name)?.kind === 'settings'"
                     :hidden="isHidden(name)"
@@ -136,7 +136,7 @@
         <div v-if="canToggleHostMenu" class="w-full h-[50px] relative">
           <Badge v-if="hostMenuBadge" class="absolute min-w-[8px] w-[8px] h-[8px] left-[31px] top-[10px] z-1"></Badge>
           <Button
-            v-tooltip.right="{ value: navbarWidth === NAVBAR_SIZE.MINIFIED ? $t('views.menu.home_assistant') : '', pt: { root: { class: 'dark-mode' } } }"
+            v-tooltip.right="{ value: navbarWidth === NAVBAR_SIZE.MINIFIED ? $t('navigation.menu.home_assistant') : '', pt: { root: { class: 'dark-mode' } } }"
             text
             severity="secondary"
             class="cui-button navitem-button navitem-inactive w-full h-full flex items-center relative dark-mode hover:!text-color active:!text-color focus:!text-color"
@@ -152,7 +152,7 @@
               </div>
               <Transition name="fade">
                 <div v-if="navbarWidth === NAVBAR_SIZE.EXPANDED" class="overflow-hidden flex-1 ml-10 text-start text-sm font-semibold truncate">
-                  {{ $t('views.menu.home_assistant') }}
+                  {{ $t('navigation.menu.home_assistant') }}
                 </div>
               </Transition>
             </template>
@@ -161,7 +161,7 @@
 
         <div v-if="navbarWidth === NAVBAR_SIZE.MINIFIED && signOut" class="w-full h-[50px]">
           <Button
-            v-tooltip.right="$t('views.menu.logout')"
+            v-tooltip.right="$t('common.action.logout')"
             text
             severity="secondary"
             class="cui-button navitem-button navitem-inactive w-[50px] h-[50px] flex items-center justify-center dark-mode hover:!text-color active:!text-color focus:!text-color"
@@ -179,8 +179,8 @@
         <div class="w-full h-[50px] relative">
           <CuiNavItem
             avatar="avatar"
-            :label="user?.username ?? 'unknown'"
-            :description="user?.role ?? 'unknown'"
+            :label="user?.username ?? $t('common.state.unknown')"
+            :description="user ? $t(`account.role.${user.role}`) : undefined"
             :expanded="navbarWidth === NAVBAR_SIZE.EXPANDED"
             :show-logout="signOut"
             to="/settings/account"
@@ -195,7 +195,7 @@
       </div>
 
       <div v-else class="shrink-0 flex flex-col gap-2 px-1 pt-2 pb-2">
-        <Button severity="secondary" :label="$t('components.form.button.reset_defaults')" class="dark-mode w-full h-[40px] !text-sm" @click="resetNavEdit">
+        <Button severity="secondary" :label="$t('common.action.reset_defaults')" class="dark-mode w-full h-[40px] !text-sm" @click="resetNavEdit">
           <template #icon>
             <i-mdi:backup-restore class="w-[18px] h-[18px]" />
           </template>
@@ -230,6 +230,7 @@ import type { NavbarGroupVm, NavbarState } from './types.js';
 const apiQuery = new ApiQuery();
 
 const router = useRouter();
+const { t } = useI18n();
 const { bus } = useCuiBus();
 const { mdBreakpoint, xlBreakpoint } = useSharedCuiBreakpoint();
 const { navbarState: navState } = useSharedCuiStates();
@@ -384,6 +385,11 @@ function resetNavEdit(): void {
 
 function editEntry(name: string): NavLayoutEntry | undefined {
   return navEntries.value.find((entry) => entry.name === name);
+}
+
+function editLabel(name: string): string {
+  const entry = editEntry(name);
+  return entry ? t(entry.labelKey) : name;
 }
 
 function findEditItem(name: string): { group: NavLayoutGroup; index: number } | undefined {

@@ -45,10 +45,12 @@ export interface CuiHomeAlarmRowEmits {
   (e: 'hint', shown: boolean): void;
 }
 
-const STATES = sensorMeta(SensorType.SecuritySystem)!.semantics!.states!;
+const SYSTEM = sensorMeta(SensorType.SecuritySystem)!;
+const MODES = SYSTEM.semantics!.states!;
+const STATES = SYSTEM.properties[SecuritySystemProperty.CurrentState].values!;
 
 export function useAlarmGroup(sensors: () => ReactiveSensor[]) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const { send } = useGroupSend();
   const { detectors, hits, sirens, sounding, alarmText, silence } = useSafetyGroup(sensors);
 
@@ -78,33 +80,31 @@ export function useAlarmGroup(sensors: () => ReactiveSensor[]) {
   const cause = computed(() => [...hits.value, ...opened.value][0]?.displayName.value);
 
   const openText = computed(() =>
-    opened.value.length ? t('views.home_dashboard.groups.alarm.open', { names: names(opened.value) }) : t('views.home_dashboard.groups.alarm.all_closed'),
+    opened.value.length ? t('home_groups.alarm.names_open', { names: names(opened.value), count: opened.value.length }) : t('home_groups.openings.all_closed'),
   );
   const sinceText = computed(() => {
     const at = panel.value && since.get(panel.value.id);
     if (!at || mode.value === undefined) return modeLabel(mode.value);
-    return t('views.home_dashboard.groups.alarm.since', { mode: modeLabel(mode.value), time: shortMoment(at, Date.now(), locale.value) });
+    return t(`home_groups.alarm_since.${modeName(mode.value)}`, { time: shortMoment(at, Date.now()) });
   });
   const sirenText = computed(() =>
-    sounding.value.length
-      ? t('views.home_dashboard.groups.alarm.sirens_on', { names: names(sounding.value) })
-      : t('views.home_dashboard.groups.alarm.sirens_off', { count: sirens.value.length }),
+    sounding.value.length ? t('home_groups.alarm.sirens_on', { names: names(sounding.value) }) : t('home_groups.alarm.count_off', { count: sirens.value.length }),
   );
 
   const sirenAction = computed<HomeAlarmAction>(() =>
     sounding.value.length
       ? {
           icon: SilenceIcon,
-          label: t('components.sensor_state.off'),
-          ariaLabel: t('views.home_dashboard.groups.alarm.silence_all_aria'),
+          label: t('sensor_controls.siren.silence_short'),
+          ariaLabel: t('home_groups.alarm.silence_sirens'),
           guarded: false,
           ready: true,
           press: silence,
         }
       : {
           icon: SoundIcon,
-          label: t('components.sensor_tile.sound'),
-          ariaLabel: t('views.home_dashboard.groups.alarm.sound_all_aria'),
+          label: t('sensor_controls.siren.sound'),
+          ariaLabel: t('home_groups.alarm.sound_sirens'),
           guarded: true,
           ready: sirens.value.some(online),
           press: sound,
@@ -113,7 +113,7 @@ export function useAlarmGroup(sensors: () => ReactiveSensor[]) {
   const sirensRow = computed<HomeAlarmRow>(() => ({
     key: 'sirens',
     icon: sensorTypeIcon(SensorType.Siren, sounding.value.length > 0),
-    name: t('views.home_dashboard.groups.alarm.sirens'),
+    name: t('home_groups.alarm.sirens'),
     state: sirenText.value,
     on: sounding.value.length > 0,
     color: toneColor('alarm'),
@@ -127,7 +127,7 @@ export function useAlarmGroup(sensors: () => ReactiveSensor[]) {
       rows.push({
         key: 'contacts',
         icon: opened.value.length ? WindowOpenIcon : WindowClosedIcon,
-        name: t('views.home_dashboard.groups.openings.title'),
+        name: t('home_groups.openings.title'),
         state: openText.value,
         on: opened.value.length > 0,
         color: toneColor('warn'),
@@ -140,8 +140,8 @@ export function useAlarmGroup(sensors: () => ReactiveSensor[]) {
       rows.push({
         key: 'detectors',
         icon: sensorIcon(shown.type, shown),
-        name: t('views.home_dashboard.groups.safety.title'),
-        state: first ? alarmText.value : t('views.home_dashboard.groups.alarm.detectors_calm', { count: detectors.value.length }),
+        name: t('home_groups.safety.title'),
+        state: first ? alarmText.value : t('home_groups.safety.count_quiet', { count: detectors.value.length }),
         on: !!first,
         color: first ? detectorColor(first) : toneColor('alarm'),
         offline: !detectors.value.some(online),
@@ -161,8 +161,8 @@ export function useAlarmGroup(sensors: () => ReactiveSensor[]) {
   ]);
 
   function modeLabel(value: number | undefined): string {
-    const name = Object.entries(STATES).find(([, state]) => state === value)?.[0];
-    return name ? t(`components.sensor_state.${name}`) : '--';
+    const name = nameOf(STATES, value);
+    return name ? t(`sensor_states.securitySystem.${name}`) : '--';
   }
 
   function memberRow(sensor: ReactiveSensor, on: boolean, color: string): HomeAlarmRow {
@@ -171,7 +171,7 @@ export function useAlarmGroup(sensors: () => ReactiveSensor[]) {
       sensor,
       icon: sensorIcon(sensor.type, sensor),
       name: sensor.displayName.value,
-      state: online(sensor) ? sensorStatus(sensor.type, sensor, t) : t('connection.offline'),
+      state: online(sensor) ? sensorStatus(sensor.type, sensor, t) : t('common.state.offline'),
       on,
       color,
       offline: !online(sensor),
@@ -185,8 +185,8 @@ export function useAlarmGroup(sensors: () => ReactiveSensor[]) {
       ...memberRow(siren, on, toneColor('alarm')),
       action: {
         icon: on ? SilenceIcon : SoundIcon,
-        label: on ? t('components.sensor_state.off') : t('components.sensor_tile.sound'),
-        ariaLabel: t(`views.home_dashboard.groups.alarm.${on ? 'silence_name' : 'sound_name'}`, { name }),
+        label: on ? t('sensor_controls.siren.silence_short') : t('sensor_controls.siren.sound'),
+        ariaLabel: t(`home_groups.alarm.${on ? 'silence_one' : 'sound_one'}`, { name }),
         guarded: !on,
         ready: online(siren),
         press: () => send([siren], (target) => target.setProperty(SirenProperty.Active, !on)),
@@ -231,9 +231,18 @@ export function useAlarmGroup(sensors: () => ReactiveSensor[]) {
     watchRows,
     memberRows,
     modeLabel,
+    modeName,
     arm,
     disarm,
   };
+}
+
+function modeName(value: number): string | undefined {
+  return nameOf(MODES, value);
+}
+
+function nameOf(values: Record<string, unknown>, value: number | undefined): string | undefined {
+  return Object.keys(values).find((name) => values[name] === value);
 }
 
 function online(sensor: ReactiveSensor): boolean {

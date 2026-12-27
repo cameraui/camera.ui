@@ -1,5 +1,6 @@
 import { UnitSystem } from '@camera.ui/sdk';
 
+import { formatNumber } from '@/common/format.js';
 import { unitSystem } from '@/common/units.js';
 
 import { FLOORPLAN_UNITS_PER_FOOT, FLOORPLAN_UNITS_PER_METER, ROOM_LABEL_ASPECT, ROOM_LABEL_SIZE } from './types.js';
@@ -25,7 +26,9 @@ const MOTION_SENSORS = new Set(['motion', 'audio']);
 const DETECTION_SENSORS = new Set(['object', 'face', 'licensePlate', 'classifier', 'objectAssist', 'clip']);
 
 export function lengthLabel(units: number, digits = 2): string {
-  if (unitSystem.value === UnitSystem.Metric) return `${(units / FLOORPLAN_UNITS_PER_METER).toFixed(digits)} m`;
+  if (unitSystem.value === UnitSystem.Metric) {
+    return formatNumber(units / FLOORPLAN_UNITS_PER_METER, { style: 'unit', unit: 'meter', minimumFractionDigits: digits, maximumFractionDigits: digits });
+  }
   const inches = Math.round((units / FLOORPLAN_UNITS_PER_FOOT) * 12);
   return `${Math.floor(inches / 12)}' ${inches % 12}"`;
 }

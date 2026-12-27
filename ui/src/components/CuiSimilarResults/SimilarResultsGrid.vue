@@ -1,9 +1,9 @@
 <template>
   <div v-if="scaled && layout === 'grid'" class="px-3 pb-3 shrink-0">
-    <Slider v-model="breadth" :min="0" :max="100" :aria-label="t('components.similar.more_broad')" />
+    <Slider v-model="breadth" :min="0" :max="100" :aria-label="t('search.similar.broader')" />
     <div class="flex justify-between mt-2 text-xs text-muted">
-      <span>{{ t('components.similar.more_precise') }}</span>
-      <span>{{ t('components.similar.more_broad') }}</span>
+      <span>{{ t('search.similar.more_precise') }}</span>
+      <span>{{ t('search.similar.broader') }}</span>
     </div>
   </div>
 
@@ -29,7 +29,7 @@
 
   <div v-else class="flex-1 min-h-0 flex items-center justify-center p-4 text-sm text-muted text-center">
     <i-svg-spinners:ring-resize v-if="searching" class="w-6 h-6" />
-    <span v-else-if="searched">{{ t('views.recordings.similar_empty') }}</span>
+    <span v-else-if="searched">{{ t('search.similar.empty') }}</span>
   </div>
 </template>
 

@@ -1,6 +1,7 @@
 import { hasSensorTile } from '@/components/CuiSensorTile/tiles.js';
 import { haProxyPath } from '@/connection/modes/ha.js';
-import { APPEARANCE_FIELD, editorEntryId, serverLabel } from './editorForm.js';
+import { appearanceField, editorEntryId, serverLabel } from './editorForm.js';
+import { fieldLabel, haOptions } from './texts.js';
 import { entryIds } from './types.js';
 
 import type { HaForm } from './editorForm.js';
@@ -18,16 +19,7 @@ interface ListedSensor {
   room?: string;
 }
 
-const LABELS: Record<string, string> = { entry: 'camera.ui server', sensor: 'camera.ui sensor', size: 'Size', appearance: 'Appearance' };
-
-const SIZES: SensorOption[] = [
-  { value: 'auto', label: 'Follow the card size' },
-  { value: 'mini', label: 'Icon' },
-  { value: 'small', label: 'Row' },
-  { value: 'medium', label: 'Tile' },
-  { value: 'widget', label: 'Widget' },
-  { value: 'large', label: 'Large' },
-];
+const LABEL = fieldLabel({ entry: 'server', sensor: 'sensor', size: 'size', appearance: 'appearance' });
 
 class CameraUiSensorCardEditor extends HTMLElement {
   private config: HaSensorCardConfig | null = null;
@@ -95,11 +87,11 @@ class CameraUiSensorCardEditor extends HTMLElement {
         ? [{ name: 'entry', selector: { select: { mode: 'dropdown', options: servers.map((id) => ({ value: id, label: serverLabel(this.hassValue, id) })) } } }]
         : []),
       { name: 'sensor', required: true, selector: { select: { mode: 'dropdown', options: this.options } } },
-      { name: 'size', selector: { select: { mode: 'dropdown', options: SIZES } } },
-      APPEARANCE_FIELD,
+      { name: 'size', selector: { select: { mode: 'dropdown', options: haOptions('size', ['auto', 'mini', 'small', 'medium', 'widget', 'large']) } } },
+      appearanceField(),
     ];
     this.form.data = { size: 'auto', appearance: 'default', ...this.config };
-    this.form.computeLabel = (schema) => LABELS[schema.name] ?? schema.name;
+    this.form.computeLabel = LABEL;
   }
 }
 

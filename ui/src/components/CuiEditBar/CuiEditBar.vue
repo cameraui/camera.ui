@@ -47,9 +47,9 @@ const emit = defineEmits<CuiEditBarEmits>();
 
 const { t } = useI18n();
 
-const doneText = computed(() => props.doneLabel ?? t('components.form.button.done'));
-const labelText = computed(() => props.label ?? t('components.edit_bar.editing'));
-const discardText = computed(() => props.discardLabel ?? t('components.form.button.discard'));
+const doneText = computed(() => props.doneLabel ?? t('common.action.done'));
+const labelText = computed(() => props.label ?? t('common.state.editing'));
+const discardText = computed(() => props.discardLabel ?? t('common.action.discard'));
 </script>
 
 <style scoped>

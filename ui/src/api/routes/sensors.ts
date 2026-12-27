@@ -91,7 +91,7 @@ export class SensorsQuery {
       mutationFn: createVirtualSensorFn,
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['sensorsList'] });
-        this.toast.add({ severity: 'success', detail: this.t('components.camera_options.virtual_sensor_created'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('sensors.virtual.created'), life: 3000 });
       },
     });
   }

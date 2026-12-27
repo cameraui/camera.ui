@@ -16,6 +16,7 @@
       :nodes-draggable="false"
       :nodes-connectable="false"
       :elements-selectable="false"
+      disable-keyboard-a11y
       :zoom-on-double-click="false"
       :min-zoom="FLOORPLAN_ZOOM_RANGE.min"
       :max-zoom="FLOORPLAN_ZOOM_RANGE.max"
@@ -313,7 +314,7 @@
 
     <div
       ref="compassRef"
-      v-tooltip.right="{ value: editingLocked ? $t('views.floorplan.north_reading', { value: northAngle }) : $t('views.floorplan.north_hint') }"
+      v-tooltip.right="{ value: editingLocked ? $t('floorplan.page.north', { angle: formatUnit(northAngle, 'degree', 'long') }) : $t('floorplan.page.north_hint') }"
       class="floorplan-compass absolute top-3 left-5"
       :class="{ 'cursor-grab active:cursor-grabbing': !editingLocked }"
       @pointerdown.stop="startNorthDrag"
@@ -358,6 +359,7 @@ import ZoomOutIcon from '~icons/mdi/minus';
 import ZoomInIcon from '~icons/mdi/plus';
 
 import { detectionStyle } from '@/common/detectionLabels.js';
+import { formatUnit } from '@/common/format.js';
 import { sensorIcon, sensorReading, sensorTone } from '@/common/sensorDisplay.js';
 import { unitSystem } from '@/common/units.js';
 
@@ -439,26 +441,26 @@ let tap: { target: FloorplanSelection; x: number; y: number } | null = null;
 const { viewport, zoomIn, zoomOut, fitBounds } = useVueFlow();
 
 const viewControls = computed<CuiCanvasControl[]>(() => [
-  { label: t('views.floorplan.zoom_in'), icon: ZoomInIcon, onClick: () => zoomIn() },
-  { label: t('views.floorplan.zoom_out'), icon: ZoomOutIcon, onClick: () => zoomOut() },
-  { label: t('views.floorplan.fit'), icon: FitIcon, onClick: fit },
+  { label: t('common.action.zoom_in'), icon: ZoomInIcon, onClick: () => zoomIn() },
+  { label: t('common.action.zoom_out'), icon: ZoomOutIcon, onClick: () => zoomOut() },
+  { label: t('common.action.fit_to_screen'), icon: FitIcon, onClick: fit },
   ...(props.readOnly
     ? []
     : [
         {
-          label: locked.value ? t('views.floorplan.unlock') : t('views.floorplan.lock'),
+          label: locked.value ? t('floorplan.page.unlock') : t('floorplan.page.lock'),
           icon: locked.value ? LockIcon : UnlockIcon,
           active: locked.value,
           onClick: () => (locked.value = !locked.value),
         },
       ]),
-  { label: t('views.floorplan.blind_spots'), icon: BlindSpotsIcon, active: showGaps.value, onClick: () => (showGaps.value = !showGaps.value) },
+  { label: t('floorplan.camera.blind_spots'), icon: BlindSpotsIcon, active: showGaps.value, onClick: () => (showGaps.value = !showGaps.value) },
 ]);
 
 const historyControls = computed<CuiCanvasControl[]>(() => [
-  { label: t('views.floorplan.undo'), icon: UndoIcon, disabled: !props.canUndo, onClick: () => emit('undo') },
-  { label: t('views.floorplan.redo'), icon: RedoIcon, disabled: !props.canRedo, onClick: () => emit('redo') },
-  { label: t('views.floorplan.clear_level'), icon: CleanIcon, disabled: !props.levels.length, onClick: () => emit('clear') },
+  { label: t('common.action.undo'), icon: UndoIcon, disabled: !props.canUndo, onClick: () => emit('undo') },
+  { label: t('common.action.redo'), icon: RedoIcon, disabled: !props.canRedo, onClick: () => emit('redo') },
+  { label: t('floorplan.level.clear'), icon: CleanIcon, disabled: !props.levels.length, onClick: () => emit('clear') },
 ]);
 const { mdBreakpoint, shortBreakpoint } = useSharedCuiBreakpoint();
 const { sensors: liveSensors } = useAllSensors();

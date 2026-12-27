@@ -17,7 +17,7 @@ export function useBackupRestoreDialog(layoutShown: () => boolean): void {
 
     instance = dialog.openComponentDialog<BackupRestoreProps>(BackupRestoreDialog, {
       data: {
-        title: t('restore.title'),
+        title: t('backup.restore.running_title'),
         closable: false,
         blurMask: true,
         dialogContentClass: 'grow',

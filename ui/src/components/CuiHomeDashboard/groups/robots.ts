@@ -5,6 +5,7 @@ import PauseIcon from '~icons/mdi/pause';
 import PlayIcon from '~icons/mdi/play';
 
 import { SensorsQuery } from '@/api/routes/sensors.js';
+import { formatList } from '@/common/format.js';
 import { sensorIcon, sensorPropertySpec, sensorToneColor, sensorTypeIcon, toneColor } from '@/common/sensorDisplay.js';
 import { LOW_BATTERY } from '@/components/CuiSensorTile/measurement/scales.js';
 import { robotPhase } from '@/components/CuiSensorTile/robot/useRobot.js';
@@ -66,23 +67,23 @@ export function useRobotGroup(sensors: () => ReactiveSensor[]) {
 
   const actions = computed<HomeRobotAction[]>(() => {
     if (working.value.length) return usable([pause(working.value), dock([...working.value, ...paused.value])]);
-    if (paused.value.length) return usable([start('resume', t('views.home_dashboard.groups.robots.resume'), paused.value), dock(paused.value)]);
+    if (paused.value.length) return usable([start('resume', t('common.action.resume'), paused.value), dock(paused.value)]);
     const oneKind = new Set(robots.value.map((robot) => robot.type)).size === 1;
     if (!oneKind || out.value.length) return [];
     const ready = online.value.filter((robot) => phaseOf(robot) !== 'error');
-    return usable([start('start', t('views.home_dashboard.groups.robots.start_all'), ready)]);
+    return usable([start('start', t('home_groups.robots.start_all'), ready)]);
   });
 
   const stateText = computed(() => {
-    if (!online.value.length) return t('connection.offline');
-    if (failed.value) return t('views.home_dashboard.groups.robots.error', { name: failed.value.displayName.value });
-    if (out.value.length) return t('views.home_dashboard.groups.robots.active', { names: out.value.map((robot) => robot.displayName.value).join(', ') });
-    return docked.value ? t('views.home_dashboard.groups.robots.all_docked') : t('views.home_dashboard.groups.robots.none_active');
+    if (!online.value.length) return t('common.state.offline');
+    if (failed.value) return t('home_groups.robots.error', { name: failed.value.displayName.value });
+    if (out.value.length) return t('home_groups.robots.active_names', { names: formatList(out.value.map((robot) => robot.displayName.value)) });
+    return docked.value ? t('home_groups.robots.all_docked') : t('home_groups.robots.none_active');
   });
   const summary = computed(() => {
     if (!online.value.length || failed.value) return stateText.value;
-    if (out.value.length) return t('views.home_dashboard.groups.robots.active_count', { count: out.value.length });
-    return docked.value ? t('views.home_dashboard.groups.robots.docked') : t('views.home_dashboard.groups.robots.none_active');
+    if (out.value.length) return t('home_groups.robots.count_active', { count: out.value.length });
+    return docked.value ? t('home_groups.robots.docked') : t('home_groups.robots.none_active');
   });
   const hero = computed(() => (failed.value ? activityLabel(failed.value) : summary.value));
 
@@ -103,11 +104,11 @@ export function useRobotGroup(sensors: () => ReactiveSensor[]) {
   }
 
   function commandLabel(targets: ReactiveSensor[], command: string): string {
-    return t(`components.automation_nodes.${targets[0]?.type ?? SensorType.Vacuum}_state_${command}`);
+    return t(`sensor_controls.${targets[0]?.type ?? SensorType.Vacuum}.${command}`);
   }
 
   function activityLabel(robot: ReactiveSensor): string {
-    return t(`components.automation_nodes.${robot.type}_state_${robot.getProperty<string>(activityProperty(robot))}`);
+    return t(`sensor_states.${robot.type}.${robot.getProperty<string>(activityProperty(robot))}`);
   }
 
   function run(action: HomeRobotAction) {

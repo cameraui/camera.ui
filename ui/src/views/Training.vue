@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col h-full min-h-0">
     <h1 v-if="!phoneChrome" class="page-title">
-      {{ $t('views.training.title') }}
+      {{ $t('navigation.page.training') }}
     </h1>
 
     <CuiTopbarSlot position="left">
@@ -9,7 +9,7 @@
     </CuiTopbarSlot>
 
     <CuiTopbarSlot position="center">
-      <span class="font-semibold text-xl truncate">{{ $t('views.training.title') }}</span>
+      <span class="font-semibold text-xl truncate">{{ $t('navigation.page.training') }}</span>
     </CuiTopbarSlot>
 
     <div class="flex gap-2 mb-4">
@@ -18,7 +18,7 @@
           <InputIcon>
             <i-carbon:search class="w-4 h-4" />
           </InputIcon>
-          <InputText v-model="searchQuery" :placeholder="t('views.training.search')" class="w-full" />
+          <InputText v-model="searchQuery" :placeholder="t('training.page.search')" class="w-full" />
         </IconField>
         <InputGroupAddon>
           <Button severity="secondary" text :class="statusFilter === 'all' ? 'text-color' : 'text-primary'" @click="statusMenuRef?.toggleMenu($event)">
@@ -37,7 +37,7 @@
       </InputGroup>
 
       <Button
-        v-tooltip.left="{ value: $t('views.training.submissions') }"
+        v-tooltip.left="{ value: $t('training.submission.title') }"
         severity="secondary"
         outlined
         class="cui-button cui-button-field shrink-0"
@@ -49,7 +49,7 @@
       </Button>
 
       <Button
-        v-tooltip.left="{ value: $t('views.training.collection') }"
+        v-tooltip.left="{ value: $t('training.collect.title') }"
         severity="secondary"
         outlined
         class="cui-button cui-button-field shrink-0"
@@ -64,7 +64,7 @@
     <DefineVerifyHint>
       <div class="cui-card h-auto! shrink-0 px-3 py-2 mb-4 flex items-center gap-3">
         <i-mdi:information-outline class="w-5 h-5 text-primary shrink-0" />
-        <span class="flex-1 text-sm">{{ $t('views.training.verify_hint') }}</span>
+        <span class="flex-1 text-sm">{{ $t('training.page.hint') }}</span>
       </div>
     </DefineVerifyHint>
 
@@ -72,7 +72,7 @@
       <template v-if="uploadBanner.active">
         <i-svg-spinners:ring-resize class="w-4 h-4 text-primary shrink-0" />
         <div class="flex-1 min-w-0">
-          <div class="text-sm">{{ $t('views.training.upload_progress', { done: uploadBanner.done + uploadBanner.failed, total: uploadBanner.total }) }}</div>
+          <div class="text-sm">{{ $t('training.submit.progress', { done: uploadBanner.done + uploadBanner.failed, total: uploadBanner.total }) }}</div>
           <ProgressBar
             :value="uploadBanner.total ? Math.round(((uploadBanner.done + uploadBanner.failed) / uploadBanner.total) * 100) : 0"
             :show-value="false"
@@ -85,8 +85,8 @@
         <i-mdi:cloud-alert v-if="uploadBanner.failed" class="w-5 h-5 text-red-500 shrink-0" />
         <i-mdi:cloud-check v-else class="w-5 h-5 text-green-500 shrink-0" />
         <span class="flex-1 text-sm">
-          {{ $t('views.training.submit_done', uploadBanner.done)
-          }}<template v-if="uploadBanner.failed"> · {{ $t('views.training.upload_failed_summary', { count: uploadBanner.failed }) }}</template>
+          {{ $t('training.submit.submitted', { count: uploadBanner.done })
+          }}<template v-if="uploadBanner.failed"> · {{ $t('training.submit.failed_count', { count: uploadBanner.failed }) }}</template>
         </span>
         <Button severity="secondary" text rounded class="cui-icon-sm shrink-0" @click="trainingSocket.dismissProgress()">
           <template #icon><i-mdi:close class="w-4 h-4" /></template>
@@ -111,8 +111,8 @@
       <CuiEmptyState
         v-else-if="filtered.length === 0"
         class="h-full"
-        :title="$t(filterActive ? 'views.training.no_matches' : 'views.training.no_candidates')"
-        :hint="$t(filterActive ? 'views.training.no_matches_hint' : 'views.training.no_candidates_hint')"
+        :title="$t(filterActive ? 'common.message.no_matches' : 'training.page.empty')"
+        :hint="$t(filterActive ? 'training.page.no_matches_hint' : 'training.page.empty_hint')"
       >
         <template #icon>
           <i-material-symbols:model-training />
@@ -150,9 +150,9 @@
                 </div>
 
                 <div v-if="candidate.upload" class="absolute bottom-1.5 left-1.5">
-                  <Tag v-if="candidate.upload === 'failed'" v-tooltip.top="candidate.uploadError" severity="danger" :value="$t('views.training.upload_failed')" />
-                  <Tag v-else-if="candidate.upload === 'uploading'" severity="info" :value="$t('views.training.upload_uploading')" />
-                  <Tag v-else severity="secondary" :value="$t('views.training.upload_queued')" />
+                  <Tag v-if="candidate.upload === 'failed'" v-tooltip.top="candidate.uploadError" severity="danger" :value="$t('training.submit.failed')" />
+                  <Tag v-else-if="candidate.upload === 'uploading'" severity="info" :value="$t('training.submit.uploading')" />
+                  <Tag v-else severity="secondary" :value="$t('training.submit.queued')" />
                 </div>
               </div>
             </template>
@@ -166,7 +166,7 @@
                   </div>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
-                  <Tag :severity="statusSeverity(candidate.status)" :value="$t(`views.training.status_${candidate.status}`)" />
+                  <Tag :severity="statusSeverity(candidate.status)" :value="$t(`training.status.${candidate.status}`)" />
                   <CuiEntryMore v-if="!selectionMode && !isLocked(candidate)" class="-mr-2" @click="entryMenu.openFrom" />
                 </div>
               </div>
@@ -182,14 +182,14 @@
       <CuiFabMenu
         v-model:open="selectionMode"
         :count="selectedIds.size"
-        :label="$t('views.training.select')"
-        :close-label="$t('components.form.tooltip.cancel_selection')"
+        :label="$t('training.page.select')"
+        :close-label="$t('common.action.cancel_selection')"
         @select-all="!allSelected && toggleSelectAll()"
         @delete="confirmBulkDelete"
       >
         <CuiFloatingButton
           v-if="selectedIds.size"
-          :tooltip-props="{ value: $t('views.training.delete_selected') }"
+          :tooltip-props="{ value: $t('training.page.delete_selected') }"
           :button-props="{ severity: 'danger', disabled: bulkBusy }"
           :icon="TrashIcon"
           :icon-props="{ width: '100%', height: '100%' }"
@@ -197,14 +197,14 @@
         />
         <CuiFloatingButton
           v-if="selectedVerifiedIds.length"
-          :tooltip-props="{ value: $t('views.training.submit_selected') }"
+          :tooltip-props="{ value: $t('training.submit.selected') }"
           :button-props="{ severity: 'secondary', disabled: submitCandidates.isPending.value }"
           :icon="SubmitIcon"
           :icon-props="{ width: '100%', height: '100%' }"
           @click="confirmSubmit(selectedVerifiedIds)"
         />
         <CuiFloatingButton
-          :tooltip-props="{ value: allSelected ? $t('views.training.deselect_all') : $t('views.training.select_all') }"
+          :tooltip-props="{ value: allSelected ? $t('common.action.deselect_all') : $t('common.action.select_all') }"
           :button-props="{ severity: allSelected ? 'primary' : 'secondary' }"
           :icon="SelectAllIcon"
           :icon-props="{ width: '100%', height: '100%' }"
@@ -212,7 +212,7 @@
         />
       </CuiFabMenu>
       <CuiFloatingButton
-        :tooltip-props="{ value: readyIds.length ? $t('views.training.submit_ready', readyIds.length) : $t('views.training.submit_disabled') }"
+        :tooltip-props="{ value: readyIds.length ? $t('training.submit.ready', { count: readyIds.length }) : $t('training.submit.verify_first') }"
         :button-props="{ class: 'text-white', disabled: !readyIds.length || submitCandidates.isPending.value }"
         :icon="SubmitIcon"
         :icon-props="{ width: '100%', height: '100%' }"
@@ -237,7 +237,10 @@ import { TrainingQuery } from '@/api/routes/training.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
 import { detectionStyle } from '@/common/detectionLabels';
 import { isSelectClick } from '@/common/entryMenu.js';
-import { formatRelativeTime, notificationImageUrl } from '@/common/utils';
+import { eventKindKey } from '@/common/eventLabels.js';
+import { formatRelativeTime } from '@/common/format.js';
+import { textOr } from '@/common/textOr.js';
+import { notificationImageUrl } from '@/common/utils.js';
 import { TRAINING_BOX_EDITOR_DIALOG_SIZE } from '@/components/CuiDialog/templates/TrainingBoxEditor/types';
 import { TRAINING_SUBMISSIONS_DIALOG_SIZE } from '@/components/CuiDialog/templates/TrainingSubmissions/types';
 import CuiMenu from '@/components/CuiMenu/CuiMenu.vue';
@@ -251,7 +254,7 @@ const TrainingSubmissions = asyncComponent(() => import('@/components/CuiDialog/
 const camerasQuery = new CamerasQuery();
 const trainingQuery = new TrainingQuery();
 
-const { t, te } = useI18n();
+const { t } = useI18n();
 const dialog = useCuiDialog();
 const toast = useCuiToast();
 const { smBreakpoint, shortBreakpoint } = useSharedCuiBreakpoint();
@@ -288,7 +291,7 @@ const cameraMenuItems = computed<MenuItem[]>(() => {
   return [
     {
       key: 'all',
-      label: t('views.training.all_cameras'),
+      label: t('cameras.page.all'),
       active: searchQuery.value === '',
       onClick: () => {
         searchQuery.value = '';
@@ -308,8 +311,8 @@ const cameraMenuItems = computed<MenuItem[]>(() => {
 const settingsMenuItems = computed<MenuItem[]>(() => [
   {
     key: 'collect',
-    label: t('views.training.collection_enabled'),
-    description: t('views.training.collection_hint'),
+    label: t('training.collect.enabled'),
+    description: t('training.collect.enabled_hint'),
     toggle: true,
     toggleState: settings.data.value?.enabled ?? true,
     onClick: () => {
@@ -335,7 +338,7 @@ const statusCounts = computed(() => {
 const statusMenuItems = computed<MenuItem[]>(() =>
   (['all', 'new', 'verified'] as const).map((status) => ({
     key: status,
-    label: t(`views.training.status_${status}`),
+    label: t(`training.status.${status}`),
     badge: String(statusCounts.value[status]),
     active: statusFilter.value === status,
     onClick: () => {
@@ -384,8 +387,7 @@ function imageUrl(id: string): string {
 }
 
 function labelText(label: string): string {
-  const key = `components.training_editor.labels.${label}`;
-  return te(key) ? t(key) : label;
+  return textOr(eventKindKey(label), label);
 }
 
 function labelCounts(candidate: DBTrainingCandidate): Record<string, number> {
@@ -414,15 +416,15 @@ function candidateMenuItems(entry: HTMLElement): MenuItem[] {
   return [
     {
       key: 'submit',
-      label: t('views.training.submit'),
+      label: t('training.submit.action'),
       icon: SubmitIcon,
       hide: candidate.status !== 'verified',
       onClick: () => confirmSubmit([candidate.id]),
     },
-    { key: 'select', label: t('components.form.button.select'), icon: CheckCircleIcon, onClick: () => selectCandidate(candidate) },
+    { key: 'select', label: t('common.action.select'), icon: CheckCircleIcon, onClick: () => selectCandidate(candidate) },
     {
       key: 'delete',
-      label: t('components.form.button.delete'),
+      label: t('common.action.delete'),
       icon: TrashIcon,
       buttonProps: { severity: 'danger' },
       onClick: () => removeCandidate(candidate),
@@ -451,9 +453,9 @@ function onCardClick(candidate: DBTrainingCandidate, event: MouseEvent): void {
 function openEditor(candidate: DBTrainingCandidate): void {
   dialog.openComponentDialog(TrainingBoxEditor, {
     data: {
-      title: t('views.training.title'),
-      cancelText: t('components.form.button.remove'),
-      confirmText: t('components.training_editor.verify'),
+      title: t('navigation.page.training'),
+      cancelText: t('common.action.remove'),
+      confirmText: t('training.editor.verify'),
       cancelButtonProps: { severity: 'danger' },
       contentProps: {
         candidates: filtered.value.map((c) => ({ ...c })),
@@ -475,9 +477,9 @@ function openEditor(candidate: DBTrainingCandidate): void {
 function openSubmissions(): void {
   dialog.openComponentDialog(TrainingSubmissions, {
     data: {
-      title: t('views.training.submissions'),
+      title: t('training.submission.title'),
       hideConfirmButton: true,
-      cancelText: t('components.form.button.close'),
+      cancelText: t('common.action.close'),
       contentProps: {},
     },
     dialogSize: TRAINING_SUBMISSIONS_DIALOG_SIZE,
@@ -489,9 +491,9 @@ function confirmSubmit(ids: string[]): void {
 
   dialog.openTextDialog({
     data: {
-      title: t('components.dialog.title.confirm'),
-      contentText: t('views.training.submit_confirm', { count: ids.length }),
-      confirmText: t('views.training.submit'),
+      title: t('common.message.confirm'),
+      contentText: t('training.submit.confirm', { count: ids.length }),
+      confirmText: t('training.submit.action'),
     },
     onConfirm: async () => {
       try {
@@ -510,9 +512,9 @@ function confirmBulkDelete(): void {
 
   dialog.openTextDialog({
     data: {
-      title: t('components.dialog.title.confirm'),
-      contentText: t('views.training.delete_selected_confirm', { count: ids.length }),
-      confirmText: t('components.form.button.remove'),
+      title: t('common.message.confirm'),
+      contentText: t('training.page.delete_selected_confirm', { count: ids.length }),
+      confirmText: t('common.action.remove'),
       confirmButtonProps: {
         severity: 'danger',
       },
@@ -522,7 +524,7 @@ function confirmBulkDelete(): void {
       try {
         for (const id of ids) await deleteCandidate.mutateAsync(id);
         exitSelectionMode();
-        toast.add({ severity: 'success', detail: t('views.training.delete_selected_done', { count: ids.length }), life: 5000 });
+        toast.add({ severity: 'success', detail: t('training.page.deleted', { count: ids.length }), life: 5000 });
       } catch (error: any) {
         toast.add({ severity: 'error', detail: error?.message ?? String(error), life: 5000 });
       } finally {

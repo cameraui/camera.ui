@@ -12,8 +12,8 @@ export function usePtzState(sensor: () => ReactiveSensor<object>) {
   const moving = computed(() => sensor().getProperty(PTZProperty.Moving) === true);
   const color = toneColor('info');
   const stateText = computed(() => {
-    if (!sensor().online.value) return t('connection.offline');
-    return t(moving.value ? 'components.sensor_tile.moving' : 'components.sensor_state.ready');
+    if (!sensor().online.value) return t('common.state.offline');
+    return t(moving.value ? 'sensor_states.ptz.moving' : 'sensor_states.ptz.ready');
   });
 
   return { moving, color, stateText };

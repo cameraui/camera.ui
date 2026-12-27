@@ -18,15 +18,13 @@ const badges = computed(() => {
   const errors = count('error');
   const warnings = count('warning');
 
-  if (!props.group.steps.length) return [{ severity: 'secondary', value: t('components.diagnostics.badge_untested') }];
+  if (!props.group.steps.length) return [{ severity: 'secondary', value: t('diagnostics.test.not_tested') }];
   if (errors || warnings) {
     return [
-      ...(errors ? [{ severity: 'danger', value: t('components.diagnostics.badge_errors', { count: errors }, errors) }] : []),
-      ...(warnings ? [{ severity: 'warn', value: t('components.diagnostics.badge_warnings', { count: warnings }, warnings) }] : []),
+      ...(errors ? [{ severity: 'danger', value: t('diagnostics.test.errors', { count: errors }) }] : []),
+      ...(warnings ? [{ severity: 'warn', value: t('diagnostics.test.warnings', { count: warnings }) }] : []),
     ];
   }
-  return count('ok')
-    ? [{ severity: 'success', value: t('components.diagnostics.badge_ok') }]
-    : [{ severity: 'secondary', value: t('components.diagnostics.badge_info') }];
+  return count('ok') ? [{ severity: 'success', value: t('diagnostics.test.passed') }] : [{ severity: 'secondary', value: t('common.severity.info') }];
 });
 </script>

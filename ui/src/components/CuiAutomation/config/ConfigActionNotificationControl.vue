@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col gap-4">
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.notification_control_mode') }}</label>
+      <label class="cui-label">{{ t('common.noun.notifications') }}</label>
       <Select
         :model-value="data.mode ?? 'disable'"
         :options="modeOptions"
@@ -13,7 +13,7 @@
     </div>
 
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.notification_control_scope') }}</label>
+      <label class="cui-label">{{ t('automation_actions.mute.scope') }}</label>
       <Select
         :model-value="data.scope ?? 'global'"
         :options="scopeOptions"
@@ -26,14 +26,14 @@
     </div>
 
     <div v-if="data.scope === 'user'" class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.notification_control_user') }}</label>
+      <label class="cui-label">{{ t('common.field.user') }}</label>
       <Select
         :model-value="data.userId ?? ''"
         :options="userOptions"
         option-label="label"
         option-value="value"
         :loading="usersLoading"
-        :placeholder="t('components.automation_nodes.notification_control_user_placeholder')"
+        :placeholder="t('automation_actions.mute.user_placeholder')"
         filter
         class="w-full"
         @update:model-value="update('userId', $event)"
@@ -41,13 +41,13 @@
     </div>
 
     <div v-if="data.scope === 'camera'" class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.notification_control_camera') }}</label>
+      <label class="cui-label">{{ t('common.noun.camera') }}</label>
       <Select
         :model-value="data.cameraId ?? ''"
         :options="cameraOptions"
         option-label="label"
         option-value="value"
-        :placeholder="t('components.automation_nodes.camera_select')"
+        :placeholder="t('automations.step.select_camera')"
         filter
         class="w-full"
         @update:model-value="update('cameraId', $event)"
@@ -73,20 +73,20 @@ const { cameraOptions } = useCameraOptions();
 const { data: users, isLoading: usersLoading } = usersQuery.getUsersQuery({ pageSize: 1000 });
 
 const modeOptions = [
-  { label: t('components.automation_nodes.notification_control_enable'), value: 'enable' },
-  { label: t('components.automation_nodes.notification_control_disable'), value: 'disable' },
+  { label: t('automation_actions.mute.mode_enable'), value: 'enable' },
+  { label: t('automation_actions.mute.mode_disable'), value: 'disable' },
 ];
 const scopeOptions = [
-  { label: t('components.automation_nodes.notification_control_scope_global'), value: 'global' },
-  { label: t('components.automation_nodes.notification_control_scope_camera'), value: 'camera' },
-  { label: t('components.automation_nodes.notification_control_scope_user'), value: 'user' },
+  { label: t('automation_actions.mute.scope_global'), value: 'global' },
+  { label: t('automation_actions.mute.scope_camera'), value: 'camera' },
+  { label: t('automation_actions.mute.scope_user'), value: 'user' },
 ];
 
 const userOptions = computed(() => (users.value?.result ?? []).map((u) => ({ value: u._id, label: u.username })));
 const scopeHint = computed(() => {
-  if (props.data.scope === 'user') return t('components.automation_nodes.notification_control_scope_user_hint');
-  if (props.data.scope === 'camera') return t('components.automation_nodes.notification_control_scope_camera_hint');
-  return t('components.automation_nodes.notification_control_scope_global_hint');
+  if (props.data.scope === 'user') return t('automation_actions.mute.scope_user_hint');
+  if (props.data.scope === 'camera') return t('automation_actions.mute.scope_camera_hint');
+  return t('automation_actions.mute.scope_global_hint');
 });
 
 function update(key: string, value: unknown) {

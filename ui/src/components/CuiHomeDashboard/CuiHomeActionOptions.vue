@@ -1,10 +1,10 @@
 <template>
   <Button
-    v-tooltip.top="t('views.home_dashboard.actions.options')"
+    v-tooltip.top="t('quick_actions.menu.options')"
     rounded
     size="small"
     severity="secondary"
-    :aria-label="t('views.home_dashboard.actions.options')"
+    :aria-label="t('quick_actions.menu.options')"
     @click="menuRef?.toggleMenu($event)"
   >
     <template #icon>
@@ -42,7 +42,7 @@ const items = computed<MenuItem[]>(() => {
   const durations = [...new Set(props.actions.flatMap(actionDurations))].sort((a, b) => (a || Infinity) - (b || Infinity));
   const durationItems = durations.map((minutes) => ({
     key: `minutes-${minutes}`,
-    group: t('views.home_dashboard.actions.duration'),
+    group: t('quick_actions.menu.duration'),
     icon: TimerIcon,
     label: durationLabel(minutes),
     active: props.minutes === minutes,
@@ -54,7 +54,7 @@ const items = computed<MenuItem[]>(() => {
 
   const actionItems = offered.map((action) => ({
     key: `action-${action}`,
-    group: t('views.home_dashboard.actions.members'),
+    group: t('common.section.actions'),
     icon: HOME_ACTION_LOOKS[action].icon,
     label: say(action, 'label'),
     toggle: true,

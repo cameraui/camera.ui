@@ -1,7 +1,7 @@
 <template>
   <div>
     <CuiTopbarSlot position="center">
-      <span class="font-semibold text-xl truncate">{{ $t(`views.settings.title_${$route.meta?.name!}`) }}</span>
+      <span class="font-semibold text-xl truncate">{{ $route.meta.titleKey && $t($route.meta.titleKey) }}</span>
     </CuiTopbarSlot>
 
     <CuiTopbarSlot position="left">
@@ -28,7 +28,7 @@
           </Button>
 
           <h1 class="relative z-2 page-title !m-0">
-            {{ $t(`views.settings.title_${$route.meta?.name!}`) }}
+            {{ $route.meta.titleKey && $t($route.meta.titleKey) }}
           </h1>
 
           <div class="gradient-blur rotate-180 !h-[70px]">

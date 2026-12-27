@@ -5,7 +5,7 @@
         <CuiTopNavbarItem
           v-if="!newView && views?.result.length"
           type="dropdown"
-          :label="currentView?.name ?? $t('views.camview.title')"
+          :label="currentView?.name ?? $t('navigation.page.camview')"
           :menu-open="menuRef?.isOpen"
           :disabled="isLoading || editView"
           @click="(e) => menuRef?.toggleMenu(e)"
@@ -16,7 +16,7 @@
 
       <template v-if="!editMode && currentView" #right>
         <CuiTopNavbarItem
-          v-tooltip.bottom="{ value: $t('views.camview.card_fit') }"
+          v-tooltip.bottom="{ value: $t('live.picture.fit') }"
           :active="cardFit !== 'aspect'"
           :menu-open="cardFitMenuRef?.isOpen"
           @click="(e) => cardFitMenuRef?.toggleMenu(e)"
@@ -26,14 +26,14 @@
           </template>
         </CuiTopNavbarItem>
 
-        <CuiTopNavbarItem v-if="timelineViews.includes('find')" v-tooltip.bottom="{ value: $t('views.camview.find_object') }" :active="findArmed" @click="toggleFindMode">
+        <CuiTopNavbarItem v-if="timelineViews.includes('find')" v-tooltip.bottom="{ value: $t('live.view.find_object') }" :active="findArmed" @click="toggleFindMode">
           <template #icon>
             <i-tabler:zoom-scan width="100%" height="100%" />
           </template>
         </CuiTopNavbarItem>
 
         <CuiTopNavbarItem
-          v-tooltip.bottom="{ value: controlsCollapsed ? $t('views.camview.controls_show') : $t('views.camview.controls_hide') }"
+          v-tooltip.bottom="{ value: controlsCollapsed ? $t('live.view.show_controls') : $t('live.view.hide_controls') }"
           :active="!controlsCollapsed"
           @click="controlsCollapsed = !controlsCollapsed"
         >
@@ -44,7 +44,7 @@
         </CuiTopNavbarItem>
 
         <CuiTopNavbarItem
-          v-tooltip.bottom="{ value: timelineState ? $t('components.form.tooltip.hide_timeline') : $t('components.form.tooltip.show_timeline') }"
+          v-tooltip.bottom="{ value: timelineState ? $t('live.player.hide_timeline') : $t('live.player.show_timeline') }"
           :active="timelineState"
           @click="timelineState = !timelineState"
         >
@@ -76,7 +76,7 @@
         </div>
 
         <div v-else-if="!currentView && !newView" class="flex flex-col w-full h-full">
-          <CuiEmptyState :title="$t('views.camview.no_views_configured')" :hint="$t('views.camview.no_views_configured_hint')">
+          <CuiEmptyState :title="$t('live.view.empty')" :hint="$t('live.view.empty_hint')">
             <template #icon>
               <i-mingcute:grid-fill />
             </template>
@@ -122,7 +122,7 @@
                 severity="secondary"
                 rounded
                 class="cui-fs-button"
-                :aria-label="timelineState ? $t('components.form.tooltip.hide_timeline') : $t('components.form.tooltip.show_timeline')"
+                :aria-label="timelineState ? $t('live.player.hide_timeline') : $t('live.player.show_timeline')"
                 @click="timelineState = !timelineState"
               >
                 <template #icon>
@@ -135,7 +135,7 @@
                 severity="secondary"
                 rounded
                 class="cui-fs-button"
-                :aria-label="controlsCollapsed ? $t('views.camview.controls_show') : $t('views.camview.controls_hide')"
+                :aria-label="controlsCollapsed ? $t('live.view.show_controls') : $t('live.view.hide_controls')"
                 @click="controlsCollapsed = !controlsCollapsed"
               >
                 <template #icon>
@@ -195,7 +195,6 @@
               '!rounded-none border-l-0! border-r-0!': smBreakpoint,
             }"
             :style="timelineStyle"
-            :locale-settings="timelineLocaleSettings"
             :trim-mode="exportMode"
             trim-variant="export"
             :export-available="Boolean(exportCameraId)"
@@ -246,28 +245,28 @@
         v-if="placedCameras.length && (!editMode || selectingFromView)"
         v-model:open="selectionMode"
         :count="selectedIds.size"
-        :label="$t('views.camview.select')"
-        :close-label="$t('components.form.tooltip.cancel_selection')"
+        :label="$t('cameras.page.select')"
+        :close-label="$t('common.action.cancel_selection')"
         @select-all="!allSelected && toggleSelectAll()"
         @delete="removeSelected"
       >
         <template v-if="selectedIds.size">
           <CuiFloatingButton
-            :tooltip-props="{ value: $t('components.form.label.activity_mode') }"
+            :tooltip-props="{ value: $t('camera_settings.view.activity_mode') }"
             :button-props="{ severity: 'secondary' }"
             :icon="ActivityModeIcon"
             :icon-props="{ width: '100%', height: '100%' }"
             @click="(event: MouseEvent) => openBulkMenu('activity', event)"
           />
           <CuiFloatingButton
-            :tooltip-props="{ value: $t('views.camview.picture') }"
+            :tooltip-props="{ value: $t('live.picture.title') }"
             :button-props="{ severity: 'secondary' }"
             :icon="SnapshotIcon"
             :icon-props="{ width: '100%', height: '100%' }"
             @click="(event: MouseEvent) => openBulkMenu('picture', event)"
           />
           <CuiFloatingButton
-            :tooltip-props="{ value: $t('views.camview.remove_selected') }"
+            :tooltip-props="{ value: $t('cameras.page.remove_selected') }"
             :button-props="{ severity: 'danger' }"
             :icon="TrashIcon"
             :icon-props="{ width: '100%', height: '100%' }"
@@ -275,7 +274,7 @@
           />
         </template>
         <CuiFloatingButton
-          :tooltip-props="{ value: allSelected ? $t('components.form.tooltip.deselect_all') : $t('components.form.tooltip.select_all') }"
+          :tooltip-props="{ value: allSelected ? $t('common.action.deselect_all') : $t('common.action.select_all') }"
           :button-props="{ severity: allSelected ? 'primary' : 'secondary' }"
           :icon="SelectAllIcon"
           :icon-props="{ width: '100%', height: '100%' }"
@@ -291,7 +290,7 @@
       >
         <CuiFloatingButton
           v-if="placedCameras.length"
-          :tooltip-props="{ value: $t('views.camview.rearrange_auto') }"
+          :tooltip-props="{ value: $t('live.edit.arrange_automatically') }"
           :button-props="{ severity: 'secondary' }"
           :icon="ArrangeIcon"
           :icon-props="{ width: '100%', height: '100%' }"
@@ -300,7 +299,7 @@
         <CuiFloatingButton
           tonal
           class="camview-panel-toggle"
-          :tooltip-props="{ value: $t('views.camview.cameras') }"
+          :tooltip-props="{ value: $t('common.noun.cameras') }"
           :button-props="{ severity: 'secondary', 'aria-expanded': panelOpen }"
           :icon="PlusIcon"
           :icon-props="{ width: '100%', height: '100%' }"
@@ -309,7 +308,7 @@
       </CuiEditBar>
       <CuiFloatingButton
         v-if="currentView"
-        :tooltip-props="{ value: $t('views.camview.edit_view') }"
+        :tooltip-props="{ value: $t('live.view.edit') }"
         :button-props="{ severity: 'secondary', disabled: editMode }"
         :icon="PencilIcon"
         :icon-props="{ width: '100%', height: '100%' }"
@@ -317,7 +316,7 @@
       />
       <CuiFloatingButton
         v-else-if="!viewPending"
-        :tooltip-props="{ value: $t('views.camview.new_view') }"
+        :tooltip-props="{ value: $t('live.view.new') }"
         :button-props="{ class: 'text-white' }"
         :icon="NewViewIcon"
         :icon-props="{ width: '30px', height: '30px' }"
@@ -417,7 +416,6 @@ const props = withDefaults(
 );
 
 const { t } = useI18n();
-const timelineLocaleSettings = useTimelineLocale();
 const dialog = useCuiDialog();
 const { activityItems, pictureItems } = useTileOptions();
 const { bottombarHeight, verticalBars } = useSharedCuiStates();
@@ -498,8 +496,8 @@ const cardFit = computed<DBCamviewCardFit>(() => cardFitOverride.value ?? curren
 
 const cardFitItems = computed<MenuItem[]>(() =>
   (['aspect', 'contain', 'fill', 'cover'] as const).map((fit) => ({
-    label: t(`views.camview.card_fit_${fit}`),
-    description: t(`views.camview.card_fit_${fit}_info`),
+    label: t(`live.fit.${fit}`),
+    description: t(`live.fit.${fit}_hint`),
     active: cardFit.value === fit,
     onClick: () => setCardFit(fit),
   })),
@@ -622,19 +620,19 @@ const controlsStart = computed<CuiCamviewControlItem[]>(() => {
   return [
     {
       id: 'resolution',
-      label: `${t('components.form.tooltip.resolution')}: ${t(`components.form.tooltip.source_role_${resolution.key}`)}`,
+      label: `${t('live.quality_info.title')}: ${t(`live.quality.${resolution.key}`)}`,
       icon: resolution.icon,
       onClick: (event) => openControlMenu('resolution', event),
     },
     {
       id: 'streaming',
-      label: `${t('components.form.tooltip.mode')}: ${t(`components.form.tooltip.streaming_mode_${streaming.mode}`)}`,
+      label: `${t('common.field.mode')}: ${t(`live.streaming_mode.${streaming.mode}`)}`,
       icon: streaming.icon,
       onClick: (event) => openControlMenu('streaming', event),
     },
     {
       id: 'mute',
-      label: muted ? t('components.form.tooltip.unmute') : t('components.form.tooltip.mute'),
+      label: muted ? t('common.action.unmute') : t('common.action.mute'),
       icon: muted ? SpeakerOffIcon : SpeakerOnIcon,
       onClick: togglePlayerMute,
     },
@@ -644,19 +642,19 @@ const controlsStart = computed<CuiCamviewControlItem[]>(() => {
 const controlsEnd = computed<CuiCamviewControlItem[]>(() => [
   {
     id: 'detections',
-    label: `${t('components.form.tooltip.detections')}: ${detectionsEnabled.value ? t('components.form.tooltip.detections_on') : t('components.form.tooltip.detections_off')}`,
+    label: `${t('live.player.detections')}: ${detectionsEnabled.value ? t('live.player.detections_on') : t('live.player.detections_off')}`,
     icon: detectionsEnabled.value ? DetectionsOnIcon : DetectionsOffIcon,
     onClick: () => (uiSettings.value.camview.detections = !detectionsEnabled.value),
   },
   {
     id: 'activity',
-    label: `${t('components.form.label.activity_mode')}: ${t(`components.form.tooltip.activity_mode_${currentActivityMode.value.key}`)}`,
+    label: `${t('camera_settings.view.activity_mode')}: ${t(`camera_settings.activity_mode.${currentActivityMode.value.mode ?? 'per-camera'}`)}`,
     icon: currentActivityMode.value.icon,
     onClick: (event) => openControlMenu('activity', event),
   },
   {
     id: 'fullscreen',
-    label: isFullscreen.value ? t('components.form.tooltip.fullscreen_off') : t('components.form.tooltip.fullscreen_on'),
+    label: isFullscreen.value ? t('common.action.fullscreen_off') : t('common.action.fullscreen_on'),
     icon: isFullscreen.value ? FullscreenOffIcon : FullscreenOnIcon,
     onClick: toggleFullscreen,
   },
@@ -673,30 +671,30 @@ const bulkMenuItems = computed<MenuItem[]>(() =>
 
 const controlMenuItems = computed<MenuItem[]>(() => {
   if (controlMenu.value === 'resolution') {
-    const group = t('components.form.tooltip.resolution');
+    const group = t('live.quality_info.title');
     return SOURCE_ROLE_ITEMS.map((item) => ({
       group,
-      label: t(`components.form.tooltip.source_role_${item.key}`),
+      label: t(`live.quality.${item.key}`),
       icon: item.icon,
       active: item === currentSourceRole.value,
       onClick: () => togglePlayerSourceRole(item.role),
     }));
   }
   if (controlMenu.value === 'streaming') {
-    const group = t('components.form.tooltip.mode');
+    const group = t('common.field.mode');
     return STREAMING_MODE_ITEMS.map((item) => ({
       group,
-      label: t(`components.form.tooltip.streaming_mode_${item.mode}`),
+      label: t(`live.streaming_mode.${item.mode}`),
       icon: item.icon,
       active: item === currentStreamingMode.value,
       onClick: () => togglePlayerStreamingMode(item.mode),
     }));
   }
-  const group = t('components.form.label.activity_mode');
+  const group = t('camera_settings.view.activity_mode');
   return ACTIVITY_MODE_ITEMS.map((item) => ({
     group,
-    label: t(`components.form.tooltip.activity_mode_${item.key}`),
-    description: t(`components.form.hint.activity_mode_${item.key}`),
+    label: t(`camera_settings.activity_mode.${item.mode ?? 'per-camera'}`),
+    description: t(`camera_settings.activity_mode.${item.mode ?? 'per-camera'}_hint`),
     icon: item.icon,
     active: item === currentActivityMode.value,
     onClick: () => setActivityMode(item.mode),
@@ -774,9 +772,9 @@ const items = computed<MenuItem[]>(() => [
     active: view._id === currentView.value?._id,
     onClick: () => selectView(view),
   })),
-  { key: 'new', label: t('views.camview.new_view'), icon: markRaw(PlusIcon), position: 'footer', onClick: () => openDialog('newView') },
+  { key: 'new', label: t('live.view.new'), icon: markRaw(PlusIcon), position: 'footer', onClick: () => openDialog('newView') },
   ...(currentView.value
-    ? [{ key: 'delete', label: t('views.camview.delete_view'), icon: markRaw(TrashIcon), position: 'footer' as const, onClick: () => openDialog('removeView') }]
+    ? [{ key: 'delete', label: t('live.view.delete'), icon: markRaw(TrashIcon), position: 'footer' as const, onClick: () => openDialog('removeView') }]
     : []),
 ]);
 
@@ -787,7 +785,7 @@ function openDialog(type: 'newView' | 'editView' | 'removeView') {
     case 'newView':
     case 'editView': {
       const isEdit = type === 'editView';
-      const title = isEdit ? t('components.dialog.title.edit_view') : t('components.dialog.title.new_view');
+      const title = isEdit ? t('live.view.edit') : t('live.view.new');
 
       if (isEdit) editView.value = true;
 
@@ -795,7 +793,7 @@ function openDialog(type: 'newView' | 'editView' | 'removeView') {
         data: {
           title,
           loading: isLoading,
-          confirmText: t('components.form.button.next'),
+          confirmText: t('common.action.next'),
           contentProps: {
             form: isEdit ? viewForm.value : undefined,
             views: views.value?.result || [],
@@ -816,9 +814,9 @@ function openDialog(type: 'newView' | 'editView' | 'removeView') {
     case 'removeView':
       dialog.openTextDialog({
         data: {
-          title: t('components.dialog.title.confirm'),
-          confirmText: t('components.form.button.remove'),
-          contentText: t('components.dialog.message.confirm_remove_layout'),
+          title: t('common.message.confirm'),
+          confirmText: t('common.action.remove'),
+          contentText: t('live.view.delete_confirm'),
           confirmButtonProps: {
             severity: 'danger',
           },

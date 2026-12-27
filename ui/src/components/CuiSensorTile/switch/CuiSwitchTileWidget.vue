@@ -8,11 +8,11 @@
     :active="on"
     :offline="!online"
     :hero="stateText"
-    :hero-note="inUse ? t('components.sensor_tile.in_use') : undefined"
+    :hero-note="inUse ? t('sensor_states.outlet.in_use') : undefined"
     @open="emit('expand', $event)"
   >
     <template v-if="!disabled" #actions>
-      <ToggleSwitch :model-value="on" :disabled="!interactive" :aria-label="t('components.sensor_tile.power')" @update:model-value="setOn" />
+      <ToggleSwitch :model-value="on" :disabled="!interactive" :aria-label="t('sensor_controls.tile.toggle')" @update:model-value="setOn" />
     </template>
 
     <template #default="{ form }">

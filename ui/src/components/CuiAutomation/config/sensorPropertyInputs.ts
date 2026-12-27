@@ -1,5 +1,6 @@
 import { getSensorPropertySpec } from '@shared/types';
 
+import { sensorValueKey } from '@/common/sensorDisplay.js';
 import { shownStep, shownValue } from '@/common/units.js';
 
 import type { SensorPropertySpec } from '@camera.ui/sdk';
@@ -52,7 +53,7 @@ export function getSensorPropertyInput(sensorType: string, property: string, sen
       return {
         kind: 'enum',
         options: Object.entries(spec.values ?? {}).map(([name, value]) => ({
-          labelKey: `${sensorType}_state_${name}`,
+          labelKey: sensorValueKey(sensorType, spec, name),
           value: String(value),
         })),
       };

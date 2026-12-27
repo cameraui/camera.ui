@@ -8,7 +8,7 @@
     :active="!isOff"
     :offline="!online"
     :hero="centerValue"
-    :hero-note="isOff ? undefined : t('components.sensor_tile.target')"
+    :hero-note="isOff ? undefined : t('sensor_controls.tile.target')"
     extra-shows-hero
     @open="emit('expand', $event)"
   >
@@ -22,7 +22,7 @@
           :low="hasRange ? targets.low : undefined"
           :high="hasRange ? targets.high : undefined"
           :value="centerValue"
-          :reading="isOff ? undefined : t('components.sensor_tile.target')"
+          :reading="isOff ? undefined : t('sensor_controls.tile.target')"
           :disabled="!interactive"
           still
           @input="(knob, value) => setTarget(knob, value, false)"
@@ -33,8 +33,8 @@
 
     <CuiTileStepRow
       v-if="!isOff && !disabled"
-      :down-label="t('components.sensor_tile.colder')"
-      :up-label="t('components.sensor_tile.warmer')"
+      :down-label="t('sensor_controls.thermostat.colder')"
+      :up-label="t('sensor_controls.thermostat.warmer')"
       :interactive
       @step="(direction) => nudge(targets, direction * temperatureRange.step, true)"
     >
@@ -71,7 +71,7 @@ const icon = computed(() => sensorIcon(props.sensor.type, props.sensor));
 const modeText = computed(() => (!isOff.value && mode.value ? modeLabel(mode.value) : stateText.value));
 const reading = computed(() => {
   if (current.value === undefined) return stateText.value;
-  const now = t('components.sensor_tile.current_value', { value: degrees(current.value) });
+  const now = t('sensor_states.shared.current_value', { value: degrees(current.value) });
   return props.disabled ? `${now} · ${modeText.value}` : now;
 });
 const cycles = computed(() => modes.value.length > 1);

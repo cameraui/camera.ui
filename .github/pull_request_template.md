@@ -41,6 +41,6 @@ Fixes #
 ## Checklist
 
 - [ ] `npm run lint` and `npm run format` pass, and so do `npm run type-check` in `ui/` and `npm run check` in `server/`.
-- [ ] New UI text goes through i18n, in both `en.ts` and `de.ts`.
+- [ ] New UI text goes through i18n, with the text in `@camera.ui/locales`, and `npm run check:texts` in `ui/` passes.
 - [ ] I can explain every line of this change.
 - [ ] "Allow edits from maintainers" is checked.

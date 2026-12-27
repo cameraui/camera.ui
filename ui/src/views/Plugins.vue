@@ -1,11 +1,11 @@
 <template>
   <div class="flex flex-col">
     <h1 v-if="!phoneChrome" class="page-title">
-      {{ $t(`views.${String($route.name).toLowerCase()}.title`) }}
+      {{ $t('common.noun.plugins') }}
     </h1>
 
     <Message v-if="updatesRunActive" severity="warn" class="mb-4" :closable="false">
-      {{ t('views.plugins.updates_run_active') }}
+      {{ t('plugins.page.updates_run_active') }}
     </Message>
 
     <CuiTopbarSlot position="left">
@@ -17,12 +17,12 @@
         <InputIcon>
           <i-carbon:search class="w-4 h-4" />
         </InputIcon>
-        <InputText v-model="searchQuery" :placeholder="t('views.plugins.search')" class="w-full" />
+        <InputText v-model="searchQuery" :placeholder="t('plugins.page.search')" class="w-full" />
       </IconField>
 
       <template v-if="hasPermission(undefined, 'admin')">
         <Button
-          v-tooltip.left="{ value: t('views.plugins.install_from_file') }"
+          v-tooltip.left="{ value: t('plugins.install.from_file') }"
           severity="secondary"
           outlined
           class="cui-button cui-button-field shrink-0"
@@ -36,11 +36,11 @@
 
         <Button
           v-if="updatablePlugins.length"
-          v-tooltip.left="{ value: t('views.plugins.update_all_hint') }"
+          v-tooltip.left="{ value: t('plugins.update.all_hint') }"
           class="cui-button shrink-0 whitespace-nowrap"
           :loading="updateAllRunning"
           :disabled="updatesRunActive"
-          :label="smBreakpoint ? String(updatablePlugins.length) : t('views.plugins.update_all', { count: updatablePlugins.length })"
+          :label="smBreakpoint ? String(updatablePlugins.length) : t('plugins.update.all', { count: updatablePlugins.length })"
           @click="handleUpdateAll"
         >
           <template #icon>
@@ -51,7 +51,7 @@
 
       <Button
         v-if="plugins?.result.length"
-        v-tooltip.left="{ value: viewMode === 'cards' ? t('views.plugins.view_table') : t('views.plugins.view_cards') }"
+        v-tooltip.left="{ value: viewMode === 'cards' ? t('plugins.page.view_table') : t('plugins.page.view_cards') }"
         severity="secondary"
         outlined
         class="cui-button cui-button-field shrink-0"
@@ -64,7 +64,7 @@
 
       <template v-if="hasPermission(undefined, 'admin')">
         <Button
-          v-tooltip.left="{ value: t('views.plugins.settings') }"
+          v-tooltip.left="{ value: t('plugins.page.settings') }"
           severity="secondary"
           outlined
           class="cui-button cui-button-field shrink-0"
@@ -102,8 +102,8 @@
 
       <CuiEmptyState
         v-else-if="!entries.length || !hasPermission(undefined, 'admin')"
-        :title="$t('views.plugins.no_plugins')"
-        :hint="searchQuery.trim() ? $t('views.plugins.no_matches_hint') : $t('views.plugins.no_plugins_hint')"
+        :title="$t('plugins.page.empty')"
+        :hint="searchQuery.trim() ? $t('plugins.page.no_matches_hint') : $t('plugins.page.empty_hint')"
       >
         <template #icon>
           <i-tabler:puzzle-filled />
@@ -140,7 +140,7 @@
               </template>
             </Column>
 
-            <Column field="displayName" sortable :sort-field="pluginSortName" :header="t('views.plugins.plugin')" header-class="p-2 min-w-48" class="p-2 min-w-48">
+            <Column field="displayName" sortable :sort-field="pluginSortName" :header="t('common.noun.plugin')" header-class="p-2 min-w-48" class="p-2 min-w-48">
               <template #body="{ data }">
                 <div v-if="data.install" class="flex flex-col min-w-0 opacity-60">
                   <span class="font-bold text-color text-sm truncate">{{ data.displayName }}</span>
@@ -151,7 +151,7 @@
                     <span class="font-bold text-color text-sm truncate">{{ data.displayName || data.pluginName }}</span>
                     <i-icon-park-solid:up-c
                       v-if="updates[data.pluginName]?.updateAvailable"
-                      v-tooltip="{ value: $t('components.form.tooltip.update_available') }"
+                      v-tooltip="{ value: $t('updates.app.available') }"
                       class="text-green-500 shrink-0"
                     />
                   </div>
@@ -160,10 +160,10 @@
               </template>
             </Column>
 
-            <Column field="installedVersion" sortable :header="t('views.plugins.version')" header-class="p-2" class="p-2">
+            <Column field="installedVersion" sortable :header="t('common.field.version')" header-class="p-2" class="p-2">
               <template #body="{ data }">
                 <span v-if="data.install" class="text-sm" :class="data.install.status === 'failed' ? 'text-red-500' : 'text-muted'">
-                  {{ $t(`views.plugins.install_${data.install.status}`) }}
+                  {{ $t(`plugins.install_status.${data.install.status}`) }}
                 </span>
                 <div v-else class="flex flex-col">
                   <span class="text-sm">v{{ data.installedVersion || data.latestVersion }}</span>
@@ -209,14 +209,14 @@
         v-if="hasPermission(undefined, 'admin') && (selectionMode || filteredPlugins.length)"
         v-model:open="selectionMode"
         :count="selectedIds.size"
-        :label="t('views.plugins.select')"
-        :close-label="$t('components.form.tooltip.cancel_selection')"
+        :label="t('plugins.page.select')"
+        :close-label="$t('common.action.cancel_selection')"
         @select-all="!allSelected && toggleSelectAll()"
         @delete="selectedIds.size && !bulkBusy && !updatesRunActive && bulkUninstallSelected()"
       >
         <CuiFloatingButton
           v-if="selectedIds.size"
-          :tooltip-props="{ value: t('views.plugins.uninstall_selected') }"
+          :tooltip-props="{ value: t('plugins.uninstall.selected') }"
           :button-props="{ severity: 'danger', disabled: bulkBusy || updatesRunActive }"
           :icon="TrashIcon"
           :icon-props="{ width: '100%', height: '100%' }"
@@ -224,7 +224,7 @@
         />
         <CuiFloatingButton
           v-if="selectedIds.size"
-          :tooltip-props="{ value: t('views.plugins.disable_selected') }"
+          :tooltip-props="{ value: t('common.action.disable_selected') }"
           :button-props="{ severity: 'secondary', disabled: bulkBusy || updatesRunActive }"
           :icon="StopIcon"
           :icon-props="{ width: '100%', height: '100%' }"
@@ -232,7 +232,7 @@
         />
         <CuiFloatingButton
           v-if="selectedIds.size"
-          :tooltip-props="{ value: t('views.plugins.enable_selected') }"
+          :tooltip-props="{ value: t('common.action.enable_selected') }"
           :button-props="{ severity: 'secondary', disabled: bulkBusy || updatesRunActive }"
           :icon="PlayIcon"
           :icon-props="{ width: '100%', height: '100%' }"
@@ -240,14 +240,14 @@
         />
         <CuiFloatingButton
           v-if="selectedWithUpdates.length"
-          :tooltip-props="{ value: t('views.plugins.update_selected') }"
+          :tooltip-props="{ value: t('plugins.update.selected') }"
           :button-props="{ severity: 'secondary', disabled: bulkBusy || updatesRunActive }"
           :icon="UpdateIcon"
           :icon-props="{ width: '100%', height: '100%' }"
           @click="bulkUpdateSelected"
         />
         <CuiFloatingButton
-          :tooltip-props="{ value: allSelected ? $t('components.form.tooltip.deselect_all') : $t('components.form.tooltip.select_all') }"
+          :tooltip-props="{ value: allSelected ? $t('common.action.deselect_all') : $t('common.action.select_all') }"
           :button-props="{ severity: allSelected ? 'primary' : 'secondary' }"
           :icon="SelectAllIcon"
           :icon-props="{ width: '100%', height: '100%' }"
@@ -256,7 +256,7 @@
       </CuiFabMenu>
       <CuiFloatingButton
         v-if="hasPermission(undefined, 'admin')"
-        :tooltip-props="{ value: $t('views.plugins.search_plugins') }"
+        :tooltip-props="{ value: $t('plugins.page.search_store') }"
         :button-props="{ class: 'text-white' }"
         :icon="PlusIcon"
         :icon-props="{ width: '30px', height: '30px' }"
@@ -301,7 +301,7 @@ const configQuery = new ConfigQuery();
 const dialog = useCuiDialog();
 const toast = useCuiToast();
 const { t } = useI18n();
-const reportBulk = useBulkReport('views.plugins.bulk_failed');
+const reportBulk = useBulkReport('plugins.message.selected_failed');
 const { smBreakpoint } = useSharedCuiBreakpoint();
 const { phoneChrome } = useSharedCuiStates();
 const { width: windowWidth, height: windowHeight } = useSharedWindowSize();
@@ -335,16 +335,16 @@ const updatesRunActive = computed(() => updatesSocket.status.value?.runActive ==
 const menuItems = computed(() => [
   {
     key: 'betaVersions',
-    label: t('views.plugins.beta_versions'),
-    description: t('views.plugins.beta_versions_hint'),
+    label: t('plugins.install.beta_versions'),
+    description: t('plugins.install.beta_versions_hint'),
     toggle: true,
     toggleState: (config.value as IConfig | undefined)?.plugins?.betaVersions ?? false,
     onClick: toggleBetaVersions,
   },
   {
     key: 'allowBuildScripts',
-    label: t('views.plugins.allow_build_scripts'),
-    description: t('views.plugins.allow_build_scripts_hint'),
+    label: t('plugins.install.allow_build_scripts'),
+    description: t('plugins.install.allow_build_scripts_hint'),
     toggle: true,
     toggleState: (config.value as IConfig | undefined)?.plugins?.allowBuildScripts ?? false,
     onClick: toggleAllowBuildScripts,
@@ -494,13 +494,13 @@ async function handleUpdateAll() {
   if (failed.length) {
     toast.add({
       severity: 'error',
-      summary: t('views.plugins.update_all_failed', { count: failed.length }),
+      summary: t('plugins.update.failed', { count: failed.length }),
       detail: failed.join(', '),
       life: 8000,
     });
   }
   if (done) {
-    toast.add({ severity: 'success', detail: t('views.plugins.update_all_done', { count: done }), life: 5000 });
+    toast.add({ severity: 'success', detail: t('plugins.update.done', { count: done }), life: 5000 });
   }
 }
 
@@ -519,7 +519,7 @@ async function bulkUpdateSelected() {
   }
   await refreshAfterUpdates();
   exitSelectionMode();
-  reportBulk(done, failed, 'views.plugins.update_all_done');
+  reportBulk(done, failed, 'plugins.update.done');
 }
 
 async function bulkEnableSelected() {
@@ -529,7 +529,7 @@ async function bulkEnableSelected() {
     const result = await bulkEnablePluginsFn({ pluginNames: targets.map((plugin) => plugin.pluginName) });
     await refreshAfterUpdates();
     exitSelectionMode();
-    reportBulk(result.succeeded.length, failedLabels(targets, result.failed), 'views.plugins.enable_selected_done');
+    reportBulk(result.succeeded.length, failedLabels(targets, result.failed), 'plugins.message.selected_enabled');
   } catch (error: any) {
     toast.add({ severity: 'error', detail: error?.response?.data?.message ?? error?.message ?? String(error), life: 5000 });
   } finally {
@@ -544,7 +544,7 @@ async function bulkDisableSelected() {
     const result = await bulkDisablePluginsFn({ pluginNames: targets.map((plugin) => plugin.pluginName) });
     await refreshAfterUpdates();
     exitSelectionMode();
-    reportBulk(result.succeeded.length, failedLabels(targets, result.failed), 'views.plugins.disable_selected_done');
+    reportBulk(result.succeeded.length, failedLabels(targets, result.failed), 'plugins.message.selected_disabled');
   } catch (error: any) {
     toast.add({ severity: 'error', detail: error?.response?.data?.message ?? error?.message ?? String(error), life: 5000 });
   } finally {
@@ -556,9 +556,9 @@ function bulkUninstallSelected() {
   const targets = [...selectedItems.value];
   dialog.openTextDialog({
     data: {
-      title: t('components.dialog.title.confirm'),
-      contentText: t('views.plugins.uninstall_selected_confirm', { count: targets.length }),
-      confirmText: t('components.form.button.uninstall'),
+      title: t('common.message.confirm'),
+      contentText: t('plugins.uninstall.selected_confirm', { count: targets.length }),
+      confirmText: t('common.action.uninstall'),
       confirmButtonProps: {
         severity: 'danger',
       },
@@ -569,7 +569,7 @@ function bulkUninstallSelected() {
         const result = await bulkUninstallPluginsFn({ pluginNames: targets.map((plugin) => plugin.pluginName) });
         await refreshAfterUpdates();
         exitSelectionMode();
-        reportBulk(result.succeeded.length, failedLabels(targets, result.failed), 'views.plugins.uninstall_selected_done');
+        reportBulk(result.succeeded.length, failedLabels(targets, result.failed), 'plugins.message.selected_uninstalled');
       } catch (error: any) {
         toast.add({ severity: 'error', detail: error?.response?.data?.message ?? error?.message ?? String(error), life: 5000 });
       } finally {
@@ -606,7 +606,7 @@ async function toggleBetaVersions() {
 function openPluginDialog() {
   dialog.openComponentDialog(PluginSearchDialog, {
     data: {
-      title: t('components.dialog.title.search_plugin'),
+      title: t('plugins.install.search_title'),
       contentProps: {},
       hideConfirmButton: true,
       fullscreen: true,

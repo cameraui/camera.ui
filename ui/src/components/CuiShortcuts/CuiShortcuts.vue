@@ -108,17 +108,17 @@
           expand-in-place
           :disabled="!canControl"
         >
-          <Button severity="secondary" size="small" :label="$t('components.sensor_tile.remove_from_image')" @click="removeSensor(hoveredSensor.shortcut)" />
+          <Button severity="secondary" size="small" :label="$t('sensor_controls.tile.remove_from_image')" @click="removeSensor(hoveredSensor.shortcut)" />
         </CuiSensorTile>
         <div v-else class="sensor-tooltip">
-          <div class="sensor-tooltip-name">{{ $t(`components.camera_options.sensor_type_${hoveredSensor.shortcut.sensorType}`) }}</div>
-          <div class="sensor-tooltip-offline text-orange-500">{{ $t('connection.offline') }}</div>
+          <div class="sensor-tooltip-name">{{ $t(`sensor_types.type.${hoveredSensor.shortcut.sensorType}`) }}</div>
+          <div class="sensor-tooltip-offline text-orange-500">{{ $t('common.state.offline') }}</div>
         </div>
       </div>
     </Popover>
 
     <CuiSensorTileSheet v-if="sheetSensor?.sensor" ref="sensorSheetRef" :key="sheetSensor.shortcut._id" :sensor="sheetSensor.sensor" :disabled="!canControl">
-      <Button severity="secondary" size="small" :label="$t('components.sensor_tile.remove_from_image')" @click="removeSensor(sheetSensor.shortcut)" />
+      <Button severity="secondary" size="small" :label="$t('sensor_controls.tile.remove_from_image')" @click="removeSensor(sheetSensor.shortcut)" />
     </CuiSensorTileSheet>
 
     <div
@@ -147,11 +147,11 @@
         <TabList :pt="{ content: { class: 'border-b border-color' } }">
           <Tab value="cameras" class="flex items-center gap-2 px-3 py-2">
             <i-mingcute:computer-camera-fill class="w-4 h-4" />
-            <span class="text-sm">{{ $t('navigation.cameras') }}</span>
+            <span class="text-sm">{{ $t('common.noun.cameras') }}</span>
           </Tab>
           <Tab value="sensors" class="flex items-center gap-2 px-3 py-2">
             <i-lucide:settings-2 class="w-4 h-4" />
-            <span class="text-sm">{{ $t('navigation.sensors') }}</span>
+            <span class="text-sm">{{ $t('common.noun.sensors') }}</span>
           </Tab>
         </TabList>
 
@@ -170,7 +170,7 @@
                   <i-lucide:check class="w-6 h-6 text-green-500" />
                 </div>
               </div>
-              <div v-if="availableCameras.length === 0" class="shortcut-menu-empty">{{ $t('components.view_box.no_cameras') }}</div>
+              <div v-if="availableCameras.length === 0" class="shortcut-menu-empty">{{ $t('cameras.page.empty') }}</div>
             </div>
           </TabPanel>
 
@@ -193,7 +193,7 @@
                     {{ sensor.displayName.value }}
 
                     <template #subtitle>
-                      {{ $t(`components.camera_options.sensor_type_${sensor.type}`) }}
+                      {{ $t(`sensor_types.type.${sensor.type}`) }}
                     </template>
 
                     <template v-if="isSensorAlreadyAdded(sensor)" #append>
@@ -202,7 +202,7 @@
                   </CuiListItem>
                 </template>
               </template>
-              <div v-else class="shortcut-menu-empty">{{ $t('components.camera_options.no_sensors') }}</div>
+              <div v-else class="shortcut-menu-empty">{{ $t('cameras.sensor.empty') }}</div>
             </div>
           </TabPanel>
         </TabPanels>

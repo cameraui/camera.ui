@@ -38,9 +38,9 @@ export function useMediaPlayer(sensor: () => ReactiveSensor<object>) {
 
   const title = computed(() => text(names.title));
   const artist = computed(() => text(names.artist));
-  const stateWord = computed(() => (state.value ? t(`components.automation_nodes.${type}_state_${state.value}`) : t('components.sensor_state.off')));
+  const stateWord = computed(() => t(`sensor_states.mediaPlayer.${state.value || 'off'}`));
   const stateText = computed(() => {
-    if (!sensor().online.value) return t('connection.offline');
+    if (!sensor().online.value) return t('common.state.offline');
     if (playing.value && title.value) return [title.value, artist.value].filter(Boolean).join(' · ');
     return stateWord.value;
   });

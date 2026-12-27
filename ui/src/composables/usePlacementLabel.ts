@@ -1,4 +1,4 @@
-import { formatCardTime, formatTimestamp } from '@/common/utils.js';
+import { formatCardTime, formatTimeWithSeconds } from '@/common/format.js';
 
 import type { PlacementInfo } from '@shared/types';
 
@@ -16,32 +16,30 @@ export function usePlacementLabel() {
 
     switch (placement.phase) {
       case 'local':
-        return t('components.placement.local');
+        return t('workers.placement.local');
       case 'pending':
-        return t('components.placement.pending', { worker });
+        return t('workers.placement.pending', { worker });
       case 'provisioning':
-        return options.version
-          ? t('components.placement.provisioning_version', { worker, version: options.version })
-          : t('components.placement.provisioning', { worker });
+        return options.version ? t('workers.placement.provisioning_version', { worker, version: options.version }) : t('workers.placement.provisioning', { worker });
       case 'spawned':
       case 'handshaking':
-        return t('components.placement.starting', { worker });
+        return t('workers.placement.starting', { worker });
       case 'adopting':
-        return t('components.placement.adopting', { worker });
+        return t('workers.placement.adopting', { worker });
       case 'bound':
-        return t('components.placement.bound', { worker });
+        return t('workers.placement.bound', { worker });
       case 'restarting':
-        return t('components.placement.restarting', { worker });
+        return t('workers.placement.restarting', { worker });
       case 'held':
         return options.until
-          ? t('components.placement.held_until', { worker, time: formatTimestamp(options.until).formattedTime })
-          : t('components.placement.held', { worker, time: formatCardTime(placement.since) });
+          ? t('workers.placement.held_until', { worker, time: formatTimeWithSeconds(options.until) })
+          : t('workers.placement.held', { worker, time: formatCardTime(placement.since) });
       case 'releasing':
-        return t('components.placement.releasing', { worker });
+        return t('workers.placement.releasing', { worker });
       case 'failed':
-        return t('components.placement.failed', { worker });
+        return t('workers.placement.failed', { worker });
       case 'waiting-for-worker':
-        return t('components.placement.waiting', { worker });
+        return t('workers.placement.waiting', { worker });
       default:
         return undefined;
     }

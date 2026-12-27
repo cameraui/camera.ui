@@ -23,7 +23,7 @@
       <span ref="sideRef" class="home-openings__side">
         <span v-for="item in sideItems" :key="item.sensor.id" class="home-openings__line">
           <span class="home-openings__name">{{ item.sensor.displayName.value }}</span>
-          <span v-if="item.since" class="home-openings__when">· {{ t('views.home_dashboard.groups.openings.since', { time: duration(item.since) }) }}</span>
+          <span v-if="item.since" class="home-openings__when">· {{ t('home_groups.openings.open_for', { duration: duration(item.since) }) }}</span>
         </span>
         <span v-if="sideMore" class="home-openings__line">+{{ sideMore }}</span>
       </span>
@@ -47,7 +47,7 @@
       class="home-openings__close"
       show-label
       :icon="GarageIcon"
-      :label="narrow ? t(`views.home_dashboard.groups.openings.${garages.length > 1 ? 'close_short_many' : 'close_short'}`) : closeLabel"
+      :label="narrow ? t('home_groups.openings.close_garage_short', { count: garages.length }) : closeLabel"
       :aria-label="closeLabel"
       @click="closeGarages"
     />
@@ -68,6 +68,7 @@
 import GarageIcon from '~icons/mdi/garage-variant';
 import WindowIcon from '~icons/mdi/window-closed-variant';
 
+import { formatList } from '@/common/format.js';
 import { toneColor } from '@/common/sensorDisplay.js';
 import CuiPopoverSheet from '@/components/CuiPopoverSheet/CuiPopoverSheet.vue';
 import CuiSensorTileSheet from '@/components/CuiSensorTile/CuiSensorTileSheet.vue';
@@ -116,26 +117,25 @@ const narrow = computed(() => widgetRef.value?.narrow ?? false);
 const offline = computed(() => items.value.every((item) => !item.sensor.online.value));
 const canClose = computed(() => !props.disabled && garages.value.length > 0);
 const state = computed(() => {
-  if (offline.value) return t('connection.offline');
-  return open.value.length ? t('views.home_dashboard.groups.openings.open', { count: open.value.length }) : t('views.home_dashboard.groups.openings.all_closed');
+  if (offline.value) return t('common.state.offline');
+  return open.value.length ? t('home_groups.openings.count_open', { count: open.value.length }) : t('home_groups.openings.all_closed');
 });
 const line = computed(() => {
   if (!open.value.length) return state.value;
-  return t('views.home_dashboard.groups.openings.open_names', { count: open.value.length, names: open.value.map((item) => item.sensor.displayName.value).join(', ') });
+  return t('home_groups.openings.count_open_names', { count: open.value.length, names: formatList(open.value.map((item) => item.sensor.displayName.value)) });
 });
-const closeLabel = computed(() => t(`views.home_dashboard.groups.openings.${garages.value.length > 1 ? 'close_garages' : 'close_garage'}`));
+const closeLabel = computed(() => t('home_groups.openings.close_garage', { count: garages.value.length }));
 const sideLines = computed(() => Math.max(1, Math.floor((sideHeight.value - SIDE_PAD) / SIDE_LINE)));
 const sideItems = computed(() => (open.value.length > sideLines.value ? open.value.slice(0, sideLines.value - 1) : open.value));
 const sideMore = computed(() => open.value.length - sideItems.value.length);
 const matrixItems = computed<HomeMatrixItem[]>(() => items.value.map((item) => ({ key: item.sensor.id, icon: item.icon, on: item.open, color })));
-const matrixLabel = computed(() => t('views.home_dashboard.groups.openings.open_count', { open: open.value.length, count: items.value.length }));
+const matrixLabel = computed(() => t('home_groups.openings.count_open_of', { count: open.value.length, total: items.value.length }));
 
 function chipOf(item: HomeOpening): CuiHomeChipProps {
   const name = item.sensor.displayName.value;
   const time = item.since ? duration(item.since) : undefined;
-  let aria = t('views.home_dashboard.groups.openings.member_closed', { name });
-  if (item.open)
-    aria = time ? t('views.home_dashboard.groups.openings.member_open', { name, time }) : t('views.home_dashboard.groups.openings.member_open_now', { name });
+  let aria = t('home_groups.openings.member_closed', { name });
+  if (item.open) aria = time ? t('home_groups.openings.member_open_for', { name, duration: time }) : t('home_groups.openings.member_open', { name });
   return {
     sensor: item.sensor,
     label: name,

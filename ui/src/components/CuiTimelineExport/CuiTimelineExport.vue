@@ -4,7 +4,7 @@
     rounded
     severity="secondary"
     :disabled="timelapseDisabled"
-    :label="timelapse > 0 ? `${timelapse}m` : undefined"
+    :label="timelapse > 0 ? formatUnit(timelapse, 'minute', 'narrow') : undefined"
     class="shadow-md pointer-events-auto !text-xs !font-semibold"
     :class="horizontal ? 'cui-button-small' : 'w-[42px] h-[42px]'"
     @click="timelapseMenuRef?.toggleMenu($event)"
@@ -14,7 +14,7 @@
     </template>
   </Button>
   <Button
-    v-tooltip.left="{ value: $t('components.player.export_selection') }"
+    v-tooltip.left="{ value: $t('recordings.export.selection') }"
     rounded
     severity="success"
     :loading="exporting"
@@ -33,6 +33,7 @@
 <script setup lang="ts">
 import { useRecordingExport } from '@camera.ui/nvr';
 
+import { formatUnit } from '@/common/format.js';
 import { extractErrorMessage } from '@/common/utils.js';
 import { EXPORT_DAY_MS, exportDaySlices, formatExportSize } from '@/utils/exportSlices.js';
 import { EXPORT_QUALITIES, TIMELAPSE_MINUTES } from './types.js';
@@ -69,8 +70,8 @@ const durationMs = computed(() => {
 const timelapseDisabled = computed(() => durationMs.value < 60 * 60 * 1000);
 
 const timelapseTooltip = computed(() => {
-  if (timelapseDisabled.value) return t('components.player.timelapse_min_duration');
-  return `${t('components.player.timelapse')}: ${timelapseLabel(timelapse.value)}`;
+  if (timelapseDisabled.value) return t('recordings.export.timelapse_too_short');
+  return `${t('recordings.export.timelapse')}: ${timelapseLabel(timelapse.value)}`;
 });
 
 const timelapseItems = computed<MenuItem[]>(() =>
@@ -85,7 +86,7 @@ const timelapseItems = computed<MenuItem[]>(() =>
 const qualityItems = computed<MenuItem[]>(() =>
   EXPORT_QUALITIES.map((quality) => ({
     key: quality,
-    label: t(`views.recordings.export.quality_${quality}`),
+    label: t(`recordings.export.quality_${quality}`),
     description: sizeLabel(quality),
     onClick: () => exportSelection(quality),
   })),
@@ -93,12 +94,12 @@ const qualityItems = computed<MenuItem[]>(() =>
 
 function sizeLabel(quality: ExportQuality): string | undefined {
   if (timelapse.value > 0) return undefined;
-  if (estimating.value) return t('views.recordings.export.estimating');
+  if (estimating.value) return t('recordings.export.calculating');
   return sizes.value?.[quality] ? formatExportSize(sizes.value[quality]) : undefined;
 }
 
 function timelapseLabel(minutes: number): string {
-  return minutes === 0 ? t('views.recordings.export.timelapse_off') : `${minutes} min`;
+  return minutes === 0 ? t('recordings.export.timelapse_off') : formatUnit(minutes, 'minute');
 }
 
 function onExportClick(event: MouseEvent): void {
@@ -148,7 +149,7 @@ async function exportSelection(quality: ExportQuality): Promise<void> {
     await download({ url: result.url, filename: result.filename });
   } catch (error) {
     log.error('Export failed:', error);
-    toast.add({ severity: 'error', summary: t('views.recordings.download_failed'), detail: extractErrorMessage(error), life: 5000 });
+    toast.add({ severity: 'error', summary: t('recordings.page.download_failed'), detail: extractErrorMessage(error), life: 5000 });
   } finally {
     exporting.value = false;
   }

@@ -5,11 +5,11 @@
     </div>
 
     <div v-else-if="status === 'empty'" class="text-sm text-muted text-center py-12">
-      {{ $t('views.recordings.episode_trace.empty') }}
+      {{ $t('event_trace.episode.empty') }}
     </div>
 
     <div v-else-if="status === 'unavailable'" class="text-sm text-muted text-center py-12">
-      {{ $t('views.recordings.episode_trace.unavailable') }}
+      {{ $t('event_trace.view.load_failed') }}
     </div>
 
     <template v-else-if="status === 'ready' && trace">
@@ -35,7 +35,7 @@
         >
           <img ref="imageRef" :data-stage-zoom="zoomId" :src="selectedImage.url" class="max-w-full max-h-full object-contain" alt="" draggable="false" />
         </VueZoomable>
-        <span v-else-if="!imagesLoading" class="text-sm text-white/60 px-6 text-center">{{ $t('views.recordings.episode_trace.no_images') }}</span>
+        <span v-else-if="!imagesLoading" class="text-sm text-white/60 px-6 text-center">{{ $t('event_trace.episode.no_pictures') }}</span>
         <div v-if="stageMinimapStyle" class="zoom-minimap" :style="stageMinimapBoxStyle ?? undefined">
           <div class="zoom-minimap-viewport" :style="stageMinimapStyle" />
         </div>
@@ -46,7 +46,7 @@
 
       <div class="bg-black shrink-0">
         <div class="flex items-center gap-2 h-7 px-4 pt-2 text-[10px] text-white/50 whitespace-nowrap overflow-hidden">
-          <span class="shrink-0">{{ $t('views.recordings.episode_trace.images_summary', { count: images.length }) }}</span>
+          <span class="shrink-0">{{ $t('event_trace.episode.picture_count', { count: images.length }) }}</span>
           <ProgressSpinner v-if="imagesLoading" class="w-[12px] h-[12px] m-0 shrink-0" stroke-width="6" />
         </div>
         <div ref="stripRef" class="strip flex gap-2 px-4 pt-2 pb-3 overflow-x-auto">
@@ -69,17 +69,17 @@
           <div class="tile">
             <div class="tile-head">
               <i-tabler:users class="w-3.5 h-3.5" />
-              <span>{{ $t('views.recordings.episode_trace.members') }}</span>
+              <span>{{ $t('event_trace.episode.candidates') }}</span>
             </div>
             <div class="flex flex-col gap-1.5">
               <div v-for="member in trace.members" :key="member.eventId" class="flex flex-wrap items-center gap-1.5 text-xs" :class="{ 'opacity-60': member.dropped }">
                 <span class="chip-dot" :style="{ background: member.dropped ? DROPPED_COLOR : KEPT_COLOR }" />
                 <span class="font-semibold text-color">{{ cameraName(member.cameraId) }}</span>
-                <span class="font-mono text-muted">{{ formatTime(member.firstSeen) }}–{{ formatTime(member.lastSeen) }}</span>
+                <span class="font-mono text-muted">{{ formatTimeWithSeconds(member.firstSeen) }}–{{ formatTimeWithSeconds(member.lastSeen) }}</span>
                 <span v-for="label in member.labels" :key="label" class="chip">{{ label }}</span>
                 <span v-for="identity in member.identities" :key="identity" class="chip">{{ identity }}</span>
                 <span v-if="member.prunedSegments?.length" class="chip text-muted">
-                  {{ $t('views.recordings.episode_trace.pruned', { count: member.prunedSegments.length }) }}
+                  {{ $t('event_trace.episode.pruned_count', { count: member.prunedSegments.length }) }}
                 </span>
                 <span v-if="member.dropped" class="chip chip-dropped">{{ droppedText(member.dropped) }}</span>
               </div>
@@ -89,7 +89,7 @@
           <div class="tile">
             <div class="tile-head">
               <i-tabler:route class="w-3.5 h-3.5" />
-              <span>{{ $t('views.recordings.episode_trace.links') }}</span>
+              <span>{{ $t('event_trace.episode.connections') }}</span>
             </div>
             <div v-if="trace.links.length" class="flex flex-col gap-1 text-xs">
               <div v-for="(link, i) in trace.links" :key="i" class="flex flex-wrap items-center gap-1.5">
@@ -104,7 +104,7 @@
           <div class="tile">
             <div class="tile-head">
               <i-tabler:sparkles class="w-3.5 h-3.5" />
-              <span>{{ $t('views.recordings.episode_trace.curation') }}</span>
+              <span>{{ $t('event_trace.episode.curation') }}</span>
             </div>
             <template v-if="trace.curation">
               <div class="chips">
@@ -115,18 +115,18 @@
                 <span v-for="meta in callMeta(trace.curation)" :key="meta" class="chip text-muted">{{ meta }}</span>
               </div>
               <p v-if="trace.curation.kept?.length" class="text-xs text-color">
-                <span class="text-muted">{{ $t('views.recordings.episode_trace.kept') }}:</span> {{ trace.curation.kept.map(memberName).join(', ') }}
+                <span class="text-muted">{{ $t('event_trace.episode.kept') }}:</span> {{ trace.curation.kept.map(memberName).join(', ') }}
               </p>
               <p v-if="trace.curation.linkEvidence" class="text-xs text-color">
-                <span class="text-muted">{{ $t('views.recordings.episode_trace.evidence') }}:</span> {{ trace.curation.linkEvidence }}
+                <span class="text-muted">{{ $t('event_trace.episode.evidence') }}:</span> {{ trace.curation.linkEvidence }}
               </p>
               <p v-if="trace.curation.error" class="text-xs text-red-400">{{ trace.curation.error }}</p>
               <details v-if="trace.curation.observations" class="text-xs">
-                <summary class="cursor-pointer text-muted">{{ $t('views.recordings.episode_trace.observations') }}</summary>
+                <summary class="cursor-pointer text-muted">{{ $t('event_trace.episode.observations') }}</summary>
                 <pre class="call-text">{{ trace.curation.observations }}</pre>
               </details>
               <details v-if="trace.curation.raw" class="text-xs">
-                <summary class="cursor-pointer text-muted">{{ $t('views.recordings.episode_trace.response') }}</summary>
+                <summary class="cursor-pointer text-muted">{{ $t('event_trace.episode.response') }}</summary>
                 <pre class="call-text">{{ trace.curation.raw }}</pre>
               </details>
             </template>
@@ -136,11 +136,11 @@
           <div class="tile">
             <div class="tile-head">
               <i-tabler:message-2 class="w-3.5 h-3.5" />
-              <span>{{ $t('views.recordings.episode_trace.story') }}</span>
+              <span>{{ $t('recordings.page.story') }}</span>
             </div>
             <template v-if="trace.story">
               <div class="chips">
-                <span v-if="trace.story.reused" class="chip">{{ $t('views.recordings.episode_trace.reused') }}</span>
+                <span v-if="trace.story.reused" class="chip">{{ $t('event_trace.episode.story_reused') }}</span>
                 <span v-for="meta in callMeta(trace.story)" :key="meta" class="chip text-muted">{{ meta }}</span>
               </div>
               <p v-if="trace.story.description" class="text-xs text-color">
@@ -149,14 +149,14 @@
               </p>
               <p v-if="trace.story.error" class="text-xs text-red-400">{{ trace.story.error }}</p>
               <p v-if="trace.story.instructions" class="text-xs text-color">
-                <span class="text-muted">{{ $t('views.recordings.episode_trace.instructions') }}:</span> {{ trace.story.instructions }}
+                <span class="text-muted">{{ $t('event_trace.episode.instructions') }}:</span> {{ trace.story.instructions }}
               </p>
               <details v-if="trace.story.observations" class="text-xs">
-                <summary class="cursor-pointer text-muted">{{ $t('views.recordings.episode_trace.observations') }}</summary>
+                <summary class="cursor-pointer text-muted">{{ $t('event_trace.episode.observations') }}</summary>
                 <pre class="call-text">{{ trace.story.observations }}</pre>
               </details>
               <details v-if="trace.story.raw" class="text-xs">
-                <summary class="cursor-pointer text-muted">{{ $t('views.recordings.episode_trace.response') }}</summary>
+                <summary class="cursor-pointer text-muted">{{ $t('event_trace.episode.response') }}</summary>
                 <pre class="call-text">{{ trace.story.raw }}</pre>
               </details>
             </template>
@@ -166,7 +166,7 @@
           <div class="tile">
             <div class="tile-head">
               <i-tabler:cut class="w-3.5 h-3.5" />
-              <span>{{ $t('views.recordings.episode_trace.cut') }}</span>
+              <span>{{ $t('event_trace.episode.cut') }}</span>
             </div>
             <div v-if="trace.blocks.length" class="chips">
               <span
@@ -174,7 +174,7 @@
                 :key="i"
                 class="chip"
                 :class="{ 'text-muted': block.secondAngle }"
-                v-tooltip.top="block.secondAngle ? { value: $t('views.recordings.episode_trace.second_angle') } : undefined"
+                v-tooltip.top="block.secondAngle ? { value: $t('event_trace.episode.second_angle') } : undefined"
               >
                 {{ cameraName(block.cameraId) }} {{ clock(block.startMs) }}–{{ clock(block.endMs) }}
               </span>
@@ -185,7 +185,7 @@
           <div v-if="place" class="tile">
             <div class="tile-head">
               <i-tabler:map-2 class="w-3.5 h-3.5" />
-              <span>{{ $t('views.recordings.episode_trace.place') }}</span>
+              <span>{{ $t('event_trace.episode.property') }}</span>
             </div>
             <p class="text-xs text-color whitespace-pre-line">{{ place }}</p>
           </div>
@@ -200,6 +200,8 @@ import { useEpisodeTrace, useEventStore, useRecordingExport } from '@camera.ui/n
 import VueZoomable from 'vue-zoomable';
 import DownloadIcon from '~icons/tabler/download';
 
+import { formatTimeWithSeconds, formatUnit } from '@/common/format.js';
+import { textOr } from '@/common/textOr.js';
 import { extractErrorMessage, randomLetter } from '@/common/utils.js';
 import { buildStoredZip } from '@/utils/zipStore.js';
 
@@ -273,8 +275,8 @@ const place = computed(() => {
 const verdictText = computed(() => {
   const call = trace.value?.curation;
   if (!call) return '';
-  if (call.error) return t('views.recordings.episode_trace.call_failed');
-  return call.coherent ? t('views.recordings.episode_trace.coherent') : t('views.recordings.episode_trace.not_coherent');
+  if (call.error) return t('event_trace.episode.call_failed');
+  return call.coherent ? t('event_trace.episode.coherent') : t('event_trace.episode.not_coherent');
 });
 
 const verdictColor = computed(() => {
@@ -293,19 +295,15 @@ function memberName(eventId: string): string {
 }
 
 function droppedText(reason: string): string {
-  return t(`views.recordings.episode_trace.dropped_${reason.replace('-', '_')}`, reason);
+  return textOr(`event_trace.dropped.${reason}`, reason);
 }
 
 function callMeta(call: EpisodeTraceCall): string[] {
   const out: string[] = [];
   if (call.model) out.push(call.model);
-  if (call.attempts) out.push(t('views.recordings.episode_trace.attempts', { count: call.attempts }));
-  if (call.durationMs) out.push(`${(call.durationMs / 1000).toFixed(1)}s`);
+  if (call.attempts) out.push(t('event_trace.episode.attempt_count', { count: call.attempts }));
+  if (call.durationMs) out.push(formatUnit(call.durationMs / 1000, 'second', 'narrow'));
   return out;
-}
-
-function formatTime(ms: number): string {
-  return new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
 function clock(ms: number): string {
@@ -352,7 +350,7 @@ async function exportBundle(): Promise<void> {
     await download({ filename: `episode-trace-${props.episode.id.slice(0, 8)}.zip`, build: (transfer) => buildBundle(current, transfer) });
   } catch (error) {
     log.error('Episode trace bundle failed:', error);
-    toast.add({ severity: 'error', summary: t('views.recordings.episode_trace.bundle_failed'), detail: extractErrorMessage(error), life: 5000 });
+    toast.add({ severity: 'error', summary: t('event_trace.view.bundle_failed'), detail: extractErrorMessage(error), life: 5000 });
   } finally {
     bundleBusy.value = false;
   }
@@ -402,7 +400,7 @@ function updateHeaderActions(): void {
   dialogRefProps.headerActions.value = [
     {
       icon: DownloadIcon,
-      tooltip: t('views.recordings.episode_trace.bundle_hint'),
+      tooltip: t('event_trace.view.download_bundle'),
       onClick: () => exportBundle(),
       loading: bundleBusy.value,
       disabled: status.value !== 'ready',

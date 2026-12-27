@@ -8,7 +8,7 @@
         class="home-rooms__row"
         :class="{ 'home-rooms__row--lifted': tab.id === sorting, 'home-rooms__row--hidden': tab.hidden }"
       >
-        <span class="home-rooms__grip" :aria-label="t('views.home_dashboard.room_move', { name: tab.name })" @pointerdown="grab($event, tab.id)" @touchstart.stop>
+        <span class="home-rooms__grip" :aria-label="t('home.room.move', { name: tab.name })" @pointerdown="grab($event, tab.id)" @touchstart.stop>
           <i-mdi:drag />
         </span>
         <span class="home-rooms__name">{{ tab.name }}</span>
@@ -17,7 +17,7 @@
           rounded
           severity="secondary"
           class="cui-icon-lg"
-          :aria-label="t(tab.hidden ? 'views.home_dashboard.room_show' : 'views.home_dashboard.room_hide', { name: tab.name })"
+          :aria-label="t(tab.hidden ? 'home.room.show' : 'home.room.hide', { name: tab.name })"
           :aria-pressed="tab.hidden"
           @click="emit('hide', tab.id, !tab.hidden)"
         >

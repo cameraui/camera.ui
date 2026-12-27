@@ -160,7 +160,7 @@ export class InstancesQuery {
       mutationFn: createInstanceFn,
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['instances'] });
-        this.toast.add({ severity: 'success', detail: this.t('views.settings.instances.added'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('servers.message.added'), life: 3000 });
       },
     });
   }
@@ -170,7 +170,7 @@ export class InstancesQuery {
       mutationFn: updateInstanceFn,
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['instances'] });
-        this.toast.add({ severity: 'success', detail: this.t('views.settings.instances.updated'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('servers.message.updated'), life: 3000 });
       },
     });
   }
@@ -185,7 +185,7 @@ export class InstancesQuery {
       },
       onSuccess: async () => {
         await this._queryClient.refetchQueries({ queryKey: ['instances'] });
-        this.toast.add({ severity: 'success', detail: this.t('views.settings.instances.removed'), life: 3000 });
+        this.toast.add({ severity: 'success', detail: this.t('servers.message.removed'), life: 3000 });
       },
     });
   }

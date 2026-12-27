@@ -15,7 +15,7 @@
       size="small"
       class="w-32"
       :maxlength="TERMINAL_TAB_NAME_MAX_LENGTH"
-      :aria-label="t('views.terminal.tab_name')"
+      :aria-label="t('logs.terminal.tab_name')"
       @keydown.enter.prevent="commitRename"
       @keydown.esc.prevent="renaming = false"
       @blur="commitRename"

@@ -40,7 +40,7 @@ function reset() {
 
 function expire() {
   reset();
-  useCuiToast().add({ severity: 'warn', detail: i18n.global.t('components.toast.pair_expired'), life: 3000 });
+  useCuiToast().add({ severity: 'warn', detail: i18n.global.t('remote_access.pairing.expired'), life: 3000 });
 }
 
 function startCountdown() {
@@ -66,7 +66,7 @@ async function confirm() {
   reset();
   await queryClient?.refetchQueries({ queryKey: ['remote'], exact: true });
   await queryClient?.refetchQueries({ queryKey: ['remote', 'status'], exact: true });
-  useCuiToast().add({ severity: 'success', detail: i18n.global.t('components.toast.remote_registered'), life: 3000 });
+  useCuiToast().add({ severity: 'success', detail: i18n.global.t('remote_access.cloud.server_registered'), life: 3000 });
   done?.();
 }
 
@@ -84,7 +84,7 @@ async function runPoll() {
         return;
       case 'denied':
         reset();
-        useCuiToast().add({ severity: 'warn', detail: i18n.global.t('components.toast.pair_denied'), life: 3000 });
+        useCuiToast().add({ severity: 'warn', detail: i18n.global.t('remote_access.pairing.denied'), life: 3000 });
         return;
       case 'slow_down':
         pollIntervalSec = Math.min(pollIntervalSec + 2, 10);

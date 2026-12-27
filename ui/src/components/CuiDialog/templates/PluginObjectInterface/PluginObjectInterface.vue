@@ -3,7 +3,7 @@
     <!-- the bbox overlay sizes itself to this box, it must match the image exactly -->
     <div class="relative w-fit">
       <CuiBBoxPlayground :detections />
-      <img :src alt="Preview" class="max-w-full max-h-[60vh] w-auto" />
+      <img :src :alt="$t('detection.test.picture_alt')" class="max-w-full max-h-[60vh] w-auto" />
     </div>
   </div>
 </template>

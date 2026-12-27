@@ -1,7 +1,7 @@
 <template>
   <div ref="pageRef" class="flex flex-col">
     <h1 v-if="!phoneChrome" class="page-title">
-      {{ t('views.sensors.title') }}
+      {{ t('common.noun.sensors') }}
     </h1>
 
     <CuiTopbarSlot position="left">
@@ -14,7 +14,7 @@
           <InputIcon>
             <i-carbon:search class="w-4 h-4" />
           </InputIcon>
-          <InputText v-model="searchQuery" :placeholder="t('views.sensors.search')" class="w-full" />
+          <InputText v-model="searchQuery" :placeholder="t('sensors.page.search')" class="w-full" />
         </IconField>
         <InputGroupAddon>
           <Button severity="secondary" text :class="hidesTypes ? 'text-primary' : 'text-color'" @click="typeMenuRef?.toggleMenu($event)">
@@ -26,7 +26,7 @@
       </InputGroup>
 
       <Button
-        v-tooltip.left="{ value: t('views.sensors.settings') }"
+        v-tooltip.left="{ value: t('sensors.page.settings') }"
         severity="secondary"
         outlined
         class="cui-button cui-button-field shrink-0"
@@ -57,17 +57,17 @@
 
     <CuiEmptyState
       v-else-if="!hasSensors"
-      :title="isScanning ? t('views.sensors.scanning') : t('views.sensors.no_sensors')"
-      :hint="isScanning ? t('views.sensors.scanning_hint') : t('views.sensors.no_sensors_hint')"
+      :title="isScanning ? t('sensors.adopt.scanning') : t('sensors.page.empty')"
+      :hint="isScanning ? t('sensors.adopt.scanning_hint') : t('sensors.page.empty_hint')"
     >
       <template #icon>
         <i-material-symbols:home-iot-device-outline />
       </template>
-      <Button v-if="isAdmin" class="cui-button-medium" severity="secondary" :label="t('views.sensors.rescan')" :loading="isScanning" @click="handleRescan" />
+      <Button v-if="isAdmin" class="cui-button-medium" severity="secondary" :label="t('sensors.adopt.rescan')" :loading="isScanning" @click="handleRescan" />
     </CuiEmptyState>
 
     <div v-else class="flex min-h-0 flex-col cui-selectable" :class="{ 'cui-selecting': selectionMode }">
-      <span class="card-title">{{ t('views.sensors.adopted_title') }}</span>
+      <span class="card-title">{{ t('sensors.adopt.adopted_title') }}</span>
       <Card class="cui-card">
         <template #content>
           <CuiDataTable
@@ -92,7 +92,7 @@
                 </div>
               </template>
             </Column>
-            <Column field="label" :header="t('views.sensors.name')" sortable header-class="p-2" class="p-2 w-[40%] min-w-[180px] max-w-0">
+            <Column field="label" :header="t('common.field.name')" sortable header-class="p-2" class="p-2 w-[40%] min-w-[180px] max-w-0">
               <template #body="{ data }">
                 <div class="flex items-center gap-2 min-w-0" :data-row-key="data.key">
                   <component
@@ -103,11 +103,11 @@
                   />
                   <div class="flex items-center gap-2 min-w-0">
                     <span v-tooltip="data.label" class="font-bold text-color truncate w-fit max-w-full">{{ data.label }}</span>
-                    <i-mdi:eye-off-outline v-if="data.exposure === 'none'" v-tooltip="t('views.sensors.not_exposed')" class="w-4 h-4 shrink-0 text-muted" />
-                    <i-mdi:eye-minus-outline v-else-if="data.exposure === 'some'" v-tooltip="t('views.sensors.partly_exposed')" class="w-4 h-4 shrink-0 text-muted" />
+                    <i-mdi:eye-off-outline v-if="data.exposure === 'none'" v-tooltip="t('sensors.expose.hidden')" class="w-4 h-4 shrink-0 text-muted" />
+                    <i-mdi:eye-minus-outline v-else-if="data.exposure === 'some'" v-tooltip="t('sensors.expose.partly_hidden')" class="w-4 h-4 shrink-0 text-muted" />
                     <span
                       v-if="data.battery"
-                      v-tooltip="batteryLow(data.battery) ? t('components.automation_nodes.sensor_property_low') : sensorTypeLabel(SensorType.Battery)"
+                      v-tooltip="batteryLow(data.battery) ? t('sensor_types.property.low') : sensorTypeLabel(SensorType.Battery)"
                       class="items-center gap-0.5 shrink-0 text-xs"
                       :class="batteryLow(data.battery) ? 'flex text-orange-500' : 'hidden sm:flex text-muted'"
                     >
@@ -117,7 +117,7 @@
                   </div>
                   <Button
                     v-if="data.members.length"
-                    v-tooltip="expandedRows[data.key] ? t('views.sensors.hide_sensors') : t('views.sensors.show_sensors')"
+                    v-tooltip="expandedRows[data.key] ? t('sensors.page.hide_sensors') : t('sensors.page.show_sensors')"
                     text
                     rounded
                     severity="secondary"
@@ -133,7 +133,7 @@
             </Column>
             <Column
               field="nativeLabel"
-              :header="t('views.sensors.native_id')"
+              :header="t('sensors.edit.native_id')"
               sortable
               header-class="p-2 whitespace-nowrap cui-col-center"
               class="p-2 w-[28%] min-w-[160px] max-w-0 text-center"
@@ -147,7 +147,7 @@
             </Column>
             <Column
               field="typeLabel"
-              :header="t('views.sensors.type')"
+              :header="t('common.field.type')"
               sortable
               header-class="p-2 whitespace-nowrap cui-col-center"
               class="p-2 whitespace-nowrap text-center"
@@ -158,7 +158,7 @@
             </Column>
             <Column
               field="roomLabel"
-              :header="t('components.form.label.room')"
+              :header="t('common.noun.room')"
               sortable
               header-class="p-2 whitespace-nowrap cui-col-center"
               class="p-2 whitespace-nowrap text-center"
@@ -169,7 +169,7 @@
             </Column>
             <Column
               field="pluginLabel"
-              :header="t('views.sensors.plugin')"
+              :header="t('common.noun.plugin')"
               sortable
               header-class="p-2 whitespace-nowrap cui-col-center"
               class="p-2 whitespace-nowrap text-center"
@@ -180,7 +180,7 @@
             </Column>
             <Column
               field="assignedLabel"
-              :header="t('views.sensors.assigned_cameras')"
+              :header="t('sensors.assign.cameras')"
               sortable
               header-class="p-2 whitespace-nowrap cui-col-center"
               class="p-2 min-w-[140px] text-center"
@@ -189,18 +189,18 @@
                 <div class="flex items-center justify-center gap-1 min-w-0">
                   <i-mdi:lock-outline
                     v-if="data.sensor.assignmentLocked && !isCameraGroup(data)"
-                    v-tooltip="t('views.sensors.assigned_cameras_locked_hint')"
+                    v-tooltip="t('sensors.assign.cameras_locked_hint')"
                     class="w-3.5 h-3.5 shrink-0 text-muted"
                   />
                   <span class="text-xs truncate" :class="data.assignedLabel ? 'text-muted' : 'text-muted italic'">
-                    {{ data.assignedLabel || t('views.sensors.unassigned') }}
+                    {{ data.assignedLabel || t('sensors.assign.unassigned') }}
                   </span>
                   <i-fluent:video-off-20-regular
                     v-if="!isCameraGroup(data) && isCameraDisabled(data.sensor)"
-                    v-tooltip="t('components.sensor_tile.camera_disabled')"
+                    v-tooltip="t('sensor_states.shared.camera_disabled')"
                     class="w-4 h-4 shrink-0 text-muted"
                   />
-                  <i-mdi:video-minus-outline v-if="data.partlyAssigned" v-tooltip="t('views.sensors.partly_assigned')" class="w-4 h-4 shrink-0 text-muted" />
+                  <i-mdi:video-minus-outline v-if="data.partlyAssigned" v-tooltip="t('sensors.assign.partly_assigned')" class="w-4 h-4 shrink-0 text-muted" />
                 </div>
               </template>
             </Column>
@@ -231,18 +231,18 @@
                   <span v-tooltip="member.displayName" class="font-bold text-color truncate w-fit max-w-full">{{ memberLabel(data, member) }}</span>
                   <i-fluent:video-off-20-regular
                     v-if="isCameraDisabled(member)"
-                    v-tooltip="t('components.sensor_tile.camera_disabled')"
+                    v-tooltip="t('sensor_states.shared.camera_disabled')"
                     class="w-4 h-4 shrink-0 text-muted"
                   />
-                  <i-mdi:star v-if="member.primary" v-tooltip="t('views.sensors.main_sensor')" class="w-3.5 h-3.5 shrink-0 text-muted" />
-                  <i-mdi:eye-off-outline v-if="!member.exposed" v-tooltip="t('views.sensors.not_exposed')" class="w-4 h-4 shrink-0 text-muted" />
+                  <i-mdi:star v-if="member.primary" v-tooltip="t('sensors.device.main_sensor')" class="w-3.5 h-3.5 shrink-0 text-muted" />
+                  <i-mdi:eye-off-outline v-if="!member.exposed" v-tooltip="t('sensors.expose.hidden')" class="w-4 h-4 shrink-0 text-muted" />
                   <template v-if="data.device && member.assignedCameraIds.length < data.cameraCount">
                     <i-mdi:video-minus-outline
                       v-if="member.assignedCameraIds.length"
-                      v-tooltip="t('views.sensors.assigned_only', { cameras: cameraNames(member.assignedCameraIds) })"
+                      v-tooltip="t('sensors.assign.assigned_only', { cameras: cameraNames(member.assignedCameraIds) })"
                       class="w-4 h-4 shrink-0 text-muted"
                     />
-                    <i-mdi:video-off-outline v-else v-tooltip="t('views.sensors.unassigned')" class="w-4 h-4 shrink-0 text-muted" />
+                    <i-mdi:video-off-outline v-else v-tooltip="t('sensors.assign.unassigned')" class="w-4 h-4 shrink-0 text-muted" />
                   </template>
                   <span class="ml-auto text-xs text-muted truncate">{{ memberDetail(data, member) }}</span>
                   <div class="cui-entry-tools cui-browse-only">
@@ -255,14 +255,14 @@
           <div v-else class="flex flex-col items-center justify-center py-6 gap-2">
             <i-mdi:magnify-close v-if="sensors.length" width="32px" height="32px" class="text-muted" />
             <i-material-symbols:home-iot-device-outline v-else width="32px" height="32px" class="text-muted" />
-            <span class="text-muted text-sm">{{ sensors.length ? t('views.sensors.no_matches') : t('views.sensors.no_adopted') }}</span>
+            <span class="text-muted text-sm">{{ sensors.length ? t('sensors.page.no_matches') : t('sensors.adopt.empty') }}</span>
           </div>
         </template>
       </Card>
     </div>
 
     <div v-if="isAdmin && !isLoading && hasSensors" class="flex min-h-0 flex-col mt-6 cui-selectable" :class="{ 'cui-selecting': discoveredSelectionMode }">
-      <span class="card-title">{{ t('views.sensors.discovered_title') }}</span>
+      <span class="card-title">{{ t('sensors.adopt.discovered_title') }}</span>
       <Card class="cui-card">
         <template #content>
           <CuiDataTable
@@ -285,11 +285,11 @@
             <Column header="" header-class="p-2 pl-4 w-5 max-w-5" class="p-2 pl-4 w-5 max-w-5">
               <template #body>
                 <div class="flex items-center justify-center">
-                  <Badge v-tooltip="{ value: t('views.sensors.status_discovered') }" :style="{ background: 'orange' }" />
+                  <Badge v-tooltip="{ value: t('sensors.adopt.discovered') }" :style="{ background: 'orange' }" />
                 </div>
               </template>
             </Column>
-            <Column field="name" :header="t('views.sensors.name')" sortable header-class="p-2" class="p-2 w-full min-w-[200px] max-w-0">
+            <Column field="name" :header="t('common.field.name')" sortable header-class="p-2" class="p-2 w-full min-w-[200px] max-w-0">
               <template #body="{ data }">
                 <div class="flex items-center gap-2 min-w-0">
                   <component :is="sensorTypeIcon(data.item.type)" class="w-5 h-5 shrink-0 text-muted" :data-discovered-key="data.key" />
@@ -299,7 +299,7 @@
                   </div>
                   <Button
                     v-if="data.items.length > 1"
-                    v-tooltip="discoveredExpandedRows[data.key] ? t('views.sensors.hide_sensors') : t('views.sensors.show_sensors')"
+                    v-tooltip="discoveredExpandedRows[data.key] ? t('sensors.page.hide_sensors') : t('sensors.page.show_sensors')"
                     text
                     rounded
                     severity="secondary"
@@ -313,17 +313,17 @@
                 </div>
               </template>
             </Column>
-            <Column field="typeLabel" :header="t('views.sensors.type')" sortable header-class="p-2 whitespace-nowrap" class="p-2 whitespace-nowrap">
+            <Column field="typeLabel" :header="t('common.field.type')" sortable header-class="p-2 whitespace-nowrap" class="p-2 whitespace-nowrap">
               <template #body="{ data }">
                 <span class="text-xs text-muted whitespace-nowrap">{{ data.typeLabel }}</span>
               </template>
             </Column>
-            <Column field="room" :header="t('components.form.label.room')" sortable header-class="p-2 whitespace-nowrap" class="p-2 whitespace-nowrap">
+            <Column field="room" :header="t('common.noun.room')" sortable header-class="p-2 whitespace-nowrap" class="p-2 whitespace-nowrap">
               <template #body="{ data }">
                 <Chip v-if="data.room" :label="data.room" class="text-xs whitespace-nowrap" />
               </template>
             </Column>
-            <Column field="pluginName" :header="t('views.sensors.plugin')" sortable header-class="p-2 whitespace-nowrap" class="p-2 whitespace-nowrap">
+            <Column field="pluginName" :header="t('common.noun.plugin')" sortable header-class="p-2 whitespace-nowrap" class="p-2 whitespace-nowrap">
               <template #body="{ data }">
                 <CuiLinkChip :label="data.pluginName" :to="`/plugins/${data.pluginName}`" />
               </template>
@@ -365,10 +365,10 @@
               v-if="hiddenCount > 0"
               severity="secondary"
               class="cui-button-medium"
-              :label="showHidden ? t('views.sensors.hide_hidden') : `${t('views.sensors.show_hidden')} (${hiddenCount})`"
+              :label="showHidden ? t('sensors.page.hide_hidden') : t('sensors.page.show_hidden', { count: hiddenCount })"
               @click="sensorsSocket.toggleShowHidden()"
             />
-            <Button severity="secondary" class="cui-button-medium" :label="t('views.sensors.rescan')" :loading="isScanning" @click="handleRescan" />
+            <Button severity="secondary" class="cui-button-medium" :label="t('sensors.adopt.rescan')" :loading="isScanning" @click="handleRescan" />
           </div>
         </template>
       </Card>
@@ -379,15 +379,15 @@
         v-if="selecting || rows.length || discoveredRows.length"
         :open="selecting"
         :count="selectedItems.length + discoveredSelectedItems.length"
-        :label="t('views.sensors.select')"
-        :close-label="$t('components.form.tooltip.cancel_selection')"
+        :label="t('sensors.page.select')"
+        :close-label="$t('common.action.cancel_selection')"
         @update:open="toggleSelecting"
         @select-all="selectEverything"
         @delete="deletableSelected.length && confirmDeleteSensors(deletableSelected)"
       >
         <CuiFloatingButton
           v-if="selectedItems.length"
-          :tooltip-props="{ value: t('views.sensors.delete_selected') }"
+          :tooltip-props="{ value: t('common.action.delete_selected') }"
           :button-props="{ severity: 'danger', disabled: !deletableSelected.length || bulkBusy }"
           :icon="TrashIcon"
           :icon-props="{ width: '100%', height: '100%' }"
@@ -395,7 +395,7 @@
         />
         <CuiFloatingButton
           v-if="selectedItems.length"
-          :tooltip-props="{ value: t('views.sensors.group_selected') }"
+          :tooltip-props="{ value: t('sensors.device.group_selected') }"
           :button-props="{ severity: 'secondary', disabled: !groupableSelected.length || bulkBusy }"
           :icon="GroupIcon"
           :icon-props="{ width: '100%', height: '100%' }"
@@ -403,7 +403,7 @@
         />
         <CuiFloatingButton
           v-if="discoveredSelectedItems.length"
-          :tooltip-props="{ value: t('views.sensors.hide_selected') }"
+          :tooltip-props="{ value: t('sensors.page.hide_selected') }"
           :button-props="{ severity: 'secondary', disabled: discoveredBulkBusy }"
           :icon="EyeOffIcon"
           :icon-props="{ width: '100%', height: '100%' }"
@@ -411,14 +411,14 @@
         />
         <CuiFloatingButton
           v-if="discoveredSelectedItems.length"
-          :tooltip-props="{ value: t('views.sensors.adopt_selected') }"
+          :tooltip-props="{ value: t('sensors.adopt.add_selected') }"
           :button-props="{ severity: 'secondary', disabled: discoveredBulkBusy }"
           :icon="AdoptIcon"
           :icon-props="{ width: '100%', height: '100%' }"
           @click="confirmBulkAdopt"
         />
         <CuiFloatingButton
-          :tooltip-props="{ value: everythingSelected ? $t('components.form.tooltip.deselect_all') : $t('components.form.tooltip.select_all') }"
+          :tooltip-props="{ value: everythingSelected ? $t('common.action.deselect_all') : $t('common.action.select_all') }"
           :button-props="{ severity: everythingSelected ? 'primary' : 'secondary' }"
           :icon="SelectAllIcon"
           :icon-props="{ width: '100%', height: '100%' }"
@@ -426,7 +426,7 @@
         />
       </CuiFabMenu>
       <CuiFloatingButton
-        :tooltip-props="{ value: t('views.sensors.create_virtual') }"
+        :tooltip-props="{ value: t('sensors.virtual.create') }"
         :button-props="{ class: 'text-white' }"
         :icon="PlusIcon"
         :icon-props="{ width: '30px', height: '30px' }"
@@ -455,6 +455,8 @@ import { CamerasQuery } from '@/api/routes/cameras.js';
 import { SensorsQuery } from '@/api/routes/sensors.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
 import { isSelectClick } from '@/common/entryMenu.js';
+import { formatList } from '@/common/format.js';
+import { roomName } from '@/common/roomName.js';
 import { sensorActive, sensorIcon, sensorReading, sensorReadTone, sensorTypeIcon } from '@/common/sensorDisplay.js';
 import { keepUnchangedItems } from '@/common/utils.js';
 import { CUI_DATA_TABLE_PT } from '@/components/CuiDataTable/types.js';
@@ -527,7 +529,7 @@ const sensorsSocket = useSensorsSocket();
 const queryClient = useQueryClient();
 const toast = useCuiToast();
 const { t } = useI18n();
-const reportBulk = useBulkReport('views.sensors.bulk_failed');
+const reportBulk = useBulkReport('sensors.page.selected_failed');
 const { phoneChrome } = useSharedCuiStates();
 const { sensors: liveSensors } = useAllSensors();
 
@@ -583,8 +585,8 @@ const inactiveCameraBoundCount = computed(() => sensors.value.filter((sensor) =>
 const menuItems = computed(() => [
   {
     key: 'hideAllCameraBound',
-    label: t('views.sensors.hide_all_camera_bound'),
-    description: t('views.sensors.hide_all_camera_bound_hint'),
+    label: t('sensors.page.hide_camera_sensors'),
+    description: t('sensors.page.hide_camera_sensors_hint'),
     badge: cameraBoundCount.value ? String(cameraBoundCount.value) : undefined,
     toggle: true,
     toggleState: uiSettings.value.sensors.hideAllCameraBound,
@@ -592,8 +594,8 @@ const menuItems = computed(() => [
   },
   {
     key: 'onlyEnabledCameraBound',
-    label: t('views.sensors.only_enabled_camera_bound'),
-    description: t('views.sensors.only_enabled_camera_bound_hint'),
+    label: t('sensors.page.only_enabled_camera_sensors'),
+    description: t('sensors.page.only_enabled_camera_sensors_hint'),
     badge: inactiveCameraBoundCount.value ? String(inactiveCameraBoundCount.value) : undefined,
     toggle: true,
     toggleState: uiSettings.value.sensors.onlyEnabledCameraBound,
@@ -614,7 +616,7 @@ const hidesTypes = computed(() => [...typeCounts.value.keys()].some((type) => hi
 const typeMenuItems = computed<MenuItem[]>(() => [
   {
     key: 'all',
-    label: t('views.sensors.filter_all_types'),
+    label: t('sensors.page.all_types'),
     position: 'header',
     active: !hidesTypes.value,
     onClick: () => (uiSettings.value.sensors.hiddenTypes = []),
@@ -682,8 +684,8 @@ const discoveredRows = computed<DiscoveredRow[]>((previous) => {
 
 const discoveredFilteredOut = computed(() => !discoveredRows.value.length && sensorsSocket.sortedSensors.value.length > 0);
 const discoveredEmptyText = computed(() => {
-  if (isScanning.value) return t('views.sensors.scanning');
-  return discoveredFilteredOut.value ? t('views.sensors.no_matches') : t('views.sensors.no_discovered');
+  if (isScanning.value) return t('sensors.adopt.scanning');
+  return discoveredFilteredOut.value ? t('sensors.page.no_matches') : t('sensors.adopt.discovered_empty');
 });
 
 const { selectionMode, selectedIds, selectedItems, allSelected, bulkBusy, enterSelectionMode, exitSelectionMode, toggleSelectAll, toggleSelection } = useCardSelection(
@@ -775,14 +777,11 @@ function toggleType(type: SensorType) {
 }
 
 function sensorTypeLabel(type: string): string {
-  return t(`components.camera_options.sensor_type_${type}`);
+  return t(`sensor_types.type.${type}`);
 }
 
 function cameraNames(cameraIds: string[]): string {
-  return cameraIds
-    .map((id) => cameraById.value.get(id)?.name)
-    .filter(Boolean)
-    .join(', ');
+  return formatList(cameraIds.flatMap((id) => cameraById.value.get(id)?.name ?? []));
 }
 
 function searchText(values: string[]): string {
@@ -796,7 +795,7 @@ function sensorRow(sensor: TransformedSensor): SensorRow {
   const nativeLabel = sensor.address ?? sensor.nativeId ?? '';
   const pluginLabel = pluginLabelOf(sensor);
   const assignedLabel = cameraNames(sensor.assignedCameraIds);
-  const roomLabel = roomName(sensor.room);
+  const roomLabel = roomName(sensor.room ?? '');
   return {
     key: sensor.id,
     sensor,
@@ -823,13 +822,8 @@ function exposureOf(members: TransformedSensor[]): Exposure {
   return exposed ? 'some' : 'none';
 }
 
-function roomName(room: string | undefined): string {
-  if (!room) return '';
-  return room === 'Default' ? t('components.form.label.room_default') : room;
-}
-
 function pluginLabelOf(sensor: TransformedSensor): string {
-  return sensor.virtual ? t('views.sensors.owner_virtual') : sensor.pluginName;
+  return sensor.virtual ? t('sensors.virtual.owner') : sensor.pluginName;
 }
 
 function worstState(members: TransformedSensor[]): SensorState {
@@ -841,7 +835,7 @@ function deviceRow(key: string, members: TransformedSensor[]): SensorRow {
   const sensor = members.find((member) => member.primary) ?? members[0];
   const state = worstState(members);
   const label = sensor.device?.name ?? sensor.displayName;
-  const typeLabel = t('views.sensors.device_sensors', { count: members.length });
+  const typeLabel = t('sensors.device.sensor_count', { count: members.length });
   const cameraIds = [...new Set(members.flatMap((member) => member.assignedCameraIds))];
   const assignedLabel = cameraNames(cameraIds);
   const battery = members.find((member) => member.type === SensorType.Battery);
@@ -855,7 +849,7 @@ function deviceRow(key: string, members: TransformedSensor[]): SensorRow {
     exposure: exposureOf(members),
     typeLabel,
     nativeLabel: '',
-    roomLabel: roomName(sensor.room),
+    roomLabel: roomName(sensor.room ?? ''),
     pluginLabel: pluginLabelOf(sensor),
     assignedLabel,
     cameraCount: cameraIds.length,
@@ -863,7 +857,7 @@ function deviceRow(key: string, members: TransformedSensor[]): SensorRow {
     searchText: searchText([
       label,
       typeLabel,
-      roomName(sensor.room),
+      roomName(sensor.room ?? ''),
       sensor.pluginName,
       assignedLabel,
       ...members.flatMap((member) => [member.shortName, sensorTypeLabel(member.type)]),
@@ -881,7 +875,7 @@ function cameraGroupRow(key: string, members: TransformedSensor[]): SensorRow {
   const affected = sorted.filter((member) => sensorState(member) === state).length;
   const typeLabel = sensorTypeLabel(sensor.type);
   const pluginLabel = pluginLabelOf(sensor);
-  const rooms = new Set(sorted.map((member) => roomName(member.room)));
+  const rooms = new Set(sorted.map((member) => roomName(member.room ?? '')));
   return {
     key,
     sensor,
@@ -892,13 +886,13 @@ function cameraGroupRow(key: string, members: TransformedSensor[]): SensorRow {
     nativeLabel: '',
     roomLabel: rooms.size === 1 ? [...rooms][0] : '',
     pluginLabel,
-    assignedLabel: t('views.sensors.camera_count', { count: sorted.length }, sorted.length),
+    assignedLabel: t('sensors.assign.camera_count', { count: sorted.length }),
     cameraCount: sorted.length,
     partlyAssigned: false,
     searchText: searchText([sensor.name, typeLabel, pluginLabel, ...rooms, ...sorted.flatMap((member) => [member.displayName, cameraNames(member.assignedCameraIds)])]),
     state,
     stateLabel:
-      affected < sorted.length ? t('views.sensors.group_state', { state: stateLabel(state, sensor), count: affected, total: sorted.length }) : stateLabel(state, sensor),
+      affected < sorted.length ? t('sensors.device.partial_state', { state: stateLabel(state, sensor), affected, total: sorted.length }) : stateLabel(state, sensor),
     stateColor: STATE_COLORS[state],
   };
 }
@@ -907,7 +901,7 @@ function discoveredRow(key: string, items: DiscoveredSensorListItem[]): Discover
   const item = items.find((entry) => entry.primary) ?? items[0];
   const device = items.length > 1 ? item.device : undefined;
   const name = device?.name ?? item.name;
-  const typeLabel = device ? t('views.sensors.device_sensors', { count: items.length }) : sensorTypeLabel(item.type);
+  const typeLabel = device ? t('sensors.device.sensor_count', { count: items.length }) : sensorTypeLabel(item.type);
   return {
     key,
     item,
@@ -956,16 +950,7 @@ function sensorState(sensor: TransformedSensor): SensorState {
 }
 
 function stateLabel(state: SensorState, sensor: TransformedSensor): string {
-  switch (state) {
-    case 'disconnected':
-      return t('views.sensors.disconnected');
-    case 'unavailable':
-      return t('views.sensors.state_unavailable');
-    case 'removed':
-      return t('views.sensors.state_removed', { plugin: sensor.pluginName });
-    default:
-      return t('views.sensors.connected');
-  }
+  return t(`sensors.state.${state}`, { plugin: sensor.pluginName });
 }
 
 function toggleSelecting(open: boolean) {
@@ -1045,7 +1030,7 @@ function handleDiscoveredItemClick(item: DiscoveredSensorListItem) {
 async function setHidden(items: DiscoveredSensorListItem[], hidden: boolean) {
   const result = hidden ? await sensorsSocket.unhideSensors(items) : await sensorsSocket.hideSensors(items);
   if (!result.success) {
-    toast.add({ severity: 'error', summary: t('views.sensors.hide'), detail: result.error, life: 3000 });
+    toast.add({ severity: 'error', summary: t('common.action.hide'), detail: result.error, life: 3000 });
   }
 }
 
@@ -1055,11 +1040,11 @@ async function hideSelected() {
   try {
     const result = await sensorsSocket.hideSensors(targets);
     if (!result.success) {
-      toast.add({ severity: 'error', summary: t('views.sensors.hide_selected'), detail: result.error, life: 3000 });
+      toast.add({ severity: 'error', summary: t('sensors.page.hide_selected'), detail: result.error, life: 3000 });
       return;
     }
     stopSelecting();
-    toast.add({ severity: 'success', detail: t('views.sensors.hide_selected_done', { count: targets.length }), life: 5000 });
+    toast.add({ severity: 'success', detail: t('sensors.page.selected_hidden', { count: targets.length }), life: 5000 });
   } finally {
     discoveredBulkBusy.value = false;
   }
@@ -1068,8 +1053,8 @@ async function hideSelected() {
 function confirmAdopt(item: DiscoveredSensorListItem) {
   dialog.openComponentDialog<SensorAdoptProps>(SensorAdoptDialog, {
     data: {
-      title: t('views.sensors.adopt_title'),
-      confirmText: t('components.form.button.add'),
+      title: t('sensors.adopt.title'),
+      confirmText: t('common.action.add'),
       loading: isAdopting,
       contentProps: { items: [item], name: item.name, pluginName: item.pluginName, cameraOptions: cameraOptions.value },
     },
@@ -1078,11 +1063,11 @@ function confirmAdopt(item: DiscoveredSensorListItem) {
       try {
         const result = await sensorsSocket.adoptSensor(item, settings);
         if (!result.success) {
-          toast.add({ severity: 'error', summary: t('views.sensors.adopt_title'), detail: result.error, life: 3000 });
+          toast.add({ severity: 'error', summary: t('sensors.adopt.title'), detail: result.error, life: 3000 });
           return;
         }
         await queryClient.refetchQueries({ queryKey: ['sensorsList'] });
-        toast.add({ severity: 'success', detail: t('views.sensors.adopted', { name: item.name }), life: 3000 });
+        toast.add({ severity: 'success', detail: t('sensors.adopt.added', { name: item.name }), life: 3000 });
       } finally {
         isAdopting.value = false;
       }
@@ -1093,7 +1078,7 @@ function confirmAdopt(item: DiscoveredSensorListItem) {
 async function handleRescan() {
   const result = await sensorsSocket.forceRescan();
   if (!result.success) {
-    toast.add({ severity: 'error', summary: t('views.sensors.rescan'), detail: result.error, life: 3000 });
+    toast.add({ severity: 'error', summary: t('sensors.adopt.rescan'), detail: result.error, life: 3000 });
   }
 }
 
@@ -1123,9 +1108,9 @@ function canDeleteRow(row: SensorRow): boolean {
 }
 
 function deleteTooltip(row: SensorRow): string {
-  if (row.device) return t('views.sensors.delete_device');
-  if (!canDeleteRow(row)) return t('views.sensors.delete_camera_bound');
-  return isCameraGroup(row) ? t('views.sensors.delete_camera_group') : t('views.sensors.delete');
+  if (row.device) return t('sensors.delete.device');
+  if (!canDeleteRow(row)) return t('sensors.delete.connected_camera_sensor');
+  return isCameraGroup(row) ? t('sensors.delete.these_sensors') : t('sensors.delete.sensor');
 }
 
 function selectRow(row: SensorRow) {
@@ -1188,13 +1173,13 @@ function sensorMenuItems(entry: HTMLElement): MenuItem[] {
 function rowMenuItems(row: SensorRow): MenuItem[] {
   const deletable = canDeleteRow(row);
   return [
-    { key: 'history', label: t('views.sensors.history'), icon: HistoryIcon, hide: row.members.length > 0, onClick: () => openHistoryDialog(row.sensor) },
-    { key: 'edit', label: t('components.form.button.edit'), icon: PencilIcon, hide: !isAdmin.value || isCameraGroup(row), onClick: () => editRow(row) },
+    { key: 'history', label: t('common.section.history'), icon: HistoryIcon, hide: row.members.length > 0, onClick: () => openHistoryDialog(row.sensor) },
+    { key: 'edit', label: t('common.action.edit'), icon: PencilIcon, hide: !isAdmin.value || isCameraGroup(row), onClick: () => editRow(row) },
     openPluginItem(row.sensor.virtual ? undefined : row.sensor.pluginName),
-    { key: 'select', label: t('components.form.button.select'), icon: CheckCircleIcon, hide: !isAdmin.value, onClick: () => selectRow(row) },
+    { key: 'select', label: t('common.action.select'), icon: CheckCircleIcon, hide: !isAdmin.value, onClick: () => selectRow(row) },
     {
       key: 'delete',
-      label: deletable ? deleteTooltip(row) : t('views.sensors.delete'),
+      label: deletable ? deleteTooltip(row) : t('sensors.delete.sensor'),
       icon: TrashIcon,
       hide: !isAdmin.value,
       disabled: !deletable,
@@ -1206,11 +1191,11 @@ function rowMenuItems(row: SensorRow): MenuItem[] {
 
 function memberMenuItems(sensor: TransformedSensor): MenuItem[] {
   return [
-    { key: 'history', label: t('views.sensors.history'), icon: HistoryIcon, onClick: () => openHistoryDialog(sensor) },
-    { key: 'edit', label: t('components.form.button.edit'), icon: PencilIcon, hide: !isAdmin.value, onClick: () => openSensorDialog(sensor) },
+    { key: 'history', label: t('common.section.history'), icon: HistoryIcon, onClick: () => openHistoryDialog(sensor) },
+    { key: 'edit', label: t('common.action.edit'), icon: PencilIcon, hide: !isAdmin.value, onClick: () => openSensorDialog(sensor) },
     {
       key: 'delete',
-      label: t('views.sensors.delete'),
+      label: t('sensors.delete.sensor'),
       icon: TrashIcon,
       hide: !isAdmin.value,
       disabled: !canDelete(sensor),
@@ -1221,20 +1206,20 @@ function memberMenuItems(sensor: TransformedSensor): MenuItem[] {
 }
 
 function openPluginItem(pluginName: string | undefined): MenuItem {
-  return { key: 'plugin', label: t('components.entry_menu.open_plugin'), icon: PluginIcon, hide: !pluginName || !isAdmin.value, to: `/plugins/${pluginName}` };
+  return { key: 'plugin', label: t('navigation.menu.open_plugin'), icon: PluginIcon, hide: !pluginName || !isAdmin.value, to: `/plugins/${pluginName}` };
 }
 
 function discoveredMenuItems(row: DiscoveredRow): MenuItem[] {
   return [
-    { key: 'adopt', label: t('components.form.button.add'), icon: AdoptIcon, hide: row.hidden, onClick: () => adoptRow(row) },
+    { key: 'adopt', label: t('common.action.add'), icon: AdoptIcon, hide: row.hidden, onClick: () => adoptRow(row) },
     openPluginItem(row.pluginName),
     {
       key: 'hide',
-      label: row.hidden ? t('views.sensors.unhide') : t('views.sensors.hide'),
+      label: row.hidden ? t('common.action.unhide') : t('common.action.hide'),
       icon: row.hidden ? EyeIcon : EyeOffIcon,
       onClick: () => setHidden(row.items, row.hidden),
     },
-    { key: 'select', label: t('components.form.button.select'), icon: CheckCircleIcon, onClick: () => selectDiscoveredRow(row) },
+    { key: 'select', label: t('common.action.select'), icon: CheckCircleIcon, onClick: () => selectDiscoveredRow(row) },
   ];
 }
 
@@ -1246,7 +1231,7 @@ function openSensorDialog(sensor: TransformedSensor, device?: TransformedSensorD
   dialog.openComponentDialog(SensorEditDialog, {
     data: {
       title: sensor.displayName || sensor.name,
-      confirmText: t('components.form.button.save'),
+      confirmText: t('common.action.save'),
       contentProps: {
         sensor,
         device,
@@ -1268,7 +1253,7 @@ function openDeviceDialog(device: TransformedSensorDevice, row: SensorRow) {
   dialog.openComponentDialog(SensorDeviceEditDialog, {
     data: {
       title: row.label,
-      confirmText: t('components.form.button.save'),
+      confirmText: t('common.action.save'),
       contentProps: {
         device,
         sensors: row.members,
@@ -1289,9 +1274,9 @@ function openHistoryDialog(sensor: TransformedSensor) {
 function confirmDeleteSensors(targets: TransformedSensor[]) {
   dialog.openTextDialog({
     data: {
-      title: t('components.dialog.title.confirm'),
-      contentText: t('views.sensors.delete_selected_confirm', { count: targets.length }),
-      confirmText: t('components.form.button.remove'),
+      title: t('common.message.confirm'),
+      contentText: t('sensors.delete.selected_confirm', { count: targets.length }),
+      confirmText: t('common.action.remove'),
       confirmButtonProps: {
         severity: 'danger',
       },
@@ -1302,7 +1287,7 @@ function confirmDeleteSensors(targets: TransformedSensor[]) {
         const { skipped } = await bulkDeleteSensors({ ids: targets.map((sensor) => sensor.id) });
         const failed = targets.filter((sensor) => skipped.includes(sensor.id)).map((sensor) => sensor.displayName || sensor.name);
         stopSelecting();
-        reportBulk(targets.length - failed.length, failed, 'views.sensors.delete_selected_done');
+        reportBulk(targets.length - failed.length, failed, 'sensors.delete.selected_deleted');
       } finally {
         bulkBusy.value = false;
       }
@@ -1314,9 +1299,9 @@ function confirmBulkAdopt() {
   const targets = [...discoveredSelectedItems.value];
   dialog.openTextDialog({
     data: {
-      title: t('views.sensors.adopt_title'),
-      contentText: t('views.sensors.adopt_selected_confirm', { count: targets.length }),
-      confirmText: t('components.form.button.add'),
+      title: t('sensors.adopt.title'),
+      contentText: t('sensors.adopt.add_selected_confirm', { count: targets.length }),
+      confirmText: t('common.action.add'),
     },
     onConfirm: () => adoptItems(targets),
   });
@@ -1325,8 +1310,8 @@ function confirmBulkAdopt() {
 function confirmAdoptDevice(row: DiscoveredRow) {
   dialog.openComponentDialog<SensorAdoptProps>(SensorAdoptDialog, {
     data: {
-      title: t('views.sensors.adopt_device_title'),
-      confirmText: t('components.form.button.add'),
+      title: t('sensors.adopt.device_title'),
+      confirmText: t('common.action.add'),
       contentProps: { items: row.items, name: row.name, pluginName: row.pluginName, device: true, cameraOptions: [] },
     },
     onConfirm: (settings: AdoptSensorSettings) => adoptItems(row.items, settings),
@@ -1343,7 +1328,7 @@ async function adoptItems(items: DiscoveredSensorListItem[], settings?: AdoptSen
     }
     await queryClient.refetchQueries({ queryKey: ['sensorsList'] });
     stopSelecting();
-    reportBulk(items.length - failed.length, failed, 'views.sensors.adopt_selected_done');
+    reportBulk(items.length - failed.length, failed, 'sensors.adopt.selected_added');
   } finally {
     discoveredBulkBusy.value = false;
   }
@@ -1358,8 +1343,8 @@ function applySourceChange(event: SensorsNamespaceEvents['sensor:source:changed'
 function openCreateDialog() {
   dialog.openComponentDialog(VirtualSensorCreateDialog, {
     data: {
-      title: t('views.sensors.create_virtual'),
-      confirmText: t('components.form.button.save'),
+      title: t('sensors.virtual.create'),
+      confirmText: t('common.action.save'),
       loading: isCreating,
       contentProps: { devices: virtualDevices.value },
     },
@@ -1376,15 +1361,15 @@ function openGroupDialog() {
   const members = groupableSelected.value;
   dialog.openComponentDialog(SensorGroupDialog, {
     data: {
-      title: t('views.sensors.group_selected'),
-      confirmText: t('components.form.button.save'),
+      title: t('sensors.device.group_selected'),
+      confirmText: t('common.action.save'),
       contentProps: { devices: virtualDevices.value },
     },
     onConfirm: async (choice: VirtualDeviceChoice | null) => {
       if (!choice) return;
       if (choice.newName) await createSensorDevice({ data: { name: choice.newName.trim(), sensorIds: members.map((sensor) => sensor.id) } });
       else for (const sensor of members) await patchSensor({ id: sensor.id, data: { deviceId: choice.deviceId } });
-      toast.add({ severity: 'success', detail: t('views.sensors.group_selected_done', { count: members.length }), life: 3000 });
+      toast.add({ severity: 'success', detail: t('sensors.device.selected_moved', { count: members.length }), life: 3000 });
       stopSelecting();
     },
   });
@@ -1393,9 +1378,9 @@ function openGroupDialog() {
 function confirmDelete(sensor: TransformedSensor) {
   dialog.openTextDialog({
     data: {
-      title: t('views.sensors.delete'),
-      contentText: sensor.virtual ? t('views.sensors.delete_virtual_confirm') : t('views.sensors.delete_confirm'),
-      confirmText: t('components.form.button.remove'),
+      title: t('sensors.delete.sensor'),
+      contentText: sensor.virtual ? t('sensors.delete.virtual_sensor_confirm') : t('sensors.delete.sensor_confirm'),
+      confirmText: t('common.action.remove'),
       loading: isDeleting,
       confirmButtonProps: {
         severity: 'danger',
@@ -1416,11 +1401,11 @@ function confirmDeleteRow(row: SensorRow) {
 function confirmDeleteDevice(device: TransformedSensorDevice, members: TransformedSensor[]) {
   dialog.openTextDialog({
     data: {
-      title: t('views.sensors.delete_device'),
-      contentText: t(members.every((member) => member.virtual) ? 'views.sensors.delete_virtual_device_confirm' : 'views.sensors.delete_device_confirm', {
-        names: members.map((member) => member.shortName).join(', '),
+      title: t('sensors.delete.device'),
+      contentText: t(members.every((member) => member.virtual) ? 'sensors.delete.virtual_device_confirm' : 'sensors.delete.device_confirm', {
+        names: formatList(members.map((member) => member.shortName)),
       }),
-      confirmText: t('components.form.button.remove'),
+      confirmText: t('common.action.remove'),
       loading: isDeletingDevice,
       confirmButtonProps: {
         severity: 'danger',

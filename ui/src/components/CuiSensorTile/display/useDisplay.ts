@@ -22,8 +22,8 @@ export function useDisplay(sensor: () => ReactiveSensor<object>) {
   const maxLength = computed(() => sensorPropertySpec(sensor(), DisplayProperty.Message)?.maxLength);
 
   const stateText = computed(() => {
-    if (!sensor().online.value) return t('connection.offline');
-    return shown.value || t('components.sensor_state.empty');
+    if (!sensor().online.value) return t('common.state.offline');
+    return shown.value || t('sensor_states.display.empty');
   });
 
   function show(text: string) {

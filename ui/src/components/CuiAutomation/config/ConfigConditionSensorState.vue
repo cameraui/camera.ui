@@ -1,13 +1,13 @@
 <template>
   <div class="flex flex-col gap-4">
     <div class="flex flex-col field-gap">
-      <label class="cui-label">{{ t('components.automation_nodes.sensor_label') }}</label>
+      <label class="cui-label">{{ t('common.noun.sensor') }}</label>
       <Select
         :model-value="data.sensorId"
         :options="sensorOptions"
         option-label="label"
         option-value="value"
-        :placeholder="t('components.automation_nodes.sensor_placeholder')"
+        :placeholder="t('automations.step.select_sensor')"
         class="w-full"
         :loading="isLoading"
         filter
@@ -16,7 +16,7 @@
     </div>
 
     <div v-if="conditions.length > 1" class="flex items-center gap-2">
-      <span class="text-xs text-muted">{{ t('components.automation_nodes.condition_logic') }}</span>
+      <span class="text-xs text-muted">{{ t('automation_conditions.sensor.logic') }}</span>
       <SelectButton
         :model-value="data.logic"
         :options="logicOptions"
@@ -35,7 +35,7 @@
             :options="propertyOptions"
             option-label="label"
             option-value="value"
-            :placeholder="t('components.automation_nodes.sensor_property_placeholder')"
+            :placeholder="t('automations.step.sensor_property')"
             class="flex-1 min-w-0"
             @update:model-value="updateCondition(idx, 'property', $event as string)"
           />
@@ -71,7 +71,7 @@
         />
       </div>
 
-      <Button severity="secondary" outlined :label="t('components.automation_nodes.condition_add')" class="cui-button-small self-start" @click="addCondition" />
+      <Button severity="secondary" outlined :label="t('automation_conditions.sensor.add')" class="cui-button-small self-start" @click="addCondition" />
     </div>
   </div>
 </template>
@@ -94,13 +94,13 @@ const { t } = useI18n();
 const { useSensorOptions, getPropertiesForSensor } = useCameraOptions();
 
 const logicOptions = [
-  { label: t('components.automation_nodes.logic_and'), value: 'AND' },
-  { label: t('components.automation_nodes.logic_or'), value: 'OR' },
+  { label: t('automation_conditions.sensor.logic_AND'), value: 'AND' },
+  { label: t('automation_conditions.sensor.logic_OR'), value: 'OR' },
 ];
 
 const modeOptions = [
-  { value: 'fixed', icon: EqualIcon, tooltipKey: 'components.automation_nodes.sensor_value_fixed' },
-  { value: 'variable', icon: VariableIcon, tooltipKey: 'components.automation_nodes.sensor_value_variable' },
+  { value: 'fixed', icon: EqualIcon, tooltipKey: 'automations.step.value_fixed' },
+  { value: 'variable', icon: VariableIcon, tooltipKey: 'automations.step.value_variable' },
 ];
 
 const modeOverride = reactive<Record<number, boolean>>({});

@@ -10,36 +10,36 @@
       <div v-if="!uploadedFiles.length" class="w-full">
         <div class="flex flex-col justify-center items-center mb-5">
           <label for="restoreInput" class="cursor-pointer text-center text-sm">
-            {{ $t(`components.detection_interface.${dropLabelKey}`) }}
+            {{ $t(`detection.drop.${type}`) }}
           </label>
 
           <input id="restoreInput" ref="fileInputRef" type="file" class="hidden" :accept="accept" @change="onSelect" />
 
           <p v-if="dragoverError" class="text-red-500 text-sm">
-            {{ $t(`components.detection_interface.only_one_${fileType}_allowed`) }}
+            {{ $t(`detection.file.only_one_${fileType}`) }}
           </p>
           <p v-if="requiredError" class="text-red-500 text-sm" :class="{ 'mt-2': dragoverError }">
-            {{ $t(`components.detection_interface.${fileType}_required`) }}
+            {{ $t(`detection.file.required_${fileType}`) }}
           </p>
           <p v-if="fileSizeError" class="text-red-500 text-sm" :class="{ 'mt-2': dragoverError || requiredError }">
-            {{ $t(`components.detection_interface.file_size_error`) }}
+            {{ $t('detection.file.too_large') }}
           </p>
         </div>
       </div>
 
       <div v-else class="w-full flex flex-col items-center justify-center">
         <div v-if="fileType === 'image'" class="relative mb-4">
-          <img :src="mediaUrl" alt="Preview" class="w-full" />
+          <img :src="mediaUrl" :alt="$t('detection.test.picture_alt')" class="w-full" />
         </div>
 
         <div v-else-if="fileType === 'video'" class="relative mb-4 w-full">
-          <video ref="videoPlayerRef" controls class="w-full">Your browser does not support the video tag.</video>
+          <video ref="videoPlayerRef" controls class="w-full">{{ $t('detection.test.video_unsupported') }}</video>
         </div>
 
         <div v-else-if="fileType === 'audio'" class="relative mb-4 w-full">
           <audio ref="audioPlayerRef" controls class="w-full">
             <source :src="mediaUrl" :type="uploadedFiles[0].type" />
-            Your browser does not support the audio element.
+            {{ $t('detection.test.audio_unsupported') }}
           </audio>
         </div>
 
@@ -52,30 +52,30 @@
 
           <b class="mx-2">{{ uploadedFiles[0].name }}</b>
 
-          <span class="text-muted">({{ formatFileSize(uploadedFiles[0].size) }})</span>
+          <span class="text-muted">({{ formatBytes(uploadedFiles[0].size) }})</span>
         </div>
       </div>
     </div>
 
     <div class="flex items-center justify-center mt-2 text-xs text-muted">
-      <span>({{ maxFileSize / 1024 / 1024 }}MB, {{ acceptedTypes.join(', ') }})</span>
+      <span>({{ formatBytes(maxFileSize) }}, {{ acceptedTypes.join(', ') }})</span>
     </div>
 
     <div class="mt-10">
       <h3 class="text-base font-semibold border-b-[1px] border-color mb-3 pb-3">
-        {{ $t('components.detection_interface.interface_config') }}
+        {{ $t('detection.test.settings') }}
       </h3>
 
       <template v-if="!pluginInterfaceSchema?.length">
         <div class="flex items-center justify-center text-sm text-muted mt-5">
-          {{ $t('components.detection_interface.no_interface_config') }}
+          {{ $t('detection.test.no_settings') }}
         </div>
         <Button
           fluid
           class="mt-7 cui-button-medium"
           :loading="isLoading"
           :disabled="actionButtonDisabled"
-          :label="$t('components.detection_interface.detect')"
+          :label="$t('detection.test.action')"
           @click="onFormSubmit({})"
         />
       </template>
@@ -84,7 +84,7 @@
         v-else
         :schema-form="{ schema: pluginInterfaceSchema, config: {} }"
         :loading="isLoading"
-        :save-button-label="$t('components.detection_interface.detect')"
+        :save-button-label="$t('detection.test.action')"
         :disable-button="actionButtonDisabled"
         show-button
         @on-form-submit="onFormSubmit"
@@ -105,6 +105,7 @@ import {
 } from '@shared/types';
 
 import { asyncComponent } from '@/common/asyncComponent.js';
+import { formatBytes, formatNumber, formatPercent } from '@/common/format.js';
 import { cropImage } from '@/utils/imageCrop.js';
 import { segmentPicture } from '@/utils/segmentPicture.js';
 
@@ -126,19 +127,6 @@ const PluginPersonEmbeddingDialog = asyncComponent(() => import('@/components/Cu
 const PluginSegmentationInterfaceDialog = asyncComponent(() => import('@/components/CuiDialog/templates/PluginSegmentationInterface/PluginSegmentationInterface.vue'));
 
 const DETECTION_TEST_TIMEOUT_MS = 120_000;
-
-const DROP_LABEL_KEYS: Record<CuiDetectionInterfaceProps['type'], string> = {
-  motionDetection: 'drop_or_select_video_to_detect_motion',
-  audioDetection: 'drop_or_select_audio_to_detect',
-  objectDetection: 'drop_or_select_image_to_detect_objects',
-  faceDetection: 'drop_or_select_image_to_detect_faces',
-  faceRecognition: 'drop_or_select_image_to_recognize_face',
-  personEmbedding: 'drop_or_select_image_of_person',
-  segmentation: 'drop_or_select_image_to_outline',
-  licensePlateDetection: 'drop_or_select_image_to_detect_license_plates',
-  classifierDetection: 'drop_or_select_image_to_classify',
-  clipDetection: 'drop_or_select_image_for_semantic_search',
-};
 
 const props = defineProps<CuiDetectionInterfaceProps>();
 
@@ -171,8 +159,6 @@ const pluginInterfaceSchema = shallowRef<JsonSchema[] | undefined>();
 const schemaLoading = ref(false);
 
 const isLoading = computed(() => schemaLoading.value || pluginLoading.value || loading.value);
-
-const dropLabelKey = computed(() => DROP_LABEL_KEYS[type.value]);
 
 const fileType = computed<'image' | 'video' | 'audio'>(() => {
   switch (type.value) {
@@ -418,12 +404,6 @@ function createAudioPreview(file: File, url: string): void {
   };
 }
 
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return bytes + ' bytes';
-  else if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
-  else return (bytes / 1048576).toFixed(1) + ' MB';
-}
-
 function cosineSimilarity(vecA: number[], vecB: number[]): number {
   let dot = 0;
   let normA = 0;
@@ -464,11 +444,11 @@ async function onFormSubmit(configData: Record<string, any>): Promise<void> {
       }
 
       if (response.detected && response.detections?.length) {
-        const labels = response.detections.map((d) => `${d.label} (${Math.round(d.confidence * 100)}%)`).join(', ');
-        const dbInfo = response.decibels != null ? ` | ${response.decibels.toFixed(1)} dBFS` : '';
+        const labels = response.detections.map((d) => `${d.label} (${formatPercent(d.confidence)})`).join(', ');
+        const dbInfo = response.decibels != null ? ` | ${formatNumber(response.decibels, { maximumFractionDigits: 1 })} dBFS` : '';
         toast.add({ severity: 'success', detail: `${labels}${dbInfo}`, life: 3000 });
       } else {
-        toast.add({ severity: 'info', detail: t('components.detection_interface.audio_not_detected'), life: 3000 });
+        toast.add({ severity: 'info', detail: t('detection.test.no_sound'), life: 3000 });
       }
     } else if (type.value === 'motionDetection') {
       const response = await plugin.testMotionDetection?.(new Uint8Array(fileBuffer), configData);
@@ -480,7 +460,7 @@ async function onFormSubmit(configData: Record<string, any>): Promise<void> {
 
       dialog.openComponentDialog<PluginMotionInterfaceProps>(PluginMotionInterfaceDialog, {
         data: {
-          title: t('components.dialog.title.result'),
+          title: t('common.field.result'),
           hideConfirmButton: true,
           contentProps: {
             response,
@@ -497,7 +477,7 @@ async function onFormSubmit(configData: Record<string, any>): Promise<void> {
 
       dialog.openComponentDialog<PluginObjectInterfaceProps>(PluginObjectInterfaceDialog, {
         data: {
-          title: t('components.dialog.title.result'),
+          title: t('common.field.result'),
           hideConfirmButton: true,
           contentProps: {
             src: mediaUrl,
@@ -510,18 +490,18 @@ async function onFormSubmit(configData: Record<string, any>): Promise<void> {
       const embedding = responses?.[0]?.embedding;
 
       if (!embedding?.length) {
-        toast.add({ severity: 'info', detail: t('components.face_recognition_interface.no_face'), life: 3000 });
+        toast.add({ severity: 'info', detail: t('detection.face.none_found'), life: 3000 });
         return;
       }
       if (!nvrAvailable.value) {
-        toast.add({ severity: 'info', detail: t('components.face_recognition_interface.needs_nvr'), life: 3000 });
+        toast.add({ severity: 'info', detail: t('detection.face.needs_nvr'), life: 3000 });
         return;
       }
 
       const embeddingModel = responses![0]!.embeddingModel;
       dialog.openComponentDialog<PluginFaceRecognitionProps>(PluginFaceRecognitionDialog, {
         data: {
-          title: t('components.dialog.title.result'),
+          title: t('common.field.result'),
           hideConfirmButton: true,
           contentProps: {
             src: mediaUrl,
@@ -538,7 +518,7 @@ async function onFormSubmit(configData: Record<string, any>): Promise<void> {
       const result = responses?.[0];
 
       if (!result?.embedding?.length) {
-        toast.add({ severity: 'info', detail: t('components.person_embedding_interface.no_vector'), life: 3000 });
+        toast.add({ severity: 'info', detail: t('detection.test.no_vector'), life: 3000 });
         return;
       }
 
@@ -546,7 +526,7 @@ async function onFormSubmit(configData: Record<string, any>): Promise<void> {
       const request: SimilarSearchRequest = { query: { label: 'person', personModel: result.embeddingModel, person: result.embedding }, objectLabel: 'person', crop };
       dialog.openComponentDialog<PluginPersonEmbeddingProps>(PluginPersonEmbeddingDialog, {
         data: {
-          title: t('components.dialog.title.result'),
+          title: t('common.field.result'),
           hideConfirmButton: true,
           contentProps: {
             src: mediaUrl,
@@ -565,13 +545,13 @@ async function onFormSubmit(configData: Record<string, any>): Promise<void> {
       const objects = await segmentPicture(uploadedFiles.value[0], plugin, pluginContract.value, configData);
 
       if (!objects.some((object) => object.mask)) {
-        toast.add({ severity: 'info', detail: t('components.segmentation_interface.no_mask'), life: 3000 });
+        toast.add({ severity: 'info', detail: t('detection.test.picture_without_outline'), life: 3000 });
         return;
       }
 
       dialog.openComponentDialog<PluginSegmentationInterfaceProps>(PluginSegmentationInterfaceDialog, {
         data: {
-          title: t('components.dialog.title.result'),
+          title: t('common.field.result'),
           hideConfirmButton: true,
           contentProps: {
             src: mediaUrl,
@@ -589,7 +569,7 @@ async function onFormSubmit(configData: Record<string, any>): Promise<void> {
 
       dialog.openComponentDialog<PluginObjectInterfaceProps>(PluginObjectInterfaceDialog, {
         data: {
-          title: t('components.dialog.title.result'),
+          title: t('common.field.result'),
           hideConfirmButton: true,
           contentProps: {
             src: mediaUrl,
@@ -607,7 +587,7 @@ async function onFormSubmit(configData: Record<string, any>): Promise<void> {
 
       dialog.openComponentDialog<PluginObjectInterfaceProps>(PluginObjectInterfaceDialog, {
         data: {
-          title: t('components.dialog.title.result'),
+          title: t('common.field.result'),
           hideConfirmButton: true,
           contentProps: {
             src: mediaUrl,
@@ -624,7 +604,7 @@ async function onFormSubmit(configData: Record<string, any>): Promise<void> {
       }
 
       if (!response.embeddings?.length) {
-        toast.add({ severity: 'info', detail: t('components.detection_interface.no_detections'), life: 3000 });
+        toast.add({ severity: 'info', detail: t('detection.test.nothing_detected'), life: 3000 });
         return;
       }
 
@@ -632,7 +612,7 @@ async function onFormSubmit(configData: Record<string, any>): Promise<void> {
 
       dialog.openComponentDialog<PluginClipInterfaceProps>(PluginClipInterfaceDialog, {
         data: {
-          title: t('components.dialog.title.result'),
+          title: t('common.field.result'),
           hideConfirmButton: true,
           contentProps: {
             src: mediaUrl,
@@ -660,7 +640,7 @@ async function onFormSubmit(configData: Record<string, any>): Promise<void> {
 
       dialog.openComponentDialog<PluginObjectInterfaceProps>(PluginObjectInterfaceDialog, {
         data: {
-          title: t('components.dialog.title.result'),
+          title: t('common.field.result'),
           hideConfirmButton: true,
           contentProps: {
             src: mediaUrl,

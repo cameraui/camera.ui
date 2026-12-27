@@ -9,7 +9,7 @@
       </template>
       <CuiFloatingButton
         v-if="arrangeable"
-        :tooltip-props="{ value: t('views.home_dashboard.arrange_hint') }"
+        :tooltip-props="{ value: t('home.edit.arrange_hint') }"
         :button-props="{ severity: 'secondary', disabled: saving }"
         :icon="ArrangeIcon"
         :icon-props="{ width: '100%', height: '100%' }"
@@ -18,7 +18,7 @@
       <CuiFloatingButton
         class="home-panel-toggle"
         tonal
-        :tooltip-props="{ value: t('views.home_dashboard.widgets') }"
+        :tooltip-props="{ value: t('home.library.title') }"
         :button-props="{ severity: 'secondary', disabled: saving, 'aria-expanded': panelOpen }"
         :icon="PlusIcon"
         :icon-props="{ width: '100%', height: '100%' }"
@@ -27,7 +27,7 @@
     </CuiEditBar>
     <CuiFloatingButton
       v-if="kiosk"
-      :tooltip-props="{ value: t('views.home_dashboard.kiosk_exit') }"
+      :tooltip-props="{ value: t('home.page.exit_kiosk') }"
       :button-props="{ severity: 'secondary' }"
       :icon="FullscreenExitIcon"
       :icon-props="{ width: '100%', height: '100%' }"
@@ -44,7 +44,7 @@
           @click="(event: MouseEvent) => profileRef?.toggleMenu(event, event.currentTarget as HTMLElement)"
         />
         <CuiFloatingButton
-          :tooltip-props="{ value: t('views.home_dashboard.kiosk') }"
+          :tooltip-props="{ value: t('home.page.kiosk') }"
           :button-props="{ severity: 'secondary' }"
           :icon="FullscreenIcon"
           :icon-props="{ width: '100%', height: '100%' }"
@@ -52,7 +52,7 @@
         />
       </template>
       <CuiFloatingButton
-        :tooltip-props="{ value: t('views.home_dashboard.edit') }"
+        :tooltip-props="{ value: t('home.page.edit') }"
         :button-props="{ severity: 'secondary', disabled: editing }"
         :icon="PencilIcon"
         :icon-props="{ width: '100%', height: '100%' }"
