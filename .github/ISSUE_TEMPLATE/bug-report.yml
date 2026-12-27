@@ -93,7 +93,7 @@ body:
       label: Logs
       description: |
         Server: **Logs** in the menu, copy the lines around the problem or download the log.
-        App: the **Console** export, with **Record logs** on in **Settings → Appearance**.
+        App: open **Console** in the menu, press **Start logging**, repeat the problem, then use **Export / share**.
         Remove passwords, tokens and public addresses before posting.
       render: shell
     validations:
@@ -103,7 +103,7 @@ body:
     id: extra
     attributes:
       label: Anything else?
-      description: Screenshots, a screen recording, or for remote access problems the **Copy details** text from **Settings → Remote Access**.
+      description: Screenshots, a screen recording, or for remote access problems the **Copy details** text from **Settings → Remote access**.
 
   - type: checkboxes
     id: checks
