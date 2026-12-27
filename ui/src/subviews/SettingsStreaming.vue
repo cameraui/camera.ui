@@ -288,7 +288,7 @@
                     fluid
                     :typeahead="false"
                     :invalid="!!errors['webrtc.candidates']"
-                    placeholder="192.168.1.10:8555"
+                    placeholder="192.168.1.10:2004"
                   />
                   <span v-if="errors['webrtc.candidates']" class="cui-input-error">{{ errors['webrtc.candidates'] }}</span>
                   <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('streaming.webrtc.addresses_hint') }}</Message>

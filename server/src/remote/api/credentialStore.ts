@@ -27,7 +27,7 @@ export class CloudCredentialStore {
       throw new NotAuthorizedError('Server not paired');
     }
     if (creds.needs_reauth) {
-      throw new NotAuthorizedError('Cloud session revoked; re-authenticate the server under Settings → Remote');
+      throw new NotAuthorizedError('Cloud session revoked; re-authenticate the server under Settings → Remote access');
     }
     if (!requiredScopes.every((s) => creds.scopes.includes(s))) {
       throw new InsufficientScopeError(requiredScopes, creds.scopes);
@@ -47,7 +47,7 @@ export class CloudCredentialStore {
       throw new NotAuthorizedError('Server not paired');
     }
     if (creds.needs_reauth) {
-      throw new NotAuthorizedError('Cloud session revoked; re-authenticate the server under Settings → Remote');
+      throw new NotAuthorizedError('Cloud session revoked; re-authenticate the server under Settings → Remote access');
     }
     this.refreshInFlight ??= this.refresh(creds.refresh_token).finally(() => {
       this.refreshInFlight = null;

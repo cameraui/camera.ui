@@ -32,7 +32,7 @@ export const VALIDATION_TEXT = {
   aspect_ratio: 'Use width:height, such as 16:9',
   aspect_ratio_positive: 'Both sides must be more than 0',
   rtsp_login: 'Only letters, digits and - . _ ~',
-  host_port: 'Address and port, such as stun:8555 or 192.168.1.10:8555',
+  host_port: 'Address and port, such as stun:2004 or 192.168.1.10:2004',
   stun_url: 'Start with stun: or stuns:',
   turn_url: 'Start with turn: or turns:',
   topic_prefix: 'Only letters, digits, _ and -, parts separated by /',

@@ -354,7 +354,7 @@ export class TunnelClient {
       return;
     }
     this.pausedForReauth = true;
-    this.logger.warn('Cloud session revoked — tunnel paused until re-authentication under Settings → Remote');
+    this.logger.warn('Cloud session revoked — tunnel paused until re-authentication under Settings → Remote access');
     this.setStatus(RUNTIME_STATUS.STOPPED);
     await this.kill();
     this.started = false;

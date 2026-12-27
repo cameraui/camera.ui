@@ -345,14 +345,14 @@ export class SharesService {
 
   private async registerWithCloud(token: string, expiresAt: string): Promise<void> {
     if (!(await this.cloudApi.credentialStore.peek())) {
-      throw new Error('Connect your server to the cloud under Settings → Remote before sharing a camera.');
+      throw new Error('Connect your server to the cloud under Settings → Remote access before sharing a camera.');
     }
     try {
       await this.cloudApi.serverRoute.registerShare({ token_hash: this.sha256(token), expires_at: expiresAt });
     } catch (error) {
       this.logger.warn(`Failed to register share with cloud: ${error}`);
       if (error instanceof CloudResponseError && error.code === 'sharing_unavailable') throw error;
-      throw new Error('Could not register the share with the cloud. Reconnect your server under Settings → Remote, then try again.');
+      throw new Error('Could not register the share with the cloud. Reconnect your server under Settings → Remote access, then try again.');
     }
   }
 
