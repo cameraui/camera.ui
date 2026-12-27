@@ -214,8 +214,8 @@ export function useActionText() {
     return minutes ? t(`quick_actions.${action}.start_for`, { duration }) : t(`quick_actions.${action}.start_no_end`);
   }
 
-  function durationLabel(minutes: number): string {
-    return minutes ? formatDuration(minutes * MINUTE) : t('common.time.no_end');
+  function durationLabel(minutes: number, unitDisplay: 'short' | 'narrow' = 'short'): string {
+    return minutes ? formatDuration(minutes * MINUTE, unitDisplay) : t('common.time.no_end');
   }
 
   function leftText(state: HomeActionState): string {
@@ -223,7 +223,9 @@ export function useActionText() {
   }
 
   function heroLeft(state: HomeActionState): string {
-    return formatDuration(minutesLeft(state) * MINUTE, 'narrow');
+    const minutes = minutesLeft(state);
+    if (minutes < 60) return t('quick_actions.menu.minutes_left', { minutes });
+    return t('quick_actions.menu.hours_left', { time: `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}` });
   }
 
   function minutesLeft(state: HomeActionState): number {
@@ -278,7 +280,7 @@ export function useActionText() {
     if (state.mode === 'na') return t('quick_actions.menu.unavailable');
     if (state.mode === 'idle') return say(state.action, 'idle');
     if (state.mode === 'partial') return countText(state);
-    return state.until ? leftText(state) : say(state.action, 'on');
+    return state.until ? formatDuration(minutesLeft(state) * MINUTE, 'narrow') : say(state.action, 'on');
   }
 
   return { say, goLabel, durationLabel, leftText, heroLeft, countText, onText, statusText, busyText, camerasText, lineOf, summaryOf, shortOf };

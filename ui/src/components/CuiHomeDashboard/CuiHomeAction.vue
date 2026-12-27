@@ -57,7 +57,7 @@
         class="home-action__wide"
         show-label
         :icon="look.goIcon"
-        :label="`${say(action, 'start')} · ${durationLabel(state.minutes)}`"
+        :label="`${say(action, 'start')} · ${durationLabel(state.minutes, 'narrow')}`"
         :aria-label="goLabel(action, state.minutes)"
         :guarded="look.hold"
         interactive
