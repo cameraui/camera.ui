@@ -533,6 +533,7 @@ const enabling = ref(false);
 const deviceSynced = ref(false);
 const thisDeviceId = ref<string>();
 const noticesOnly = ref(false);
+const nvrSignedOut = ref(false);
 const syncing = ref(false);
 const desktopEnabled = ref(true);
 const desktopLoading = ref(false);
@@ -561,6 +562,7 @@ const browserPermission = computed(() =>
 );
 const thisDeviceText = computed(() => {
   if (!deviceSynced.value) return t('notification_settings.this_device.not_synced_hint');
+  if (nvrSignedOut.value) return t('notification_settings.this_device.nvr_sign_in_hint');
   return t(noticesOnly.value ? 'notification_settings.this_device.notices_only_hint' : 'notification_settings.this_device.synced_hint');
 });
 const webPushHint = computed(() => {
@@ -723,6 +725,7 @@ async function refreshDeviceSync() {
   deviceSynced.value = state.status === 'registered';
   thisDeviceId.value = state.status === 'registered' ? state.device?.id : undefined;
   noticesOnly.value = state.device?.metadata?.noticesOnly === true;
+  nvrSignedOut.value = state.device?.metadata?.signedIn === false;
   if (state.status === 'registered' && state.device && serverId) await restoreMarker(serverId, state.device.id);
 }
 
