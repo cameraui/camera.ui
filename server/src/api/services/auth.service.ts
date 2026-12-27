@@ -58,7 +58,10 @@ export class AuthService {
     const rows = this.rowsWith(access_token);
 
     const current = rows.find((t) => holds(t, t.access_token, access_token));
-    if (current) return { token: current, via: 'current' };
+    if (current) {
+      this.markPairUsed(current);
+      return { token: current, via: 'current' };
+    }
 
     const previous = rows.find((t) => holds(t, t.previous_access_token, access_token) && this.withinRotationGrace(t));
     return previous ? { token: previous, via: 'previous' } : undefined;
@@ -68,10 +71,18 @@ export class AuthService {
     const rows = this.rowsWith(refresh_token);
 
     const current = rows.find((t) => holds(t, t.refresh_token, refresh_token));
-    if (current) return { token: current, via: 'current' };
+    if (current) {
+      this.markPairUsed(current);
+      return { token: current, via: 'current' };
+    }
 
-    const previous = rows.find((t) => holds(t, t.previous_refresh_token, refresh_token) && this.withinRotationGrace(t));
+    // a pair nobody used never arrived, a phone may ask again hours later
+    const previous = rows.find((t) => holds(t, t.previous_refresh_token, refresh_token) && (t.pair_unused === true || this.withinRotationGrace(t)));
     return previous ? { token: previous, via: 'previous' } : undefined;
+  }
+
+  public withinRotationGrace(token: DBToken): boolean {
+    return token.rotated_at !== undefined && Date.now() - token.rotated_at <= TOKEN_LIFETIME.ROTATION_GRACE_MS;
   }
 
   public gracePair(token: DBToken, previousRefreshToken: string): TokenPair | undefined {
@@ -241,8 +252,9 @@ export class AuthService {
         device: { ...oldToken.device, last_seen_at: now },
         parent_token_id: oldToken.parent_token_id ?? oldToken.id,
         previous_access_token: oldToken.hashed ? oldToken.access_token : hashToken(oldToken.access_token),
-        previous_refresh_token: oldToken.hashed ? oldToken.refresh_token : hashToken(oldToken.refresh_token),
+        previous_refresh_token: hashToken(presentedRefreshToken),
         grace_pair: sealPair(pair, presentedRefreshToken),
+        pair_unused: true,
         rotated_at: now,
       };
     });
@@ -265,8 +277,12 @@ export class AuthService {
     return [...index.rows(hashToken(token)), ...index.rows(token)];
   }
 
-  private withinRotationGrace(token: DBToken): boolean {
-    return token.rotated_at !== undefined && Date.now() - token.rotated_at <= TOKEN_LIFETIME.ROTATION_GRACE_MS;
+  private markPairUsed(token: DBToken): void {
+    if (!token.pair_unused) return;
+    this.dbs.commit(this.dbs.tokensDB, token.id, (current) => {
+      if (!current?.pair_unused || current.refresh_token !== token.refresh_token) return undefined;
+      return { ...current, pair_unused: undefined };
+    });
   }
 
   private generateRefreshToken(): string {

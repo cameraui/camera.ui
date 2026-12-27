@@ -86,7 +86,7 @@ export function createConnection(options: ConnectionOptions): Connection {
   });
   const { http, socketio, nats, natsBulk, ws } = createTransports(apiPrefix, {
     ...options.transportOptions,
-    http: { pathSearch: () => finding, ...options.transportOptions?.http },
+    http: { pathSearch: () => finding, pathLost: () => finding !== null || pathSilent, ...options.transportOptions?.http },
   });
 
   const phase = shallowRef<ConnectionPhase>(kernel.phase);
@@ -100,6 +100,7 @@ export function createConnection(options: ConnectionOptions): Connection {
   const cleanups: Array<() => void> = [];
 
   let finding: Promise<BackgroundProbeOutcome> | null = null;
+  let pathSilent = false;
   let searchRound = 0;
   let endSearchPause: (() => void) | null = null;
 
@@ -344,6 +345,7 @@ export function createConnection(options: ConnectionOptions): Connection {
     endSearchPause?.();
     const url = targetUrl();
     const verdict = await pathCheck.run();
+    pathSilent = false;
     if (verdict !== 'alive') diag('path-check', verdict);
     if (verdict === 'alive' || url === null || targetUrl() !== url) return;
     if (verdict !== 'reachable') {
@@ -404,6 +406,7 @@ export function createConnection(options: ConnectionOptions): Connection {
     transports: [nats, natsBulk, socketio],
     dial: (url, signal) => dialWebSocket(`${url.replace(/^http/, 'ws').replace(/\/$/, '')}${apiPrefix}/socket.io/?EIO=4&transport=websocket`, signal),
     onSilent: () => {
+      pathSilent = true;
       if (kernel.phase.kind === 'online') backgroundProbe.run();
     },
     onChecked: reportChecked,

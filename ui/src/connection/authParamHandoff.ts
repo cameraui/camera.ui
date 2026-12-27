@@ -7,7 +7,6 @@ import type { Connection, LoginUserData } from './types.js';
 
 interface AuthParamPayload {
   _sourceUrl?: string;
-  _instanceName?: string;
   _reset?: boolean;
   _id?: string;
   username?: string;
@@ -22,7 +21,6 @@ interface AuthParamPayload {
 
 export interface AuthParamRedirectInfo {
   sourceUrl: string;
-  instanceName: string;
 }
 
 export interface ConsumeAuthParamOptions {
@@ -60,10 +58,7 @@ export async function consumeAuthParam(connection: Connection, options: ConsumeA
 
   const sourceUrl = redirectOrigin(data._sourceUrl);
   if (sourceUrl) {
-    options.onRedirectInfo?.({
-      sourceUrl,
-      instanceName: data._instanceName ?? 'Remote',
-    });
+    options.onRedirectInfo?.({ sourceUrl });
   }
 
   let seeded = false;

@@ -284,7 +284,7 @@ export class AuthController {
         return reply.code(401).send({ statusCode: 401, message: 'User not found' });
       }
 
-      if (resolved.via === 'previous') {
+      if (resolved.via === 'previous' && this.service.withinRotationGrace(oldToken)) {
         const pair = this.service.gracePair(oldToken, req.body.refresh_token);
         if (!pair) return reply.code(401).send({ statusCode: 401, message: 'Invalid refresh token' });
         const response: JwtTokenResponse = {

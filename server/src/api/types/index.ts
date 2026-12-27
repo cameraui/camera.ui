@@ -155,6 +155,7 @@ export interface DBToken {
   hashed?: boolean;
   token_hint?: string;
   grace_pair?: string;
+  pair_unused?: boolean;
 }
 
 export const API_TOKEN_PREFIX = 'cui_';
