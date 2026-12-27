@@ -1,7 +1,7 @@
 import { usePrimeVue } from 'openvue/config';
 
 import { isHomeAssistant } from '@/common/base.js';
-import { currentLanguage, i18n, LANGUAGE_LIST, SUPPORTED_LOCALES } from '@/i18n/index.js';
+import { currentLanguage, getSupportedLanguage, i18n, LANGUAGE_LIST, SUPPORTED_LOCALES } from '@/i18n/index.js';
 import { PRIMEVUE_LANGUAGE_LIST } from '@/i18n/primevue.js';
 
 import type { SupportedLanguageAbbreviatons, UserLanguage } from '@shared/types';
@@ -33,7 +33,7 @@ export const useLocaleStore = defineStore('locale', () => {
   const i18nGlobal = i18n.global;
 
   const language = useLocalStorage<UserLanguage>('language', 'auto');
-  const locale = computed<SupportedLanguageAbbreviatons>(() => (language.value === 'auto' ? currentLanguage() : language.value));
+  const locale = computed<SupportedLanguageAbbreviatons>(() => (language.value === 'auto' ? currentLanguage() : getSupportedLanguage(language.value)));
 
   const languageOptions = computed(() => [
     { label: i18nGlobal.t('components.form.label.language_system'), value: 'auto' as UserLanguage },

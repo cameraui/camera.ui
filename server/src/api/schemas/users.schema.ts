@@ -183,7 +183,7 @@ const eventTypeList = zod.string().trim().min(1).max(64).array().max(64);
 
 export const eventTypesByCameraSchema = zod.record(zod.string().trim().min(1), eventTypeList);
 
-export const userLanguageSchema = zod.enum(['auto', ...SUPPORTED_LANGUAGES]);
+export const userLanguageSchema = zod.enum(['auto', ...LANGUAGES]);
 
 const filterValues = zod.string().trim().min(1).max(128).array().max(1000);
 
