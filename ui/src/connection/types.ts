@@ -65,6 +65,7 @@ export interface ConnectionOptions {
   readonly storageNamespace?: string;
   readonly transportOptions?: TransportOptions;
   readonly routeHint?: ShallowRef<RouteHint | null>;
+  readonly dial?: (url: string, signal: AbortSignal) => Promise<unknown>;
 }
 
 export interface Connection {

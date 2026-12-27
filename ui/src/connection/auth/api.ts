@@ -2,6 +2,7 @@ import { dialWebSocket, localAccessExpiry } from '@camera.ui/transport';
 import axios from 'axios';
 
 import { isOnMobileData } from '../adapters/network.js';
+import { LOCAL_SUFFIXES } from '../endpointScope.js';
 import { bearer } from '../fetchAuth.js';
 import { installNativeHttp } from '../nativeHttp.js';
 
@@ -30,7 +31,6 @@ interface ProxyMintResponse {
 }
 
 const DEFAULT_DEVICE = { id: 'camera.ui-web', name: 'camera.ui-web' };
-const LOCAL_SUFFIXES = ['.local', '.lan', '.home', '.home.arpa', '.internal', '.localdomain', '.fritz.box'];
 const IPV4_LITERAL = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
 const UNIQUE_LOCAL_IPV6 = /^f[cd][0-9a-f]{2}:/;
 

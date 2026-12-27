@@ -3,7 +3,7 @@ import type { ConnectionMode } from './types.js';
 
 const PRIVATE_IPV4 = /^(10\.|127\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/;
 const UNIQUE_LOCAL_IPV6 = /^f[cd][0-9a-f]{2}:/;
-const LOCAL_SUFFIXES = ['.local', '.lan', '.home', '.internal', '.localdomain'];
+export const LOCAL_SUFFIXES = ['.local', '.lan', '.home', '.home.arpa', '.internal', '.localdomain', '.fritz.box'];
 
 function hostnameOf(url: string): string | undefined {
   try {

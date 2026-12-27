@@ -1,4 +1,4 @@
-import { restartConnectedStreams } from '@camera.ui/browser';
+import { restartConnectedStreams, restartStillStreams } from '@camera.ui/browser';
 import {
   attachBackoff,
   attachCrossTab,
@@ -23,6 +23,7 @@ import axios from 'axios';
 import { isOnMobileData, NETWORK_PATH_EVENT } from './adapters/network.js';
 import { UNLOCK_EVENT, WAKE_EVENT } from './adapters/wake.js';
 import { createConnectionAttemptLog } from './attempts.js';
+import { isLanEndpoint } from './endpointScope.js';
 import { createTrailingThrottle, jitteredSchedule } from './pacing.js';
 import {
   BACKGROUND_PREFER_GRACE_MS,
@@ -86,7 +87,7 @@ export function createConnection(options: ConnectionOptions): Connection {
   });
   const { http, socketio, nats, natsBulk, ws } = createTransports(apiPrefix, {
     ...options.transportOptions,
-    http: { pathSearch: () => finding, pathLost: () => finding !== null || pathSilent, ...options.transportOptions?.http },
+    http: { pathSearch: () => (anyChannelUp() ? null : finding), pathLost: () => finding !== null || pathSilent, ...options.transportOptions?.http },
   });
 
   const phase = shallowRef<ConnectionPhase>(kernel.phase);
@@ -340,11 +341,12 @@ export function createConnection(options: ConnectionOptions): Connection {
     return (options.adapters.visibilitySource as { visibilityState?: DocumentVisibilityState }).visibilityState === 'hidden';
   }
 
-  async function checkPath(): Promise<void> {
+  async function checkPath(routine = false): Promise<void> {
+    const startedAt = Date.now();
     // something about the network changed, the next try need not wait
     endSearchPause?.();
     const url = targetUrl();
-    const verdict = await pathCheck.run();
+    const verdict = await pathCheck.run(routine);
     pathSilent = false;
     if (verdict !== 'alive') diag('path-check', verdict);
     if (verdict === 'alive' || url === null || targetUrl() !== url) return;
@@ -352,8 +354,9 @@ export function createConnection(options: ConnectionOptions): Connection {
       const outcome = await findPath(url);
       if (verdict === 'down' || targetUrl() !== url || outcome === 'failed') return;
     }
-    // the streams of this path died together with its channels
-    restartLiveStreams('channels were dead');
+    // the streams of this path died together with its channels, after a short stall most go on by themselves
+    if (routine) restartStillStreams();
+    else if (streamsRenewedAt < startedAt) restartLiveStreams('channels were dead');
   }
 
   function shouldRetryOnWake(): boolean {
@@ -397,14 +400,18 @@ export function createConnection(options: ConnectionOptions): Connection {
     timeoutByMode: (mode) =>
       mode === 'direct-lan' && searchRound > 0 && searchRound <= LOST_PATH_QUICK_ROUNDS ? LOST_PATH_LAN_TIMEOUT_MS : DEFAULT_RACE_TIMEOUT_BY_MODE[mode],
     isCurrentHealthy: () => pathCheck.holds() ?? anyChannelUp(),
-    onResult: (outcome, detail) => diag('probe', `background ${outcome}`, detail),
+    onResult: (outcome, detail) => {
+      diag('probe', `background ${outcome}`, detail);
+      // the way outside may only have been the first to answer after a short stall at home
+      if (outcome === 'swap' && canUpgrade()) runUpgradeProbe();
+    },
   });
   cleanups.push(() => backgroundProbe.dispose());
 
   const pathCheck = createPathCheck({
     kernel,
     transports: [nats, natsBulk, socketio],
-    dial: (url, signal) => dialWebSocket(`${url.replace(/^http/, 'ws').replace(/\/$/, '')}${apiPrefix}/socket.io/?EIO=4&transport=websocket`, signal),
+    dial: options.dial ?? ((url, signal) => dialWebSocket(`${url.replace(/^http/, 'ws').replace(/\/$/, '')}${apiPrefix}/socket.io/?EIO=4&transport=websocket`, signal)),
     onSilent: () => {
       pathSilent = true;
       if (kernel.phase.kind === 'online') backgroundProbe.run();
@@ -419,12 +426,16 @@ export function createConnection(options: ConnectionOptions): Connection {
         const url = targetUrl();
         if (reason !== 'endpoint-changed' && url !== null && !anyChannelUp()) findPath(url);
       }),
+      transport.on('up', () => endSearchPause?.()),
     );
   }
 
   // a network that falls silent without an event shows up at the ping timeouts only
   const homeCheck = setInterval(() => {
-    if (!isHidden() && kernel.phase.kind === 'online' && target.value?.endpoint.mode === 'direct-lan' && anyChannelUp()) checkPath();
+    const endpoint = target.value?.endpoint;
+    if (isHidden() || kernel.phase.kind !== 'online' || !anyChannelUp()) return;
+    // the web interface and the home assistant cards call every address direct-lan
+    if (endpoint?.mode === 'direct-lan' && isLanEndpoint(endpoint.url)) checkPath(true);
   }, HOME_CHECK_INTERVAL_MS);
   cleanups.push(() => clearInterval(homeCheck));
 

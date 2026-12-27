@@ -1,5 +1,5 @@
 import { PromiseTimeout } from '@camera.ui/common/utils';
-import { makeProbeFailure } from '@camera.ui/transport';
+import { dialWebSocket, makeProbeFailure } from '@camera.ui/transport';
 
 import { createNetworkAdapters } from '../adapters/network.js';
 import { createStorageAdapter } from '../adapters/storage.js';
@@ -82,6 +82,12 @@ export function buildHaMode(host: HaHost, entryId: string, logger?: Logger): Con
     },
     logger,
     storageNamespace: `ha-cards:${entryId}`,
+    // unsigned, home assistant would count each check as a failed login
+    dial: async (url, signal) => {
+      const base = new URL(url);
+      const path = await signPath(host, `${base.pathname}/api/socket.io/?EIO=4&transport=websocket`, SIGN_EXPIRES_STREAM_S);
+      if (!signal.aborted) await dialWebSocket(`${wsOrigin(base)}${path}`, signal);
+    },
     transportOptions: {
       http: {
         authorize: async (config) => {
