@@ -75,6 +75,7 @@ import { usePlugin } from '@camera.ui/browser';
 
 import { AutomationsQuery } from '@/api/routes/automations.js';
 import { PluginsQuery } from '@/api/routes/plugins.js';
+import { interfaceName } from '@/common/interfaceName.js';
 import VariableInput from './VariableInput.vue';
 
 import type { PluginMethodDef } from '@/api/routes/automations.js';
@@ -117,7 +118,7 @@ const interfaceOptions = computed(() => {
   return ifaces
     .filter((i) => getMethodsForInterface(i).length > 0)
     .map((i) => ({
-      label: i.replace(/([A-Z])/g, ' $1').trim(),
+      label: interfaceName(i),
       value: i,
     }));
 });

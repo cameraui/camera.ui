@@ -4,7 +4,7 @@
 
     <Message v-if="missingInterfaces.length" severity="error" class="text-sm">
       <div class="flex flex-col gap-2">
-        <span>{{ $t('automations.blueprint.missing_plugins', { plugins: formatList(missingInterfaces.map(humanizeInterface)) }) }}</span>
+        <span>{{ $t('automations.blueprint.missing_plugins', { plugins: formatList(missingInterfaces.map(interfaceName)) }) }}</span>
         <Button severity="secondary" size="small" class="self-start" :label="$t('automations.blueprint.open_plugin_store')" @click="openPluginStore" />
       </div>
     </Message>
@@ -25,6 +25,7 @@ import { PluginsQuery } from '@/api/routes/plugins.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
 import { collectRequiredInterfaces, resolveBlueprint, resolveInputs } from '@/common/automationBlueprint.js';
 import { formatList } from '@/common/format.js';
+import { interfaceName } from '@/common/interfaceName.js';
 import AutomationInputPicker from './AutomationInputPicker.vue';
 
 import type { BindingValue, SensorBinding, WizardInput } from '@/common/automationBlueprint.js';
@@ -81,10 +82,6 @@ function isInputBound(input: WizardInput, value: BindingValue): boolean {
 
 function setBinding(key: string, value: BindingValue) {
   bindings[key] = value;
-}
-
-function humanizeInterface(iface: string): string {
-  return iface.replace(/([A-Z])/g, ' $1').trim() || iface;
 }
 
 function openPluginStore() {

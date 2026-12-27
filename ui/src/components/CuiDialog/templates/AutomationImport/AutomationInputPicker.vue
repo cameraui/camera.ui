@@ -25,7 +25,7 @@
         @update:model-value="emit('update:modelValue', $event)"
       />
       <Message v-if="!pluginOptions.length" severity="warn" variant="simple" size="small" class="cui-input-hint">
-        {{ $t('automations.blueprint.no_plugin_for_interface', { interface: input.interface }) }}
+        {{ $t('automations.blueprint.no_plugin_for_interface', { interface: interfaceName(input.interface ?? '') }) }}
       </Message>
     </template>
 
@@ -73,6 +73,7 @@
 
 <script setup lang="ts">
 import { PluginsQuery } from '@/api/routes/plugins.js';
+import { interfaceName } from '@/common/interfaceName.js';
 import { useCameraOptions } from '@/components/CuiAutomation/config/useCameraOptions.js';
 import { useUserOptions } from '@/components/CuiAutomation/config/useUserOptions.js';
 

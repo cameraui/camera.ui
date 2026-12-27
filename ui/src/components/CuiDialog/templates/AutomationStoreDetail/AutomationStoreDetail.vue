@@ -59,6 +59,7 @@
 import { AutomationsQuery } from '@/api/routes/automations.js';
 import { PluginsQuery } from '@/api/routes/plugins.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
+import { interfaceName } from '@/common/interfaceName.js';
 import { formatRequiredInputs } from '@/components/CuiAutomationStoreCard/types.js';
 
 import type { DialogRefProps } from '@/composables/useCuiDialog.js';
@@ -89,7 +90,7 @@ const installedInterfaces = computed(() => {
 const requiredPlugins = computed(() =>
   (item.value?.requiredPlugins ?? []).map((iface) => ({
     interface: iface,
-    label: iface.replace(/([A-Z])/g, ' $1').trim() || iface,
+    label: interfaceName(iface),
     installed: installedInterfaces.value.has(iface),
   })),
 );

@@ -1,3 +1,5 @@
+import { interfaceName } from './interfaceName.js';
+
 import type { AutomationBlueprint, AutomationBlueprintInput, AutomationNode, AutomationStoreBlueprint } from '@/components/CuiAutomation/types.js';
 
 export const BLUEPRINT_SECRET_FIELDS = ['webhookSecret', 'geofenceId', 'geofenceUserSecrets'] as const;
@@ -23,10 +25,6 @@ type Translate = (key: string, named?: Record<string, unknown>) => string;
 
 function nodeData(node: AutomationNode): Record<string, unknown> {
   return (node.data ?? {}) as Record<string, unknown>;
-}
-
-function humanizeInterface(iface: string): string {
-  return iface.replace(/([A-Z])/g, ' $1').trim() || iface;
 }
 
 export function stripBlueprintSecrets(nodes: AutomationNode[]): AutomationNode[] {
@@ -105,7 +103,7 @@ export function autoScanInputs(nodes: AutomationNode[], t: Translate): WizardInp
   });
 
   pluginInterfaces.forEach((pluginInterface) => {
-    inputs.push({ key: `plugin-${pluginInterface}`, type: 'plugin', interface: pluginInterface, label: humanizeInterface(pluginInterface), scan: { pluginInterface } });
+    inputs.push({ key: `plugin-${pluginInterface}`, type: 'plugin', interface: pluginInterface, label: interfaceName(pluginInterface), scan: { pluginInterface } });
   });
 
   targetIds.forEach((targetId, index) => {

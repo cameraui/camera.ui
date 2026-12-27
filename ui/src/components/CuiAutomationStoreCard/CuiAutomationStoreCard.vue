@@ -30,7 +30,7 @@
       <div v-if="entry.requiredPlugins?.length" class="flex flex-wrap gap-1 mt-2">
         <span v-for="plugin in entry.requiredPlugins" :key="plugin" class="automation-store-plugin-chip">
           <i-mdi:puzzle class="automation-store-meta-icon" />
-          {{ humanizeInterface(plugin) }}
+          {{ interfaceName(plugin) }}
         </span>
       </div>
 
@@ -43,6 +43,7 @@
 </template>
 
 <script setup lang="ts">
+import { interfaceName } from '@/common/interfaceName.js';
 import { formatRequiredInputs } from './types.js';
 
 import type { CuiAutomationStoreCardEmits, CuiAutomationStoreCardProps } from './types.js';
@@ -53,10 +54,6 @@ const emit = defineEmits<CuiAutomationStoreCardEmits>();
 const { t } = useI18n();
 
 const requiredInputs = computed(() => formatRequiredInputs(props.entry.requiredInputs, t));
-
-function humanizeInterface(iface: string): string {
-  return iface.replace(/([A-Z])/g, ' $1').trim() || iface;
-}
 </script>
 
 <style scoped>
