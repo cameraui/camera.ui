@@ -250,7 +250,7 @@ function goBack() {
   instanceStore.switchInstance(null);
 }
 
-async function performLogin(creds: { username: string; password: string }): Promise<boolean> {
+async function performLogin(creds: { username: string; password: string }): Promise<'ok' | 'rejected' | 'failed'> {
   try {
     const [deviceId, deviceName] = await Promise.all([getDeviceId(), getDeviceName()]);
     await authStore.login({
@@ -260,20 +260,20 @@ async function performLogin(creds: { username: string; password: string }): Prom
       persistent: __CAPACITOR__ ? true : rememberMe.value,
       device: { id: deviceId, name: deviceName },
     });
-    return true;
+    return 'ok';
   } catch (error: unknown) {
     toast.add({
       severity: 'error',
       detail: error,
       life: 3000,
     });
-    return false;
+    return extractErrorMessage(error) === 'Invalid username or password' ? 'rejected' : 'failed';
   }
 }
 
 async function onLogin(): Promise<void> {
-  const ok = await performLogin({ username: username.value, password: password.value });
-  if (!ok) return;
+  const result = await performLogin({ username: username.value, password: password.value });
+  if (result !== 'ok') return;
   await maybePromptSaveCredentials({ username: username.value, password: password.value });
 }
 
@@ -286,8 +286,8 @@ async function onBiometricLogin(): Promise<void> {
     if (!creds) return;
     username.value = creds.username;
     password.value = creds.password;
-    const ok = await performLogin(creds);
-    if (!ok) {
+    const result = await performLogin(creds);
+    if (result === 'rejected') {
       // the password changed, drop the stale credentials
       await clearCredentials(serverId);
       hasCredsForServer.value = false;
@@ -369,7 +369,7 @@ async function onVerify2FA(): Promise<void> {
   try {
     await authStore.verify2FA(useBackupCode.value ? backupCode.value.trim() : otpCode.value);
   } catch (error: unknown) {
-    toast.add({ severity: 'error', detail: extractErrorMessage(error) ?? t('login.two_factor.invalid_code'), life: 3000 });
+    toast.add({ severity: 'error', detail: error, life: 3000 });
     otpCode.value = '';
     backupCode.value = '';
   }
