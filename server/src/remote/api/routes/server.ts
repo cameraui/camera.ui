@@ -1,3 +1,5 @@
+import { IS_ELECTRON } from '@camera.ui/common/utils';
+
 import { assertResponseOk, cloudFetch } from '../instance.js';
 
 import type { CloudCredentialStore } from '../credentialStore.js';
@@ -33,7 +35,7 @@ export class ServerRoute {
     const res = await fetchCloud('/api/v1/update', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...payload, always_on: !IS_ELECTRON }),
     });
     await assertResponseOk(res);
   }
