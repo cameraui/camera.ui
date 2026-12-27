@@ -1374,12 +1374,17 @@ function countUsage(stats: AssistantRunStats): Pick<Required<ChatMiddleware>, 'n
       stats.webSearches += searchesIn(chunk);
     },
     onUsage: (_ctx, usage) => {
+      const promptTokens = usage.promptTokens ?? 0;
+      const reasoningTokens = usage.completionTokensDetails?.reasoningTokens ?? 0;
+      let completionTokens = usage.completionTokens ?? 0;
+      // xai reports reasoning apart from the answer and bills it as output
+      if (usage.totalTokens === promptTokens + completionTokens + reasoningTokens) completionTokens += reasoningTokens;
       const call = {
-        promptTokens: usage.promptTokens ?? 0,
-        completionTokens: usage.completionTokens ?? 0,
+        promptTokens,
+        completionTokens,
         cachedTokens: usage.promptTokensDetails?.cachedTokens ?? 0,
         cacheWriteTokens: usage.promptTokensDetails?.cacheWriteTokens ?? 0,
-        reasoningTokens: usage.completionTokensDetails?.reasoningTokens ?? 0,
+        reasoningTokens,
       };
       stats.iterations += 1;
       stats.promptTokens += call.promptTokens;

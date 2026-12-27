@@ -248,6 +248,7 @@ function defaultKeySource(): string {
 }
 
 function request(): AssistantModelInput {
+  const own = ownPrice();
   const key =
     keySource.value !== NEW_KEY_SOURCE
       ? { copyKeyFrom: keySource.value }
@@ -266,7 +267,8 @@ function request(): AssistantModelInput {
     userAccess: userAccess.value,
     contextTokens: pluginProvider.value ? null : (contextTokens.value ?? null),
     toolRouting: toolRouting.value,
-    price: ownPrice(),
+    // servers before 2.6.10 refuse the key
+    ...(own || props.entry?.price ? { price: own } : {}),
   };
 }
 

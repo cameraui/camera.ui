@@ -128,8 +128,8 @@ const PRICES: Partial<Record<PriceSource, Record<string, Price>>> = {
     'grok-4.20-multi-agent-0309': [1.25, 0.2, 2.5],
   },
   groq: {
-    'openai/gpt-oss-120b': [0.33, null, 0.71],
-    'openai/gpt-oss-20b': [0.17, null, 0.36],
+    'openai/gpt-oss-120b': [0.33, 0.17, 0.71],
+    'openai/gpt-oss-20b': [0.17, 0.09, 0.36],
     'qwen/qwen3.8-27b': [0.8, null, 4],
   },
   zai: {
@@ -145,10 +145,10 @@ const PRICES: Partial<Record<PriceSource, Record<string, Price>>> = {
   },
   qwen: {
     'qwen4-max': [1.5, 0.15, 4.5],
-    'qwen3.8-max': [2, 0.2, 6],
-    'qwen3.8-flash': [0.15, 0.015, 0.47],
-    'qwen3.7-max': [2.5, 0.25, 7.5],
-    'qwen3.7-plus': [0.4, 0.04, 1.6],
+    'qwen3.8-max': [2, 0.25, 6],
+    'qwen3.8-flash': [0.15, 0.016, 0.47],
+    'qwen3.7-max': [2.5, 0.5, 7.5],
+    'qwen3.7-plus': [0.4, 0.08, 1.6],
     'qwen3.6-plus': [0.5, 0.05, 3],
     'qwen3.6-flash': [0.25, 0.025, 1.5],
   },
@@ -220,7 +220,7 @@ const LONG_PROMPT: Partial<Record<PriceSource, Record<string, { above: number; p
     'grok-4.20-multi-agent-0309': { above: 199_999, price: [2.5, 0.4, 5] },
   },
   qwen: {
-    'qwen3.7-plus': { above: 256_000, price: [1.2, 0.12, 4.8] },
+    'qwen3.7-plus': { above: 256_000, price: [1.2, 0.24, 4.8] },
     'qwen3.6-plus': { above: 256_000, price: [2, 0.2, 6] },
     'qwen3.6-flash': { above: 256_000, price: [1, 0.1, 4] },
   },
@@ -234,6 +234,11 @@ const RAISED: Partial<Record<PriceSource, Record<string, { from: number; price: 
     'gemini-3.6-flash': [{ from: Date.UTC(2027, 0, 1), price: [1.5, 0.15, 7.5] }],
     'gemini-3.5-flash': [{ from: Date.UTC(2027, 0, 1), price: [1.5, 0.15, 7.5] }],
     'gemini-2.5-pro': [{ from: Date.UTC(2027, 0, 1), price: [1.5, 0.15, 7.5] }],
+    // from then on google bills uncached input as a cache write
+    'gemini-4-carbon': [{ from: Date.UTC(2027, 0, 12), price: [5, 0.2, 20] }],
+    'gemini-4-argon': [{ from: Date.UTC(2027, 0, 12), price: [5, 0.2, 20] }],
+    'gemini-4-neon': [{ from: Date.UTC(2027, 0, 12), price: [3.75, 0.15, 15] }],
+    'gemini-4-hydrogen': [{ from: Date.UTC(2027, 0, 12), price: [1.875, 0.075, 7.5] }],
   },
 };
 
@@ -253,9 +258,13 @@ const COMPATIBLE_HOSTS: [host: string, source: PriceSource][] = [
   ['mistral.ai', 'mistral'],
   ['deepseek.com', 'deepseek'],
   ['x.ai', 'xai'],
+  ['grok.com', 'xai'],
   ['groq.com', 'groq'],
   ['z.ai', 'zai'],
   ['dashscope-intl.aliyuncs.com', 'qwen'],
+  // other regions have other prices
+  ['ap-southeast-1.maas.aliyuncs.com', 'qwen'],
+  ['ollama.com', 'ollama'],
   ['openai.com', 'openai'],
   ['anthropic.com', 'anthropic'],
   ['generativelanguage.googleapis.com', 'gemini'],
@@ -264,7 +273,8 @@ const COMPATIBLE_HOSTS: [host: string, source: PriceSource][] = [
 
 const OLLAMA_CLOUD_TAG = /[:-]cloud$/;
 
-const ANTHROPIC_CACHE_WRITE = 1.25;
+const CACHE_WRITE_FACTOR = 1.25;
+const OPENAI_PAID_WRITES = /^gpt-(?:5\.6|[6-9])/;
 
 const OPENROUTER_MODELS_URL = 'https://openrouter.ai/api/v1/models';
 const OPENROUTER_TTL_MS = 6 * 60 * 60_000;
@@ -274,12 +284,13 @@ let openrouterLoading: Promise<void> | undefined;
 
 export function estimateCost(entry: PricedModel, calls: AssistantUsageTotals[], webSearches = 0): number | null {
   if (!priceOf(entry, 0)) return null;
+  const paidWrites = entry.provider === 'anthropic' || OPENAI_PAID_WRITES.test(entry.model);
   let cost = webSearches * searchPrice(entry.provider, entry.model) * 1_000_000;
   for (const usage of calls) {
     const price = priceOf(entry, usage.promptTokens);
     if (!price) return null;
     const [input, cached, output, cacheWrite] = price;
-    const written = cacheWrite ?? (entry.provider === 'anthropic' ? input * ANTHROPIC_CACHE_WRITE : input);
+    const written = cacheWrite ?? (paidWrites ? input * CACHE_WRITE_FACTOR : input);
     const uncached = Math.max(0, usage.promptTokens - usage.cachedTokens - usage.cacheWriteTokens);
     cost += uncached * input + usage.cachedTokens * (cached ?? input) + usage.cacheWriteTokens * written + usage.completionTokens * output;
   }
@@ -298,7 +309,8 @@ export function warmPrices(entry: PricedModel): void {
       for (const entry of data.data ?? []) {
         const input = Number(entry.pricing?.prompt);
         const output = Number(entry.pricing?.completion);
-        if (!Number.isFinite(input) || !Number.isFinite(output)) continue;
+        // routers such as openrouter/auto publish -1, the price depends on the model they pick
+        if (!(input >= 0 && output >= 0)) continue;
         const cached = perMillion(entry.pricing?.input_cache_read);
         const cacheWrite = perMillion(entry.pricing?.input_cache_write);
         prices[entry.id] = [input * 1_000_000, cached ?? null, output * 1_000_000, ...(cacheWrite === undefined ? [] : [cacheWrite])] as Price;
@@ -313,7 +325,7 @@ function priceOf(entry: PricedModel, promptTokens: number): Price | undefined {
   if (entry.price) return [entry.price.input, entry.price.cachedInput, entry.price.output];
   const source = priceSource(entry);
   if (source === 'openrouter') return openrouterPrices?.prices[entry.model];
-  const price = source === 'ollama' ? ollamaCloudPrice(entry.model) : listPrice(source, entry.model, promptTokens);
+  const price = source === 'ollama' ? ollamaCloudPrice(entry) : listPrice(source, entry.model, promptTokens);
   return price && isOffPeak(source, entry.model) ? [price[0] / 2, price[1] === null ? null : price[1] / 2, price[2] / 2] : price;
 }
 
@@ -331,8 +343,8 @@ function listPrice(source: PriceSource, model: string, promptTokens: number): Pr
   return long && price && promptTokens > long.above ? long.price : price;
 }
 
-function ollamaCloudPrice(model: string): Price | undefined {
-  if (!OLLAMA_CLOUD_TAG.test(model)) return undefined;
+function ollamaCloudPrice({ provider, model }: PricedModel): Price | undefined {
+  if (provider === 'ollama' && !OLLAMA_CLOUD_TAG.test(model)) return undefined;
   const name = model.replace(OLLAMA_CLOUD_TAG, '');
   return PRICES.ollama?.[name] ?? PRICES.ollama?.[name.split(':')[0]];
 }
@@ -348,7 +360,7 @@ function isOffPeak(source: PriceSource, model: string): boolean {
 function searchPrice(provider: DBAssistantProvider, model: string): number {
   if (provider === 'anthropic' || provider === 'openai') return 0.01;
   // the free monthly allowance is not known here, every search counts
-  if (provider === 'gemini') return model.startsWith('gemini-2.') ? 0.035 : 0.014;
+  if (provider === 'gemini') return model.startsWith('gemini-2.5-flash-lite') ? 0.035 : 0.014;
   return 0;
 }
 
