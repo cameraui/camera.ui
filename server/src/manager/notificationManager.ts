@@ -390,7 +390,7 @@ export class NotificationManager {
           if (!target) return { pluginName: '', deviceId, ok: false, error: 'device not found' };
           if (!wanted(target.device)) {
             const error = (target.device.active ? held.get(target.device.ownerUserId) : undefined) ?? 'device off or muted';
-            return { pluginName: target.pluginName, deviceId, ok: false, error };
+            return { pluginName: target.pluginName, deviceId, ok: false, held: true, error };
           }
           if (inPage(target.device, target.proxy)) return { pluginName: target.pluginName, deviceId, ok: true };
           const [result] = await this.dispatchBatch(target.pluginName, target.proxy, [deviceId], pushFor(target.device));

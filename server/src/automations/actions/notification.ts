@@ -1,6 +1,7 @@
 import { Severity } from '@camera.ui/sdk';
 
 import { inject } from '../../container.js';
+import { pushRefusal } from '../../manager/pushRefusal.js';
 import { fetchBytes } from '../utilities/fetch-bytes.js';
 
 import type { Notification } from '@camera.ui/sdk';
@@ -32,11 +33,13 @@ export async function actionNotification(ctx: ActionContext, data: Record<string
   const targets = normaliseTargets(data.targets);
   const proxyServer = inject('proxy');
 
-  await proxyServer.notificationManager.notify({
+  const results = await proxyServer.notificationManager.notify({
     notification,
     source: { kind: 'automation', id: ctx.flowId },
     targets,
   });
+  const refusal = targets && pushRefusal(results);
+  if (refusal) ctx.logger.warn(`[automation:${ctx.flowName}] action-notification not delivered: ${refusal}`);
 }
 
 async function fetchThumbnail(ctx: ActionContext, data: Record<string, unknown>): Promise<Uint8Array | undefined> {

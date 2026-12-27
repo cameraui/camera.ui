@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 
 import { UsersService } from '../api/services/users.service.js';
 import { inject } from '../container.js';
+import { pushRefusal } from '../manager/pushRefusal.js';
 
 import type { Database } from '../api/database/index.js';
 import type { DBAssistantAttachment, DBAssistantSchedule, DBAssistantScheduleDelivery } from '../api/database/types.js';
@@ -201,8 +202,8 @@ export class AssistantScheduler {
       });
       if (!result.text.trim()) throw new Error('The model returned no text');
 
-      if (current.deliver !== 'thread') await this.push(current, result.text, result.image);
       if (current.deliver !== 'push') await this.storeThread(current, result.text, result.attachments);
+      if (current.deliver !== 'thread') await this.push(current, result.text, result.image);
 
       await this.setLastRun(current._id, { at: started, status: 'success' });
       this.logger.debug(`Assistant: scheduled prompt "${current.title}" ran in ${Date.now() - started}ms`);
@@ -222,7 +223,7 @@ export class AssistantScheduler {
     const targets = await manager.ownActiveDeviceIds(user._id, user.role);
     if (!targets.length) throw new Error('The user has no active notification devices');
 
-    await manager.notify({
+    const results = await manager.notify({
       notification: {
         title: schedule.title,
         body: pushBody(text, schedule.deliver === 'both'),
@@ -232,6 +233,8 @@ export class AssistantScheduler {
       source: { kind: 'system', id: 'assistant' },
       targets,
     });
+    const refusal = pushRefusal(results);
+    if (refusal) throw new Error(refusal);
   }
 
   private async storeThread(schedule: DBAssistantSchedule, text: string, attachments: Record<string, DBAssistantAttachment>): Promise<void> {

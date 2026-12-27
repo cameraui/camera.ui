@@ -27,6 +27,7 @@ import { UsersService } from '../api/services/users.service.js';
 import { decryptPassword, encryptPassword } from '../api/utils/encryption.js';
 import { inject, provide } from '../container.js';
 import { instanceLanguage } from '../i18n/index.js';
+import { pushRefusal } from '../manager/pushRefusal.js';
 import { DRAFT_SCHEMA, draftPrompt, toDraft } from './automation-draft.js';
 import { ALWAYS_EAGER, planRun, promote, toolTokens } from './budget.js';
 import { clearDiscoveryResults, estimateMessage, keepQuestion, keepSkills, PICTURE_TOKENS, trimToolResults } from './compaction.js';
@@ -375,7 +376,7 @@ export class AssistantManager {
       const manager = inject('proxy').notificationManager;
       const targets = await manager.ownActiveDeviceIds(user._id, user.role);
       if (!targets.length) throw new Error('The user has no active notification devices');
-      await manager.notify({
+      const results = await manager.notify({
         notification: {
           title: input.title,
           body: pushBody(input.text, input.thread),
@@ -385,6 +386,8 @@ export class AssistantManager {
         source: { kind: 'system', id: 'assistant' },
         targets,
       });
+      const refusal = pushRefusal(results);
+      if (refusal) this.logger.warn(`Assistant: the push "${input.title}" was not delivered: ${refusal}`);
     }
   }
 
