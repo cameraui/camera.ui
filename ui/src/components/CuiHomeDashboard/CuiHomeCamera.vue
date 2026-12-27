@@ -14,12 +14,11 @@
       flat-card
       :card-fit="pictureFit"
       :router-link="cameraPath"
-      :card-click-action="fullscreen ? 'none' : 'redirect'"
       :toolbar="false"
       :control="fullscreen"
       :subcontrol="fullscreen"
       :double-click-zoom="false"
-      :camera-name-overlay="fullscreen"
+      :camera-name-overlay="false"
       :bounding-box-overlay="false"
       :compact-notice="!fullscreen"
       detection-indicator-overlay

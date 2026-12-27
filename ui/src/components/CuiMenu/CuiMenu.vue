@@ -289,11 +289,11 @@ defineExpose({
   transition: opacity 0.2s;
 }
 
-.menu-rows :deep(.cui-button:is(:hover, :active, :focus-visible) ~ .divider),
-.menu-rows :deep(.group:has(+ .group .cui-button:is(:hover, :active, :focus-visible)) .divider),
-.menu-rows :deep(.group:has(.cui-button:is(:hover, :active, :focus-visible)) + .menu-footer::before),
-.menu-rows :deep(:has(> .group:last-child .cui-button:is(:hover, :active, :focus-visible)) + .menu-footer::before),
-.menu-rows :deep(.menu-footer:has(> .group:first-child .cui-button:is(:hover, :active, :focus-visible))::before) {
+.menu-rows :deep(.cui-button:not(:disabled):is(:hover, :active, :focus-visible) ~ .divider),
+.menu-rows :deep(.group:has(+ .group .cui-button:not(:disabled):is(:hover, :active, :focus-visible)) .divider),
+.menu-rows :deep(.group:has(.cui-button:not(:disabled):is(:hover, :active, :focus-visible)) + .menu-footer::before),
+.menu-rows :deep(:has(> .group:last-child .cui-button:not(:disabled):is(:hover, :active, :focus-visible)) + .menu-footer::before),
+.menu-rows :deep(.menu-footer:has(> .group:first-child .cui-button:not(:disabled):is(:hover, :active, :focus-visible))::before) {
   opacity: 0;
 }
 </style>

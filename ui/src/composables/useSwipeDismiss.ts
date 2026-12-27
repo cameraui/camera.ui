@@ -13,7 +13,7 @@ const DIM = 0.5;
 const INTERACTIVE = 'button, a, input, select, textarea, [role="button"], [role="slider"]';
 
 export interface SwipeDismissOptions {
-  enabled: () => boolean;
+  enabled: (event: TouchEvent) => boolean;
   onDismiss: () => void;
 }
 
@@ -33,10 +33,7 @@ export function useSwipeDismiss(gestureArea: MaybeRefOrGetter<HTMLElement | null
     const shrink = Math.min(offset.value / 600, 1) * 0.15;
     const dim = Math.min(offset.value / 400, 1) * DIM;
     return {
-      position: 'relative',
-      zIndex: 20,
       overflow: 'hidden',
-      background: 'var(--ground-background)',
       borderRadius: `${Math.min(offset.value / 4, CORNER_PX)}px`,
       boxShadow: `0 0 0 100vmax rgb(0 0 0 / ${dim})`,
       transform: `translateY(${offset.value}px) scale(${1 - shrink})`,
@@ -56,13 +53,21 @@ export function useSwipeDismiss(gestureArea: MaybeRefOrGetter<HTMLElement | null
     }, SETTLE_MS);
   }
 
+  function reset(): void {
+    clearTimeout(settleTimer);
+    start = undefined;
+    dragging.value = false;
+    settling.value = false;
+    offset.value = 0;
+  }
+
   useEventListener(
     gestureArea,
     'touchstart',
     (event: TouchEvent) => {
       const touch = event.touches[0];
       start = undefined;
-      if (event.touches.length !== 1 || !touch || !enabled()) return;
+      if (event.touches.length !== 1 || !touch || !enabled(event)) return;
       if ((event.target as Element).closest(INTERACTIVE)) return;
       start = { x: touch.clientX, y: touch.clientY };
       last = { y: touch.clientY, time: event.timeStamp };
@@ -121,6 +126,8 @@ export function useSwipeDismiss(gestureArea: MaybeRefOrGetter<HTMLElement | null
     clearTimeout(settleTimer);
     settleTimer = setTimeout(() => settle(0), 1000);
   });
+
+  watch(() => toValue(gestureArea), reset);
 
   tryOnScopeDispose(() => clearTimeout(settleTimer));
 

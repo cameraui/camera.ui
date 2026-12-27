@@ -55,8 +55,8 @@ const items = computed(() => {
   transition: opacity 0.2s;
 }
 
-.cui-list :deep(.cui-button:is(:hover, :active, :focus-visible) ~ .divider),
-.cui-list :deep(.group:has(+ .group .cui-button:is(:hover, :active, :focus-visible)) .divider) {
+.cui-list :deep(.cui-button:not(:disabled):is(:hover, :active, :focus-visible) ~ .divider),
+.cui-list :deep(.group:has(+ .group .cui-button:not(:disabled):is(:hover, :active, :focus-visible)) .divider) {
   opacity: 0;
 }
 </style>

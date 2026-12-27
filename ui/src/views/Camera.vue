@@ -3,6 +3,7 @@
     :class="{
       'pt-2': !phoneLayout,
       'px-2': !phoneLayout,
+      'relative z-20 bg-(--ground-background)': swipeBackStyle,
     }"
     :style="swipeBackStyle"
   >
@@ -47,7 +48,7 @@
             :flat-card="phoneLayout"
             :resizable="smBreakpoint"
             player-format
-            :control-microphone-button="!phoneLayout"
+            :control-microphone-button="!phoneLayout || cameraCardIsFullscreen"
             :toolbar-ask-button="assistantReady && !phoneLayout"
             :toolbar-timeline-button="cardTimeline"
             fullscreen-timeline
@@ -190,7 +191,7 @@
         }"
         :transparent="horizontalTimeline"
         :dark-mode="cameraCardIsFullscreen"
-        :overlay-class="cameraCardIsFullscreen ? 'timeline-overlay !z-0' : undefined"
+        :hide-overlay="cameraCardIsFullscreen"
         :trim-mode="!!trimMode"
         :trim-variant="trimMode"
         :export-available="true"

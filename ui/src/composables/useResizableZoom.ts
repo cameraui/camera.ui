@@ -5,10 +5,18 @@ const MAX_ZOOM = 5;
 const DOUBLE_TAP_DELAY = 300;
 const DOUBLE_TAP_DISTANCE = 50;
 
+export interface ScreenInsets {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
 export interface ZoomStage {
   width: number;
   height: number;
   covered: number;
+  insets: ScreenInsets;
 }
 
 export interface ResizableZoomOptions {
@@ -132,6 +140,19 @@ export function useResizableZoom(options: ResizableZoomOptions) {
     };
   });
 
+  const bleed = computed<ScreenInsets>(() => {
+    if (!fullscreen.value || zoom.value <= 1) return { top: 0, right: 0, bottom: 0, left: 0 };
+    const { insets } = fullscreen.value;
+    const overX = (baseWidth.value * zoom.value - widthAt(zoom.value)) / 2;
+    const overY = (baseHeight.value * zoom.value - heightAt(zoom.value)) / 2;
+    return {
+      top: Math.max(0, Math.min(insets.top, overY - pan.value.y)),
+      right: Math.max(0, Math.min(insets.right, overX + pan.value.x)),
+      bottom: Math.max(0, Math.min(insets.bottom, overY + pan.value.y)),
+      left: Math.max(0, Math.min(insets.left, overX - pan.value.x)),
+    };
+  });
+
   function heightAt(level: number): number {
     // the container grows a frame later, so the height comes from the model, not the DOM
     return Math.min(Math.max(baseHeight.value * level, frameHeight.value), maxHeight.value);
@@ -152,6 +173,12 @@ export function useResizableZoom(options: ResizableZoomOptions) {
     return Math.max(0, topAt(level) + heightAt(level) - (fullscreen.value.height - fullscreen.value.covered));
   }
 
+  function panRange(over: number, extra: number, before: number, after: number) {
+    // a picture too small to fill the screen moves towards its middle while it grows
+    const fill = before + after ? Math.min(1, (2 * over + extra) / (before + after)) : 0;
+    return { min: -over - extra + after * fill, max: over - before * fill };
+  }
+
   function constrain(value: { x: number; y: number }, level: number) {
     const width = widthAt(level);
     if (!width || !baseHeight.value || level <= 1) return { x: 0, y: 0 };
@@ -160,10 +187,13 @@ export function useResizableZoom(options: ResizableZoomOptions) {
     const pictureHeight = modelled ? baseHeight.value : measuredHeight.value;
     const maxX = Math.max(0, (pictureWidth * level - width) / 2);
     const maxY = Math.max(0, (pictureHeight * level - heightAt(level)) / 2);
-    const extraY = Math.min(coveredAt(level), pictureHeight * (level - 1));
+    const covered = coveredAt(level);
+    const insets = fullscreen.value?.insets;
+    const x = panRange(maxX, 0, insets?.left ?? 0, insets?.right ?? 0);
+    const y = panRange(maxY, Math.min(covered, pictureHeight * (level - 1)), insets?.top ?? 0, covered ? 0 : (insets?.bottom ?? 0));
     return {
-      x: Math.max(-maxX, Math.min(maxX, value.x)),
-      y: Math.max(-maxY - extraY, Math.min(maxY, value.y)),
+      x: Math.max(x.min, Math.min(x.max, value.x)),
+      y: Math.max(y.min, Math.min(y.max, value.y)),
     };
   }
 
@@ -457,6 +487,7 @@ export function useResizableZoom(options: ResizableZoomOptions) {
     baseWidth,
     baseHeight,
     covered: computed(() => coveredAt(zoom.value)),
+    bleed,
     containerStyle,
     contentStyle,
     minimapStyle,

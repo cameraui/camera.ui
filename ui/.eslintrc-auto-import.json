@@ -97,6 +97,7 @@
     "ResizableZoomOptions": true,
     "RouteRecordRaw": true,
     "STAGE_MAX_ZOOM": true,
+    "ScreenInsets": true,
     "SensorsSocketState": true,
     "ServerSocketState": true,
     "ShallowRef": true,
