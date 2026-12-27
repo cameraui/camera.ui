@@ -88,13 +88,13 @@
         <label class="cui-label">{{ t('automations.step.confidence') }}</label>
         <div class="flex items-center gap-3">
           <Slider
-            :model-value="data.confidenceThreshold * 100"
+            :model-value="(data.confidenceThreshold ?? 0) * 100"
             :min="0"
             :max="100"
             class="flex-1"
             @update:model-value="update('confidenceThreshold', (Number($event) || 0) / 100)"
           />
-          <span class="text-sm text-muted w-10 text-right">{{ Math.round(data.confidenceThreshold * 100) }}%</span>
+          <span class="text-sm text-muted w-10 text-right">{{ Math.round((data.confidenceThreshold ?? 0) * 100) }}%</span>
         </div>
       </div>
     </template>

@@ -2,7 +2,7 @@
   <div class="flex flex-col gap-4">
     <div class="flex flex-col field-gap">
       <label class="cui-label">{{ t('automation_actions.automation.mode') }}</label>
-      <Select :model-value="data.mode" :options="modes" option-label="label" option-value="value" class="w-full" @update:model-value="update('mode', $event)" />
+      <Select :model-value="mode" :options="modes" option-label="label" option-value="value" class="w-full" @update:model-value="update('mode', $event)" />
     </div>
 
     <div class="flex flex-col field-gap">
@@ -19,12 +19,12 @@
         class="w-full"
         @update:model-value="update('automationId', $event)"
       />
-      <Message v-if="data.mode === 'run'" severity="secondary" variant="simple" size="small" class="cui-input-hint">
+      <Message v-if="mode === 'run'" severity="secondary" variant="simple" size="small" class="cui-input-hint">
         {{ t('automation_actions.automation.target_hint') }}
       </Message>
     </div>
 
-    <template v-if="data.mode === 'run'">
+    <template v-if="mode === 'run'">
       <CuiToggleRow :label="t('automation_actions.automation.wait')" :hint="t('automation_actions.automation.wait_hint')">
         <ToggleSwitch :model-value="data.wait" @update:model-value="update('wait', $event)" />
       </CuiToggleRow>
@@ -74,18 +74,20 @@ const modes = [
   { label: t('automation_actions.automation.mode_disable'), value: 'disable' },
 ];
 
+const mode = computed(() => props.data.mode ?? 'run');
+
 const targetOptions = computed(() =>
   (automations.value ?? [])
     .filter((flow) => flow._id !== store.activeFlowId)
     .map((flow) => ({
       label: flow.name,
       value: flow._id,
-      disabled: props.data.mode === 'run' && !flow.nodes.some((node) => node.type === 'trigger-manual'),
+      disabled: mode.value === 'run' && !flow.nodes.some((node) => node.type === 'trigger-manual'),
     })),
 );
 
 function addInput() {
-  emit('update:data', { inputs: [...props.data.inputs, { key: '', value: '' }] });
+  emit('update:data', { inputs: [...(props.data.inputs ?? []), { key: '', value: '' }] });
 }
 
 function removeInput(index: number) {

@@ -116,7 +116,7 @@ export function getNodeSummary(data: AutomationNodeData | undefined, names: Node
     case 'action-assistant':
       return data.prompt ? data.prompt.slice(0, 40) : undefined;
     case 'action-http':
-      return data.url ? `${data.method} ${data.url}` : undefined;
+      return data.url ? `${data.method ?? 'GET'} ${data.url}` : undefined;
     case 'action-mqtt':
       return data.topic || undefined;
     case 'action-delay':
@@ -127,7 +127,7 @@ export function getNodeSummary(data: AutomationNodeData | undefined, names: Node
     }
     case 'action-automation':
       return joined(
-        t(`automation_actions.automation.mode_${data.mode}`),
+        t(`automation_actions.automation.mode_${data.mode ?? 'run'}`),
         data.automationId ? (names.automationName?.(data.automationId) ?? data.automationId) : undefined,
       );
     case 'action-plugin':

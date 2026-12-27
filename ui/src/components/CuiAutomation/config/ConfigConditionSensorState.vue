@@ -18,7 +18,7 @@
     <div v-if="conditions.length > 1" class="flex items-center gap-2">
       <span class="text-xs text-muted">{{ t('automation_conditions.sensor.logic') }}</span>
       <SelectButton
-        :model-value="data.logic"
+        :model-value="data.logic ?? 'AND'"
         :options="logicOptions"
         option-label="label"
         option-value="value"

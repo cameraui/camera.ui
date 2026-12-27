@@ -7,7 +7,7 @@
 
     <div class="flex flex-col field-gap">
       <label class="cui-label">{{ t('automation_actions.http.method') }}</label>
-      <Select :model-value="data.method" :options="methods" class="w-full" @update:model-value="update('method', $event)" />
+      <Select :model-value="data.method ?? 'GET'" :options="methods" class="w-full" @update:model-value="update('method', $event)" />
     </div>
 
     <div class="flex flex-col field-gap">

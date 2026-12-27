@@ -30,7 +30,7 @@ export function useNodeSummary(data: () => AutomationNodeData | undefined, type:
   }
 
   function sensorValue({ sensorId, sensorType, properties, value }: TriggerSensorData): string | undefined {
-    if (properties.length !== 1 || !value || value.includes('{{')) return undefined;
+    if (properties?.length !== 1 || typeof value !== 'string' || value.includes('{{')) return undefined;
     const [property] = properties;
     const spec = sensors.value.find((s) => s.id === sensorId)?.propertySpecs.value?.[property] ?? getSensorPropertySpec(sensorType, property);
     if (spec?.type === 'object') return undefined;

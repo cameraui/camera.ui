@@ -228,7 +228,7 @@ function producersFor(node: RawNode, specsOf?: SensorSpecsLookup): FlowVariable[
       break;
 
     case 'action-automation':
-      if (data.mode === 'run' && data.wait) add('{{automation.output}}', 'object', 'automation_variables.name.automation_output');
+      if ((data.mode ?? 'run') === 'run' && data.wait) add('{{automation.output}}', 'object', 'automation_variables.name.automation_output');
       break;
 
     case 'trigger-webhook':

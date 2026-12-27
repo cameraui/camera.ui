@@ -90,7 +90,7 @@ const propertyOptions = computed(() => {
   return getPropertiesForSensor(props.data.sensorType);
 });
 
-const valueProperty = computed(() => (props.data.properties.length === 1 ? props.data.properties[0] : ''));
+const valueProperty = computed(() => (props.data.properties?.length === 1 ? props.data.properties[0] : ''));
 
 function onSensorChange(value: unknown) {
   const sensor = sensorById(String(value ?? ''));

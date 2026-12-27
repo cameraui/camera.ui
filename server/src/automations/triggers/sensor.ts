@@ -12,7 +12,7 @@ type SensorChange = Omit<SensorPropertyChangedPayload, 'previousValue'> & { prev
 export function subscribeSensor(ctx: TriggerContext, flow: DBAutomation, triggerNode: DBAutomationNode): void {
   const sensorId = triggerNode.data.sensorId as string;
   const watchProperties = (triggerNode.data.properties as string[]) ?? [];
-  const value = typeof triggerNode.data.value === 'string' ? triggerNode.data.value.trim() : '';
+  const value = stringifyValue(triggerNode.data.value).trim();
   const forMs = positive(triggerNode.data.forMs);
   const throttleMs = positive(triggerNode.data.throttleMs);
 

@@ -66,13 +66,13 @@
       <label class="cui-label">{{ t('automations.step.confidence') }}</label>
       <div class="flex items-center gap-3">
         <Slider
-          :model-value="data.confidenceThreshold * 100"
+          :model-value="(data.confidenceThreshold ?? 0) * 100"
           :min="0"
           :max="100"
           class="flex-1"
           @update:model-value="update('confidenceThreshold', (Number($event) || 0) / 100)"
         />
-        <span class="text-sm text-muted w-10 text-right">{{ Math.round(data.confidenceThreshold * 100) }}%</span>
+        <span class="text-sm text-muted w-10 text-right">{{ Math.round((data.confidenceThreshold ?? 0) * 100) }}%</span>
       </div>
       <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ t('automation_triggers.detection.confidence_hint') }}</Message>
     </div>
@@ -165,7 +165,7 @@ const { sensors } = useAllSensors({ sensorIds: [] });
 const faceStore = useFaceStore();
 
 const simplePhase = computed(() => {
-  const phases = props.data.eventPhase;
+  const phases = props.data.eventPhase ?? [];
   return phases.length === 1 ? SIMPLE_PHASES.find((phase) => phase === phases[0]) : undefined;
 });
 const allPhases = ref(simplePhase.value === undefined);
@@ -190,7 +190,7 @@ const allKindOptions = detectionKindOptions(t);
 const audioLabelOptions = BASE_AUDIO_LABELS.map((label) => ({ label: t(audioLabelKey(label)), value: label as string }));
 
 const kinds = computed(() => {
-  const listed = props.data.detectionLabels;
+  const listed = props.data.detectionLabels ?? [];
   const implied = Object.entries(KIND_FILTERS)
     .filter(([kind, field]) => !listed.includes(kind) && (props.data[field]?.length ?? 0) > 0)
     .map(([kind]) => kind);
