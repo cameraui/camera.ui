@@ -1328,6 +1328,14 @@
             </Field>
           </div>
 
+          <PushSensors
+            v-if="cameraForm.notificationSettings?.enabled ?? true"
+            :model-value="cameraForm.notificationSettings?.tiles ?? null"
+            :camera-id="cameraForm._id"
+            :loading="isLoading"
+            @update:model-value="(tiles) => updateNotificationSettings({ tiles })"
+          />
+
           <template v-if="cameraForm.notificationSettings?.enabled ?? true">
             <Field v-slot="{ errors }" :model-value="cameraForm.notificationSettings?.audio" name="notificationSettings.audio" as="div" class="flex flex-col field-gap">
               <label for="notificationSettings.audio" class="cui-label">{{ $t('camera_settings.notification.sounds') }}</label>

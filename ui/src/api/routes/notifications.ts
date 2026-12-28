@@ -1,5 +1,6 @@
 import { isAxiosError } from 'axios';
 
+import { dataOrNull } from '@/api/errors.js';
 import { i18n } from '@/i18n/index.js';
 import { axiosInstance as api } from '..';
 
@@ -11,6 +12,7 @@ import type {
   NotificationMuteScope,
   NotificationMuteState,
   NotificationPage,
+  NotificationTileChoices,
   NotifierDeviceWithSource,
   ResolvedNotification,
   SourcesListing,
@@ -66,6 +68,10 @@ export async function getNotificationMuteFn({ signal }: { signal: AbortSignal })
     if (isAxiosError(error) && error.response?.status === 404) return { everyone: false, user: false, cameras: [] };
     throw error;
   }
+}
+
+export async function getNotificationTileChoicesFn({ cameraId, signal }: { cameraId: string; signal: AbortSignal }): Promise<NotificationTileChoices | null> {
+  return dataOrNull<NotificationTileChoices>(api.get('/notifications/tiles/choices', { params: { cameraId }, signal }));
 }
 
 export async function listNotifierDevicesFn({ signal }: { signal: AbortSignal }): Promise<NotifierDeviceWithSource[]> {
@@ -152,6 +158,7 @@ export class NotificationsQuery {
   private queryActivator = ref<{ name: MethodKeys<NotificationsQuery>; enabled: boolean }[]>([
     { name: 'getSettingsQuery', enabled: true },
     { name: 'getMuteQuery', enabled: true },
+    { name: 'getTileChoicesQuery', enabled: true },
     { name: 'listDevicesQuery', enabled: true },
     { name: 'listSourcesQuery', enabled: true },
     { name: 'getHistoryQuery', enabled: true },
@@ -215,6 +222,14 @@ export class NotificationsQuery {
       queryKey: ['notifications', 'mute'],
       queryFn: ({ signal }) => getNotificationMuteFn({ signal }),
       enabled: () => this.queryActivator.value.some((q) => q.name === 'getMuteQuery' && q.enabled),
+    });
+  }
+
+  public getTileChoicesQuery(cameraId: () => string) {
+    return useQueryEnhanced({
+      queryKey: ['notifications', 'tileChoices', cameraId],
+      queryFn: ({ signal }) => getNotificationTileChoicesFn({ cameraId: cameraId(), signal }),
+      enabled: () => this.queryActivator.value.some((q) => q.name === 'getTileChoicesQuery' && q.enabled),
     });
   }
 

@@ -796,6 +796,7 @@ declare module 'vue' {
     ProcessHistoryChart: typeof import('./../components/CuiDialog/templates/ProcessHistory/ProcessHistoryChart.vue')['default']
     ProgressBar: typeof import('openvue/progressbar')['default']
     ProgressSpinner: typeof import('openvue/progressspinner')['default']
+    PushSensors: typeof import('./../components/CuiCameraDrawer/component/tabs/Settings/PushSensors.vue')['default']
     RecentEventsFilter: typeof import('./../components/CuiDialog/templates/RecentEventsFilter/RecentEventsFilter.vue')['default']
     RecordingCard: typeof import('./../components/CuiRecordings/RecordingCard.vue')['default']
     RecordingLocks: typeof import('./../components/CuiDialog/templates/RecordingLocks/RecordingLocks.vue')['default']

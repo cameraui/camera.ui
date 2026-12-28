@@ -48,6 +48,11 @@ export interface StreamAddressesProps {
   addresses: StreamAddress[];
 }
 
+export interface PushSensorsProps {
+  cameraId: string;
+  loading: boolean;
+}
+
 export interface CameraOptionsSegment {
   name: string;
   labelKey: InterfaceKey;
