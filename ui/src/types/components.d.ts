@@ -393,6 +393,7 @@ declare module 'vue' {
     CuiSirenTileCard: typeof import('./../components/CuiSensorTile/alarm/CuiSirenTileCard.vue')['default']
     CuiSirenTileLarge: typeof import('./../components/CuiSensorTile/alarm/CuiSirenTileLarge.vue')['default']
     CuiSirenTileWidget: typeof import('./../components/CuiSensorTile/alarm/CuiSirenTileWidget.vue')['default']
+    CuiSortList: typeof import('./../components/CuiSortList/CuiSortList.vue')['default']
     CuiSoundScene: typeof import('./../components/CuiSensorTile/media/CuiSoundScene.vue')['default']
     CuiSpeedDial: typeof import('./../components/CuiSpeedDial/CuiSpeedDial.vue')['default']
     CuiSubNavbar: typeof import('./../components/CuiSubNavbar/CuiSubNavbar.vue')['default']
