@@ -8,7 +8,7 @@
       </template>
     </Button>
 
-    <Teleport to="body">
+    <Teleport :to="overlayRoot()">
       <Transition name="fade">
         <Button
           v-if="isActionVisible"
@@ -24,6 +24,8 @@
 </template>
 
 <script setup lang="ts">
+import { overlayRoot } from '@/common/appRoot.js';
+
 import type { HTMLAttributes } from 'vue';
 import type { CuiActionButtonEmits, CuiActionButtonProps } from './types.js';
 

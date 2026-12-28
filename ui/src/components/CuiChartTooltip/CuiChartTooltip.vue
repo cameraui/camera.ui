@@ -1,5 +1,5 @@
 <template>
-  <Teleport to="body">
+  <Teleport :to="overlayRoot()">
     <div v-if="anchor" ref="tip" class="cui-chart-tooltip" role="tooltip">
       <div v-if="title" class="cui-chart-tooltip-title">{{ title }}</div>
       <div v-for="(row, index) in rows" :key="index" class="cui-chart-tooltip-row">
@@ -11,6 +11,8 @@
 </template>
 
 <script setup lang="ts">
+import { overlayRoot } from '@/common/appRoot.js';
+
 import type { ChartTooltipAnchor, CuiChartTooltipProps } from './types.js';
 
 const props = defineProps<CuiChartTooltipProps>();

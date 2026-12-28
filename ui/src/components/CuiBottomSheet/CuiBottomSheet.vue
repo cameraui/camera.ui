@@ -1,5 +1,5 @@
 <template>
-  <Teleport to="body">
+  <Teleport :to="overlayRoot()">
     <Transition name="cui-bottom-sheet-backdrop" @after-leave="unstack">
       <div
         v-if="modelValue && isFirstSheet"
@@ -57,6 +57,7 @@
 <script setup lang="ts">
 import { ZIndex } from '@openuxkit/utils/zindex';
 
+import { overlayRoot } from '@/common/appRoot.js';
 import { sheetOutline } from '@/common/sheetOutline.js';
 import { randomLetter } from '@/common/utils.js';
 
