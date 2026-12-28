@@ -114,7 +114,7 @@
   },
   "devDependencies": {
     "@openvue/auto-import-resolver": "^1.2.0",
-    "@stylistic/eslint-plugin": "5.10.0",
+    "@stylistic/eslint-plugin": "6.1.0",
     "@tailwindcss/node": "^4.3.5",
     "@tailwindcss/vite": "^4.3.5",
     "@tsconfig/node24": "^24.0.6",
