@@ -10,6 +10,6 @@ export interface RecordOnRequestChoice {
   lockDays: number;
 }
 
-export const RECORD_MINUTES = [0, 5, 10, 15, 30, 60, 120];
-export const DEFAULT_RECORD_MINUTES = 10;
+export const RECORD_MINUTES = [0, 1, 2, 5, 10, 15, 30, 60, 120];
+export const DEFAULT_RECORD_MINUTES = 2;
 export const DEFAULT_LOCK_DAYS = 1;

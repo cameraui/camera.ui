@@ -260,7 +260,7 @@ export const AUTOMATION_CATALOG: CatalogNode[] = [
     description: 'Makes a camera record chosen qualities for a while, also those it does not record otherwise. The camera must have recording on.',
     fields: [
       { name: 'cameraId', type: 'string', required: true, description: 'Camera id' },
-      { name: 'minutes', type: '{high?: number, mid?: number, low?: number}', required: true, description: 'Minutes per quality, e.g. {"high":10,"low":5}' },
+      { name: 'minutes', type: '{high?: number, mid?: number, low?: number}', required: true, description: 'Minutes per quality, e.g. {"high":2,"low":2}' },
       { name: 'lock', type: 'boolean', description: 'true keeps the recording past the retention' },
       { name: 'lockDays', type: 'number', description: 'Days the lock holds, 0 until it is lifted' },
     ],
