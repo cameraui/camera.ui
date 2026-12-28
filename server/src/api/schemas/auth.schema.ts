@@ -56,12 +56,19 @@ export const createApiTokenSchema = zod
   })
   .strict();
 
+export const pushTokenSchema = zod
+  .object({
+    current: zod.string().max(200).optional(),
+  })
+  .strict();
+
 export const apiTokenParamsSchema = zod.object({
   id: zod.string(),
 });
 
 export type RefreshTokenInput = zod.output<typeof refreshTokenSchema>;
 export type CreateApiTokenInput = zod.output<typeof createApiTokenSchema>;
+export type PushTokenInput = zod.output<typeof pushTokenSchema>;
 export type ApiTokenParamsInput = zod.output<typeof apiTokenParamsSchema>;
 export type Verify2FAInput = zod.output<typeof verify2FASchema>;
 export type Setup2FAInput = zod.output<typeof setup2FASchema>;

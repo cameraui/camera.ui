@@ -67,7 +67,7 @@ export class RtspAccess {
 
   private allows(tokenId: string, stream: string): boolean {
     const token = this.authService.findById(tokenId);
-    if (!token || token.stream_scope || token.user_id.startsWith(SHARE_USER_PREFIX)) return false;
+    if (!token || token.scope || token.stream_scope || token.user_id.startsWith(SHARE_USER_PREFIX)) return false;
     if (token.type !== 'api' && token.refresh_token_expires_at < Date.now()) return false;
 
     const user = this.usersService.findById(token.user_id);

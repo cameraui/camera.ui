@@ -34,6 +34,7 @@ import type {
   RegenerateBackupCodesInput,
   Setup2FAInput,
   Verify2FAInput,
+  PushTokenInput,
 } from '../schemas/auth.schema.js';
 import type {
   BulkDeleteAutomationsInput,
@@ -136,6 +137,8 @@ export interface DBTokenDevice {
 
 export type DBTokenType = 'session' | 'api';
 
+export type DBTokenScope = 'push';
+
 export interface DBToken {
   readonly id: string;
   user_id: string;
@@ -148,6 +151,8 @@ export interface DBToken {
   parent_token_id?: string;
   stream_scope?: string;
   type?: DBTokenType;
+  scope?: DBTokenScope;
+  session_id?: string;
   name?: string;
   previous_access_token?: string;
   previous_refresh_token?: string;
@@ -159,6 +164,7 @@ export interface DBToken {
 }
 
 export const API_TOKEN_PREFIX = 'cui_';
+export const PUSH_TOKEN_PREFIX = 'cup_';
 export const SHARE_USER_PREFIX = 'share_';
 export const OAUTH_ACCESS_PREFIX = 'cuo_';
 export const OAUTH_REFRESH_PREFIX = 'cur_';
@@ -443,6 +449,10 @@ export interface AuthParamsRequest {
 
 export interface ApiTokenCreateRequest {
   Body: { name: string };
+}
+
+export interface PushTokenRequest {
+  Body: PushTokenInput;
 }
 
 export interface AuthLoginRequest {

@@ -9,7 +9,7 @@ import { streamTokenMatches } from '../../utils/utils.js';
 import { AuthService } from '../services/auth.service.js';
 import { MCP_RESOURCE_PATH, OAuthService, requestIssuer } from '../services/oauth.service.js';
 import { UsersService } from '../services/users.service.js';
-import { API_TOKEN_PREFIX, OAUTH_ACCESS_PREFIX, OAUTH_SCOPE } from '../types/index.js';
+import { API_TOKEN_PREFIX, OAUTH_ACCESS_PREFIX, OAUTH_SCOPE, PUSH_TOKEN_PREFIX } from '../types/index.js';
 import { AttemptLimiter, clientNetwork } from '../utils/attempt-limiter.js';
 import { isInternalCall } from '../utils/internal-call.js';
 import { isManagedDevice } from '../utils/managed-device.js';
@@ -211,6 +211,18 @@ export async function validJWTNeeded(req: FastifyRequest<AuthLoginRequest>, repl
     req.locals = { user, authKind: 'api', token: dbToken };
     authService.bumpLastSeen(dbToken.id, req.ip);
 
+    return {} as FastifyReply;
+  }
+
+  if (accessToken.startsWith(PUSH_TOKEN_PREFIX)) {
+    const allowed = req.headers.authorization !== undefined && req.routeOptions.config.pushToken === true;
+    const dbToken = allowed ? authService.findPushToken(accessToken) : undefined;
+    const user = dbToken && userService.findById(dbToken.user_id);
+    if (!user) {
+      return unauthorized(req, reply, 'Token revoked');
+    }
+
+    req.locals = { user, authKind: 'push', token: dbToken };
     return {} as FastifyReply;
   }
 

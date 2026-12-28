@@ -17,6 +17,7 @@ import type { LoginUserInput } from '../schemas/users.schema.js';
 import type {
   ApiTokenCreatedResponse,
   ApiTokenCreateRequest,
+  PushTokenRequest,
   ApiTokenInfo,
   Auth2FADisableRequest,
   Auth2FAEnableRequest,
@@ -624,12 +625,21 @@ export class AuthController {
     }
   }
 
+  public async ensurePushToken(req: FastifyRequest<AuthLoginRequest & PushTokenRequest>, reply: FastifyReply): Promise<FastifyReply> {
+    try {
+      const token = await this.service.ensurePushToken(req.locals.token!, req.body.current, req.ip);
+      return reply.code(200).send({ token });
+    } catch (error: any) {
+      return reply.code(500).send({ statusCode: 500, message: error.message });
+    }
+  }
+
   public async deleteApiToken(req: FastifyRequest<AuthLoginRequest & AuthParamsRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
       const requester = req.locals.user!;
       const target = this.service.findById(req.params.id);
 
-      if (target?.type !== 'api') {
+      if (target?.type !== 'api' || target.scope) {
         return reply.code(404).send({ statusCode: 404, message: 'Token not found' });
       }
 

@@ -3,10 +3,11 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID }
 
 import { inject, tryInject } from '../../container.js';
 import { tokenIndex } from '../database/tokenIndex.js';
-import { API_TOKEN_PREFIX, TOKEN_LIFETIME } from '../types/index.js';
+import { isExpiredToken } from '../database/tokenSweep.js';
+import { API_TOKEN_PREFIX, PUSH_TOKEN_PREFIX, TOKEN_LIFETIME } from '../types/index.js';
 
 import type { Database } from '../database/index.js';
-import type { ClientKind, DBToken, DBTokenDevice } from '../types/index.js';
+import type { ClientKind, DBToken, DBTokenDevice, DBTokenScope } from '../types/index.js';
 
 const MAX_USER_AGENT_LENGTH = 512;
 
@@ -35,7 +36,7 @@ export class AuthService {
   }
 
   public listApiTokensByUserId(userId: string): DBToken[] {
-    return this.listTokensByUserId(userId).filter((t) => t.type === 'api');
+    return this.listTokensByUserId(userId).filter((t) => t.type === 'api' && !t.scope);
   }
 
   public findById(id: string): DBToken | undefined {
@@ -44,6 +45,13 @@ export class AuthService {
 
   public findByAccessToken(access_token: string): DBToken | undefined {
     return this.rowsWith(access_token).find((t) => holds(t, t.access_token, access_token));
+  }
+
+  public findPushToken(access_token: string): DBToken | undefined {
+    const token = this.rowsWith(access_token, 'push').find((t) => holds(t, t.access_token, access_token));
+    const session = token?.session_id ? this.findById(token.session_id) : undefined;
+    // it lives as long as the sign-in on that phone
+    return session && !isExpiredToken(session) ? token : undefined;
   }
 
   public findByRefreshToken(refresh_token: string): DBToken | undefined {
@@ -132,15 +140,17 @@ export class AuthService {
   }
 
   public async revoke(tokens: DBToken[]): Promise<void> {
-    await Promise.all(tokens.map((t) => this.invalidateById(t.id)));
-    const ids = tokens.map((t) => t.id);
+    const sessions = new Set(tokens.map((t) => t.id));
+    const bound = this.listTokens().filter((t) => t.session_id && sessions.has(t.session_id));
+    const ids = [...tokens, ...bound].map((t) => t.id);
+    await Promise.all(ids.map((id) => this.invalidateById(id)));
     tryInject('socketService')?.disconnectTokens(ids);
     tryInject('relayRegistry')?.closeTokens(ids);
   }
 
   public async revokeUsers(userIds: string[], { apiTokens = false }: { apiTokens?: boolean } = {}): Promise<void> {
     const users = new Set(userIds);
-    const tokens = this.listTokens().filter((t) => users.has(t.user_id) && (apiTokens || t.type !== 'api'));
+    const tokens = this.listTokens().filter((t) => users.has(t.user_id) && (apiTokens || t.type !== 'api' || t.scope));
     await Promise.all(tokens.map((t) => this.invalidateById(t.id)));
     tryInject('socketService')?.disconnectOrphans([...users]);
     tryInject('relayRegistry')?.closeOrphans([...users], (id) => this.findById(id) !== undefined);
@@ -234,6 +244,21 @@ export class AuthService {
     };
   }
 
+  public async ensurePushToken(session: DBToken, current: string | undefined, ip: string): Promise<string> {
+    const known = current ? this.findPushToken(current) : undefined;
+    if (current && known?.session_id === session.id) return current;
+
+    const token: DBToken = {
+      ...this.createApiToken({ userId: session.user_id, name: session.device.name, ip }),
+      access_token: `${PUSH_TOKEN_PREFIX}${randomBytes(32).toString('base64url')}`,
+      scope: 'push',
+      session_id: session.id,
+    };
+    await this.revoke(this.listTokens().filter((t) => t.session_id === session.id));
+    await this.insert(token);
+    return token.access_token;
+  }
+
   public async rotate(oldToken: DBToken, newAccessToken: string, presentedRefreshToken: string): Promise<{ token: DBToken; pair: TokenPair } | undefined> {
     const now = Date.now();
     const window = oldToken.persistent ? TOKEN_LIFETIME.REFRESH_PERSISTENT_MS : TOKEN_LIFETIME.REFRESH_NON_PERSISTENT_MS;
@@ -272,9 +297,9 @@ export class AuthService {
     return token;
   }
 
-  private rowsWith(token: string): DBToken[] {
+  private rowsWith(token: string, scope?: DBTokenScope): DBToken[] {
     const index = tokenIndex(this.dbs.tokensDB);
-    return [...index.rows(hashToken(token)), ...index.rows(token)];
+    return [...index.rows(hashToken(token)), ...index.rows(token)].filter((row) => row.scope === scope);
   }
 
   private markPairUsed(token: DBToken): void {

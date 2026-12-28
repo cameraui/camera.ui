@@ -8,7 +8,7 @@ import { createSourceName } from '../../utils/camera.js';
 import { AuthService } from '../services/auth.service.js';
 import { UsersService } from '../services/users.service.js';
 import { WorkersService } from '../services/workers.service.js';
-import { SHARE_USER_PREFIX } from '../types/index.js';
+import { PUSH_TOKEN_PREFIX, SHARE_USER_PREFIX } from '../types/index.js';
 import { liveRefusal, streamDenial } from '../utils/live-access.js';
 import { mustSetPassword } from '../utils/utils.js';
 import { Go2rtcSender } from './go2rtcSender.js';
@@ -57,6 +57,8 @@ interface Relay {
 }
 
 const GO2RTC_VIEWER_MESSAGES = new Set(['mse', 'mse/stop', 'mp4', 'hls', 'mjpeg', 'webcodecs', 'webrtc/offer', 'webrtc/candidate', 'talkback']);
+// a push only watches
+const GO2RTC_PUSH_MESSAGES = new Set(['mse', 'mse/stop']);
 
 const HEARTBEAT_MS = 30_000;
 // 60 to 90 s of silence, above the 45 s after which the browser drops a silent connection itself
@@ -329,7 +331,7 @@ class WebSocketProxy {
       const url = new URL(request.url!, `http://${request.headers.host}`);
       const token = url.searchParams.get('token') ?? bearerToken(request.headers.authorization);
 
-      const resolved = this.authService.resolveAccessToken(token);
+      const resolved = this.authService.resolveAccessToken(token) ?? this.resolvePushToken(token);
       if (!resolved) {
         this.reject(request, socket, head, 4401, 'unauthorized: unknown token');
         return;
@@ -355,16 +357,17 @@ class WebSocketProxy {
       let natsCreds: AuthConfig = this.proxy.auth.server;
       let firewallConnId: string | null = null;
       let firewallUserId: string | undefined;
-      let go2rtcViewer = false;
+      let go2rtcMessages: ReadonlySet<string> | undefined;
       let privileged = false;
       let src: string | undefined;
       let owner: string | undefined;
 
       if (this.target === 'go2rtc') {
         src = url.searchParams.get('src') ?? '';
-        go2rtcViewer = this.isGo2rtcViewer(dbToken);
-        privileged = !go2rtcViewer;
-        const denied = this.go2rtcSrcDenial(dbToken, src, go2rtcViewer);
+        const viewer = this.isGo2rtcViewer(dbToken);
+        if (viewer) go2rtcMessages = dbToken.scope === 'push' ? GO2RTC_PUSH_MESSAGES : GO2RTC_VIEWER_MESSAGES;
+        privileged = !viewer;
+        const denied = this.go2rtcSrcDenial(dbToken, src, viewer);
         if (denied) {
           this.reject(request, socket, head, 4403, denied);
           return;
@@ -481,7 +484,7 @@ class WebSocketProxy {
         clientWs.once('close', () => this.relays.remove(relay));
         serverWs.off('message', hold);
         const framed = remote && wantsFrameDeflate(request, url) && !clientWs.extensions.includes('permessage-deflate');
-        this.proxyWebSockets(clientWs, serverWs, natsCreds, firewallConnId, firewallUserId, go2rtcViewer, turnRelay, early, framed ? new FrameDeflater() : undefined);
+        this.proxyWebSockets(clientWs, serverWs, natsCreds, firewallConnId, firewallUserId, go2rtcMessages, turnRelay, early, framed ? new FrameDeflater() : undefined);
       });
 
       // handleUpgrade calls back synchronously or never, never means the client left
@@ -500,7 +503,7 @@ class WebSocketProxy {
     natsCreds: AuthConfig,
     firewallConnId: string | null,
     firewallUserId: string | undefined,
-    go2rtcViewer: boolean,
+    go2rtcMessages: ReadonlySet<string> | undefined,
     turnRelay: TurnRelay | undefined,
     early: [RawData, boolean][],
     deflater?: FrameDeflater,
@@ -556,8 +559,8 @@ class WebSocketProxy {
 
         if (this.target === 'go2rtc' && !isBinary && this.answerAppPing(client, data)) return;
 
-        if (go2rtcViewer && !isBinary) {
-          const message = this.viewerMessage(data);
+        if (go2rtcMessages && !isBinary) {
+          const message = this.viewerMessage(data, go2rtcMessages);
           if (!message) {
             this.warnThrottled('viewer', 'Proxy closed go2rtc viewer connection (4403): message type not allowed');
             server.close(1000);
@@ -869,8 +872,13 @@ class WebSocketProxy {
     return role === 'admin' || role === 'master';
   }
 
+  private resolvePushToken(token: string): { token: DBToken; via: 'current' } | undefined {
+    const found = this.target === 'go2rtc' && token.startsWith(PUSH_TOKEN_PREFIX) ? this.authService.findPushToken(token) : undefined;
+    return found && { token: found, via: 'current' };
+  }
+
   private isGo2rtcViewer(dbToken: DBToken): boolean {
-    return Boolean(dbToken.stream_scope) || dbToken.user_id.startsWith(SHARE_USER_PREFIX) || !this.isAdmin(dbToken.user_id);
+    return Boolean(dbToken.scope) || Boolean(dbToken.stream_scope) || dbToken.user_id.startsWith(SHARE_USER_PREFIX) || !this.isAdmin(dbToken.user_id);
   }
 
   private go2rtcSrcDenial(dbToken: DBToken, src: string, viewer: boolean): string | undefined {
@@ -893,14 +901,14 @@ class WebSocketProxy {
     return Math.max(others, inject('go2rtcState').countConsumersByTag(dbToken.user_id) - 1);
   }
 
-  private viewerMessage(data: RawData): Go2rtcMessage | undefined {
+  private viewerMessage(data: RawData, allowed: ReadonlySet<string>): Go2rtcMessage | undefined {
     let message: { type?: unknown; value?: unknown } | null;
     try {
       message = JSON.parse(this.extractMessage(data));
     } catch {
       return undefined;
     }
-    if (typeof message?.type !== 'string' || !GO2RTC_VIEWER_MESSAGES.has(message.type)) {
+    if (typeof message?.type !== 'string' || !allowed.has(message.type)) {
       return undefined;
     }
     return { type: message.type, value: message.value };

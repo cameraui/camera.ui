@@ -137,6 +137,7 @@ export const ServerRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/endpoints',
     method: 'GET',
+    config: { pushToken: true },
     onRequest: [validJWTNeeded],
     handler: serverController.getEndpoints.bind(serverController),
     schema: {

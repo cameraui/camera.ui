@@ -9,6 +9,7 @@ import {
   enable2FASchema,
   setup2FASchema,
   oauthTokenSchema,
+  pushTokenSchema,
   refreshTokenSchema,
   regenerateBackupCodesSchema,
   sessionParamsSchema,
@@ -114,6 +115,18 @@ export const AuthRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
       tags: ['Auth'],
       summary: 'Create a long-lived API token (plain token is returned once)',
       body: createApiTokenSchema,
+    },
+  });
+
+  app.withTypeProvider<ZodTypeProvider>().route({
+    url: '/push-token',
+    method: 'POST',
+    onRequest: [validJWTNeeded, onlySessionCanDoThisAction],
+    handler: authController.ensurePushToken.bind(authController),
+    schema: {
+      tags: ['Auth'],
+      summary: 'Get the token the notifications of this device use to show and switch sensors',
+      body: pushTokenSchema,
     },
   });
 
