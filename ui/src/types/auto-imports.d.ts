@@ -428,6 +428,7 @@ declare global {
   const useResizableZoom: typeof import('../composables/useResizableZoom').useResizableZoom
   const useResizeObserver: typeof import('@vueuse/core').useResizeObserver
   const useRestingValue: typeof import('../composables/useRestingValue').useRestingValue
+  const useReturnPlace: typeof import('../composables/useReturnPlace').useReturnPlace
   const useRoute: typeof import('vue-router').useRoute
   const useRouteMeta: typeof import('../composables/useRouteMeta').useRouteMeta
   const useRouter: typeof import('vue-router').useRouter
@@ -1137,6 +1138,7 @@ declare module 'vue' {
     readonly useResizableZoom: UnwrapRef<typeof import('../composables/useResizableZoom')['useResizableZoom']>
     readonly useResizeObserver: UnwrapRef<typeof import('@vueuse/core')['useResizeObserver']>
     readonly useRestingValue: UnwrapRef<typeof import('../composables/useRestingValue')['useRestingValue']>
+    readonly useReturnPlace: UnwrapRef<typeof import('../composables/useReturnPlace')['useReturnPlace']>
     readonly useRoute: UnwrapRef<typeof import('vue-router')['useRoute']>
     readonly useRouteMeta: UnwrapRef<typeof import('../composables/useRouteMeta')['useRouteMeta']>
     readonly useRouter: UnwrapRef<typeof import('vue-router')['useRouter']>

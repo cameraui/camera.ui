@@ -58,6 +58,7 @@ import PluginsIconActive from '~icons/tabler/puzzle-filled';
 
 import { runtimeBase } from '@/common/base.js';
 import { attemptChunkReload } from '@/common/chunkReload.js';
+import { isCameraPage } from '@/common/entryMenu.js';
 import { dropParkedPage, holdPageAt, isPageHeld, pageScrollY, settlePage } from '@/common/pageScroll.js';
 import { noteReload } from '@/common/reloadReason.js';
 import { animateSwipeBack, takeSwipeBack } from '@/common/swipeBack.js';
@@ -1511,6 +1512,7 @@ const RETURN_PATH_KEY = 'cui-return-path';
 const scrollPositions = new Map<string, number>();
 
 function returnsToParent(to: string, from: string): boolean {
+  if (isCameraPage(from)) return to === useRouterStore().cameraOpener;
   if (from.startsWith(`${to}/`)) return true;
   const toInfo = getTransitionInfo(to);
   const fromInfo = getTransitionInfo(from);
@@ -1735,9 +1737,10 @@ function isDynamicImportError(error: unknown): boolean {
   );
 }
 
-router.afterEach(() => {
+router.afterEach((to) => {
   const routerStore = useRouterStore();
   routerStore.routerLoading = false;
+  if (isCameraPage(to.path)) routerStore.cameraOpened(router.options.history.state.back);
 
   const connection = useConnection();
   if (connection.bannerMode.value === null) adoptUpdateIfPending();

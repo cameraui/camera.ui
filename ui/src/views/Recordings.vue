@@ -115,8 +115,10 @@
             :load-more="gridLoadMore"
             :item-key="itemKey"
             :scroll-start="scrollStart"
+            :return-top="returnTop"
             class="flex-1 min-h-0"
             :style="{ '--cui-scroll-end': 'calc(var(--cui-bottom-gap) - 8px)' }"
+            @vue:mounted="returnTop = undefined"
           >
             <template #item="{ item }">
               <EpisodeCard
@@ -479,6 +481,8 @@ const episodesWanted = computed(() => {
 });
 
 registerScrollToTop(() => gridRef.value?.scrollToTop());
+
+const returnTop = ref(useReturnPlace(() => gridRef.value?.scrollY));
 
 const {
   events,

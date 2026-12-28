@@ -172,6 +172,7 @@ let gsInstance: GridStack | null = null;
 let afterInit: (() => void) | undefined;
 let rebuildPending = false;
 let gridScrollTop = 0;
+let returnTop = useReturnPlace(() => (expandedIdx.value === undefined ? viewRef.value?.scrollTop : gridScrollTop));
 
 const resizingIdx = ref<number>();
 const resizeSize = ref({ w: 0, h: 0 });
@@ -406,6 +407,10 @@ function initGrid(): void {
   requestAnimationFrame(() => gsInstance?.setAnimation(true));
 
   if (mode === 'edit') emitLayout();
+  if (returnTop && viewRef.value && visibleCards.value.length) {
+    viewRef.value.scrollTop = returnTop;
+    returnTop = undefined;
+  }
   const run = afterInit;
   afterInit = undefined;
   run?.();
@@ -702,6 +707,7 @@ defineExpose({
 .view-container {
   width: 100%;
   height: 100%;
+  overflow-anchor: none;
   transition: padding 0.2s ease-in-out;
 }
 

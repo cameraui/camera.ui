@@ -367,9 +367,9 @@
                 </div>
               </div>
 
-              <div v-if="playbackNotice" class="absolute inset-0 z-3 pointer-events-none overflow-hidden">
-                <div class="w-full h-full blur-xs">
-                  <CuiCameraSnapshot v-if="camera" :camera :show-loading-screen="false" :image-style="{ objectFit: 'fill' }" />
+              <div v-if="playbackNotice" class="absolute inset-0 z-3 bg-black pointer-events-none overflow-hidden">
+                <div v-if="liveCamera && !liveBlocked" class="w-full h-full blur-xs">
+                  <CuiCameraSnapshot :camera="liveCamera" :show-loading-screen="false" :image-style="{ objectFit: 'fill' }" />
                 </div>
                 <div class="absolute inset-0 flex items-center justify-center bg-black/60">
                   <CuiMediaNotice :title="$t(playbackNotice.title)" :hint="$t(playbackNotice.hint)" :compact="!fullNotice">
@@ -379,10 +379,10 @@
               </div>
 
               <CuiCameraSnapshot
-                v-if="camera"
+                v-if="liveCamera && !liveBlocked"
                 key="snapshot"
                 ref="snapshotRef"
-                :camera
+                :camera="liveCamera"
                 :refresh-every="liveResting ? snapshotInterval : undefined"
                 :show-loading-screen="false"
                 class="absolute inset-0 cursor-[inherit] z-0"
@@ -1264,7 +1264,7 @@ const cameraAspectRatio = computed(() => {
 const { camera: cameraDevice, isLoading: cameraDeviceLoading } = useCameraById(cameraName);
 
 // the device's camera follows the server, the camera list can lag behind it
-const liveCamera = computed(() => cameraDevice.value?.camera.value ?? camera.value);
+const liveCamera = computed(() => (cameraDevice.value?.camera.value ?? camera.value) as DBCamera | undefined);
 const livePrivacy = usePrivacyActive(liveCamera);
 const privacyText = usePrivacyLabel(liveCamera);
 
@@ -1451,7 +1451,7 @@ const gridSearchActive = computed(() => !!gridSearch?.active.value);
 
 const infoText = computed<string | undefined>(() => undefined);
 const hovered = computed(() => controls.visible.value && control.value && !shortcutsEditMode.value);
-const cameraDisabled = computed(() => camera.value?.disabled === true);
+const cameraDisabled = computed(() => liveCamera.value?.disabled === true);
 const isPrivate = computed(() => !cameraDisabled.value && (livePrivacy.value || privacyRefused.value));
 const liveBlocked = computed(() => cameraDisabled.value || isPrivate.value);
 // a recording plays on a camera that shows no live picture

@@ -69,6 +69,11 @@ export function useNotificationCenter({ filter, query, source, isAtTop }: Notifi
     }
   }
 
+  async function loadUntil(count: number): Promise<void> {
+    do await loadMore();
+    while (items.value.length < count && hasMore.value && !loading.value);
+  }
+
   function reload(): void {
     request?.abort();
     request = undefined;
@@ -193,6 +198,7 @@ export function useNotificationCenter({ filter, query, source, isAtTop }: Notifi
     hasMore,
     selected,
     loadMore,
+    loadUntil,
     reload,
     refreshCounts,
     select,

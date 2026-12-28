@@ -122,8 +122,8 @@
       <div class="relative flex-1 min-w-0">
         <div ref="listRef" class="h-full overflow-y-auto overscroll-contain pb-[var(--cui-bottom-gap)]">
           <Transition name="fade-2" mode="out-in">
-            <div v-if="groups.length" key="content" class="flex flex-col gap-4">
-              <section v-for="group in groups" :key="group.key" :data-day="group.label" class="notification-day">
+            <div v-if="groups.length" key="content" class="flex flex-col gap-4" @vue:mounted="returnToPlace">
+              <section v-for="group in groups" :key="group.key" :data-day="group.label" :class="{ 'notification-day': !returned }">
                 <span class="card-title text-color">{{ group.label }}</span>
                 <div class="notification-rows flex flex-col">
                   <div
@@ -414,6 +414,30 @@ const { reset: checkLoadMore } = useInfiniteScroll(listRef, center.loadMore, { d
 
 useEventListener(listRef, 'scroll', updateStuckDay, { passive: true });
 
+let place = useReturnPlace(topRow);
+const returned = !!place;
+
+function topRow() {
+  const list = listRef.value;
+  if (!list?.scrollTop) return undefined;
+  const { top } = list.getBoundingClientRect();
+  const row = headRows(list).find((el) => el.getBoundingClientRect().bottom > top);
+  return row && { id: row.dataset.notificationId, offset: row.getBoundingClientRect().top - top, loaded: items.value.length };
+}
+
+function returnToPlace() {
+  const list = listRef.value;
+  const row = list && place && headRows(list).find((el) => el.dataset.notificationId === place?.id);
+  if (!list || !row || !place) return;
+  row.scrollIntoView({ block: 'start' });
+  list.scrollTop -= place.offset;
+  place = undefined;
+}
+
+function headRows(list: HTMLElement): HTMLElement[] {
+  return Array.from(list.querySelectorAll<HTMLElement>('.notification-rows > div > [data-notification-id]'));
+}
+
 function openFilterMenu(event: Event) {
   center.refreshCounts();
   filterMenuRef.value?.toggleMenu(event);
@@ -597,9 +621,12 @@ watch(groups, updateStuckDay, { flush: 'post' });
 
 watch(() => route.query.id, openFromQuery);
 
-onMounted(() => {
-  center.loadMore();
+onMounted(async () => {
+  const loaded = center.loadUntil(place?.loaded ?? 0);
   openFromQuery();
+  await loaded;
+  await nextTick();
+  returnToPlace();
 });
 </script>
 

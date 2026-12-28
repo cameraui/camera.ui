@@ -531,6 +531,7 @@
     "useResizableZoom": true,
     "useResizeObserver": true,
     "useRestingValue": true,
+    "useReturnPlace": true,
     "useRoute": true,
     "useRouteMeta": true,
     "useRouter": true,

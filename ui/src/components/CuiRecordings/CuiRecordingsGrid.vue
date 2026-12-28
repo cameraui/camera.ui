@@ -42,6 +42,7 @@ const loadingMore = ref(false);
 
 let stagnantAtLength: number | null = null;
 let fillScheduled = false;
+let returnTop = props.returnTop;
 
 const scrollHeightPx = computed(() => (containerHeight.value > 0 ? `${containerHeight.value}px` : undefined));
 
@@ -109,10 +110,22 @@ function onScroll(event: Event): void {
   }
 }
 
-function scrollToTop(): void {
-  const element = containerRef.value?.querySelector<HTMLElement>('.recordings-scroll');
-  element?.scrollTo({ top: 0, behavior: 'smooth' });
+function scroller(): HTMLElement | null | undefined {
+  return containerRef.value?.querySelector<HTMLElement>('.recordings-scroll');
 }
+
+function scrollToTop(): void {
+  scroller()?.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function returnToPlace(): void {
+  const element = scroller();
+  if (!element || !returnTop) return;
+  element.scrollTop = returnTop;
+  if (element.scrollTop >= returnTop - 1) returnTop = 0;
+}
+
+useEventListener(containerRef, ['wheel', 'pointerdown'], () => (returnTop = 0), { passive: true });
 
 watchEffect(() => {
   const root = containerRef.value;
@@ -131,6 +144,7 @@ watch(
     fillScheduled = true;
     nextTick(() => {
       fillScheduled = false;
+      returnToPlace();
       if (!props.hasMore || !rowHeight.value || !containerHeight.value) return;
       if (props.scrollStart + rows.value.length * rowHeight.value < containerHeight.value + rowHeight.value) {
         tryLoadMore();

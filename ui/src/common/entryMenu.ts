@@ -19,6 +19,10 @@ export function cameraPath(name: string): string {
   return `/cameras/${encodeURIComponent(name)}`;
 }
 
+export function isCameraPage(path: string): boolean {
+  return path.startsWith('/cameras/');
+}
+
 export function entryRowId(entry: HTMLElement): string | undefined {
   return entry.querySelector<HTMLElement>('[data-row-id]')?.dataset.rowId;
 }
