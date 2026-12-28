@@ -3,6 +3,8 @@ import { readFile, stat } from 'node:fs/promises';
 
 import { DeviceForbiddenError, isAdminRole } from '../../manager/notificationManager.js';
 import { DeviceInputError } from '../../manager/webPushNotifier.js';
+import { isAdminRequest } from '../middlewares/authPermission.middleware.js';
+import { NotificationTilesService } from '../services/notification-tiles.service.js';
 import { NotificationsService } from '../services/notifications.service.js';
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -18,6 +20,9 @@ import type {
   NotificationsRevokeDeviceRequest,
   NotificationsSeenRequest,
   NotificationsSettingsRequest,
+  NotificationsTileChoicesRequest,
+  NotificationsTileCommandRequest,
+  NotificationsTilesRequest,
   NotificationsUnmuteRequest,
   NotificationsUpdateDeviceRequest,
   NotificationsWebPushImageRequest,
@@ -25,9 +30,11 @@ import type {
 
 export class NotificationsController {
   private service: NotificationsService;
+  private tilesService: NotificationTilesService;
 
   constructor(_app: FastifyInstance) {
     this.service = new NotificationsService();
+    this.tilesService = new NotificationTilesService();
   }
 
   public async getSettings(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
@@ -55,6 +62,45 @@ export class NotificationsController {
       };
       await this.service.setSettings(userId, settings);
       return reply.code(200).send(settings);
+    } catch (error: any) {
+      return reply.code(500).send({ statusCode: 500, message: error.message });
+    }
+  }
+
+  public async tiles(req: FastifyRequest<AuthLoginRequest & NotificationsTilesRequest>, reply: FastifyReply): Promise<FastifyReply> {
+    try {
+      const { cameraIds, language } = req.query;
+      return reply.code(200).send(this.tilesService.list(cameraIds, isAdminRequest(req), language));
+    } catch (error: any) {
+      return reply.code(500).send({ statusCode: 500, message: error.message });
+    }
+  }
+
+  public async tileChoices(req: FastifyRequest<AuthLoginRequest & NotificationsTileChoicesRequest>, reply: FastifyReply): Promise<FastifyReply> {
+    try {
+      const choices = this.tilesService.choices(req.query.cameraId);
+      if (!choices) return reply.code(404).send({ statusCode: 404, message: 'Camera not found' });
+      return reply.code(200).send(choices);
+    } catch (error: any) {
+      return reply.code(500).send({ statusCode: 500, message: error.message });
+    }
+  }
+
+  public async tileCommand(req: FastifyRequest<AuthLoginRequest & NotificationsTileCommandRequest>, reply: FastifyReply): Promise<FastifyReply> {
+    try {
+      const result = await this.tilesService.command(req.params.id, req.body);
+      if (typeof result === 'object') return reply.code(400).send({ statusCode: 400, message: result.rejected });
+
+      switch (result) {
+        case 'not-found':
+          return reply.code(404).send({ statusCode: 404, message: 'Sensor not found' });
+        case 'read-only':
+          return reply.code(400).send({ statusCode: 400, message: 'Sensor can not be switched this way' });
+        case 'disconnected':
+          return reply.code(409).send({ statusCode: 409, message: 'Sensor is not connected' });
+        case 'ok':
+          return reply.code(204).send();
+      }
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
     }

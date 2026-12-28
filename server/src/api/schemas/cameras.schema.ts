@@ -31,6 +31,8 @@ export const DEFAULT_RECORDING_SETTINGS: zod.infer<typeof recordingSettingsSchem
   sources: ['high', 'mid', 'low'],
 };
 
+export const MAX_NOTIFICATION_TILES = 6;
+
 export const notificationSettingsSchema = zod
   .object({
     enabled: zod.boolean().default(true),
@@ -39,6 +41,7 @@ export const notificationSettingsSchema = zod
     sensors: zod.string().trim().min(1).array().default([]),
     cooldown: zod.number().min(0).max(600).default(30),
     speed: zod.enum(['immediate', 'balanced', 'best']).default('balanced'),
+    tiles: zod.string().trim().min(1).array().max(MAX_NOTIFICATION_TILES).nullable().default(null),
   })
   .strict();
 
@@ -67,6 +70,7 @@ export const DEFAULT_NOTIFICATION_SETTINGS: zod.infer<typeof notificationSetting
   ],
   cooldown: 30,
   speed: 'balanced',
+  tiles: null,
 };
 
 export const detectionLabelSchema = zod.string().trim().min(1) as zod.ZodType<DetectionLabel>;

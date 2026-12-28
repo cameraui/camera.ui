@@ -83,6 +83,10 @@ import type {
   NotificationListQueryInput,
   NotificationMuteInput,
   NotificationSeenInput,
+  NotificationTileChoicesQueryInput,
+  NotificationTileCommandInput,
+  NotificationTileParamsInput,
+  NotificationTilesQueryInput,
   NotificationUnmuteQueryInput,
   UpdateDeviceInput,
 } from '../schemas/notifications.schema.js';
@@ -115,6 +119,7 @@ import type {
   UsernameParamsInput,
 } from '../schemas/users.schema.js';
 import type { RegisterDeviceInput } from '../services/notifications.service.js';
+import type { SensorTile } from '../../sensors/tiles.js';
 
 export type { BenchmarkHost, BenchmarkSystem, ObjectBenchmarkResult, ObjectBenchmarkRun } from '../../camera/decoder/types.js';
 
@@ -1693,6 +1698,19 @@ export interface NotificationsWebPushImageRequest {
   Querystring: { sig: string };
 }
 
+export interface NotificationsTilesRequest {
+  Querystring: NotificationTilesQueryInput;
+}
+
+export interface NotificationsTileChoicesRequest {
+  Querystring: NotificationTileChoicesQueryInput;
+}
+
+export interface NotificationsTileCommandRequest {
+  Params: NotificationTileParamsInput;
+  Body: NotificationTileCommandInput;
+}
+
 export interface NotificationsUpdateDeviceRequest {
   Params: { id: string };
   Body: UpdateDeviceInput;
@@ -1730,6 +1748,24 @@ export interface NotificationMuteState {
   everyone: boolean;
   user: boolean;
   cameras: string[];
+}
+
+export interface NotificationTileCamera {
+  id: string;
+  name: string;
+  aspectRatio: string;
+  live?: string;
+  talk?: boolean;
+}
+
+export interface NotificationTiles {
+  cameras: NotificationTileCamera[];
+  tiles: SensorTile[];
+}
+
+export interface NotificationTileChoices {
+  automatic: string[];
+  sensorIds: string[];
 }
 
 export interface NotificationPage {

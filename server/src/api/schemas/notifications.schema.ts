@@ -45,6 +45,32 @@ export const updateDeviceSchema = zod.object({
   muteActions: zod.boolean().optional(),
 });
 
+const cameraIdsSchema = zod
+  .string()
+  .min(1)
+  .max(10_000)
+  .transform((value) => value.split(','));
+
+export const notificationTilesQuerySchema = zod.object({
+  cameraIds: cameraIdsSchema,
+  language: zod.string().max(35).optional(),
+});
+
+export const notificationTileChoicesQuerySchema = zod.object({
+  cameraId: zod.string().min(1),
+});
+
+export const notificationTileParamsSchema = zod.object({
+  id: zod.string().min(1),
+});
+
+export const notificationTileCommandSchema = zod
+  .object({
+    property: zod.string().trim().min(1).max(100),
+    value: zod.union([zod.string().max(1000), zod.number(), zod.boolean()]),
+  })
+  .strict();
+
 export const deviceParamsSchema = zod.object({
   id: zod.string().min(1),
 });
@@ -85,6 +111,10 @@ export type NotificationUnmuteQueryInput = zod.output<typeof notificationUnmuteQ
 export type NotificationMuteScope = NonNullable<NotificationUnmuteQueryInput['scope']>;
 export type RegisterDeviceInput = zod.output<typeof registerDeviceSchema>;
 export type UpdateDeviceInput = zod.output<typeof updateDeviceSchema>;
+export type NotificationTilesQueryInput = zod.output<typeof notificationTilesQuerySchema>;
+export type NotificationTileChoicesQueryInput = zod.output<typeof notificationTileChoicesQuerySchema>;
+export type NotificationTileParamsInput = zod.output<typeof notificationTileParamsSchema>;
+export type NotificationTileCommandInput = zod.output<typeof notificationTileCommandSchema>;
 export type DeviceParamsInput = zod.output<typeof deviceParamsSchema>;
 export type NotificationListQueryInput = zod.output<typeof notificationListQuerySchema>;
 export type NotificationIdsInput = zod.output<typeof notificationIdsSchema>;

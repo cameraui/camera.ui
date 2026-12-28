@@ -6,6 +6,7 @@ import type { Database } from '../database/index.js';
 import type { DBLevel, DBRoom, DBRoomCatalog } from '../database/types.js';
 import type { CreateRoomInput } from '../schemas/rooms.schema.js';
 
+const FALLBACK_ROOM = 'Default';
 const EMPTY_CATALOG: DBRoomCatalog = { version: 0, updatedAt: 0, levels: [], rooms: [] };
 
 let labelCache: { version: number; labels: Map<string, string> } | undefined;
@@ -85,7 +86,11 @@ export class RoomsService {
   }
 
   public async fallback(): Promise<DBRoom> {
-    return this.resolveByName('Default');
+    return this.resolveByName(FALLBACK_ROOM);
+  }
+
+  public isFallback(roomId: string | null | undefined): boolean {
+    return this.byId(roomId)?.name === FALLBACK_ROOM;
   }
 
   public async apply(levels: DBLevel[], rooms: DBRoom[]): Promise<DBRoomCatalog> {

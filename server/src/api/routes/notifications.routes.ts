@@ -1,4 +1,5 @@
 import { NotificationsController } from '../controllers/notifications.controller.js';
+import { onlyAdminCanDoThisAction } from '../middlewares/authPermission.middleware.js';
 import { validJWTNeeded } from '../middlewares/authValidation.middleware.js';
 import {
   deviceParamsSchema,
@@ -8,6 +9,10 @@ import {
   notificationMuteSchema,
   notificationSeenSchema,
   notificationSettingsSchema,
+  notificationTileChoicesQuerySchema,
+  notificationTileCommandSchema,
+  notificationTileParamsSchema,
+  notificationTilesQuerySchema,
   notificationUnmuteQuerySchema,
   registerDeviceSchema,
   updateDeviceSchema,
@@ -124,6 +129,45 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
     schema: {
       tags: ['Notifications'],
       summary: 'Show whether an automation muted push for everyone, the current user or single cameras',
+    },
+  });
+
+  app.withTypeProvider<ZodTypeProvider>().route({
+    url: '/tiles',
+    method: 'GET',
+    config: { pushToken: true },
+    onRequest: [validJWTNeeded],
+    handler: controller.tiles.bind(controller),
+    schema: {
+      tags: ['Notifications'],
+      summary: 'List the sensors an opened camera notification shows, with their state and what a press does',
+      querystring: notificationTilesQuerySchema,
+    },
+  });
+
+  app.withTypeProvider<ZodTypeProvider>().route({
+    url: '/tiles/choices',
+    method: 'GET',
+    onRequest: [validJWTNeeded],
+    handler: controller.tileChoices.bind(controller),
+    schema: {
+      tags: ['Notifications'],
+      summary: 'List the sensors a camera notification can show and the ones it picks by itself',
+      querystring: notificationTileChoicesQuerySchema,
+    },
+  });
+
+  app.withTypeProvider<ZodTypeProvider>().route({
+    url: '/tiles/:id',
+    method: 'POST',
+    config: { pushToken: true },
+    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    handler: controller.tileCommand.bind(controller),
+    schema: {
+      tags: ['Notifications'],
+      summary: 'Switch a sensor from an opened notification',
+      params: notificationTileParamsSchema,
+      body: notificationTileCommandSchema,
     },
   });
 
