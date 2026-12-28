@@ -2,6 +2,98 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.6.10]
+
+### After the update
+
+- **Update the NVR plugin to 1.9.6.** Until then important alerts don't reach your phone without a subscription.
+
+### Good to know
+
+- **Help translate camera.ui into your language.** The texts of the interface and the apps are now public in [cameraui/locales](https://github.com/cameraui/locales), so far in English and German. You can add a language or fix a sentence right in the browser on GitHub, without any code, and a part of the texts is enough to start. The [guide](https://github.com/cameraui/locales/blob/main/CONTRIBUTING.md) shows how.
+
+### Added
+
+- **Costs for more assistant models.** The estimate under an answer now also covers Ollama's cloud models, Mistral, DeepSeek, xAI, Groq, Z.ai and Qwen, and the prices of the other providers are up to date. For any other model you can enter your own price in the model dialog. See [Assistant setup](https://docs.cameraui.com/admin/assistant-setup#thinking-cost-and-limits).
+
+- **A push when your server is offline.** After a power cut or without internet, camera.ui Cloud tells your phones that the server is gone, and again once it is back. You turn it off in the menu next to the server in the cloud server list. See [camera.ui Cloud](https://docs.cameraui.com/remote/cloud#the-cloud-dashboard).
+
+- **Important alerts reach your phone without a subscription.** Smoke, carbon monoxide, gas, heat and water sensors, and problems with remote access. See [Notifications](https://docs.cameraui.com/notifications/#push-without-a-subscription).
+
+- **camera.ui Cloud has its own language setting.** You find it on your account page, and it also applies to the emails and pushes from the cloud. See [camera.ui Cloud](https://docs.cameraui.com/remote/cloud#the-cloud-dashboard).
+
+- **Swipe down to leave fullscreen.** On phones and tablets a swipe down on the picture closes the fullscreen of a camera. See [Live view](https://docs.cameraui.com/cameras/live-view#player-controls).
+
+### Changed
+
+- **The app connects faster at home.** It goes straight to the address it knows and no longer waits for the cloud to answer first.
+
+- **Views with many cameras fill faster.** 16 cameras show their pictures in about half the time.
+
+- **Clearer and more uniform texts.** The whole interface was reworked in English and German: one word for one thing, whole sentences, correct singular and plural. Some labels have a new name, the docs show them. The Apple TV app follows with its next update.
+
+- **Dates, times and numbers follow the chosen language.** Until now some of them, number fields included, came in the language of the browser. Whether the clock has 12 or 24 hours still depends on your device.
+
+- **A camera in fullscreen is the same everywhere.** Camview, Home and the camera page now show the same buttons, on phones the microphone included, and no camera name over the picture. A tap no longer takes you to the camera page, **Open camera** is in the dots menu.
+
+- **Zoomed in, the picture fills the whole phone.** In fullscreen it now runs up to the edges of the screen, beside the notch too. Without zoom it keeps clear of them as before.
+
+- **Recording on request starts at 2 minutes instead of 10.** You can now also pick 1 or 2 minutes, in the **Record** dialog of a camera and in the **Record** step of an automation. Automations you already have keep their time. See [Recording on request](https://docs.cameraui.com/recording/#recording-on-request).
+
+- **The Home Assistant cards follow the language of Home Assistant.** Their names in the card picker, the editor and the messages on the cards also come in German now. See [Dashboard cards](https://docs.cameraui.com/home-assistant/card).
+
+### Fixed
+
+- **Leaving home or turning off a VPN no longer leaves the app hanging.** It now moves to the other address within a few seconds, before it could take up to a minute. Back home it returns to the local connection as soon as the Wi-Fi is up.
+
+- **The live picture no longer freezes after unlocking the phone.** When the connection had died in the meantime, the picture stood still for up to 20 seconds.
+
+- **Refreshing right after opening the app away from home works.** When the app had been in the background since you left, everything on the page could stay empty for half a minute.
+
+- **The login no longer comes up after the phone slept at a bad moment.** When the connection broke just as the app renewed its session, you had to sign in again.
+
+- **After a server restart the app reconnects faster when you are away.** When the address of the tunnel had changed and the cloud answered slowly, opening the app took about ten seconds.
+
+- **Another device at your server's home address no longer brings up the login.** In a foreign network with the same addresses, the app now takes the way from outside.
+
+- **At home the app finds the server again while the cloud is unreachable.** After a restart of the server it stayed offline until the cloud was back.
+
+- **FMP4 sessions no longer use more and more memory.** The memory of plugins that keep an FMP4 session open for a long time (e.g. HomeKit Secure Video) kept growing until the session ended.
+
+- **Outages on the timeline keep their shape and their duration.** The red area of an outage no longer switches between narrow and full width while you scroll or zoom, and the time after **No recording** always counts from the start of the outage.
+
+- **The timeline is smooth with many cameras and events.** Scrolling through a busy day with twelve cameras stuttered on slower devices.
+
+- **Smaller fixes in the interface.**
+  - A server certificate that is not valid yet shows the reason under Settings, System instead of an internal name
+  - Browsers no longer offer to translate the German interface
+  - The reasons why the update of a worker failed or a camera or plugin waits for its worker come in your language
+  - OpenRouter's automatic models no longer show a negative cost in the assistant
+  - **No recording** no longer lies over a second notice when the camera is disabled or in privacy mode
+  - An open page shows it when a camera is disabled or enabled on another device
+  - Back from a camera, Camview, **Recordings** and the notifications stand where you had scrolled to
+  - The card of a sensor trigger in an automation shows the state by its name instead of `true` or a number
+  - A sensor trigger that the assistant set up for one state no longer runs on every change of the sensor
+  - A scheduled assistant prompt shows the reason when its push could not be sent
+  - When the server does not answer, the message says so in your language instead of `Network Error`
+  - The lines around a disabled row in a list stay when you point at it or tap it
+  - The first and last entry of a menu follow its round corners when you point at them
+  - The menu for descriptions, detections, zones and heatmap of a camera stays open when you turn one on or off
+  - **Delete automation** closes the menu before it asks
+  - A drag on the timeline that ends with a resting finger stays where you let go
+  - Zooming out on the timeline while paused loads what comes into view
+  - After a jump into a long gap, the timeline no longer shows the gap as recorded
+  - Pictures on the timeline no longer disappear when events follow each other closely
+  - A new outage on the timeline no longer moves the icons of the older ones
+  - The text of an outage on the timeline no longer lies on the line of a picture
+  - The timeline fills by itself once the server answers again
+
+- **Smaller fixes on phones.**
+  - The state under Settings, Permissions no longer covers the text next to it
+  - Signing in with Face ID or a fingerprint keeps the saved password when the server can't be reached
+  - On iPhones, a swipe from the left edge also goes back from your cloud account, **Connect directly** and the sign-in of a server
+  - Drawing an area for the zone filter no longer closes the camera page
+
 ## [2.6.9]
 
 ### Added
