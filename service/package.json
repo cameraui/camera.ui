@@ -32,7 +32,7 @@
     "systeminformation": "^6.1.1"
   },
   "devDependencies": {
-    "@stylistic/eslint-plugin": "5.10.0",
+    "@stylistic/eslint-plugin": "6.1.0",
     "@types/fs-extra": "^11.0.4",
     "@types/node": "26.6.12",
     "@types/tail": "^2.2.3",
