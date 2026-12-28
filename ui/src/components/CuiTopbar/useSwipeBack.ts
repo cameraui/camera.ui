@@ -11,7 +11,7 @@ const SLIDE_MS = 300;
 const MIN_SLIDE_MS = 150;
 const SETTLE_CLASS = 'cui-swipe-settle';
 
-export function useSwipeBack(onBack: () => void): void {
+export function useSwipeBack(onBack: () => void, active: () => boolean = () => true): void {
   const { isIos, isPWA } = useCuiUserAgent();
   const router = useRouter();
   const routerStore = useRouterStore();
@@ -78,7 +78,7 @@ export function useSwipeBack(onBack: () => void): void {
     (event: TouchEvent) => {
       start = undefined;
       const touch = event.touches[0];
-      if (!enabled || event.touches.length !== 1 || !touch || touch.clientX > EDGE_PX || routerStore.isTransitioning) return;
+      if (!enabled || !active() || event.touches.length !== 1 || !touch || touch.clientX > EDGE_PX || routerStore.isTransitioning) return;
       if (!(event.target as Element).closest('#container, .cui-topbar')) return;
       start = { x: touch.clientX, y: touch.clientY };
       last = { x: touch.clientX, time: event.timeStamp };

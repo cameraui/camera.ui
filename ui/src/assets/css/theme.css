@@ -8,6 +8,8 @@
   --twsa-inset-bottom: var(--safe-area-inset-bottom);
   --twsa-inset-left: var(--safe-area-inset-left);
 
+  --menu-row-corner: calc(var(--p-overlay-popover-border-radius) - 0.375rem - 1px);
+
   --text-primary-color: var(--p-primary-color);
 
   --surface-0: var(--p-surface-0);

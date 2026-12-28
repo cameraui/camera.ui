@@ -88,6 +88,7 @@
 import InlineSvg from 'vue-inline-svg';
 
 import { getImageUrl } from '@/common/utils.js';
+import { useSwipeBack } from '../CuiTopbar/useSwipeBack.js';
 
 import type { CuiScreenEmits, CuiScreenProps } from './types.js';
 
@@ -113,4 +114,9 @@ useResizeObserver(body, ([entry]) => {
   heldHeight.value = 0;
   restHeight = height;
 });
+
+useSwipeBack(
+  () => emit('back'),
+  () => !!props.back,
+);
 </script>

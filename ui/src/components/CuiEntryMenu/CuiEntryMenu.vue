@@ -758,6 +758,16 @@ function clamp(value: number, min: number, max: number): number {
   cursor: pointer;
 }
 
+.cui-entry-menu__item:first-child {
+  border-top-left-radius: var(--menu-row-corner);
+  border-top-right-radius: var(--menu-row-corner);
+}
+
+.cui-entry-menu__item:last-child {
+  border-bottom-left-radius: var(--menu-row-corner);
+  border-bottom-right-radius: var(--menu-row-corner);
+}
+
 .cui-entry-menu__item:hover:not(:disabled),
 .cui-entry-menu__item:focus-visible {
   background: var(--p-button-text-contrast-hover-background);

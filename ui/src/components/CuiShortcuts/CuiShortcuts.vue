@@ -1068,6 +1068,7 @@ onUnmounted(() => {
   max-height: 200px;
   overflow-y: auto;
   padding: 0 0.375rem 0.375rem;
+  clip-path: inset(0 0.375rem 0.375rem round 0 0 var(--menu-row-corner) var(--menu-row-corner));
 }
 
 .sensor-menu-icon {

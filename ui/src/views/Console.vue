@@ -86,7 +86,7 @@
 
     <CuiMenu ref="sourceMenuRef" :items="sourceMenuItems" />
 
-    <CuiMenu ref="levelMenuRef" :items="levelMenuItems" :auto-hide="false" />
+    <CuiMenu ref="levelMenuRef" :items="levelMenuItems" />
   </div>
 </template>
 

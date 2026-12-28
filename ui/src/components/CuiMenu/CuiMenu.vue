@@ -101,7 +101,7 @@
   <Popover ref="menuRef" class="shadow-lg overflow-hidden" :style="{ maxWidth: CUI_MENU_MAX_WIDTH }" v-bind="popoverProps" @show="onShow" @hide="onHide">
     <Card class="cui-card border-0! rounded-none!" :pt="{ body: { class: 'p-0' } }">
       <template #content>
-        <div class="menu-rows flex flex-col p-1.5" :style="scrollStyle">
+        <div class="menu-rows menu-rows--inset flex flex-col p-1.5" :style="scrollStyle">
           <div ref="scrollRef" class="min-h-0 overflow-y-auto overscroll-contain">
             <ReuseRows />
           </div>
@@ -196,7 +196,7 @@ const rows = computed<MenuRow[]>(() => {
 });
 
 function onClickItem(item: MenuItem) {
-  if (autoHide.value && !item.keepOpen) {
+  if (autoHide.value && !item.keepOpen && !item.toggle) {
     hide();
   }
 
@@ -268,6 +268,10 @@ defineExpose({
 </script>
 
 <style scoped>
+.menu-rows--inset {
+  clip-path: inset(0.375rem round var(--menu-row-corner));
+}
+
 .menu-rows :deep(.divider) {
   inset-inline: 0;
   width: auto;

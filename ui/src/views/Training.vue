@@ -222,7 +222,7 @@
 
     <CuiMenu ref="statusMenuRef" :items="statusMenuItems" />
     <CuiMenu ref="cameraMenuRef" :items="cameraMenuItems" />
-    <CuiMenu ref="settingsMenuRef" :items="settingsMenuItems" :auto-hide="false" :popover="{ pt: { root: { class: 'w-[22rem]' } } }" />
+    <CuiMenu ref="settingsMenuRef" :items="settingsMenuItems" :popover="{ pt: { root: { class: 'w-[22rem]' } } }" />
   </div>
 </template>
 

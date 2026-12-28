@@ -78,7 +78,6 @@
         <CuiMenu
           ref="menuRef"
           :items="menuItems"
-          :auto-hide="false"
           :popover="{
             pt: {
               root: { class: 'w-[22rem]' },
