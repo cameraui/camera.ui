@@ -1035,6 +1035,7 @@ const { pressed: isMousePressed } = useMousePressed();
 const {
   cameraInfo,
   backButton,
+  swipeCloses,
   doubleClickZoom,
   expandableCard,
   flatCard,
@@ -1517,7 +1518,7 @@ const pictureSwipeable = computed(
     !shortcutsEditMode.value &&
     !gridSearchActive.value,
 );
-const swipeBackEnabled = computed(() => backButton.value && pictureSwipeable.value && !cameraStream.isFullscreen.value && !timelineState.value);
+const swipeBackEnabled = computed(() => (backButton.value || swipeCloses.value) && pictureSwipeable.value && !cameraStream.isFullscreen.value && !timelineState.value);
 const fullscreenOverlay = computed(() => (cameraStream.isFullscreen.value ? playerContainerRef.value?.parentElement : undefined));
 const { style: swipeCloseStyle } = useSwipeDismiss(fullscreenOverlay, {
   // the timeline and open menus lie in the overlay too

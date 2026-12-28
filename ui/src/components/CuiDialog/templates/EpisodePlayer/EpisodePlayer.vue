@@ -990,6 +990,11 @@ async function handleDownload(): Promise<void> {
   }
 }
 
+function closesBySwipe(target: Node): boolean {
+  if (matchView.value) return Boolean(matchViewRef.value?.closesBySwipe(target));
+  return zoomValue.value <= 1 && !findArmed.value && !frozen.value && Boolean(stageRef.value?.contains(target));
+}
+
 function resolveGoTo(): string | undefined {
   if (matchView.value) return matchViewRef.value?.resolveGoTo();
   const camera = props.cameraById.get(activeCameraId.value);
@@ -1077,6 +1082,7 @@ onUnmounted(() => {
 });
 
 defineExpose({
+  closesBySwipe,
   resolveGoTo,
 });
 </script>

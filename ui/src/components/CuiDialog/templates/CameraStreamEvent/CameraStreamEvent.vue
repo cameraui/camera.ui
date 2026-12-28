@@ -11,6 +11,7 @@
         flat-card
         :resizable="mdBreakpoint"
         player-format
+        :swipe-closes="mdBreakpoint"
         :card-props="{ pt: { root: { class: { '!rounded-lg': true } } } }"
         :camera-name-overlay="false"
         :toolbar="false"
@@ -197,6 +198,11 @@ function onTimelineScroll(scrolling: boolean) {
   cameraCardRef.value?.timelineScroll(scrolling);
 }
 
+function closesBySwipe(target: Node): boolean {
+  const card = cameraCardRef.value;
+  return Boolean(card?.swipeBackEnabled && card.videoContainer?.contains(target));
+}
+
 function resolveGoTo(): string | undefined {
   const liveMs = nvrController.currentTimestamp.value > 0 ? Math.floor(nvrController.currentTimestamp.value / 1000) : eventTimestamp.value;
   if (!liveMs) return `/cameras/${encodeURIComponent(camera.value.name)}`;
@@ -240,6 +246,7 @@ onMounted(() => {
 
 defineExpose({
   isLoading,
+  closesBySwipe,
   resolveGoTo,
 });
 </script>

@@ -108,6 +108,7 @@ export interface CustomDialogComponent {
   cancelText?: MaybeRef<string | undefined>;
   onConfirm?: () => Promise<any>;
   onCancel?: () => Promise<any>;
+  closesBySwipe?: (target: Node) => boolean;
   resolveGoTo?: () => string | undefined;
 }
 

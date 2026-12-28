@@ -25,6 +25,7 @@ export interface CuiCameraCardProps {
   cameraInfo: DBCamera | string;
 
   backButton?: boolean;
+  swipeCloses?: boolean;
   doubleClickZoom?: boolean;
   expandableCard?: boolean;
   expanded?: boolean;
@@ -103,6 +104,7 @@ type InferDefaults<T> = {
 
 export const CAMERA_CARD_DEFAULTS: InferDefaults<CuiCameraCardProps> = {
   backButton: false,
+  swipeCloses: false,
   doubleClickZoom: true,
   expandableCard: false,
   flatCard: false,

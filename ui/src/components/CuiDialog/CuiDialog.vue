@@ -4,6 +4,7 @@
       ref="dialogHeader"
       class="p-dialog-header justify-start gap-1"
       :class="{
+        'touch-none': swipeRoot,
         'cursor-move': draggable,
         'pt-6!': isElectronApp && !floating,
         'pt-3! pr-3! pl-6!': floating,
@@ -201,6 +202,18 @@ const { style, x, y } = useDraggable(dialogHeader, {
   },
 });
 
+const swipeRoot = computed(() => {
+  return mdBreakpoint.value && componentRef.value?.closesBySwipe ? dialogHeader.value?.closest<HTMLElement>('.p-dialog') : undefined;
+});
+
+const { style: swipeStyle } = useSwipeDismiss(swipeRoot, {
+  enabled: ({ target }) => Boolean(dialogHeader.value?.contains(target as Node) || componentRef.value?.closesBySwipe?.(target as Node)),
+  onDismiss: () => {
+    swipeRoot.value?.classList.add('cui-dialog-swiped');
+    dialogRef.value.close();
+  },
+});
+
 const maxX = computed(() => {
   const rootElement = document.getElementById(rootId?.value || '');
   if (!rootElement) return Infinity;
@@ -328,6 +341,11 @@ if (isStepper.value) {
     dialogTitle.value = tab?.title ?? title.value;
   });
 }
+
+watch(swipeStyle, (current, previous) => {
+  const reset = Object.fromEntries(Object.keys(previous ?? {}).map((property) => [property, '']));
+  if (swipeRoot.value) Object.assign(swipeRoot.value.style, reset, current);
+});
 
 watch([style, windowWidth, windowHeight], () => {
   if (!hasDragged.value) return;

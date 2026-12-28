@@ -206,6 +206,17 @@
   background: var(--input-chip-background);
 }
 
+.p-dialog.cui-dialog-swiped {
+  animation-name: cui-dialog-swiped;
+}
+
+@keyframes cui-dialog-swiped {
+  to {
+    opacity: 0;
+    transform: translateY(100%) scale(0.85);
+  }
+}
+
 .p-dialog-header {
   padding-top: 0.5rem !important;
   padding-bottom: 0.5rem !important;
