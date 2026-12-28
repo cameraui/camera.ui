@@ -45,6 +45,7 @@
           @click="onStageClick"
         >
           <div v-for="id in memberCameraIds" v-show="id === visibleCameraId" :key="id" :ref="(el) => setStageEl(id, el as HTMLElement | null)" class="absolute inset-0" />
+          <CuiPolygon v-if="privacyZones.length" class="absolute inset-0 z-[2] pointer-events-none" :camera-zones="[]" :privacy-zones="privacyZones" />
           <CuiSimilarPicker
             v-if="frozen && visibleCamera"
             class="z-[3]"
@@ -394,6 +395,7 @@ const visibleCtrl = computed(() => controllers.get(visibleCameraId.value));
 
 const isPlaying = computed(() => mode.value === 'play');
 const visibleCamera = computed(() => props.cameraById.get(visibleCameraId.value));
+const privacyZones = computed(() => visibleCamera.value?.zones?.privacy ?? []);
 const isAdmin = computed(() => hasPermission(undefined, 'admin'));
 const canFind = computed(() => find.available.value && Boolean(visibleCamera.value?.assignments?.object));
 const pages = computed<EpisodePage[]>(() => (canFind.value || findOpen.value ? ['story', 'find'] : ['story']));
@@ -412,7 +414,7 @@ const {
   box: () => stageContentRef.value,
   capture: () => visibleCtrl.value?.captureSnapshot(),
   position: () => ({ from: 'playback', atMs: playheadMs.value }),
-  privacyZones: () => visibleCamera.value?.zones?.privacy ?? [],
+  privacyZones: () => privacyZones.value,
   pause: () => {
     if (mode.value === 'play') pause();
   },
