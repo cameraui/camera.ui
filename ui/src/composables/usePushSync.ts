@@ -15,13 +15,14 @@ const needsAction = ref(false);
 const repairing = ref(false);
 
 let evaluating = false;
+let accessFor: string | undefined;
 
 export function usePushSync() {
   const authStore = useAuthStore();
   const instanceStore = useInstanceStore();
   const { isLoggedIn } = storeToRefs(authStore);
 
-  const { registerForPush, getSyncState, mayAutoSync, restoreMarker } = usePushRegistration();
+  const { registerForPush, handOverAccess, getSyncState, mayAutoSync, restoreMarker } = usePushRegistration();
 
   const notificationsQuery = new NotificationsQuery();
   const { queryClient } = notificationsQuery;
@@ -52,6 +53,7 @@ export function usePushSync() {
           await restoreMarker(serverId, state.device.id);
           // healthy again, so a later break is allowed to speak up
           await dismissed.set(serverId, false);
+          await syncAccess(serverId, state.device);
         } else if (state.status === 'unregistered' && (await mayAutoSync(serverId))) {
           await registerSilently();
         }
@@ -69,6 +71,13 @@ export function usePushSync() {
     } finally {
       evaluating = false;
     }
+  }
+
+  async function syncAccess(serverId: string, device: NotifierDeviceWithSource): Promise<void> {
+    if (accessFor === serverId || !(await handOverAccess(serverId))) return;
+    // once per sign-in, an older NVR plugin never reports the controls back
+    accessFor = serverId;
+    if (device.metadata?.controls !== true) await registerSilently();
   }
 
   async function registerSilently(): Promise<boolean> {
@@ -134,6 +143,7 @@ export function usePushSync() {
     if (on) return;
     stopRetry();
     pending = false;
+    accessFor = undefined;
   });
 
   // a permission granted in the system settings or a plugin that came up meanwhile

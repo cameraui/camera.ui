@@ -72,14 +72,6 @@
                   />
                 </CuiToggleRow>
 
-                <CuiToggleRow
-                  v-if="isCapacitor && draft.enabled && muteActions !== undefined"
-                  :label="$t('notification_settings.push.mute_buttons')"
-                  :hint="$t('notification_settings.push.mute_buttons_hint')"
-                >
-                  <ToggleSwitch :model-value="muteActions" :loading="patchingThisDevice" @update:model-value="onToggleMuteActions" />
-                </CuiToggleRow>
-
                 <div v-if="draft.enabled" class="flex flex-col gap-2">
                   <CuiToggleRow :label="$t('notification_settings.quiet_hours.title')" :hint="$t('notification_settings.quiet_hours.description')">
                     <ToggleSwitch :model-value="!!draft.quietHours" @update:model-value="toggleQuietHours" />
@@ -134,6 +126,8 @@
           </template>
         </Card>
       </div>
+
+      <CuiPushViewSettings v-if="isCapacitor && showRest && thisDeviceId && muteActions !== undefined" :device-id="thisDeviceId" :mute-actions="muteActions" />
 
       <CuiEventPopupSettings v-if="showRest && isElectronApp" />
 
@@ -523,7 +517,6 @@ const { mutate: saveSettings } = notificationsQuery.setSettingsQuery();
 const { mutateAsync: saveSettingsSilent } = notificationsQuery.setSettingsQuerySilent();
 const { mutate: revokeDevice } = notificationsQuery.revokeDeviceQuery();
 const { mutateAsync: updateDevice } = notificationsQuery.updateDeviceQuery();
-const { mutate: patchThisDevice, isPending: patchingThisDevice } = notificationsQuery.updateDeviceQuery();
 
 const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 
@@ -767,10 +760,6 @@ async function onToggleWebPush(next: boolean) {
     webPushLoading.value = false;
     refreshPermissions();
   }
-}
-
-function onToggleMuteActions(next: boolean) {
-  if (thisDeviceId.value) patchThisDevice({ deviceId: thisDeviceId.value, patch: { muteActions: next } });
 }
 
 async function onSyncDevice() {

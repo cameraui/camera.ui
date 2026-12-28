@@ -1,8 +1,11 @@
+import { ensurePushTokenFn } from '@/api/routes/auth.js';
 import { registerNotifierDeviceFn } from '@/api/routes/notifications.js';
+import { getServerEndpointsFn } from '@/api/routes/server.js';
 import { NVR_PLUGIN_NAME } from '@/common/constants.js';
 import { getPushDeviceId } from '@/common/deviceId';
+import { getPushToken, hasPushControls, removePushAccess, setPushAccess } from '@/common/pushControls.js';
 import { serverFlags } from '@/common/serverFlags.js';
-import { getCurrentServerId } from '@/connection/index.js';
+import { getCurrentServerId, screenTunnelAddresses } from '@/connection/index.js';
 
 import type { NotifierDeviceWithSource } from '@shared/types';
 
@@ -55,9 +58,10 @@ export function usePushRegistration() {
       const pushKey = await getOrCreatePushKey(serverId);
       if (!pushKey) throw new Error('push key unavailable');
 
+      const controls = await handOverAccess(serverId);
       const device = await registerNotifierDeviceFn({
         pluginName: NVR_PLUGIN_NAME,
-        input: { deviceId, platform, deviceName, pushKey },
+        input: { deviceId, platform, deviceName, pushKey, controls },
       });
 
       await writeRegistration(serverId, { deviceId: device.id, enabledAt: Date.now() });
@@ -79,6 +83,20 @@ export function usePushRegistration() {
     await _removedHere.set(serverId, true);
     await removeRegistration(serverId);
     await deletePushKey(serverId);
+    await removePushAccess(serverId);
+  };
+
+  // the opened push asks the server by itself, it needs an access of its own
+  const handOverAccess = async (serverId: string): Promise<boolean> => {
+    if (!(await hasPushControls())) return false;
+    try {
+      const [token, endpoints] = await Promise.all([ensurePushTokenFn(await getPushToken(serverId)), getServerEndpointsFn()]);
+      await setPushAccess(serverId, { token, ...screenTunnelAddresses(endpoints.internalAddresses, endpoints.externalAddresses), ca: endpoints.ca });
+      return true;
+    } catch (err) {
+      log.warn('could not hand the access to the push view:', err);
+      return false;
+    }
   };
 
   const getSyncState = async (serverId: string, devices: NotifierDeviceWithSource[] | undefined): Promise<PushSyncState> => {
@@ -107,6 +125,7 @@ export function usePushRegistration() {
   return {
     registerForPush,
     forgetIfThisDevice,
+    handOverAccess,
     getSyncState,
     mayAutoSync,
     restoreMarker,

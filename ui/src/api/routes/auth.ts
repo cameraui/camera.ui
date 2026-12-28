@@ -41,6 +41,11 @@ export async function getMeFn(): Promise<LoginUserData> {
   return response.data;
 }
 
+export async function ensurePushTokenFn(current?: string): Promise<string> {
+  const response: AxiosResponse<{ token: string }> = await api.post('/auth/push-token', { current });
+  return response.data.token;
+}
+
 export async function listSessionsFn({ parameter, signal }: { parameter: PaginationQuery; signal: AbortSignal }): Promise<SessionInfo[]> {
   const response: AxiosResponse<{ result: SessionInfo[] }> = await api.get('/auth/sessions', {
     params: parameter,

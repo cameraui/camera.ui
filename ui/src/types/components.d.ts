@@ -363,6 +363,7 @@ declare module 'vue' {
     CuiPtzTileWidget: typeof import('./../components/CuiSensorTile/ptz/CuiPtzTileWidget.vue')['default']
     CuiPurifierScene: typeof import('./../components/CuiSensorTile/fan/CuiPurifierScene.vue')['default']
     CuiPushSyncIndicator: typeof import('./../components/CuiPushSyncIndicator/CuiPushSyncIndicator.vue')['default']
+    CuiPushViewSettings: typeof import('./../components/CuiPushViewSettings/CuiPushViewSettings.vue')['default']
     CuiPythonIcon: typeof import('./../components/CuiIcons/CuiPythonIcon.vue')['default']
     CuiQRCode: typeof import('./../components/CuiQRCode/CuiQRCode.vue')['default']
     CuiRecordingsGrid: typeof import('./../components/CuiRecordings/CuiRecordingsGrid.vue')['default']

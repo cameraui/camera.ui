@@ -4,6 +4,7 @@ import { usePrimeVue } from 'openvue/config';
 
 import { isHomeAssistant } from '@/common/base.js';
 import { datePickerFormat } from '@/common/format.js';
+import { setPushLanguage } from '@/common/pushControls.js';
 import { componentTexts, i18n, showLanguage, supportedLanguage } from '@/i18n/index.js';
 
 import type { LanguageCode } from '@camera.ui/locales';
@@ -70,6 +71,7 @@ export const useLocaleStore = defineStore('locale', () => {
 
   watch(locale, (l) => {
     electron?.send('change-language', l);
+    setPushLanguage(l);
     showLanguage(l).catch((error) => log.error('The language could not be loaded', error));
   });
 
@@ -111,6 +113,7 @@ export const useLocaleStore = defineStore('locale', () => {
   }
 
   electron?.send('change-language', locale.value);
+  setPushLanguage(locale.value);
 
   const channel = useSocket('/camera.ui');
   channel.on<{ language: UserLanguage }>('user-language', (payload) => {
