@@ -341,6 +341,7 @@ declare module 'vue' {
     CuiOnvifIcon: typeof import('./../components/CuiIcons/CuiOnvifIcon.vue')['default']
     CuiOutletSocket: typeof import('./../components/CuiSensorTile/switch/CuiOutletSocket.vue')['default']
     CuiPaletteItem: typeof import('./../components/CuiPaletteItem/CuiPaletteItem.vue')['default']
+    CuiPipCover: typeof import('./../components/CuiPipCover/CuiPipCover.vue')['default']
     CuiPluginCard: typeof import('./../components/CuiPluginCard/CuiPluginCard.vue')['default']
     CuiPluginCategoryChip: typeof import('./../components/CuiPluginCategoryChip/CuiPluginCategoryChip.vue')['default']
     CuiPluginInstallActions: typeof import('./../components/CuiPluginCard/CuiPluginInstallActions.vue')['default']

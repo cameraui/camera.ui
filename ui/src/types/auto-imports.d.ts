@@ -398,6 +398,7 @@ declare global {
   const usePerformanceObserver: typeof import('@vueuse/core').usePerformanceObserver
   const usePermission: typeof import('@vueuse/core').usePermission
   const usePermissions: typeof import('../composables/usePermissions').usePermissions
+  const usePipPlayer: typeof import('../composables/usePipPlayer').usePipPlayer
   const usePlacementLabel: typeof import('../composables/usePlacementLabel').usePlacementLabel
   const usePlacementSocket: typeof import('../composables/sockets/usePlacementSocket').usePlacementSocket
   const usePlugin: typeof import('@camera.ui/browser').usePlugin
@@ -657,6 +658,9 @@ declare global {
   // @ts-ignore
   export type { AppPermissionState, AppPermissionName } from '../composables/usePermissions'
   import('../composables/usePermissions')
+  // @ts-ignore
+  export type { PipPlayerOptions } from '../composables/usePipPlayer'
+  import('../composables/usePipPlayer')
   // @ts-ignore
   export type { PlacementLabelOptions } from '../composables/usePlacementLabel'
   import('../composables/usePlacementLabel')
@@ -1126,6 +1130,7 @@ declare module 'vue' {
     readonly usePerformanceObserver: UnwrapRef<typeof import('@vueuse/core')['usePerformanceObserver']>
     readonly usePermission: UnwrapRef<typeof import('@vueuse/core')['usePermission']>
     readonly usePermissions: UnwrapRef<typeof import('../composables/usePermissions')['usePermissions']>
+    readonly usePipPlayer: UnwrapRef<typeof import('../composables/usePipPlayer')['usePipPlayer']>
     readonly usePlacementLabel: UnwrapRef<typeof import('../composables/usePlacementLabel')['usePlacementLabel']>
     readonly usePlacementSocket: UnwrapRef<typeof import('../composables/sockets/usePlacementSocket')['usePlacementSocket']>
     readonly usePlugin: UnwrapRef<typeof import('@camera.ui/browser')['usePlugin']>

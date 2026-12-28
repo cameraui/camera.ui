@@ -1157,6 +1157,13 @@ export interface HomeSettings {
   startPages: Record<string, string>;
 }
 
+export interface PipSettings {
+  live: boolean;
+  recordings: boolean;
+  privacyZones: boolean;
+  appLock: boolean;
+}
+
 export interface UiSettingsLocalStorage {
   camview: CamviewSettings;
   config: ConfigSettings;
@@ -1165,6 +1172,7 @@ export interface UiSettingsLocalStorage {
   sensors: SensorsSettings;
   plugins: PluginsViewSettings;
   home: HomeSettings;
+  pip: PipSettings;
 }
 
 export interface ThemeLocalStorage {

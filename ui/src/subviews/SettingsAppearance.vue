@@ -84,6 +84,39 @@
         </Card>
       </div>
 
+      <div v-if="!compact && nativePip">
+        <span class="card-title">{{ $t('appearance.picture_in_picture.title') }}</span>
+        <Card class="cui-card">
+          <template #content>
+            <div class="flex flex-col gap-6">
+              <span class="text-sm">{{ $t('appearance.picture_in_picture.description') }}</span>
+
+              <div class="w-full flex flex-col gap-2">
+                <CuiToggleRow :label="$t('appearance.picture_in_picture.live')" :hint="$t('appearance.picture_in_picture.live_hint')">
+                  <ToggleSwitch v-model="uiSettings.pip.live" />
+                </CuiToggleRow>
+
+                <CuiToggleRow :label="$t('common.noun.recordings')" :hint="$t('appearance.picture_in_picture.recordings_hint')">
+                  <ToggleSwitch v-model="uiSettings.pip.recordings" />
+                </CuiToggleRow>
+
+                <CuiToggleRow
+                  v-if="pipOwnPlayer"
+                  :label="$t('appearance.picture_in_picture.privacy_zones')"
+                  :hint="$t('appearance.picture_in_picture.privacy_zones_hint')"
+                >
+                  <ToggleSwitch v-model="uiSettings.pip.privacyZones" />
+                </CuiToggleRow>
+
+                <CuiToggleRow v-if="appLock" :label="$t('appearance.picture_in_picture.app_lock')" :hint="$t('appearance.picture_in_picture.app_lock_hint')">
+                  <ToggleSwitch v-model="uiSettings.pip.appLock" />
+                </CuiToggleRow>
+              </div>
+            </div>
+          </template>
+        </Card>
+      </div>
+
       <div v-if="!compact && !smBreakpoint">
         <span class="card-title">{{ $t('appearance.navigation.title') }}</span>
         <Card class="cui-card">
@@ -157,6 +190,7 @@
 <script setup lang="ts">
 import { RoomsQuery } from '@/api/routes/rooms.js';
 import { isHaPanel } from '@/common/base.js';
+import { nativePip, pipOwnPlayer } from '@/common/pipService.js';
 import { CAMERAS_PAGE, HOME_PAGE } from '@/components/CuiHomeDashboard/pages.js';
 import { useHomeStartPage } from '@/components/CuiHomeDashboard/useHomeStartPage.js';
 import { landingPageRoutes, routes } from '@/router/index.js';
@@ -184,6 +218,7 @@ const { data: roomCatalog } = new RoomsQuery().getRoomsQuery(() => !authStore.mu
 const themeOptions = computed(() => colors.value.map((value) => ({ value, label: t(`appearance.theme.${value}`) })));
 const settingsPages = routes.find((route) => route.name === 'Settings')!.children!;
 const tableRowsOptions = [5, 10, 15, 25, 50, 100];
+const appLock = isAppLockEnabled();
 
 const collapsibleGroups = computed<NavLayoutGroup[]>(() => [...NAV_GROUPS, ...(settingsInNav.value ? (['settings'] as const) : [])]);
 

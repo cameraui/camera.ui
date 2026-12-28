@@ -17,7 +17,7 @@
         :toolbar="false"
         :subcontrol="true"
         :subcontrol-ptz-button="false"
-        :control-pip-button="false"
+        :control-pip-button="nativePip"
         :control-microphone-button="false"
       />
 
@@ -77,6 +77,7 @@ import DownloadIcon from '~icons/tabler/download';
 import TraceIcon from '~icons/tabler/list-search';
 import SparklesIcon from '~icons/tabler/sparkles';
 
+import { nativePip } from '@/common/pipService.js';
 import { extractErrorMessage } from '@/common/utils.js';
 import { FindObjectKey } from '@/components/CuiFindObjectView/types.js';
 

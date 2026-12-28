@@ -4,10 +4,11 @@
     <div
       ref="stageRef"
       class="relative w-full bg-black"
-      :class="mdBreakpoint && stageZoomingIn ? 'overflow-visible' : 'overflow-hidden'"
+      :class="[mdBreakpoint && stageZoomingIn ? 'overflow-visible' : 'overflow-hidden', { 'native-pip': pipActive }]"
       :style="(mdBreakpoint && stageContainerStyle) || { aspectRatio: stageFrame ?? stageAspect }"
     >
       <VueZoomable
+        data-native-pip-keep
         v-model:pan="panValue"
         v-model:zoom="zoomValue"
         :disabled="mdBreakpoint"
@@ -60,7 +61,13 @@
         </div>
       </VueZoomable>
 
-      <div class="absolute inset-0 z-[3] bg-black pointer-events-none transition-opacity duration-300" :class="transitioning ? 'opacity-100' : 'opacity-0'" />
+      <div
+        data-native-pip-keep
+        class="absolute inset-0 z-[3] bg-black pointer-events-none transition-opacity duration-300"
+        :class="transitioning ? 'opacity-100' : 'opacity-0'"
+      />
+
+      <CuiPipCover v-if="pipCovered" />
 
       <div v-if="showSpinner" class="absolute inset-0 z-[3] flex items-center justify-center pointer-events-none">
         <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
@@ -137,6 +144,21 @@
             >
               <template #icon>
                 <i-mdi:camera-flip-outline class="w-[18px] h-[18px]" />
+              </template>
+            </Button>
+
+            <Button
+              v-if="nativePip"
+              v-tooltip.top="{ value: pipCovered ? t('live.player.hide_pip') : t('live.player.show_pip') }"
+              fluid
+              text
+              severity="contrast"
+              class="control-bar-btn"
+              @click="togglePip"
+            >
+              <template #icon>
+                <i-fluent:picture-in-picture-16-filled v-if="pipCovered" class="w-[18px] h-[18px]" />
+                <i-fluent:picture-in-picture-16-regular v-else class="w-[18px] h-[18px]" />
               </template>
             </Button>
 
@@ -226,6 +248,7 @@ import TraceIcon from '~icons/tabler/list-search';
 
 import { playerFrame } from '@/common/cameraOptions.js';
 import { formatDuration, formatTimeWithSeconds } from '@/common/format.js';
+import { nativePip } from '@/common/pipService.js';
 import { extractErrorMessage, randomLetter } from '@/common/utils.js';
 import { FindObjectKey } from '@/components/CuiFindObjectView/types.js';
 import { PLAYBACK_NOTICES } from '@/components/CuiMediaNotice/types.js';
@@ -236,6 +259,7 @@ import { createLongPress } from '@/utils/longPress.js';
 import { awaitingPicture, noticeKey, playStep, showsPosition } from './playback.js';
 import EpisodeStory from './EpisodeStory.vue';
 
+import type { PipContent } from '@/common/pipService.js';
 import type CameraStreamEventView from '@/components/CuiDialog/templates/CameraStreamEvent/CameraStreamEvent.vue';
 import type { FindPick } from '@/components/CuiFindObjectView/types.js';
 import type { SimilarSearchRequest } from '@/components/CuiSimilarPicker/types.js';
@@ -465,6 +489,28 @@ const framedContentStyle = computed(() => {
   const [w, h] = stageAspect.value.split('/').map(Number);
   const share = w / h / stageFrame.value;
   return { width: `${Math.min(share, 1) * 100}%`, height: `${Math.min(1 / share, 1) * 100}%` };
+});
+
+const {
+  active: pipActive,
+  covered: pipCovered,
+  toggle: togglePip,
+} = usePipPlayer({
+  element: () => stageRef.value,
+  main: () => !matchView.value,
+  playing: () => (isPlaying.value ? 'recording' : undefined),
+  loading: () => showSpinner.value,
+  aspectRatio: () => stageAspect.value,
+  hasPrivacyZones: () => memberCameraIds.some((id) => Boolean(props.cameraById.get(id)?.zones?.privacy?.length)),
+  content: pipContent,
+  handOver: () => {
+    if (isPlaying.value) pause();
+  },
+  takeBack: ({ cameraId, positionMs: atMs, paused }) => {
+    const block = blocks.find((b) => b.cameraId === cameraId && atMs !== undefined && atMs >= b.startMs && atMs <= b.endMs) ?? currentBlock.value;
+    if (!block || atMs === undefined) return;
+    seekTo(block.offsetMs + clamp(atMs, block.startMs, block.endMs) - block.startMs, !paused);
+  },
 });
 
 const activeCameraName = computed(() => cameraName(visibleCameraId.value));
@@ -916,6 +962,20 @@ function jumpTo(index: number): void {
   seekTo(target.offsetMs);
 }
 
+function pipContent(): PipContent | undefined {
+  if (!currentBlock.value) return undefined;
+  return {
+    muted: muted.value,
+    recording: {
+      cuts: blocks.map(({ cameraId, startMs, endMs }, index) => ({ cameraId: index === blockIndex.value ? leadId.value : cameraId, startMs, endMs })),
+      cutIndex: blockIndex.value,
+      role: 'auto',
+      speed: 1,
+      positionMs: playheadMs.value,
+    },
+  };
+}
+
 function showPage(view: EpisodePage): void {
   find.segment.value = view === 'find' ? 'find' : 'timeline';
 }
@@ -1200,5 +1260,10 @@ defineExpose({
 
 .zoom-minimap-raised {
   bottom: 50px;
+}
+
+.native-pip [data-zoomable-content] {
+  width: 100% !important;
+  height: 100% !important;
 }
 </style>

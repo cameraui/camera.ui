@@ -22,7 +22,7 @@
           :class="{
             'detection-detected': showDetectionIndicator,
             'edit-mode': shortcutsEditMode,
-            'native-pip': nativePipMode,
+            'native-pip': pipActive,
             'overflow-visible': isZoomingIn,
             'overflow-hidden': !isZoomingIn,
             'resizable-mode': growsWithZoom,
@@ -83,7 +83,7 @@
             </div>
 
             <div
-              v-if="showCenterSpinner && !liveResting && !liveBlocked"
+              v-if="showCenterSpinner && !liveResting && !liveBlocked && !isPip"
               key="loading"
               class="absolute inset-0 flex flex-col items-center justify-center z-6 pointer-events-none"
             >
@@ -104,6 +104,8 @@
               <CuiPTZControl :sensor="ptzSensor" />
             </div>
           </TransitionGroup>
+
+          <CuiPipCover v-if="isPip" :compact="!fullNotice" />
 
           <Teleport :to="timelineHost" :disabled="!timelineHost">
             <Transition name="fade">
@@ -545,7 +547,7 @@
 
                   <Button
                     v-if="controlPipButton && controlBarLayout.pip.inline"
-                    :disabled="!isPipSupported || isLoading || nvrPlaybackVisible"
+                    :disabled="!pipAvailable"
                     fluid
                     text
                     severity="contrast"
@@ -730,7 +732,7 @@
 
                   <button
                     v-if="controlPipButton && controlBarLayout.pip.inMenu"
-                    :disabled="!isPipSupported || isLoading || nvrPlaybackVisible"
+                    :disabled="!pipAvailable"
                     class="more-menu-item"
                     @click="
                       togglePictureInPicture();
@@ -957,6 +959,7 @@ import {
 } from '@camera.ui/browser';
 import { mergeWith } from '@camera.ui/common/utils';
 import { NvrPlaybackKey, NvrPlaybackMapKey, playheadUs, useRecordingLocks } from '@camera.ui/nvr';
+import { createSourceName } from '@shared/types';
 import ShortcutsIcon from '~icons/lucide/layout-grid';
 import PipSourceIcon from '~icons/mdi/picture-in-picture-bottom-right';
 import TimelineFillIcon from '~icons/mingcute/timeline-fill';
@@ -969,7 +972,7 @@ import { playerFrame } from '@/common/cameraOptions.js';
 import { usePrivacyActive, usePrivacyLabel, usePrivacySwitch } from '@/common/cameraPrivacy.js';
 import { formatMoment } from '@/common/format.js';
 import { hapticImpact } from '@/common/haptics.js';
-import { enterNativePip, nativePipActive, registerAutoPipCandidate, unregisterAutoPipCandidate } from '@/common/pipService.js';
+import { nativePip } from '@/common/pipService.js';
 import { randomLetter } from '@/common/utils.js';
 import { FindObjectKey } from '@/components/CuiFindObjectView/types.js';
 import { GridSearchKey } from '@/components/CuiGridSearch/types.js';
@@ -983,6 +986,7 @@ import { CAMERA_CARD_DEFAULTS, CONTROL_BAR_PRIORITY } from './types.js';
 import { useCameraMicrophone } from './useCameraMicrophone.js';
 import { useStreamPathInfo } from './useStreamPathInfo.js';
 
+import type { PipContent } from '@/common/pipService.js';
 import type CuiBBoxPlayground from '@/components/CuiBBoxPlayground/CuiBBoxPlayground.vue';
 import type { RecordOnRequestProps } from '@/components/CuiDialog/templates/RecordOnRequest/types.js';
 import type { ShareFormProps } from '@/components/CuiDialog/templates/ShareForm/types.js';
@@ -1027,7 +1031,7 @@ const notificationsSocket = useNotificationsSocket();
 const { connect: connectStreamStatus, onSourceCodecsChange } = useStreamStatus();
 const { mdBreakpoint } = useSharedCuiBreakpoint();
 const { width: windowWidth } = useSharedWindowSize();
-const { isPipSupported, isAndroid } = useSharedCuiUserAgent();
+const { isPipSupported } = useSharedCuiUserAgent();
 const { t } = useI18n();
 const { switching: privacySwitching, setPrivacy } = usePrivacySwitch();
 const { pressed: isMousePressed } = useMousePressed();
@@ -1115,7 +1119,6 @@ const detectionCanvasRef = useTemplateRef<InstanceType<typeof CuiBBoxPlayground>
 const embeddedTimelineRef = useTemplateRef<InstanceType<typeof CuiTimelineComponent>>('embeddedTimelineRef');
 const playerContainerRef = useTemplateRef('playerContainerRef');
 const timelineDockRef = useTemplateRef<HTMLElement>('timelineDockRef');
-const nativePipMode = ref(false);
 const arBoxRef = useTemplateRef<HTMLElement>('arBoxRef');
 const videoBoxRef = useTemplateRef<HTMLElement>('videoBoxRef');
 const speedPopoverRef = useTemplateRef<InstanceType<typeof Popover>>('speedPopoverRef');
@@ -1333,7 +1336,7 @@ const isExpanded = computed(() => props.expanded ?? internalExpanded.value);
 
 const frameRatio = computed(() => {
   if (!playerFormat.value) return undefined;
-  if (cardFit.value !== 'aspect' || isExpanded.value || cameraStream.isFullscreen.value || nativePipMode.value) return undefined;
+  if (cardFit.value !== 'aspect' || isExpanded.value || cameraStream.isFullscreen.value || pipActive.value) return undefined;
   return playerFrame(camera.value?.interfaceSettings.playerFormat);
 });
 
@@ -1426,7 +1429,7 @@ const arStyle = computed(() => {
 });
 
 const playing = computed(() => !cameraStream.paused.value);
-const isPip = computed(() => cameraStream.isPip.value);
+const isPip = computed(() => cameraStream.isPip.value || pipCovered.value);
 
 const {
   sensor: ptzSensor,
@@ -1459,6 +1462,33 @@ const liveBlocked = computed(() => cameraDisabled.value || isPrivate.value);
 const pictureBlocked = computed(() => liveBlocked.value && !nvrPlaybackVisible.value);
 const liveResting = computed(() => inStandby.value && !nvrPlaybackVisible.value);
 const liveStreamFailed = computed(() => !nvrPlaybackVisible.value && !liveBlocked.value && !liveResting.value && (streamStatus.value === 'error' || liveFailing.value));
+
+const {
+  active: pipActive,
+  covered: pipCovered,
+  toggle: toggleNativePip,
+} = usePipPlayer({
+  element: () => playerContainerRef.value,
+  main: () => playerFormat.value || isExpanded.value || cameraStream.isFullscreen.value,
+  playing: () => {
+    if (nvrPlaybackVisible.value) return nvrMode.value === 'play' ? 'recording' : undefined;
+    return cameraStream.videoElement.value && playing.value && !cameraStream.isPip.value && !inStandby.value && !liveBlocked.value ? 'live' : undefined;
+  },
+  loading: () => isLoading.value,
+  aspectRatio: () => cameraAspectRatio.value,
+  hasPrivacyZones: () => cameraPrivacyZones.value.length > 0,
+  content: pipContent,
+  handOver: () => {
+    if (nvrMode.value === 'play') nvr.value?.pause();
+    cameraStream.setMuted(true);
+  },
+  takeBack: ({ positionMs, paused }) => {
+    cameraStream.setMuted(muted.value);
+    if (positionMs === undefined || !nvrPlaybackVisible.value) return;
+    if (paused) nvr.value?.fineScrub(positionMs * 1000, true);
+    else nvr.value?.play(positionMs * 1000);
+  },
+});
 const canPickObject = computed(() => hasPermission(undefined, 'admin') && Boolean(camera.value?.assignments?.object) && !liveBlocked.value);
 const canFind = computed(() => Boolean(find?.pickable.value) && canPickObject.value && control.value);
 const canFreeze = computed(() => canFind.value && !frozen.value && !liveResting.value && !gridSearchActive.value);
@@ -1476,6 +1506,7 @@ const isLoading = computed(() => {
   if (streamUnsupported.value) return false;
   return cameraDeviceLoading.value || cameraLoading.value || !streamFinishedLoading.value || reconnecting.value;
 });
+const pipAvailable = computed(() => isPip.value || (isPipSupported.value && !isLoading.value && (nativePip.value || !nvrPlaybackVisible.value)));
 const showCenterSpinner = computed(() => {
   if (nvrPlaybackVisible.value) return nvrLoading.value;
   if (liveBlocked.value) return false;
@@ -1510,13 +1541,7 @@ const showPtz = computed(() => ptzState.value && isFullPlayer.value && hasPtz.va
 const besideBackButton = computed(() => backButton.value && !cameraStream.isFullscreen.value);
 const pictureSwipeable = computed(
   () =>
-    zoomValue.value <= 1 &&
-    !resizableInteracting.value &&
-    !nativePipMode.value &&
-    !findArmed.value &&
-    !showPtz.value &&
-    !shortcutsEditMode.value &&
-    !gridSearchActive.value,
+    zoomValue.value <= 1 && !resizableInteracting.value && !pipActive.value && !findArmed.value && !showPtz.value && !shortcutsEditMode.value && !gridSearchActive.value,
 );
 const swipeBackEnabled = computed(() => (backButton.value || swipeCloses.value) && pictureSwipeable.value && !cameraStream.isFullscreen.value && !timelineState.value);
 const fullscreenOverlay = computed(() => (cameraStream.isFullscreen.value ? playerContainerRef.value?.parentElement : undefined));
@@ -2171,15 +2196,28 @@ async function toggleStreamingMode(state?: VideoStreamingMode) {
   streamingMode.value = mode;
 }
 
-async function togglePictureInPicture() {
-  if (__CAPACITOR__ && isAndroid.value) {
-    const video = cameraStream.videoElement.value;
-    nativePipMode.value = true;
-    const entered = await enterNativePip(video?.videoWidth || 16, video?.videoHeight || 9);
-    if (!entered) nativePipMode.value = false;
-    return;
-  }
-  cameraStream.togglePip();
+function togglePictureInPicture() {
+  if (nativePip.value) toggleNativePip();
+  else cameraStream.togglePip();
+}
+
+function pipContent(): PipContent | undefined {
+  const role = activeResolution.value ?? selectedSourceRole.value;
+  const source = cameraDevice.value?.sources.value.find((entry) => entry.role === role);
+  const liveSource = source && camera.value ? createSourceName(camera.value.name, source.name) : undefined;
+  const controller = nvr.value;
+  if (!controller || !cameraId.value || !nvrPlaybackVisible.value) return liveSource ? { muted: muted.value, liveSource } : undefined;
+  return {
+    muted: muted.value,
+    liveSource,
+    recording: {
+      cuts: [{ cameraId: cameraId.value }],
+      cutIndex: 0,
+      role: controller.sourceRole.value,
+      speed: controller.speed.value,
+      positionMs: playheadUs(controller) / 1000,
+    },
+  };
 }
 
 function togglePlay() {
@@ -2366,24 +2404,8 @@ watch(
   { immediate: true },
 );
 
-watch(nativePipActive, (active) => {
-  if (!nativePipMode.value || active) return;
-  nativePipMode.value = false;
-  if (cameraStream.paused.value) cameraStream.play();
-});
-
-watchEffect(() => {
-  if (!__CAPACITOR__ || !isAndroid.value) return;
-  const video = cameraStream.videoElement.value;
-  if (video && !cameraStream.paused.value && !inStandby.value && !liveBlocked.value) {
-    registerAutoPipCandidate(randomId, {
-      width: video.videoWidth || 16,
-      height: video.videoHeight || 9,
-      activate: (active) => (nativePipMode.value = active),
-    });
-  } else {
-    unregisterAutoPipCandidate(randomId);
-  }
+watch(pipActive, (active) => {
+  if (!active && !nvrPlaybackVisible.value && cameraStream.paused.value) cameraStream.play();
 });
 
 watch(muted, (val) => cameraStream.setMuted(val), { immediate: true });
@@ -2471,7 +2493,7 @@ if (props.expanded) {
 }
 
 watch(
-  () => micActive.value || showPtz.value || cameraStream.isFullscreen.value || isPip.value || nativePipMode.value || controlBarPopoverOpen.value || morePopoverOpen.value,
+  () => micActive.value || showPtz.value || cameraStream.isFullscreen.value || isPip.value || pipActive.value || controlBarPopoverOpen.value || morePopoverOpen.value,
   (awake) => cameraStream.setKeepAwake(awake),
 );
 
@@ -2661,7 +2683,6 @@ onBeforeUnmount(() => {
   isUnmounting = true;
   if (nvr.value) nvr.value.livePausedAt.value = null;
   if (cameraStream.isFullscreen.value) emit('fullscreen', false);
-  unregisterAutoPipCandidate(randomId);
   releaseNvrContainer?.();
   releaseNvrContainer = null;
 
@@ -2825,16 +2846,29 @@ html.cui-native-pip body > * {
   visibility: hidden !important;
 }
 
-html.cui-native-pip #video-container.native-pip,
-html.cui-native-pip #video-container.native-pip * {
+html.cui-native-pip .native-pip,
+html.cui-native-pip .native-pip * {
   visibility: visible !important;
 }
 
-html.cui-native-pip #video-container.native-pip > :not([data-native-pip-keep]),
-html.cui-native-pip #video-container.native-pip > :not([data-native-pip-keep]) * {
+html.cui-native-pip .native-pip > :not([data-native-pip-keep]),
+html.cui-native-pip .native-pip > :not([data-native-pip-keep]) * {
   visibility: hidden !important;
 }
 
+html.cui-native-pip .native-pip-path {
+  transform: none !important;
+  translate: initial !important;
+  scale: initial !important;
+  filter: none !important;
+  backdrop-filter: none !important;
+  perspective: none !important;
+  contain: none !important;
+  container-type: normal !important;
+  will-change: auto !important;
+}
+
+html.cui-native-pip .native-pip,
 html.cui-native-pip #video-container.native-pip {
   position: fixed !important;
   inset: 0 !important;
@@ -2843,16 +2877,21 @@ html.cui-native-pip #video-container.native-pip {
   height: 100dvh !important;
   max-width: none !important;
   max-height: none !important;
+  margin: 0 !important;
   aspect-ratio: auto !important;
   transition: none !important;
 }
 
-html.cui-native-pip #video-container.native-pip .ar-box {
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  aspect-ratio: auto;
+html.cui-native-pip .native-pip .ar-box {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+}
+
+html.cui-native-pip .native-pip [data-zoomable-content] {
+  transform: none !important;
 }
 </style>
 

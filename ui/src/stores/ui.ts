@@ -41,6 +41,12 @@ const defaultUiSettings: UiSettingsLocalStorage & LoggerLocalStorage = {
     deviceProfiles: {},
     startPages: {},
   },
+  pip: {
+    live: true,
+    recordings: true,
+    privacyZones: false,
+    appLock: false,
+  },
   'cui-logger-debug': 1,
   'cui-logger-recording': 1,
 };
