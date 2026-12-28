@@ -101,6 +101,7 @@
 import { TimelineOverlayKey } from '@camera.ui/nvr';
 
 import { loadUnitSystem } from '@/api/routes/server.js';
+import { takeTalkPath } from '@/common/pushControls.js';
 import { clearPendingIntent, readPendingIntent } from '@/common/pushIntent';
 import { NAVBAR_SIZE } from '@/components/CuiNavbar/types.js';
 import CuiPopoverSheet from '@/components/CuiPopoverSheet/CuiPopoverSheet.vue';
@@ -231,7 +232,7 @@ async function consumePendingIntent(): Promise<void> {
   await clearPendingIntent();
   if (!ready) return;
   try {
-    await router.push(intent.deepLink);
+    await router.push((await takeTalkPath()) ?? intent.deepLink);
   } catch {
     // rejected by a navigation guard
   }

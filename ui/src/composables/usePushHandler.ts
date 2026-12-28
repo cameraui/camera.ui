@@ -1,4 +1,5 @@
 import { CLOUD_SERVICE_URL } from '@/common/constants.js';
+import { takeTalkPath } from '@/common/pushControls.js';
 import { intentFromTapData, writePendingIntent } from '@/common/pushIntent';
 import { bounceToCloudFrontend, getCurrentServerId } from '@/connection/index.js';
 import { i18n } from '@/i18n/index.js';
@@ -36,7 +37,7 @@ export function usePushHandler(): void {
 
   async function openOnHome(path: string): Promise<void> {
     await useInstanceStore().leaveRemote();
-    await router.push(path);
+    await router.push((await takeTalkPath()) ?? path);
   }
 
   (async () => {

@@ -352,6 +352,7 @@ const { openEventTrace } = useEventTraceDialog();
 const { openSimilarSearch, openOnCamera, cameraSearch, forgetCameraSearch } = useSimilarSearchRoute();
 const { xmdBreakpoint, smBreakpoint, phoneBreakpoint, shortBreakpoint } = useSharedCuiBreakpoint();
 const { topbarOffset, edgeToEdge, cameraFold } = useSharedCuiStates();
+const { isLocked: isAppLocked } = useAppLock();
 const { statusOverVideo } = storeToRefs(useThemeStore());
 const { isAvailable: nvrAvailable } = useRecordingExport();
 const { data: assistantStatus } = assistantQuery.getAssistantStatusQuery();
@@ -369,6 +370,7 @@ const SIDE_TIMELINE_WIDTH = 400;
 const SIDE_TIMELINE_MIN_WIDTH = 280;
 const SIDE_TIMELINE_GAP = 8;
 const CAMERA_CARD_CHROME = { x: 2, y: 62 };
+const TALK_WAIT_MS = 30_000;
 
 const cameraCardRef = useTemplateRef<InstanceType<typeof CuiCameraPipCard>>('cameraCardRef');
 const cuiTimelineRef = useTemplateRef<InstanceType<typeof CuiTimeline>>('cuiTimelineRef');
@@ -628,6 +630,13 @@ function jumpToLock(lock: RecordingLock) {
   cuiTimelineRef.value?.scrollToTime(lock.startMs);
 }
 
+async function startTalk(name: string): Promise<void> {
+  const ready = () => !isAppLocked.value && cameraCardRef.value?.micButtonDisabled === false;
+  // a microphone that opens long after the tap would surprise whoever holds the phone
+  const inTime = await until(ready).toBe(true, { timeout: TALK_WAIT_MS });
+  if (inTime && cameraName.value === name) cameraCardRef.value?.toggleMicrophone(true, true);
+}
+
 function toggleTrimMode(mode: TrimVariant): void {
   trimMode.value = trimMode.value === mode ? undefined : mode;
 }
@@ -660,6 +669,17 @@ watch(
     // a later deep link on the same page must move the timeline too, only the first mount centres on it by itself
     cuiTimelineRef.value?.scrollToTime(ts);
     router.replace({ query: { ...route.query, startTs: undefined } });
+  },
+  { immediate: true },
+);
+
+watch(
+  () => route.query.talk,
+  (talk) => {
+    if (!talk) return;
+    router.replace({ query: { ...route.query, talk: undefined } });
+    if (nvrController.isActive.value) nvrController.stop();
+    startTalk(cameraName.value);
   },
   { immediate: true },
 );
