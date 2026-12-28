@@ -83,6 +83,7 @@ declare global {
   const inject: typeof import('vue').inject
   const injectLocal: typeof import('@vueuse/core').injectLocal
   const insertNewest: typeof import('../composables/sockets/useNotificationsSocket').insertNewest
+  const isAppLockEnabled: typeof import('../composables/useAppLock').isAppLockEnabled
   const isDefined: typeof import('@vueuse/core').isDefined
   const isInstallProgressShown: typeof import('../composables/useInstallProgressDialog').isInstallProgressShown
   const isProxy: typeof import('vue').isProxy
@@ -814,6 +815,7 @@ declare module 'vue' {
     readonly ignorableWatch: UnwrapRef<typeof import('@vueuse/core')['ignorableWatch']>
     readonly inject: UnwrapRef<typeof import('vue')['inject']>
     readonly injectLocal: UnwrapRef<typeof import('@vueuse/core')['injectLocal']>
+    readonly isAppLockEnabled: UnwrapRef<typeof import('../composables/useAppLock')['isAppLockEnabled']>
     readonly isDefined: UnwrapRef<typeof import('@vueuse/core')['isDefined']>
     readonly isInstallProgressShown: UnwrapRef<typeof import('../composables/useInstallProgressDialog')['isInstallProgressShown']>
     readonly isProxy: UnwrapRef<typeof import('vue')['isProxy']>

@@ -194,6 +194,7 @@
     "ignorableWatch": true,
     "inject": true,
     "injectLocal": true,
+    "isAppLockEnabled": true,
     "isDefined": true,
     "isInstallProgressShown": true,
     "isProxy": true,
