@@ -312,11 +312,15 @@ declare global {
   const useElementSize: typeof import('@vueuse/core').useElementSize
   const useElementVisibility: typeof import('@vueuse/core').useElementVisibility
   const useEntryMenu: typeof import('../composables/useEntryMenu').useEntryMenu
+  const useEpisodeMenu: typeof import('../composables/useEpisodeMenu').useEpisodeMenu
   const useEpisodePlayerDialog: typeof import('../composables/useEpisodePlayerDialog').useEpisodePlayerDialog
   const useEpisodeTraceDialog: typeof import('../composables/useEpisodeTraceDialog').useEpisodeTraceDialog
   const useEventBus: typeof import('@vueuse/core').useEventBus
+  const useEventCarousel: typeof import('../composables/useEventCarousel').useEventCarousel
   const useEventListener: typeof import('@vueuse/core').useEventListener
+  const useEventMenu: typeof import('../composables/useEventMenu').useEventMenu
   const useEventPopup: typeof import('../composables/useEventPopup').useEventPopup
+  const useEventSelection: typeof import('../composables/useEventSelection').useEventSelection
   const useEventSource: typeof import('@vueuse/core').useEventSource
   const useEventTraceDialog: typeof import('../composables/useEventTraceDialog').useEventTraceDialog
   const useEyeDropper: typeof import('@vueuse/core').useEyeDropper
@@ -422,6 +426,7 @@ declare global {
   const useRafFn: typeof import('@vueuse/core').useRafFn
   const useRailBottom: typeof import('../composables/useFoldable').useRailBottom
   const useRecentEventTypes: typeof import('../composables/useRecentEventTypes').useRecentEventTypes
+  const useRecordingActions: typeof import('../composables/useRecordingActions').useRecordingActions
   const useRecordingLocksDialog: typeof import('../composables/useRecordingLocksDialog').useRecordingLocksDialog
   const useRefHistory: typeof import('@vueuse/core').useRefHistory
   const useRegisterSW: typeof import('../composables/pwa-register-stub').useRegisterSW
@@ -606,6 +611,18 @@ declare global {
   // @ts-ignore
   export type { EntryMenuOptions } from '../composables/useEntryMenu'
   import('../composables/useEntryMenu')
+  // @ts-ignore
+  export type { EpisodeMenuEntry } from '../composables/useEpisodeMenu'
+  import('../composables/useEpisodeMenu')
+  // @ts-ignore
+  export type { EventCarouselImage } from '../composables/useEventCarousel'
+  import('../composables/useEventCarousel')
+  // @ts-ignore
+  export type { EventMenuEntry } from '../composables/useEventMenu'
+  import('../composables/useEventMenu')
+  // @ts-ignore
+  export type { SelectableCard } from '../composables/useEventSelection'
+  import('../composables/useEventSelection')
   // @ts-ignore
   export type { DownloadOptions } from '../composables/useFileDownload'
   import('../composables/useFileDownload')
@@ -1022,11 +1039,15 @@ declare module 'vue' {
     readonly useElementSize: UnwrapRef<typeof import('@vueuse/core')['useElementSize']>
     readonly useElementVisibility: UnwrapRef<typeof import('@vueuse/core')['useElementVisibility']>
     readonly useEntryMenu: UnwrapRef<typeof import('../composables/useEntryMenu')['useEntryMenu']>
+    readonly useEpisodeMenu: UnwrapRef<typeof import('../composables/useEpisodeMenu')['useEpisodeMenu']>
     readonly useEpisodePlayerDialog: UnwrapRef<typeof import('../composables/useEpisodePlayerDialog')['useEpisodePlayerDialog']>
     readonly useEpisodeTraceDialog: UnwrapRef<typeof import('../composables/useEpisodeTraceDialog')['useEpisodeTraceDialog']>
     readonly useEventBus: UnwrapRef<typeof import('@vueuse/core')['useEventBus']>
+    readonly useEventCarousel: UnwrapRef<typeof import('../composables/useEventCarousel')['useEventCarousel']>
     readonly useEventListener: UnwrapRef<typeof import('@vueuse/core')['useEventListener']>
+    readonly useEventMenu: UnwrapRef<typeof import('../composables/useEventMenu')['useEventMenu']>
     readonly useEventPopup: UnwrapRef<typeof import('../composables/useEventPopup')['useEventPopup']>
+    readonly useEventSelection: UnwrapRef<typeof import('../composables/useEventSelection')['useEventSelection']>
     readonly useEventSource: UnwrapRef<typeof import('@vueuse/core')['useEventSource']>
     readonly useEventTraceDialog: UnwrapRef<typeof import('../composables/useEventTraceDialog')['useEventTraceDialog']>
     readonly useEyeDropper: UnwrapRef<typeof import('@vueuse/core')['useEyeDropper']>
@@ -1132,6 +1153,7 @@ declare module 'vue' {
     readonly useRafFn: UnwrapRef<typeof import('@vueuse/core')['useRafFn']>
     readonly useRailBottom: UnwrapRef<typeof import('../composables/useFoldable')['useRailBottom']>
     readonly useRecentEventTypes: UnwrapRef<typeof import('../composables/useRecentEventTypes')['useRecentEventTypes']>
+    readonly useRecordingActions: UnwrapRef<typeof import('../composables/useRecordingActions')['useRecordingActions']>
     readonly useRecordingLocksDialog: UnwrapRef<typeof import('../composables/useRecordingLocksDialog')['useRecordingLocksDialog']>
     readonly useRefHistory: UnwrapRef<typeof import('@vueuse/core')['useRefHistory']>
     readonly useRegisterSW: UnwrapRef<typeof import('../composables/pwa-register-stub')['useRegisterSW']>

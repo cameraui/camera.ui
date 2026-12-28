@@ -33,6 +33,8 @@ const pageY = ref(pageScrollY());
 
 const group = useTemplateRef<HTMLElement>('group');
 
+const { width: areaWidth } = useElementSize(() => (props.contained ? group.value?.parentElement : undefined));
+
 const scrollHidden = useScrollHide(() => props.scrollY ?? pageY.value, gestureArea);
 
 const scrollHides = computed(() => props.scrollY !== undefined || !disableScroll.value);
@@ -58,7 +60,7 @@ const isHidden = computed(() => {
 });
 
 const position = computed(() => {
-  if (props.contained) return { bottom: '0.75rem', [props.side]: '0.75rem' };
+  if (props.contained) return { bottom: '0.75rem', [props.side]: '0.75rem', '--cui-fab-room': `calc(${areaWidth.value}px - 0.5rem)` };
   const edge = props.offset ?? (edgeToEdge.value ? '1.25rem' : fabEdgeOffset(props.side));
   return {
     bottom: 'var(--cui-fab-bottom)',

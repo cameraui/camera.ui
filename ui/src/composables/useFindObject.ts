@@ -1,4 +1,4 @@
-import { isNvrPaused, useNvrDataEpoch, useSimilarSearch } from '@camera.ui/nvr';
+import { isNvrPaused, onDeletedEvents, useNvrDataEpoch, useSimilarSearch } from '@camera.ui/nvr';
 
 import { findItems } from '@/components/CuiFindObjectView/utils.js';
 
@@ -133,6 +133,14 @@ export function useFindObject(options: UseFindObjectOptions = {}): FindObjectSta
     if (!ready) return;
     for (const pick of picks.value) if (pick.searching) search(pick);
   });
+
+  tryOnScopeDispose(
+    onDeletedEvents((eventIds) => {
+      picks.value = picks.value.map((pick) =>
+        pick.result ? { ...pick, result: { ...pick.result, events: pick.result.events.filter((event) => !eventIds.includes(event.id)) } } : pick,
+      );
+    }),
+  );
 
   // another plugin instance holds other events
   watch(useNvrDataEpoch(), () => {

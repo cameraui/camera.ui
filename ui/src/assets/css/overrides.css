@@ -227,3 +227,7 @@
     transform: rotate(0.5deg);
   }
 }
+
+.cui-fullscreen ~ :is(.p-dialog-mask, .p-select-overlay, .p-multiselect-overlay, .p-autocomplete-overlay, .p-popover) {
+  z-index: 2147483647 !important;
+}

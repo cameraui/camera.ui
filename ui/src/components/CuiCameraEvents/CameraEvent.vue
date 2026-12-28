@@ -105,30 +105,17 @@
 </template>
 
 <script setup lang="ts">
-import {
-  attributeThumbnails,
-  EventHoverPreviewKey,
-  getPrimaryType,
-  previewFocusTrack,
-  previewPlayableEnd,
-  resolveThumbnail,
-  segmentTypes,
-  thumbnailToUrl,
-  useEventPictures,
-} from '@camera.ui/nvr';
-import PlayIcon from '~icons/mdi/play-circle-outline';
+import { EventHoverPreviewKey, previewFocusTrack, previewPlayableEnd, segmentTypes } from '@camera.ui/nvr';
 import SparklesIcon from '~icons/tabler/sparkles';
 
 import { asyncComponent } from '@/common/asyncComponent.js';
-import { pictureCaption } from '@/common/eventLabels.js';
 import { formatTime, formatTimeWithSeconds } from '@/common/format.js';
 import { cameraAspectRatio, spanProgress } from '@/common/utils.js';
-import { eventAnchorTime, segmentLabel } from '@/utils/eventAnchor.js';
+import { eventAnchorTime } from '@/utils/eventAnchor.js';
 import { resolveEventIcons } from '@/utils/eventIcons.js';
 
 import type { CameraStreamEventProps } from '@/components/CuiDialog/templates/CameraStreamEvent/types.js';
 import type { EntryMenuPreview } from '@/components/CuiEntryMenu/types.js';
-import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { DynamicDialogInstance } from 'openvue/dynamicdialogoptions';
 import type { CameraEventProps } from './types.js';
 
@@ -139,6 +126,7 @@ const props = defineProps<CameraEventProps>();
 const dialog = useCuiDialog();
 const { t } = useI18n();
 const preview = inject(EventHoverPreviewKey, undefined);
+const { eventMenuItems } = useEventMenu();
 
 // events that started within this window open live
 const LIVE_EDGE_MS = 10_000;
@@ -146,7 +134,6 @@ const LIVE_EDGE_MS = 10_000;
 const previewCanvasRef = useTemplateRef('previewCanvasRef');
 const cardRef = useTemplateRef('cardRef');
 const isPreviewActive = ref(false);
-const activeImageIndexRaw = ref(0);
 const previewBlocked = ref(false);
 const loadTriggered = shallowRef(false);
 
@@ -154,54 +141,43 @@ let dialogInstance: DynamicDialogInstance | undefined;
 
 const { icons: eventIcons, generic: genericIcon } = resolveEventIcons();
 
-const entryMenu = useEntryMenu(cardRef, {
-  enabled: () => !props.clickDisabled && Boolean(props.camera),
-  items: () => menuItems.value,
-  preview: menuPreview,
-});
-
-const menuItems = computed<MenuItem[]>(() => [{ key: 'open', label: t('common.action.review'), icon: PlayIcon, onClick: () => openCameraEvent() }]);
-
 const cardSegIndex = computed(() => (props.segment && props.segIndex !== undefined ? props.segIndex : undefined));
 
-const { pictures, state: pictureState } = useEventPictures(
+const {
+  state: pictureState,
+  primary,
+  primaryType,
+  shownSegIndex,
+  images: carouselImages,
+  activeIndex: activeImageIndex,
+  activeImage,
+  cropShown,
+  displayUrl,
+  caption: displayLabel,
+  face,
+  step,
+  followFace,
+} = useEventCarousel(
   () => props.event,
-  () => [
-    { kind: 'cover', segIndex: cardSegIndex.value },
-    { kind: 'tiles', segIndex: cardSegIndex.value },
-  ],
+  () => cardSegIndex.value,
   () => loadTriggered.value,
 );
 
-const primary = computed(() => (pictures.value ? resolveThumbnail(pictures.value, props.event, 'card', cardSegIndex.value) : null));
-
-const carouselImages = computed<{ url: string; label?: string; type: string; crop: boolean }[]>(() => {
-  const thumbs = pictures.value;
-  const sceneUrl = primary.value?.url;
-  if (!thumbs || !sceneUrl) return [];
-
-  const items = [{ url: sceneUrl, label: primary.value?.label, type: primary.value?.type ?? getPrimaryType(props.event), crop: false }];
-  for (const tile of attributeThumbnails(thumbs, cardSegIndex.value, props.event)) {
-    if (items.some((item) => item.url === tile.url)) continue;
-    items.push({ url: tile.url, label: tile.label, type: tile.type, crop: true });
-  }
-  if (cardSegIndex.value === undefined) {
-    for (const key of Object.keys(thumbs.cards ?? thumbs.strips ?? {}).sort((a, b) => Number(a) - Number(b))) {
-      const url = thumbnailToUrl(thumbs.cards?.[key] ?? thumbs.strips?.[key]);
-      if (!url || items.some((item) => item.url === url)) continue;
-      const label = segmentLabel(props.event, key);
-      items.push({ url, label, type: label, crop: false });
-    }
-  }
-  return items.length > 1 ? items : [];
+const entryMenu = useEntryMenu(cardRef, {
+  enabled: () => !props.clickDisabled && Boolean(props.camera),
+  items: () =>
+    eventMenuItems({
+      event: props.event,
+      camera: props.camera,
+      segIndex: shownSegIndex.value,
+      face: face.value,
+      faceCrop: activeImage.value?.url,
+      onFaceCorrected: cropShown.value ? followFace : undefined,
+    }),
+  preview: menuPreview,
 });
 
-const activeImageIndex = computed(() => (carouselImages.value.length ? Math.min(activeImageIndexRaw.value, carouselImages.value.length - 1) : 0));
-const activeImage = computed(() => (carouselImages.value.length > 1 ? carouselImages.value[activeImageIndex.value] : undefined));
-const cropShown = computed(() => Boolean(activeImage.value?.crop));
-const displayUrl = computed(() => activeImage.value?.url ?? primary.value?.url);
-const displayLabel = computed(() => (activeImage.value ? pictureCaption(activeImage.value) : primary.value?.label));
-const activeType = computed(() => activeImage.value?.type ?? primary.value?.type ?? getPrimaryType(props.event));
+const activeType = computed(() => activeImage.value?.type ?? primaryType.value);
 
 const typeIcon = computed<Component>(() => eventIcons[activeType.value] ?? genericIcon);
 
@@ -233,10 +209,8 @@ const previewIndicator = computed(() => {
 });
 
 function stepImage(delta: number): void {
-  const len = carouselImages.value.length;
-  if (!len) return;
   stopPreview();
-  activeImageIndexRaw.value = (activeImageIndex.value + delta + len) % len;
+  step(delta);
 }
 
 function stopPreview(): void {

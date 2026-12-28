@@ -472,6 +472,7 @@ declare module 'vue' {
     EpisodePlayer: typeof import('./../components/CuiDialog/templates/EpisodePlayer/EpisodePlayer.vue')['default']
     EpisodeStory: typeof import('./../components/CuiDialog/templates/EpisodePlayer/EpisodeStory.vue')['default']
     EpisodeTrace: typeof import('./../components/CuiDialog/templates/EpisodeTrace/EpisodeTrace.vue')['default']
+    EventSelectMenu: typeof import('./../components/CuiRecordings/EventSelectMenu.vue')['default']
     EventTrace: typeof import('./../components/CuiDialog/templates/EventTrace/EventTrace.vue')['default']
     EventTraceScrubber: typeof import('./../components/CuiDialog/templates/EventTrace/EventTraceScrubber.vue')['default']
     ExportRecordings: typeof import('./../components/CuiDialog/templates/ExportRecordings/ExportRecordings.vue')['default']

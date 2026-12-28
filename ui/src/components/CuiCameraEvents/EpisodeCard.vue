@@ -39,11 +39,11 @@
             :title="$t('recordings.page.more_actions')"
             type="button"
             class="card-icon-button w-5 h-5 shrink-0"
-            :disabled="isDownloading"
+            :disabled="busy"
             @click.stop="openCardMenu"
             @mouseenter="stopPreview"
           >
-            <i-svg-spinners:ring-resize v-if="isDownloading" class="w-3 h-3 text-white" />
+            <i-svg-spinners:ring-resize v-if="busy" class="w-3 h-3 text-white" />
             <i-tabler:dots-vertical v-else class="w-3 h-3 text-white" />
           </button>
         </div>
@@ -85,17 +85,13 @@
 </template>
 
 <script setup lang="ts">
-import { EventHoverPreviewKey, thumbnailToUrl, useEventStore, useRecordingExport } from '@camera.ui/nvr';
-import CheckCircleIcon from '~icons/mdi/check-circle-outline';
-import DownloadIcon from '~icons/tabler/download';
-import TraceIcon from '~icons/tabler/list-search';
+import { EventHoverPreviewKey, thumbnailToUrl, useEventStore } from '@camera.ui/nvr';
 
 import { isSelectClick } from '@/common/entryMenu.js';
 import { formatCardTimeRange, formatTimeRange, formatTimeWithSeconds } from '@/common/format.js';
 import { cameraAspectRatio, extractErrorMessage } from '@/common/utils.js';
 
 import type { EntryMenuPreview } from '@/components/CuiEntryMenu/types.js';
-import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { PreviewPart, RecordedEpisode } from '@camera.ui/nvr';
 import type { PrivacyZone } from '@camera.ui/sdk';
 import type { DBCamera } from '@shared/types';
@@ -116,12 +112,10 @@ const emit = defineEmits<{
   startSelection: [];
 }>();
 
-const log = useLogger();
 const toast = useCuiToast();
 const { t } = useI18n();
 const { openEpisodePlayer } = useEpisodePlayerDialog();
-const { openEpisodeTrace } = useEpisodeTraceDialog();
-const { isAvailable: nvrAvailable, exportEpisode } = useRecordingExport();
+const { episodeMenuItems, isBusy } = useEpisodeMenu();
 const eventStore = useEventStore();
 const preview = inject(EventHoverPreviewKey, undefined);
 
@@ -129,14 +123,18 @@ const cardRef = useTemplateRef<HTMLElement>('cardRef');
 const previewCanvasRef = useTemplateRef<HTMLCanvasElement>('previewCanvasRef');
 const mosaicUrl = ref<string | undefined>(undefined);
 const mosaicState = ref<'loading' | 'loaded' | 'empty'>('loading');
-const isDownloading = ref(false);
 const isPreviewActive = ref(false);
 const favoriteOverride = ref<boolean | null>(null);
 const previewBlocked = ref(false);
 
 const entryMenu = useEntryMenu(cardRef, {
   enabled: () => !props.clickDisabled && !props.selectionMode,
-  items: () => cardMenuItems.value,
+  items: () =>
+    episodeMenuItems({
+      episode: props.episode,
+      cameraById: props.cameraById,
+      onSelect: props.selectable ? () => emit('startSelection') : undefined,
+    }),
   preview: menuPreview,
 });
 
@@ -145,6 +143,7 @@ let loadTriggered = false;
 
 const isAdmin = computed(() => hasPermission(undefined, 'admin'));
 const canSelect = computed(() => isAdmin.value && props.selectable);
+const busy = computed(() => isBusy(props.episode.id));
 const isFavorite = computed(() => favoriteOverride.value ?? props.episode.favorite ?? false);
 
 const title = computed(() => props.episode.description?.title ?? props.episode.group ?? '');
@@ -165,12 +164,6 @@ const privacyByCamera = computed(() => {
   }
   return map;
 });
-
-const cardMenuItems = computed<MenuItem[]>(() => [
-  ...(isAdmin.value ? [{ key: 'trace', label: t('event_trace.episode.open'), icon: TraceIcon, onClick: () => openTrace() }] : []),
-  { key: 'download', label: t('recordings.page.download'), icon: DownloadIcon, loading: isDownloading.value, onClick: () => handleDownload() },
-  ...(canSelect.value ? [{ key: 'select', label: t('common.action.select'), icon: CheckCircleIcon, onClick: () => emit('startSelection') }] : []),
-]);
 
 const previewIndicator = computed(() => {
   if (!preview) return '';
@@ -270,10 +263,6 @@ function menuPreview(): EntryMenuPreview | undefined {
   };
 }
 
-function openTrace(): void {
-  openEpisodeTrace(props.episode, props.cameraById);
-}
-
 async function toggleFavorite(): Promise<void> {
   const next = !isFavorite.value;
   favoriteOverride.value = next;
@@ -282,22 +271,6 @@ async function toggleFavorite(): Promise<void> {
   } catch (error) {
     favoriteOverride.value = null;
     toast.add({ severity: 'error', detail: extractErrorMessage(error), life: 5000 });
-  }
-}
-
-async function handleDownload(): Promise<void> {
-  if (isDownloading.value) return;
-  if (!nvrAvailable.value) return;
-
-  isDownloading.value = true;
-  try {
-    const result = await exportEpisode(props.episode.id);
-    await download({ url: result.url, filename: result.filename });
-  } catch (error) {
-    log.error('Episode download failed:', error);
-    toast.add({ severity: 'error', summary: t('recordings.page.download_failed'), detail: extractErrorMessage(error), life: 5000 });
-  } finally {
-    isDownloading.value = false;
   }
 }
 

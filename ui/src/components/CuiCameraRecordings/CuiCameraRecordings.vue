@@ -18,8 +18,12 @@
           hide-segment-badge
           :camera-name="cameraName"
           :camera="camera"
+          selectable
+          :selection-mode="selectionMode && item.event.state === 'ended'"
+          :selected="selectedIds.has(item.event.id)"
+          @select="toggleSelection(item.event.id)"
+          @start-selection="startSelection(item.event.id)"
           @scroll-to-event="(ts: number) => emit('scrollToEvent', ts)"
-          @open-trace="(atMs?: number) => openTrace(item.event, atMs)"
         />
       </template>
     </CuiRecordingsGrid>
@@ -34,7 +38,17 @@
       </template>
     </CuiEmptyState>
 
-    <CuiFloatingButtonGroup v-if="!eventsUnavailable" contained :scroll-y="gridScrollY" :list="gridRef?.element">
+    <CuiFloatingButtonGroup v-if="!eventsUnavailable" contained :force-visible="selectionMode" :scroll-y="gridScrollY" :list="gridRef?.element">
+      <EventSelectMenu
+        v-if="isAdmin"
+        v-model:open="selectionMode"
+        hide-trigger
+        :count="selectedIds.size"
+        :all-selected
+        :busy="bulkBusy"
+        @toggle-all="toggleSelectAll"
+        @delete="deleteSelected"
+      />
       <CuiFloatingButton
         v-if="gridSearch"
         :tooltip-props="{ value: $t('timeline.filter.by_zone') }"
@@ -66,8 +80,9 @@ import { asyncComponent } from '@/common/asyncComponent.js';
 import { GridSearchKey } from '@/components/CuiGridSearch/types.js';
 import { boxOverlapsRegions } from '@/components/CuiGridSearch/utils.js';
 import CuiRecordingsGrid from '@/components/CuiRecordings/CuiRecordingsGrid.vue';
+import EventSelectMenu from '@/components/CuiRecordings/EventSelectMenu.vue';
 import { triggerQuery, vehicleAttributeLabels } from '@/components/CuiRecordings/filters.js';
-import { buildUngroupedItems } from '@/components/CuiRecordings/ungrouped.js';
+import { buildUngroupedItems, selectableEvents } from '@/components/CuiRecordings/ungrouped.js';
 import { provideEventHoverPreview } from '@/composables/provideEventHoverPreview.js';
 import { defaultMotionTypes } from '@/utils/motionDefault.js';
 import { cameraFilterSet, contentPicked, savedSelection } from './filter.js';
@@ -76,7 +91,7 @@ import { CAMERA_RECORDINGS_FILTER_DEFAULTS } from './types.js';
 import type { CameraRecordingsFilterProps } from '@/components/CuiDialog/templates/CameraRecordingsFilter/types.js';
 import type { CuiEmptyStateProps } from '@/components/CuiEmptyState/types.js';
 import type { UngroupedItem } from '@/components/CuiRecordings/ungrouped.js';
-import type { GetEventsOptions, RecordedEvent } from '@camera.ui/nvr';
+import type { GetEventsOptions } from '@camera.ui/nvr';
 import type { CameraRecordingsFilterState, CuiCameraRecordingsEmits, CuiCameraRecordingsProps } from './types.js';
 
 const CameraRecordingsFilterDialog = asyncComponent(() => import('@/components/CuiDialog/templates/CameraRecordingsFilter/CameraRecordingsFilter.vue'));
@@ -87,7 +102,6 @@ const emit = defineEmits<CuiCameraRecordingsEmits>();
 
 const { t } = useI18n();
 const dialog = useCuiDialog();
-const { openEventTrace } = useEventTraceDialog();
 const authStore = useAuthStore();
 const queryClient = useQueryClient();
 const usersQuery = new UsersQuery();
@@ -161,6 +175,11 @@ const displayEvents = computed(() => {
 
 const displayItems = computed(() => buildUngroupedItems(displayEvents.value));
 
+const isAdmin = computed(() => hasPermission(undefined, 'admin'));
+const selectableCards = computed(() => selectableEvents(displayEvents.value));
+
+const { selectionMode, selectedIds, allSelected, bulkBusy, toggleSelectAll, toggleSelection, startSelection, deleteSelected } = useEventSelection(selectableCards);
+
 const regionsKey = computed(() => JSON.stringify(gridSearch?.regions.value ?? []));
 
 const filterActive = computed(() => cameraFilterSet(filter.value));
@@ -173,10 +192,6 @@ const emptyState = computed<CuiEmptyStateProps>(() => {
 
 function itemKey(item: UngroupedItem): string {
   return item.key;
-}
-
-function openTrace(event: RecordedEvent, atMs?: number): void {
-  if (props.camera) openEventTrace(event, props.camera, atMs);
 }
 
 function openFilter(): void {

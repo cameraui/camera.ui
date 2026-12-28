@@ -1,5 +1,5 @@
 <template>
-  <Teleport :to="topmostFullscreen ?? 'body'">
+  <Teleport :to="topmostFullscreen ?? overlayRoot()">
     <div
       v-if="request"
       class="cui-entry-menu fixed inset-0"
@@ -69,6 +69,7 @@
 <script setup lang="ts">
 import { useTopmostFullscreenElement } from '@camera.ui/browser';
 
+import { overlayRoot } from '@/common/appRoot.js';
 import { entryMenu, visibleBox } from '@/common/entryMenu.js';
 import { closeOpenMenu, registerOpenMenu, releaseOpenMenu } from '@/common/menuRegistry.js';
 import { factsHeight } from '../CuiEntryFacts/preview.js';

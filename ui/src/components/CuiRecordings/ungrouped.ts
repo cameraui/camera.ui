@@ -1,6 +1,7 @@
 import { eventCardTime } from '@camera.ui/nvr';
 
 import type { RecordedEpisode, RecordedEvent } from '@camera.ui/nvr';
+import type { SelectableCard } from '@/composables/useEventSelection.js';
 
 export interface UngroupedItem {
   event: RecordedEvent;
@@ -20,6 +21,11 @@ export function ungroupedItemTime(item: UngroupedItem): number {
 
 export function newestFirst(a: UngroupedItem, b: UngroupedItem): number {
   return ungroupedItemTime(b) - ungroupedItemTime(a);
+}
+
+export function selectableEvents(events: RecordedEvent[]): SelectableCard[] {
+  const ids = new Set(events.filter((event) => event.state === 'ended').map((event) => event.id));
+  return [...ids].map((id) => ({ key: id, eventIds: [id] }));
 }
 
 export function buildUngroupedItems(events: RecordedEvent[], keepOrder = false): UngroupedItem[] {

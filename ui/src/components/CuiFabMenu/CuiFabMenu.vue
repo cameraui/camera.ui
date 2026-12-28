@@ -13,6 +13,7 @@
       </div>
     </Transition>
     <CuiFloatingButton
+      v-if="!hideTrigger"
       class="cui-fab-menu__trigger"
       :inert="barOpen && !inRail"
       :tooltip-props="{ value: open ? closeText : label }"

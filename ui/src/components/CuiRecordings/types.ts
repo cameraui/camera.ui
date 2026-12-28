@@ -61,20 +61,26 @@ export interface RecordingCardProps {
   selectionMode?: boolean;
   selected?: boolean;
   siblingActive?: boolean;
+  selectable?: boolean;
 }
 
 export interface RecordingCardEmits {
   scrollToEvent: [timestamp: number];
   select: [];
   startSelection: [];
-  openTrace: [atMs?: number];
   segmentHover: [eventId: string | null];
 }
 
-export interface FaceTarget {
-  seg: number;
-  label: string;
-  attrIndex?: number;
+export interface EventSelectMenuProps {
+  count: number;
+  allSelected: boolean;
+  busy: boolean;
+  hideTrigger?: boolean;
+}
+
+export interface EventSelectMenuEmits {
+  toggleAll: [];
+  delete: [];
 }
 
 export interface RecordingsSensorFilterProps {

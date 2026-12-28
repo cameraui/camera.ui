@@ -19,7 +19,6 @@
             :seg-index="item.segIndex"
             :sibling-active="item.key === activeKey"
             @scroll-to-event="(ts: number) => emit('open', { event: item.event, camera: cameraById.get(item.event.cameraId), timestamp: ts }, item)"
-            @open-trace="(atMs?: number) => openTrace(item.event, atMs)"
           />
           <slot name="badge" :item />
         </div>
@@ -42,7 +41,6 @@ import CuiVirtualScroller from '@/components/CuiVirtualScroller/CuiVirtualScroll
 import { provideEventHoverPreview } from '@/composables/provideEventHoverPreview.js';
 import { SIMILAR_CARD_GAP, SIMILAR_CARD_MIN_WIDTH } from './types.js';
 
-import type { RecordedEvent } from '@camera.ui/nvr';
 import type { DBCamera } from '@shared/types';
 import type { SimilarResultItem, SimilarResultsGridEmits, SimilarResultsGridProps } from './types.js';
 
@@ -55,7 +53,6 @@ const emit = defineEmits<SimilarResultsGridEmits<T>>();
 const breadth = defineModel<number>('breadth', { required: true });
 
 const { t } = useI18n();
-const { openEventTrace } = useEventTraceDialog();
 
 // in the timeline and in dialogs no list around the results provides one
 if (!inject(EventHoverPreviewKey, undefined)) provideEventHoverPreview(10);
@@ -89,11 +86,6 @@ function onWheel(event: WheelEvent): void {
   if (props.layout !== 'strip' || !scroller || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
   event.preventDefault();
   scroller.scrollLeft += event.deltaY;
-}
-
-function openTrace(event: RecordedEvent, atMs?: number): void {
-  const camera = cameraById.value.get(event.cameraId);
-  if (camera) openEventTrace(event, camera, atMs);
 }
 
 useResizeObserver(listRef, ([entry]) => {

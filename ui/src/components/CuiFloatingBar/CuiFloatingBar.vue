@@ -47,7 +47,7 @@ function onBeforeEnter(el: Element): void {
   right: -0.5rem;
   bottom: 0;
   z-index: 1;
-  width: min(32rem, calc(100vw - var(--cui-nav-left, 0px) - var(--cui-fab-edge, 1.25rem) - 0.25rem));
+  width: min(32rem, var(--cui-fab-room, calc(100vw - var(--cui-nav-left, 0px) - var(--cui-fab-edge, 1.25rem) - 0.25rem)));
   height: 3.25rem;
   padding: 0 0.375rem;
   display: flex;

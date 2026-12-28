@@ -6,6 +6,7 @@ export interface CuiFabMenuProps {
   dismissable?: boolean;
   subtle?: boolean;
   count?: number;
+  hideTrigger?: boolean;
 }
 
 export interface CuiFabMenuEmits {

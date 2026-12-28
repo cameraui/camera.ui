@@ -130,7 +130,7 @@
                 :selection-mode="selectionMode"
                 :selected="selectedIds.has(item.key)"
                 @select="toggleSelection(item.key)"
-                @start-selection="selectEvent(item.key)"
+                @start-selection="startSelection(item.key)"
               />
               <RecordingCard
                 v-else
@@ -142,10 +142,10 @@
                 :selection-mode="selectionMode && item.event.state === 'ended'"
                 :selected="selectedIds.has(item.event.id)"
                 :sibling-active="item.segIndex !== undefined && hoveredEventId === item.event.id"
+                selectable
                 @select="toggleSelection(item.event.id)"
-                @start-selection="selectEvent(item.event.id)"
+                @start-selection="startSelection(item.event.id)"
                 @scroll-to-event="(ts: number) => openRecordingDialog(item.event, ts)"
-                @open-trace="(atMs?: number) => openTraceDialog(item.event, atMs)"
                 @segment-hover="hoveredEventId = $event"
               />
             </template>
@@ -217,31 +217,15 @@
     </CuiFloatingButtonGroup>
 
     <CuiFloatingButtonGroup v-if="availableCameras.length" :force-visible="selectionMode" :scroll-y="gridScrollY" :list="gridRef?.element">
-      <CuiFabMenu
-        v-if="selectionMode || (isAdmin && selectableCards.length && !isSimilarActive)"
+      <EventSelectMenu
+        v-if="selectionMode || (isAdmin && selectableCards.length)"
         v-model:open="selectionMode"
         :count="selectedIds.size"
-        :label="$t('recordings.page.select_events')"
-        :close-label="$t('common.action.cancel_selection')"
-        @select-all="!allSelected && toggleSelectAll()"
-        @delete="selectedIds.size && confirmBulkDelete()"
-      >
-        <CuiFloatingButton
-          v-if="selectedIds.size"
-          :tooltip-props="{ value: $t('common.action.delete_selected') }"
-          :button-props="{ severity: 'danger', disabled: bulkBusy }"
-          :icon="TrashIcon"
-          :icon-props="{ width: '100%', height: '100%' }"
-          @click="confirmBulkDelete"
-        />
-        <CuiFloatingButton
-          :tooltip-props="{ value: allSelected ? $t('common.action.deselect_all') : $t('common.action.select_all') }"
-          :button-props="{ severity: allSelected ? 'primary' : 'secondary' }"
-          :icon="SelectAllIcon"
-          :icon-props="{ width: '100%', height: '100%' }"
-          @click="toggleSelectAll"
-        />
-      </CuiFabMenu>
+        :all-selected
+        :busy="bulkBusy"
+        @toggle-all="toggleSelectAll"
+        @delete="deleteSelected"
+      />
       <CuiFloatingButton
         :tooltip-props="{ value: $t('recordings.export.title') }"
         :button-props="{ class: 'text-white' }"
@@ -266,9 +250,7 @@
 <script setup lang="ts">
 import { isEqual } from '@camera.ui/common/utils';
 import { useClipReindex, useDetectionEvents, useEventStore, useNvrDataEpoch, useSemanticSearch, useSimilarSearch } from '@camera.ui/nvr';
-import SelectAllIcon from '~icons/fluent/select-all-on-20-filled';
 import ReindexIcon from '~icons/mdi/database-refresh-outline';
-import TrashIcon from '~icons/mdi/delete-outline';
 import SpinnerIcon from '~icons/svg-spinners/ring-resize';
 import DownloadIcon from '~icons/tabler/download';
 import SparklesIcon from '~icons/tabler/sparkles';
@@ -279,9 +261,10 @@ import { UsersQuery } from '@/api/routes/users.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
 import { boxOverlapsRegions } from '@/components/CuiGridSearch/utils.js';
 import CuiMenu from '@/components/CuiMenu/CuiMenu.vue';
+import EventSelectMenu from '@/components/CuiRecordings/EventSelectMenu.vue';
 import RecordingsFilterSidebar from '@/components/CuiRecordings/RecordingsFilterSidebar.vue';
 import { triggerQuery, vehicleAttributeLabels } from '@/components/CuiRecordings/filters.js';
-import { buildUngroupedItems, newestFirst } from '@/components/CuiRecordings/ungrouped.js';
+import { buildUngroupedItems, newestFirst, selectableEvents } from '@/components/CuiRecordings/ungrouped.js';
 import { mergeSimilarItems, similarItems } from '@/components/CuiSimilarResults/utils.js';
 import { provideEventHoverPreview } from '@/composables/provideEventHoverPreview.js';
 import { defaultMotionTypes } from '@/utils/motionDefault.js';
@@ -292,6 +275,7 @@ import type { CuiEmptyStateProps } from '@/components/CuiEmptyState/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { RecordingsFilterState } from '@/components/CuiRecordings/types.js';
 import type { UngroupedItem } from '@/components/CuiRecordings/ungrouped.js';
+import type { SelectableCard } from '@/composables/useEventSelection.js';
 import type { GetEventsOptions, RecordedEvent, SimilarOptions, TextSearchOptions } from '@camera.ui/nvr';
 import type { DBCamera, DBRecordingsFilters } from '@shared/types';
 
@@ -309,7 +293,6 @@ const dialog = useCuiDialog();
 const authStore = useAuthStore();
 const { status: reindexStatus, checking: reindexChecking } = useClipReindex();
 
-const { openEventTrace } = useEventTraceDialog();
 const { requests: similarRequests, closeSimilarSearch } = useSimilarSearchRoute();
 const eventStore = useEventStore();
 const toast = useCuiToast();
@@ -492,7 +475,6 @@ const {
   stats,
   loadMore,
   loadMoreEpisodes,
-  deleteEvents,
   reset: reloadEvents,
   loadFailed,
   licenseRequired: filterNeedsLicense,
@@ -676,48 +658,16 @@ const gridHasMore = computed(() => {
   return hasMore.value || (episodesWanted.value && episodesHasMore.value);
 });
 
-const selectableCards = computed(() => [
-  ...(episodesOnly.value ? [] : listedEvents.value.filter((e) => e.state === 'ended').map((event) => ({ key: event.id, eventIds: [event.id] }))),
-  ...episodeGridItems.value.map((item) => ({ key: item.key, eventIds: item.episode!.members.map((member) => member.eventId) })),
-]);
+const selectableCards = computed<SelectableCard[]>(() => {
+  if (isSimilarActive.value) return selectableEvents(similarMatches.value.map((item) => item.event));
+  return [
+    ...(episodesOnly.value ? [] : selectableEvents(listedEvents.value)),
+    ...episodeGridItems.value.map((item) => ({ key: item.key, eventIds: item.episode!.members.map((member) => member.eventId) })),
+  ];
+});
 
-const { selectionMode, selectedIds, selectedItems, allSelected, bulkBusy, exitSelectionMode, toggleSelectAll, toggleSelection } = useCardSelection(
-  selectableCards,
-  (card) => card.key,
-);
-
-function selectEvent(id: string) {
-  selectionMode.value = true;
-  if (!selectedIds.value.has(id)) toggleSelection(id);
-}
-
-function confirmBulkDelete() {
-  const ids = [...new Set(selectedItems.value.flatMap((card) => card.eventIds))];
-  if (!ids.length || bulkBusy.value) return;
-
-  dialog.openTextDialog({
-    data: {
-      title: t('common.message.confirm'),
-      contentText: t('recordings.delete.events_confirm', { count: ids.length }),
-      confirmText: t('common.action.delete'),
-      confirmButtonProps: {
-        severity: 'danger',
-      },
-    },
-    onConfirm: async () => {
-      bulkBusy.value = true;
-      try {
-        await deleteEvents(ids);
-        exitSelectionMode();
-        toast.add({ severity: 'success', detail: t('recordings.delete.events_deleted', { count: ids.length }), life: 5000 });
-      } catch (error: any) {
-        toast.add({ severity: 'error', detail: error?.message ?? String(error), life: 5000 });
-      } finally {
-        bulkBusy.value = false;
-      }
-    },
-  });
-}
+const { selectionMode, selectedIds, allSelected, bulkBusy, exitSelectionMode, toggleSelectAll, toggleSelection, startSelection, deleteSelected } =
+  useEventSelection(selectableCards);
 
 const viewMenuItems = computed<MenuItem[]>(() => [
   {
@@ -885,12 +835,6 @@ function skeletonKey(index: number): number {
   return index;
 }
 
-function openTraceDialog(event: RecordedEvent, atMs?: number): void {
-  const camera = cameraById.value.get(event.cameraId);
-  if (!camera) return;
-  openEventTrace(event, camera, atMs);
-}
-
 function openImageSearch(image: File): void {
   dialog.openComponentDialog<SimilarImageSearchProps>(SimilarImageSearchDialog, {
     data: {
@@ -1045,6 +989,8 @@ watch(
     if (semanticHasSearched.value && semanticText.value) searchSemantic(false);
   },
 );
+
+watch(isSimilarActive, exitSelectionMode);
 
 watch(nvrDataEpoch, () => {
   if (semanticText.value) searchSemantic(true);

@@ -45,15 +45,15 @@
             <i-tabler:star v-else class="w-3 h-3 text-white" />
           </button>
           <button
-            v-if="cardMenuItems.length > 0 && !selectionMode"
+            v-if="!selectionMode"
             :title="$t('recordings.page.more_actions')"
             type="button"
             class="card-icon-button w-5 h-5 shrink-0"
-            :disabled="isDownloading || reassignBusy || deleteBusy"
+            :disabled="busy"
             @click.stop="openCardMenu"
             @mouseenter="stopPreview"
           >
-            <i-svg-spinners:ring-resize v-if="isDownloading || reassignBusy || deleteBusy" class="w-3 h-3 text-white" />
+            <i-svg-spinners:ring-resize v-if="busy" class="w-3 h-3 text-white" />
             <i-tabler:dots-vertical v-else class="w-3 h-3 text-white" />
           </button>
         </div>
@@ -135,61 +135,45 @@
 </template>
 
 <script setup lang="ts">
-import {
-  attributeThumbnails,
-  EventHoverPreviewKey,
-  previewFocusTrack,
-  previewPlayableEnd,
-  resolveThumbnail,
-  segmentTypes,
-  thumbnailToUrl,
-  useEventPictures,
-  useEventStore,
-  useFaceActions,
-  useRecordingExport,
-} from '@camera.ui/nvr';
-import DeleteIcon from '~icons/mdi/delete-outline';
-import DeleteRecordingIcon from '~icons/mdi/movie-remove-outline';
-import CheckCircleIcon from '~icons/mdi/check-circle-outline';
-import AssistantIcon from '~icons/mdi/robot-outline';
-import DownloadIcon from '~icons/tabler/download';
-import TraceIcon from '~icons/tabler/list-search';
-import FaceEditIcon from '~icons/tabler/user-edit';
+import { EventHoverPreviewKey, previewFocusTrack, previewPlayableEnd, segmentTypes, useEventStore } from '@camera.ui/nvr';
 
-import { asyncComponent } from '@/common/asyncComponent.js';
 import { isSelectClick } from '@/common/entryMenu.js';
 import { eventKindKey, pictureCaption } from '@/common/eventLabels.js';
-import { formatCardTime, formatDateTime, formatPercent, formatTimeWithSeconds } from '@/common/format.js';
+import { formatCardTime, formatPercent, formatTimeWithSeconds } from '@/common/format.js';
 import { textOr } from '@/common/textOr.js';
 import { cameraAspectRatio, extractErrorMessage, spanProgress } from '@/common/utils.js';
-import { eventAnchorTime, segmentLabel } from '@/utils/eventAnchor.js';
+import { eventAnchorTime } from '@/utils/eventAnchor.js';
 import { resolveEventIcons } from '@/utils/eventIcons.js';
 
-import type { FaceReassignProps } from '@/components/CuiDialog/templates/FaceReassign/types.js';
 import type { EntryMenuPreview } from '@/components/CuiEntryMenu/types.js';
-import type { MenuItem } from '@/components/CuiMenu/types.js';
-import type { FaceTarget, RecordingCardEmits, RecordingCardProps } from './types.js';
-
-const FaceReassignDialog = asyncComponent(() => import('@/components/CuiDialog/templates/FaceReassign/FaceReassign.vue'));
+import type { RecordingCardEmits, RecordingCardProps } from './types.js';
 
 const props = defineProps<RecordingCardProps>();
 
 const emit = defineEmits<RecordingCardEmits>();
 
-const log = useLogger();
 const toast = useCuiToast();
 const { t } = useI18n();
-const router = useRouter();
 const eventStore = useEventStore();
-const { exportRange } = useRecordingExport();
-const { reassignEventFace } = useFaceActions();
-const dialog = useCuiDialog();
-const { pictures, state: pictureState } = useEventPictures(
+const { eventMenuItems, isBusy } = useEventMenu();
+const {
+  state: pictureState,
+  primary,
+  primaryType,
+  shownSegIndex,
+  images: carouselImages,
+  activeIndex: activeImageIndex,
+  activeImage,
+  cropShown,
+  displayUrl,
+  caption: footerLabel,
+  face,
+  show: showImage,
+  step,
+  followFace,
+} = useEventCarousel(
   () => props.event,
-  () => [
-    { kind: 'cover', segIndex: props.segIndex },
-    { kind: 'tiles', segIndex: props.segIndex },
-  ],
+  () => props.segIndex,
 );
 
 const ICON_PX = 24;
@@ -198,7 +182,6 @@ const MORE_PX = 22;
 const CHECKBOX_PX = 28;
 const GROUP_GAP_PX = 8;
 const FOOTER_STEP_PX = 8;
-const EVENT_FOOTAGE_PAD_MS = 30_000;
 
 const { icons: eventIcons } = resolveEventIcons();
 
@@ -210,19 +193,24 @@ const previewBlocked = ref(false);
 
 const entryMenu = useEntryMenu(rootRef, {
   enabled: () => !props.selectionMode,
-  items: () => cardMenuItems.value,
+  items: () =>
+    eventMenuItems({
+      event: props.event,
+      camera: props.camera,
+      segIndex: shownSegIndex.value,
+      face: face.value,
+      faceCrop: activeImage.value?.url,
+      onFaceCorrected: cropShown.value ? followFace : undefined,
+      onSelect: props.selectable ? () => emit('startSelection') : undefined,
+    }),
   preview: menuPreview,
 });
 const isPreviewActive = ref(false);
-const isDownloading = ref(false);
-const activeImageIndexRaw = ref(0);
 const favoriteOverride = ref<boolean | null>(null);
-const reassignBusy = ref(false);
-const deleteBusy = ref(false);
-const focusFace = ref<FaceTarget>();
 const footerWidth = ref(0);
 
 const isAdmin = computed(() => hasPermission(undefined, 'admin'));
+const busy = computed(() => isBusy(props.event.id));
 const isFavorite = computed(() => favoriteOverride.value ?? props.event.favorite ?? false);
 
 const semanticDisplay = computed(() => {
@@ -235,59 +223,18 @@ const semanticDisplay = computed(() => {
   };
 });
 
-const primary = computed(() => {
-  if (!pictures.value) return null;
-  return resolveThumbnail(pictures.value, props.event, 'card', props.segIndex);
-});
+const shownSegment = computed(() => (shownSegIndex.value === undefined ? undefined : props.event.segments?.[shownSegIndex.value]));
 
-const shownSegment = computed(() => {
-  const index = props.segIndex ?? primary.value?.segIndex;
-  return index === undefined ? undefined : props.event.segments?.[index];
-});
-
-const thumbnailUrl = computed(() => primary.value?.url);
 const thumbnailState = computed(() => {
-  if (thumbnailUrl.value) return 'loaded';
+  if (primary.value?.url) return 'loaded';
   return pictureState.value === 'loading' || props.event.state === 'active' ? 'loading' : 'empty';
 });
-const primaryLabel = computed(() => primary.value?.label);
-const primaryType = computed(() => primary.value?.type ?? props.event.types[0] ?? 'motion');
 
 const segPosition = computed(() => {
   if (props.hideSegmentBadge) return undefined;
   const count = props.event.segments?.length ?? 0;
   return props.segIndex !== undefined && count > 1 ? `${props.segIndex + 1}/${count}` : undefined;
 });
-
-const carouselImages = computed<{ url: string; label?: string; type: string; crop: boolean; faceSeg?: number; attrIndex?: number }[]>(() => {
-  const thumbs = pictures.value;
-  const sceneUrl = primary.value?.url;
-  if (!thumbs || !sceneUrl) return [];
-
-  const items: { url: string; label?: string; type: string; crop: boolean; faceSeg?: number; attrIndex?: number }[] = [
-    { url: sceneUrl, label: primary.value?.label, type: primaryType.value, crop: false },
-  ];
-  for (const tile of attributeThumbnails(thumbs, props.segIndex, props.event)) {
-    if (items.some((item) => item.url === tile.url)) continue;
-    items.push({ url: tile.url, label: tile.label, type: tile.type, crop: true, faceSeg: tile.seg ?? -1, attrIndex: tile.attrIndex });
-  }
-  if (props.segIndex === undefined) {
-    for (const key of Object.keys(thumbs.cards ?? thumbs.strips ?? {}).sort((a, b) => Number(a) - Number(b))) {
-      const url = thumbnailToUrl(thumbs.cards?.[key] ?? thumbs.strips?.[key]);
-      if (!url || items.some((item) => item.url === url)) continue;
-      const label = segmentLabel(props.event, key);
-      items.push({ url, label, type: label, crop: false });
-    }
-  }
-  return items.length > 1 ? items : [];
-});
-
-const carouselActive = computed(() => carouselImages.value.length > 1);
-const activeImageIndex = computed(() => (carouselImages.value.length ? Math.min(activeImageIndexRaw.value, carouselImages.value.length - 1) : 0));
-const activeImage = computed(() => (carouselActive.value ? carouselImages.value[activeImageIndex.value] : undefined));
-const cropShown = computed(() => Boolean(activeImage.value?.crop));
-const displayUrl = computed(() => activeImage.value?.url ?? thumbnailUrl.value);
-const footerLabel = computed(() => (activeImage.value ? pictureCaption(activeImage.value) : primaryLabel.value));
 
 const uniqueTypes = computed(() => {
   const segment = shownSegment.value;
@@ -323,10 +270,6 @@ const hiddenThumbnailCount = computed(() => stripThumbnails.value.length - foote
 
 const cardTime = computed(() => formatCardTime(shownSegment.value?.firstSeen ?? props.event.thumbnailAt ?? props.event.startTime));
 
-const canDownload = computed(() => Boolean(eventStore.isAvailable.value && props.event.endTime && props.event.hasRecording !== false));
-const canDeleteEvent = computed(() => Boolean(isAdmin.value && eventStore.isAvailable.value && props.event.state === 'ended'));
-const canDeleteRecording = computed(() => canDeleteEvent.value && canDownload.value);
-
 const previewIndicator = computed(() => {
   if (!preview) return '';
   if (previewBlocked.value) return t('recordings.page.no_preview');
@@ -336,76 +279,7 @@ const previewIndicator = computed(() => {
   return '';
 });
 
-const faceTarget = computed<FaceTarget | undefined>(() => {
-  const img = activeImage.value;
-  if (img?.crop) return img.type === 'face' ? { seg: img.faceSeg ?? -1, label: img.label || 'unknown', attrIndex: img.attrIndex } : undefined;
-  const seg = props.segIndex ?? primary.value?.segIndex;
-  if (activeImageIndex.value > 0 || seg === undefined) return undefined;
-  const attributes = shownSegment.value?.attributes ?? [];
-  const faces = attributes.flatMap((attribute, index) => (attribute.type === 'face' && !attribute.unlisted ? [index] : []));
-  return faces.length === 1 ? { seg, label: attributes[faces[0]].label || 'unknown', attrIndex: faces[0] } : undefined;
-});
-
-const canSelect = computed(() => isAdmin.value && props.event.state === 'ended');
-
-const cardMenuItems = computed<MenuItem[]>(() => {
-  const items: MenuItem[] = [];
-  if (isAdmin.value && faceTarget.value) {
-    items.push({
-      key: 'reassign',
-      label: t('recordings.face.correct'),
-      icon: FaceEditIcon,
-      loading: reassignBusy.value,
-      onClick: () => openFaceReassignDialog(),
-    });
-  }
-  if (isAdmin.value && props.camera) {
-    items.push({ key: 'trace', label: t('event_trace.view.open'), icon: TraceIcon, onClick: () => emit('openTrace', shownSegment.value?.firstSeen) });
-  }
-  items.push({ key: 'ask', label: t('assistant.chat.ask'), icon: AssistantIcon, onClick: () => askAssistant() });
-  if (canDownload.value) {
-    items.push({
-      key: 'download',
-      label: t('recordings.page.download'),
-      icon: DownloadIcon,
-      loading: isDownloading.value,
-      onClick: () => handleDownload(),
-    });
-  }
-  if (canSelect.value) {
-    items.push({ key: 'select', label: t('common.action.select'), icon: CheckCircleIcon, onClick: () => emit('startSelection') });
-  }
-  if (canDeleteEvent.value) {
-    items.push({
-      key: 'delete_event',
-      label: t('recordings.delete.event'),
-      icon: DeleteIcon,
-      buttonProps: { severity: 'danger' },
-      loading: deleteBusy.value,
-      onClick: () => confirmDelete(t('recordings.delete.events_confirm', { count: 1 }), deleteEvent),
-    });
-  }
-  if (canDeleteRecording.value) {
-    items.push({
-      key: 'delete_recording',
-      label: t('recordings.delete.recording'),
-      icon: DeleteRecordingIcon,
-      buttonProps: { severity: 'danger' },
-      loading: deleteBusy.value,
-      onClick: () => confirmDelete(t('recordings.delete.recording_confirm'), deleteRecording),
-    });
-  }
-  return items;
-});
-
-function askAssistant(): void {
-  const prompt = t('recordings.page.assistant_prompt', {
-    camera: props.cameraName ?? props.camera?.name ?? props.event.cameraId,
-    time: formatDateTime(props.event.startTime),
-    id: props.event.id,
-  });
-  router.push({ path: '/assistant', query: { prompt } });
-}
+const canSelect = computed(() => props.selectable && isAdmin.value && props.event.state === 'ended');
 
 function fitCount(total: number, space: number, itemPx: number): number {
   if (total === 0 || space < itemPx) return 0;
@@ -414,19 +288,15 @@ function fitCount(total: number, space: number, itemPx: number): number {
 }
 
 function stepImage(delta: number): void {
-  const len = carouselImages.value.length;
-  if (!len) return;
   stopPreview();
-  focusFace.value = undefined;
-  activeImageIndexRaw.value = (activeImageIndex.value + delta + len) % len;
+  step(delta);
 }
 
 function onTileClick(index: number, event: MouseEvent): void {
-  if (!carouselActive.value) return;
+  if (!carouselImages.value.length) return;
   event.stopPropagation();
   stopPreview();
-  focusFace.value = undefined;
-  activeImageIndexRaw.value = index;
+  showImage(index);
 }
 
 function stopPreview(): void {
@@ -506,44 +376,6 @@ function menuPreview(): EntryMenuPreview | undefined {
   };
 }
 
-function openFaceReassignDialog(): void {
-  const target = faceTarget.value;
-  if (!target) return;
-  const onCrop = Boolean(activeImage.value?.crop);
-
-  dialog.openComponentDialog<FaceReassignProps>(FaceReassignDialog, {
-    data: {
-      title: t('recordings.face.correct'),
-      confirmText: t('common.action.save'),
-      contentProps: {
-        cropUrl: activeImage.value?.url,
-        oldName: target.label,
-        eventId: props.event.id,
-        segIndex: target.seg,
-        attrIndex: target.attrIndex,
-        confidence: target.attrIndex === undefined ? undefined : props.event.segments?.[target.seg]?.attributes?.[target.attrIndex]?.confidence,
-      },
-    },
-    onConfirm: (newName: string) => reassignFace(target, newName, onCrop),
-  });
-}
-
-async function reassignFace(target: FaceTarget, newName: string, onCrop: boolean): Promise<void> {
-  if (reassignBusy.value) return;
-  if (!eventStore.isAvailable.value) return;
-  reassignBusy.value = true;
-  try {
-    const options = target.attrIndex !== undefined ? { attrIndex: target.attrIndex } : undefined;
-    const count = await reassignEventFace(props.event.id, target.seg, target.label, newName, options);
-    if (count > 0 && onCrop) focusFace.value = { seg: target.seg, label: newName || 'unknown', attrIndex: target.attrIndex };
-    toast.add({ severity: 'success', detail: t('recordings.face.updated'), life: 3000 });
-  } catch (error) {
-    toast.add({ severity: 'error', detail: extractErrorMessage(error), life: 5000 });
-  } finally {
-    reassignBusy.value = false;
-  }
-}
-
 async function toggleFavorite(): Promise<void> {
   const next = !isFavorite.value;
   favoriteOverride.value = next;
@@ -554,82 +386,6 @@ async function toggleFavorite(): Promise<void> {
     toast.add({ severity: 'error', detail: extractErrorMessage(error), life: 5000 });
   }
 }
-
-async function handleDownload(): Promise<void> {
-  if (isDownloading.value) return;
-  if (!eventStore.isAvailable.value || !props.event.endTime) return;
-
-  isDownloading.value = true;
-  try {
-    const result = await exportRange(props.event.cameraId, props.event.startTime, props.event.endTime);
-    await download({ url: result.url, filename: result.filename });
-  } catch (error) {
-    log.error('Download failed:', error);
-    toast.add({ severity: 'error', summary: t('recordings.page.download_failed'), detail: extractErrorMessage(error), life: 5000 });
-  } finally {
-    isDownloading.value = false;
-  }
-}
-
-function confirmDelete(contentText: string, onConfirm: () => Promise<void>): void {
-  dialog.openTextDialog({
-    data: {
-      title: t('common.message.confirm'),
-      contentText,
-      confirmText: t('common.action.delete'),
-      confirmButtonProps: {
-        severity: 'danger',
-      },
-    },
-    onConfirm,
-  });
-}
-
-async function deleteEvent(): Promise<void> {
-  if (deleteBusy.value) return;
-  if (!eventStore.isAvailable.value) return;
-
-  deleteBusy.value = true;
-  try {
-    await eventStore.deleteEvents([props.event.id]);
-    toast.add({ severity: 'success', detail: t('recordings.delete.events_deleted', { count: 1 }), life: 3000 });
-  } catch (error) {
-    toast.add({ severity: 'error', detail: extractErrorMessage(error), life: 5000 });
-  } finally {
-    deleteBusy.value = false;
-  }
-}
-
-async function deleteRecording(): Promise<void> {
-  if (deleteBusy.value || !props.event.endTime) return;
-  if (!eventStore.isAvailable.value) return;
-
-  deleteBusy.value = true;
-  try {
-    const result = await eventStore.deleteRange(props.event.cameraId, props.event.startTime - EVENT_FOOTAGE_PAD_MS, props.event.endTime + EVENT_FOOTAGE_PAD_MS);
-    if (result.endMs > result.startMs) {
-      toast.add({ severity: 'success', detail: t('recordings.delete.recording_deleted'), life: 3000 });
-    } else {
-      toast.add({ severity: 'info', detail: t('recordings.delete.recording_too_recent'), life: 5000 });
-    }
-  } catch (error) {
-    log.error('Recording delete failed:', error);
-    toast.add({ severity: 'error', detail: extractErrorMessage(error), life: 5000 });
-  } finally {
-    deleteBusy.value = false;
-  }
-}
-
-watch(carouselImages, (images) => {
-  const focus = focusFace.value;
-  if (!focus) return;
-  const index = images.findIndex(
-    (img) => img.crop && img.faceSeg === focus.seg && (focus.attrIndex !== undefined ? img.attrIndex === focus.attrIndex : img.label === focus.label),
-  );
-  if (index < 0) return;
-  activeImageIndexRaw.value = index;
-  focusFace.value = undefined;
-});
 
 useResizeObserver(footerRef, (entries) => {
   const width = entries[0]?.contentRect.width ?? 0;

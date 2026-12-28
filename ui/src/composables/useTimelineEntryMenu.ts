@@ -4,6 +4,7 @@ import { CamerasQuery } from '@/api/routes/cameras.js';
 import { eventKindKey } from '@/common/eventLabels.js';
 import { formatTimeWithSeconds } from '@/common/format.js';
 import { cameraAspectRatio, spanProgress } from '@/common/utils.js';
+import { onlyFace } from '@/utils/eventFace.js';
 
 import type { CuiTimeline, TimelineEntry } from '@camera.ui/nvr';
 import type { EntryMenuPreview } from '@/components/CuiEntryMenu/types.js';
@@ -16,6 +17,7 @@ const SELECTOR = '[data-event-id], [data-detection-id]';
 export function useTimelineEntryMenu(timeline: Readonly<ShallowRef<InstanceType<typeof CuiTimeline> | null>>): void {
   const { t, te } = useI18n();
   const { data: cameras } = new CamerasQuery().getCamerasQuery({ page: 1, pageSize: -1 });
+  const { eventMenuItems } = useEventMenu();
   const preview = provideEventHoverPreview(20, (cameraId) => cameraOf(cameraId)?.zones?.privacy);
 
   useEntryMenu(
@@ -36,7 +38,12 @@ export function useTimelineEntryMenu(timeline: Readonly<ShallowRef<InstanceType<
   }
 
   function menuItems(entry: TimelineEntry | undefined): MenuItem[] {
-    return entry ? [{ key: 'jump', label: t('timeline.page.jump_to_event'), icon: PlayIcon, onClick: entry.jump }] : [];
+    if (!entry) return [];
+    const { event } = entry;
+    const jump = { key: 'jump', label: t('timeline.page.jump_to_event'), icon: PlayIcon, onClick: entry.jump };
+    if (!event) return [jump];
+    const segIndex = entry.segIndex ?? (event.segments?.length === 1 ? 0 : undefined);
+    return [jump, ...eventMenuItems({ event, camera: cameraOf(event.cameraId), segIndex, face: onlyFace(event, segIndex) })];
   }
 
   function typeLabels(types: string[]): string {
