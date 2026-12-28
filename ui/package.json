@@ -133,7 +133,7 @@
     "jiti": "^2.7.0",
     "prettier": "^3.10.3",
     "rimraf": "^6.1.6",
-    "sass-embedded": "1.109.0",
+    "sass-embedded": "2.2.0",
     "tailwindcss": "^4.3.5",
     "tailwindcss-primeui": "^0.6.1",
     "tailwindcss-safe-area": "^2.0.0",
