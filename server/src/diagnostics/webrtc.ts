@@ -6,6 +6,7 @@ import { stunMappings } from '../utils/stun.js';
 import { msg } from './message.js';
 import { answers } from './network.js';
 
+import type { NetworkInterfaceInfo } from 'node:os';
 import type { StunTarget } from '../utils/stun.js';
 import type { Check, Section } from './types.js';
 
@@ -41,7 +42,7 @@ function addressCheck(): Check | undefined {
   const pinned = inject('configService').go2rtcConfig.webrtc.filters?.candidates;
   if (!pinned?.length) return undefined;
 
-  const own = new Set(Object.values(networkInterfaces()).flatMap((addresses) => (addresses ?? []).map(({ address }) => address)));
+  const own = new Set(ownAddresses().map(({ address }) => address));
   const gone = pinned.filter((address) => !own.has(address)).length;
   return {
     label: msg('webrtc_addresses'),
@@ -75,14 +76,27 @@ function relayCheck(): Check {
   return { label: msg('relay'), status: status === 'ready' ? 'ok' : status === 'unavailable' ? 'warning' : 'info', value: msg(`relay_${status}`) };
 }
 
-function udpInUse(port: number): Promise<boolean> {
+function ownAddresses(): NetworkInterfaceInfo[] {
+  return Object.values(networkInterfaces()).flatMap((addresses) => addresses ?? []);
+}
+
+async function udpInUse(port: number): Promise<boolean> {
+  const own = ownAddresses().filter(({ family }) => family === 'IPv4');
+  // go2rtc takes the port per address, Windows still gives it out for all of them at once
+  for (const address of ['0.0.0.0', ...own.map(({ address }) => address)]) {
+    if (await udpTaken(port, address)) return true;
+  }
+  return false;
+}
+
+function udpTaken(port: number, address: string): Promise<boolean> {
   return new Promise((resolve) => {
     const socket = createSocket('udp4');
-    socket.once('error', () => {
+    socket.once('error', (error: NodeJS.ErrnoException) => {
       socket.close();
-      resolve(true);
+      resolve(error.code === 'EADDRINUSE');
     });
-    socket.bind(port, () => {
+    socket.bind(port, address, () => {
       socket.close();
       resolve(false);
     });
