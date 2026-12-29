@@ -1,210 +1,132 @@
 <template>
-  <div class="episode-trace flex flex-col h-full min-h-0 overflow-hidden text-wrap">
-    <div v-if="status === 'loading'" class="flex items-center justify-center py-12">
-      <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
-    </div>
-
-    <div v-else-if="status === 'empty'" class="text-sm text-muted text-center py-12">
-      {{ $t('event_trace.episode.empty') }}
-    </div>
-
-    <div v-else-if="status === 'unavailable'" class="text-sm text-muted text-center py-12">
-      {{ $t('event_trace.view.load_failed') }}
-    </div>
-
-    <template v-else-if="status === 'ready' && trace">
-      <div ref="stageRef" class="stage relative w-full bg-black shrink-0 flex items-center justify-center overflow-hidden">
-        <VueZoomable
-          v-if="selectedImage"
-          v-model:pan="stagePan"
-          v-model:zoom="stageZoomLevel"
-          :pan-enabled="stageZoomLevel > 1"
-          :enable-control-button="false"
-          :dbl-click-enabled="false"
-          :min-zoom="1"
-          :max-zoom="STAGE_MAX_ZOOM"
-          :selector="`[data-stage-zoom='${zoomId}']`"
-          zoom-origin="pointer"
-          class="absolute inset-0 flex items-center justify-center"
-          :class="{ 'zoom-constraining': stageConstraining }"
-          @panned="onStageZoomPan"
-          @zoom="onStageZoomPan"
-          @dblclick="onStageDoubleClick"
-          @touchstart="onStageTouchStart"
-          @touchend="onStageTouchEnd"
-        >
-          <img ref="imageRef" :data-stage-zoom="zoomId" :src="selectedImage.url" class="max-w-full max-h-full object-contain" alt="" draggable="false" />
-        </VueZoomable>
-        <span v-else-if="!imagesLoading" class="text-sm text-white/60 px-6 text-center">{{ $t('event_trace.episode.no_pictures') }}</span>
-        <div v-if="stageMinimapStyle" class="zoom-minimap" :style="stageMinimapBoxStyle ?? undefined">
-          <div class="zoom-minimap-viewport" :style="stageMinimapStyle" />
-        </div>
-        <div v-if="selectedImage" class="absolute bottom-0 inset-x-0 z-[5] px-3 pb-2 pt-6 bg-gradient-to-t from-black/70 to-transparent pointer-events-none">
-          <span class="text-xs text-white">{{ selectedIndex + 1 }}. {{ selectedImage.note }}</span>
-        </div>
-      </div>
-
-      <div class="bg-black shrink-0">
-        <div class="flex items-center gap-2 h-7 px-4 pt-2 text-[10px] text-white/50 whitespace-nowrap overflow-hidden">
-          <span class="shrink-0">{{ $t('event_trace.episode.picture_count', { count: images.length }) }}</span>
-          <ProgressSpinner v-if="imagesLoading" class="w-[12px] h-[12px] m-0 shrink-0" stroke-width="6" />
-        </div>
-        <div ref="stripRef" class="strip flex gap-2 px-4 pt-2 pb-3 overflow-x-auto">
-          <button
-            v-for="(image, index) in images"
-            :key="index"
-            type="button"
-            class="shrink-0 w-[144px] aspect-video rounded-lg overflow-hidden bg-black border-2 transition cursor-pointer"
-            :class="index === selectedIndex ? 'border-primary' : 'border-transparent opacity-70 hover:opacity-100 hover:border-white/40'"
-            v-tooltip.top="{ value: image.note }"
-            @click="selectedIndex = index"
-          >
-            <img :src="image.url" class="block w-full h-full object-cover" alt="" />
-          </button>
-        </div>
-      </div>
-
-      <div class="flex-1 min-h-0 overflow-y-auto">
-        <div class="flex flex-col gap-2 px-4 py-3" :class="{ 'pb-safe-offset-3': mdBreakpoint }">
-          <div class="tile">
-            <div class="tile-head">
-              <i-tabler:users class="w-3.5 h-3.5" />
-              <span>{{ $t('event_trace.episode.candidates') }}</span>
-            </div>
-            <div class="flex flex-col gap-1.5">
-              <div v-for="member in trace.members" :key="member.eventId" class="flex flex-wrap items-center gap-1.5 text-xs" :class="{ 'opacity-60': member.dropped }">
-                <span class="chip-dot" :style="{ background: member.dropped ? DROPPED_COLOR : KEPT_COLOR }" />
-                <span class="font-semibold text-color">{{ cameraName(member.cameraId) }}</span>
-                <span class="font-mono text-muted">{{ formatTimeWithSeconds(member.firstSeen) }}–{{ formatTimeWithSeconds(member.lastSeen) }}</span>
-                <span v-for="label in member.labels" :key="label" class="chip">{{ label }}</span>
-                <span v-for="identity in member.identities" :key="identity" class="chip">{{ identity }}</span>
-                <span v-if="member.prunedSegments?.length" class="chip text-muted">
-                  {{ $t('event_trace.episode.pruned_count', { count: member.prunedSegments.length }) }}
-                </span>
-                <span v-if="member.dropped" class="chip chip-dropped">{{ droppedText(member.dropped) }}</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="tile">
-            <div class="tile-head">
-              <i-tabler:route class="w-3.5 h-3.5" />
-              <span>{{ $t('event_trace.episode.connections') }}</span>
-            </div>
-            <div v-if="trace.links.length" class="flex flex-col gap-1 text-xs">
-              <div v-for="(link, i) in trace.links" :key="i" class="flex flex-wrap items-center gap-1.5">
-                <span class="chip-dot" :style="{ background: link.linked ? KEPT_COLOR : DROPPED_COLOR }" />
-                <span class="font-semibold text-color">{{ memberName(link.from) }} → {{ memberName(link.to) }}</span>
-                <span class="text-muted">{{ link.why }}</span>
-              </div>
-            </div>
-            <span v-else class="tile-empty">–</span>
-          </div>
-
-          <div class="tile">
-            <div class="tile-head">
-              <i-tabler:sparkles class="w-3.5 h-3.5" />
-              <span>{{ $t('event_trace.episode.curation') }}</span>
-            </div>
-            <template v-if="trace.curation">
-              <div class="chips">
-                <span class="chip">
-                  <span class="chip-dot" :style="{ background: verdictColor }" />
-                  {{ verdictText }}
-                </span>
-                <span v-for="meta in callMeta(trace.curation)" :key="meta" class="chip text-muted">{{ meta }}</span>
-              </div>
-              <p v-if="trace.curation.kept?.length" class="text-xs text-color">
-                <span class="text-muted">{{ $t('event_trace.episode.kept') }}:</span> {{ trace.curation.kept.map(memberName).join(', ') }}
-              </p>
-              <p v-if="trace.curation.linkEvidence" class="text-xs text-color">
-                <span class="text-muted">{{ $t('event_trace.episode.evidence') }}:</span> {{ trace.curation.linkEvidence }}
-              </p>
-              <p v-if="trace.curation.error" class="text-xs text-red-400">{{ trace.curation.error }}</p>
-              <details v-if="trace.curation.observations" class="text-xs">
-                <summary class="cursor-pointer text-muted">{{ $t('event_trace.episode.observations') }}</summary>
-                <pre class="call-text">{{ trace.curation.observations }}</pre>
-              </details>
-              <details v-if="trace.curation.raw" class="text-xs">
-                <summary class="cursor-pointer text-muted">{{ $t('event_trace.episode.response') }}</summary>
-                <pre class="call-text">{{ trace.curation.raw }}</pre>
-              </details>
-            </template>
-            <span v-else class="tile-empty">–</span>
-          </div>
-
-          <div class="tile">
-            <div class="tile-head">
-              <i-tabler:message-2 class="w-3.5 h-3.5" />
-              <span>{{ $t('recordings.page.story') }}</span>
-            </div>
-            <template v-if="trace.story">
-              <div class="chips">
-                <span v-if="trace.story.reused" class="chip">{{ $t('event_trace.episode.story_reused') }}</span>
-                <span v-for="meta in callMeta(trace.story)" :key="meta" class="chip text-muted">{{ meta }}</span>
-              </div>
-              <p v-if="trace.story.description" class="text-xs text-color">
-                <span class="font-semibold">{{ trace.story.description.title }}</span>
-                {{ trace.story.description.description }}
-              </p>
-              <p v-if="trace.story.error" class="text-xs text-red-400">{{ trace.story.error }}</p>
-              <p v-if="trace.story.instructions" class="text-xs text-color">
-                <span class="text-muted">{{ $t('event_trace.episode.instructions') }}:</span> {{ trace.story.instructions }}
-              </p>
-              <details v-if="trace.story.observations" class="text-xs">
-                <summary class="cursor-pointer text-muted">{{ $t('event_trace.episode.observations') }}</summary>
-                <pre class="call-text">{{ trace.story.observations }}</pre>
-              </details>
-              <details v-if="trace.story.raw" class="text-xs">
-                <summary class="cursor-pointer text-muted">{{ $t('event_trace.episode.response') }}</summary>
-                <pre class="call-text">{{ trace.story.raw }}</pre>
-              </details>
-            </template>
-            <span v-else class="tile-empty">–</span>
-          </div>
-
-          <div class="tile">
-            <div class="tile-head">
-              <i-tabler:cut class="w-3.5 h-3.5" />
-              <span>{{ $t('event_trace.episode.cut') }}</span>
-            </div>
-            <div v-if="trace.blocks.length" class="chips">
-              <span
-                v-for="(block, i) in trace.blocks"
-                :key="i"
-                class="chip"
-                :class="{ 'text-muted': block.secondAngle }"
-                v-tooltip.top="block.secondAngle ? { value: $t('event_trace.episode.second_angle') } : undefined"
-              >
-                {{ cameraName(block.cameraId) }} {{ clock(block.startMs) }}–{{ clock(block.endMs) }}
-              </span>
-            </div>
-            <span v-else class="tile-empty">–</span>
-          </div>
-
-          <div v-if="place" class="tile">
-            <div class="tile-head">
-              <i-tabler:map-2 class="w-3.5 h-3.5" />
-              <span>{{ $t('event_trace.episode.property') }}</span>
-            </div>
-            <p class="text-xs text-color whitespace-pre-line">{{ place }}</p>
-          </div>
-        </div>
-      </div>
+  <CuiTraceView
+    ref="viewRef"
+    class="episode-trace"
+    :status
+    :empty-text="$t('event_trace.episode.empty')"
+    :picture="selectedImage?.size"
+    :stage="stageSize"
+    :media="imagesLoading || images.length > 0"
+  >
+    <template #picture>
+      <img v-if="selectedImage" :src="selectedImage.url" class="block w-full h-full" alt="" draggable="false" />
     </template>
-  </div>
+
+    <template #bar>
+      <ProgressSpinner v-if="imagesLoading" class="w-[14px] h-[14px] m-0" stroke-width="6" />
+      <template v-else-if="selectedImage">
+        <span v-tooltip.top="{ value: selectedImage.note }" class="text-xs text-white truncate min-w-0">{{ selectedImage.note }}</span>
+        <span v-tooltip.top="{ value: $t('event_trace.episode.picture_count', { count: images.length }) }" class="ml-auto shrink-0 text-xs tabular-nums text-white/70">
+          {{ formatNumber(selectedIndex + 1) }} / {{ formatNumber(images.length) }}
+        </span>
+      </template>
+    </template>
+
+    <template #strip>
+      <CuiTraceThumb v-for="(image, index) in images" :key="index" :active="index === selectedIndex" :hint="image.note" @click="selectedIndex = index">
+        <img :src="image.url" class="block w-full h-full object-cover" alt="" />
+      </CuiTraceThumb>
+    </template>
+
+    <template v-if="trace">
+      <CuiTraceRow v-if="!imagesLoading && !images.length">
+        <span class="text-muted">{{ $t('event_trace.episode.no_pictures') }}</span>
+      </CuiTraceRow>
+
+      <CuiTraceGroup :label="$t('event_trace.episode.candidates')">
+        <CuiTraceRow v-if="!trace.members.length" empty />
+        <CuiTraceRow v-for="member in trace.members" :key="member.eventId" :label="cameraName(member.cameraId)">
+          <CuiTraceChip :color="member.dropped ? DROPPED_COLOR : KEPT_COLOR">
+            {{ formatTimeWithSeconds(member.firstSeen) }}–{{ formatTimeWithSeconds(member.lastSeen) }}
+          </CuiTraceChip>
+          <CuiTraceChip v-if="member.dropped">{{ droppedText(member.dropped) }}</CuiTraceChip>
+          <CuiTraceChip v-for="label in [...member.labels, ...(member.identities ?? [])]" :key="label">{{ label }}</CuiTraceChip>
+          <CuiTraceChip v-if="member.prunedSegments?.length" muted>
+            {{ $t('event_trace.episode.pruned_count', { count: member.prunedSegments.length }) }}
+          </CuiTraceChip>
+        </CuiTraceRow>
+      </CuiTraceGroup>
+
+      <CuiTraceGroup :label="$t('event_trace.episode.connections')">
+        <CuiTraceRow v-if="!trace.links.length" empty />
+        <CuiTraceRow v-for="(link, i) in trace.links" :key="i" :label="`${memberName(link.from)} → ${memberName(link.to)}`">
+          <CuiTraceChip :color="link.linked ? KEPT_COLOR : DROPPED_COLOR">{{ link.why }}</CuiTraceChip>
+        </CuiTraceRow>
+      </CuiTraceGroup>
+
+      <CuiTraceGroup :label="$t('event_trace.episode.curation')">
+        <template v-if="trace.curation">
+          <CuiTraceRow :label="$t('common.field.result')">
+            <CuiTraceChip :color="verdictColor">{{ verdictText }}</CuiTraceChip>
+            <span v-if="trace.curation.error" class="basis-full text-red-400">{{ trace.curation.error }}</span>
+          </CuiTraceRow>
+          <CuiTraceRow :label="$t('event_trace.episode.kept')" :empty="!trace.curation.kept?.length">
+            <CuiTraceChip v-for="id in trace.curation.kept" :key="id">{{ memberName(id) }}</CuiTraceChip>
+          </CuiTraceRow>
+          <CuiTraceRow :label="$t('event_trace.episode.evidence')" :empty="!trace.curation.linkEvidence">{{ trace.curation.linkEvidence }}</CuiTraceRow>
+          <CuiTraceRow :label="$t('assistant_settings.model.label')" :empty="!callMeta(trace.curation).length">
+            <CuiTraceChip v-for="meta in callMeta(trace.curation)" :key="meta">{{ meta }}</CuiTraceChip>
+          </CuiTraceRow>
+          <CuiTraceText :label="$t('event_trace.episode.observations')" :text="trace.curation.observations" />
+          <CuiTraceText :label="$t('event_trace.episode.response')" :text="trace.curation.raw" />
+        </template>
+        <CuiTraceRow v-else empty />
+      </CuiTraceGroup>
+
+      <CuiTraceGroup :label="$t('recordings.page.story')">
+        <template v-if="trace.story">
+          <CuiTraceRow :empty="!trace.story.description && !trace.story.reused && !trace.story.error">
+            <template v-if="trace.story.description">
+              <span class="basis-full font-semibold">{{ trace.story.description.title }}</span>
+              <span class="basis-full">{{ trace.story.description.description }}</span>
+            </template>
+            <CuiTraceChip v-if="trace.story.reused">{{ $t('event_trace.episode.story_reused') }}</CuiTraceChip>
+            <span v-if="trace.story.error" class="basis-full text-red-400">{{ trace.story.error }}</span>
+          </CuiTraceRow>
+          <CuiTraceRow :label="$t('event_trace.episode.instructions')" :empty="!trace.story.instructions">{{ trace.story.instructions }}</CuiTraceRow>
+          <CuiTraceRow :label="$t('assistant_settings.model.label')" :empty="!callMeta(trace.story).length">
+            <CuiTraceChip v-for="meta in callMeta(trace.story)" :key="meta">{{ meta }}</CuiTraceChip>
+          </CuiTraceRow>
+          <CuiTraceText :label="$t('event_trace.episode.observations')" :text="trace.story.observations" />
+          <CuiTraceText :label="$t('event_trace.episode.response')" :text="trace.story.raw" />
+        </template>
+        <CuiTraceRow v-else empty />
+      </CuiTraceGroup>
+
+      <CuiTraceGroup :label="$t('event_trace.episode.cut')">
+        <CuiTraceRow v-if="!trace.blocks.length" empty />
+        <CuiTraceRow v-for="[cameraId, blocks] in blocksByCamera" :key="cameraId" :label="cameraName(cameraId)">
+          <CuiTraceChip
+            v-for="(block, i) in blocks"
+            :key="i"
+            v-tooltip.top="block.secondAngle ? { value: $t('event_trace.episode.second_angle') } : undefined"
+            :muted="block.secondAngle"
+          >
+            {{ clock(block.startMs) }}–{{ clock(block.endMs) }}
+          </CuiTraceChip>
+        </CuiTraceRow>
+      </CuiTraceGroup>
+
+      <CuiTraceGroup :label="$t('event_trace.episode.property')">
+        <CuiTraceRow :empty="!place">
+          <span class="whitespace-pre-line">{{ place }}</span>
+        </CuiTraceRow>
+      </CuiTraceGroup>
+    </template>
+  </CuiTraceView>
 </template>
 
 <script setup lang="ts">
 import { useEpisodeTrace, useEventStore, useRecordingExport } from '@camera.ui/nvr';
-import VueZoomable from 'vue-zoomable';
 import DownloadIcon from '~icons/tabler/download';
 
-import { formatTimeWithSeconds, formatUnit } from '@/common/format.js';
+import { formatNumber, formatTimeWithSeconds, formatUnit } from '@/common/format.js';
 import { textOr } from '@/common/textOr.js';
-import { extractErrorMessage, randomLetter } from '@/common/utils.js';
+import { extractErrorMessage } from '@/common/utils.js';
 import { buildStoredZip } from '@/utils/zipStore.js';
 
+import type CuiTraceView from '@/components/CuiTrace/CuiTraceView.vue';
+import type { TraceSize } from '@/components/CuiTrace/types.js';
 import type { DialogRefProps } from '@/composables/useCuiDialog.js';
 import type { ZipEntry } from '@/utils/zipStore.js';
 import type { EpisodeTrace, EpisodeTraceCall, EpisodeTraceImage } from '@camera.ui/nvr';
@@ -214,6 +136,7 @@ interface TraceImage {
   note: string;
   data: Uint8Array<ArrayBuffer>;
   url: string;
+  size: TraceSize;
 }
 
 const props = defineProps<EpisodeTraceProps>();
@@ -221,7 +144,6 @@ const props = defineProps<EpisodeTraceProps>();
 const log = useLogger();
 const toast = useCuiToast();
 const { t } = useI18n();
-const { mdBreakpoint } = useSharedCuiBreakpoint();
 const dialogRefProps = inject<DialogRefProps>('dialogRefProps')!;
 const { isAvailable: nvrAvailable, loadTrace, loadImages } = useEpisodeTrace();
 const { exportEpisode } = useRecordingExport();
@@ -231,9 +153,7 @@ const KEPT_COLOR = '#22c55e';
 const DROPPED_COLOR = '#ef4444';
 const FALLBACK_COLOR = '#eab308';
 
-const stripRef = useTemplateRef<HTMLElement>('stripRef');
-const stageRef = useTemplateRef<HTMLElement>('stageRef');
-const imageRef = useTemplateRef<HTMLImageElement>('imageRef');
+const viewRef = useTemplateRef<InstanceType<typeof CuiTraceView>>('viewRef');
 const trace = shallowRef<EpisodeTrace>();
 const images = shallowRef<TraceImage[]>([]);
 const status = ref<'loading' | 'ready' | 'empty' | 'unavailable'>('loading');
@@ -241,25 +161,26 @@ const imagesLoading = ref(false);
 const selectedIndex = ref(0);
 const bundleBusy = ref(false);
 
-const zoomId = randomLetter();
-const {
-  zoom: stageZoomLevel,
-  pan: stagePan,
-  constraining: stageConstraining,
-  minimapStyle: stageMinimapStyle,
-  minimapBoxStyle: stageMinimapBoxStyle,
-  onZoomPan: onStageZoomPan,
-  onDoubleClick: onStageDoubleClick,
-  onTouchStart: onStageTouchStart,
-  onTouchEnd: onStageTouchEnd,
-  reset: resetStageZoom,
-} = useStageZoom(stageRef, imageRef);
-
 let loadStarted = false;
 let unmounted = false;
 const imageUrls: string[] = [];
 
 const selectedImage = computed(() => images.value[selectedIndex.value]);
+
+const stageSize = computed<TraceSize>(() => {
+  const share = Math.max(...images.value.map(({ size }) => size.h / size.w));
+  return images.value.length > 0 && share < 9 / 16 ? { w: 1, h: share } : { w: 16, h: 9 };
+});
+
+const blocksByCamera = computed(() => {
+  const groups = new Map<string, EpisodeTrace['blocks']>();
+  for (const block of trace.value?.blocks ?? []) {
+    const blocks = groups.get(block.cameraId);
+    if (blocks) blocks.push(block);
+    else groups.set(block.cameraId, [block]);
+  }
+  return groups;
+});
 
 const place = computed(() => {
   const spatial = trace.value?.spatial;
@@ -315,7 +236,7 @@ function clock(ms: number): string {
 
 async function load(): Promise<void> {
   imagesLoading.value = true;
-  const pictures = loadImages(props.episode.id).catch((): EpisodeTraceImage[] => []);
+  const loading = loadImages(props.episode.id).catch((): EpisodeTraceImage[] => []);
   try {
     const result = await loadTrace(props.episode.id);
     if (!result) {
@@ -324,22 +245,31 @@ async function load(): Promise<void> {
     }
     trace.value = result;
     status.value = 'ready';
-    const list = await pictures;
+    const list = await loading;
     if (unmounted) return;
-    images.value = list
-      .filter((image) => image.data && image.data.length > 0)
-      .map((image) => {
-        const data = new Uint8Array(image.data!);
-        const url = URL.createObjectURL(new Blob([data], { type: 'image/jpeg' }));
-        imageUrls.push(url);
-        return { note: image.note, data, url };
-      });
+    const pictures = await Promise.all(list.filter((image) => image.data?.length).map(openImage));
+    images.value = pictures.filter((image) => image !== undefined);
   } catch (error) {
     log.error('Episode trace failed:', error);
     if (status.value === 'loading') status.value = 'unavailable';
   } finally {
     imagesLoading.value = false;
   }
+}
+
+async function openImage(image: EpisodeTraceImage): Promise<TraceImage | undefined> {
+  const data = new Uint8Array(image.data!);
+  const url = URL.createObjectURL(new Blob([data], { type: 'image/jpeg' }));
+  imageUrls.push(url);
+  const picture = new Image();
+  picture.src = url;
+  try {
+    await picture.decode();
+  } catch (error) {
+    log.warn('Episode picture could not be read:', error);
+    return undefined;
+  }
+  return { note: image.note, data, url, size: { w: picture.naturalWidth, h: picture.naturalHeight } };
 }
 
 async function exportBundle(): Promise<void> {
@@ -395,6 +325,10 @@ async function exportClip(transfer: DownloadTransfer): Promise<Uint8Array<ArrayB
   }
 }
 
+function closesBySwipe(target: Node): boolean {
+  return Boolean(viewRef.value?.closesBySwipe(target));
+}
+
 function updateHeaderActions(): void {
   if (!dialogRefProps.headerActions) return;
   dialogRefProps.headerActions.value = [
@@ -408,19 +342,10 @@ function updateHeaderActions(): void {
   ];
 }
 
-useEventListener(
-  stripRef,
-  'wheel',
-  (e: WheelEvent) => {
-    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-      e.preventDefault();
-      stripRef.value?.scrollBy({ left: e.deltaY });
-    }
-  },
-  { passive: false },
-);
-
-watch(selectedIndex, resetStageZoom);
+watch(selectedIndex, (index) => {
+  viewRef.value?.resetZoom();
+  viewRef.value?.showThumb(index);
+});
 
 watch(
   nvrAvailable,
@@ -439,95 +364,8 @@ onBeforeUnmount(() => {
   unmounted = true;
   for (const url of imageUrls) URL.revokeObjectURL(url);
 });
+
+defineExpose({
+  closesBySwipe,
+});
 </script>
-
-<style scoped>
-.stage {
-  height: clamp(180px, 34vh, 400px);
-}
-
-.zoom-constraining :deep(> *) {
-  transition: transform 0.15s ease-out !important;
-}
-
-.zoom-minimap {
-  bottom: 44px;
-  z-index: 5;
-}
-
-.tile {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-  min-width: 0;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--border-color);
-  border-radius: 0.75rem;
-  background: var(--card-background);
-}
-
-.tile-head {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-secondary-color);
-}
-
-.tile-empty {
-  font-size: 0.75rem;
-  color: var(--text-secondary-color);
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  max-width: 100%;
-  padding: 0.125rem 0.5rem;
-  border: 1px solid var(--border-color);
-  border-radius: 0.5rem;
-  font-size: 0.75rem;
-  color: var(--text-color);
-}
-
-.chip-dropped {
-  border-color: rgba(239, 68, 68, 0.5);
-}
-
-.chip-dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 9999px;
-  flex-shrink: 0;
-}
-
-.call-text {
-  margin-top: 0.25rem;
-  padding: 0.5rem 0.75rem;
-  max-height: 320px;
-  overflow: auto;
-  border-radius: 0.5rem;
-  background: var(--ground-background);
-  font-size: 11px;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-.strip {
-  scrollbar-width: none;
-}
-
-.strip::-webkit-scrollbar {
-  display: none;
-}
-</style>

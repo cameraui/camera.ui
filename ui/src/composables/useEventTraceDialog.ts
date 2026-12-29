@@ -1,4 +1,5 @@
 import { asyncComponent } from '@/common/asyncComponent.js';
+import { TRACE_DIALOG_SIZE } from '@/components/CuiTrace/types.js';
 
 import type { EventTraceProps } from '@/components/CuiDialog/templates/EventTrace/types.js';
 import type { RecordedEvent } from '@camera.ui/nvr';
@@ -31,16 +32,10 @@ export function useEventTraceDialog() {
         blockDragOnSelectors: ['.p-dialog-body'],
         dismissableMask: false,
         modal: false,
-        dialogContentClass: '!px-0 h-full',
+        dialogContentClass: '!p-0 h-full',
         goTo: `/cameras/${encodeURIComponent(camera.name)}?startTs=${event.startTime}`,
       },
-      dialogSize: {
-        desktop: {
-          maxWidth: '1100px',
-          maxHeight: 'calc(100% - max(1rem, var(--safe-area-inset-top)) - max(1rem, var(--safe-area-inset-bottom)))',
-          width: '70vw',
-        },
-      },
+      dialogSize: TRACE_DIALOG_SIZE,
     });
 
     const contentProps = (instance.data as { contentProps?: Ref<EventTraceProps | undefined> } | undefined)?.contentProps?.value;

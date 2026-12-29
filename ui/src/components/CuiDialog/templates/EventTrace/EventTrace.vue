@@ -1,348 +1,229 @@
 <template>
-  <div class="event-trace flex flex-col h-full min-h-0 overflow-hidden text-wrap">
-    <div v-if="status === 'loading'" class="flex items-center justify-center py-12">
-      <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
-    </div>
+  <CuiTraceView ref="viewRef" class="event-trace" :status :empty-text="$t('event_trace.view.empty')" :picture="pictureSize" @strip-scroll="onStripScroll">
+    <template #picture>
+      <div ref="playerRef" class="absolute inset-0" />
 
-    <div v-else-if="status === 'empty'" class="text-sm text-muted text-center py-12">
-      {{ $t('event_trace.view.empty') }}
-    </div>
-
-    <div v-else-if="status === 'unavailable'" class="text-sm text-muted text-center py-12">
-      {{ $t('event_trace.view.load_failed') }}
-    </div>
-
-    <template v-else-if="status === 'ready'">
-      <div ref="stageRef" class="stage relative w-full bg-black shrink-0 overflow-hidden">
-        <VueZoomable
-          v-model:pan="stagePan"
-          v-model:zoom="stageZoomLevel"
-          :pan-enabled="stageZoomLevel > 1"
-          :enable-control-button="false"
-          :dbl-click-enabled="false"
-          :min-zoom="1"
-          :max-zoom="STAGE_MAX_ZOOM"
-          :selector="`[data-stage-zoom='${zoomId}']`"
-          zoom-origin="pointer"
-          class="absolute inset-0 flex items-center justify-center"
-          :class="{ 'zoom-constraining': stageConstraining }"
-          @panned="onStageZoomPan"
-          @zoom="onStageZoomPan"
-          @dblclick="onStageDoubleClick"
-          @touchstart="onStageTouchStart"
-          @touchend="onStageTouchEnd"
+      <div class="absolute inset-0 z-[3] transition-opacity duration-500" :class="playerLive ? 'opacity-0' : 'opacity-100'">
+        <Transition
+          enter-active-class="transition-opacity duration-300 ease-out"
+          enter-from-class="opacity-0"
+          enter-to-class="opacity-100"
+          leave-active-class="transition-opacity duration-200 ease-in"
+          leave-from-class="opacity-100"
+          leave-to-class="opacity-0"
+          mode="out-in"
         >
-          <div ref="frameRef" :data-stage-zoom="zoomId" class="frame relative" :style="{ '--ar-w': stageAspect.w, '--ar-h': stageAspect.h }">
-            <div ref="playerRef" class="absolute inset-0" />
-
-            <div class="absolute inset-0 z-[3] transition-opacity duration-500" :class="playerLive ? 'opacity-0' : 'opacity-100'">
-              <Transition
-                enter-active-class="transition-opacity duration-300 ease-out"
-                enter-from-class="opacity-0"
-                enter-to-class="opacity-100"
-                leave-active-class="transition-opacity duration-200 ease-in"
-                leave-from-class="opacity-100"
-                leave-to-class="opacity-0"
-                mode="out-in"
-              >
-                <canvas v-if="stagePicture" :key="stageVersion" ref="stageCanvasRef" class="absolute inset-0 w-full h-full object-contain" />
-                <div v-else :key="`empty-${stageVersion}`" class="absolute inset-0 flex items-center justify-center text-sm text-white/60 px-6 text-center">
-                  <span v-if="stageLoading || selected?.status === 'pending' || framesStatus === 'loading'">{{ $t('event_trace.view.loading_frames') }}</span>
-                  <span v-else-if="!stageNotice">{{ $t('event_trace.view.frame_missing') }}</span>
-                </div>
-              </Transition>
-            </div>
-
-            <CuiPolygon
-              v-if="showPlayback"
-              class="absolute inset-0 z-[4] pointer-events-none"
-              :camera-zones="showZones ? objectZones : []"
-              :motion-zones="showZones ? motionZones : []"
-              :alert-zones="showZones ? alertZones : []"
-              :privacy-zones="privacyZones"
-              :show-labels="showZones"
-            />
+          <canvas v-if="stagePicture" :key="stageVersion" ref="stageCanvasRef" class="absolute inset-0 w-full h-full object-contain" />
+          <div v-else :key="`empty-${stageVersion}`" class="absolute inset-0 flex items-center justify-center text-sm text-white/60 px-6 text-center">
+            <span v-if="stageLoading || selected?.status === 'pending' || framesStatus === 'loading'">{{ $t('event_trace.view.loading_frames') }}</span>
+            <span v-else-if="!stageNotice">{{ $t('event_trace.view.frame_missing') }}</span>
           </div>
-        </VueZoomable>
-
-        <div v-if="stageNotice" class="absolute inset-0 z-[4] flex items-center justify-center bg-black/60 pointer-events-none">
-          <CuiMediaNotice :title="$t(stageNotice.title)" :hint="$t(stageNotice.hint)">
-            <template #icon><component :is="stageNotice.icon" /></template>
-          </CuiMediaNotice>
-        </div>
-
-        <div v-if="stageMinimapStyle" class="zoom-minimap" :style="stageMinimapBoxStyle ?? undefined">
-          <div class="zoom-minimap-viewport" :style="stageMinimapStyle" />
-        </div>
-
-        <div class="absolute top-2 right-2 z-[5] dark-mode">
-          <Button
-            v-tooltip.bottom="{ value: $t('event_trace.view.zones') }"
-            rounded
-            text
-            severity="contrast"
-            :class="showZones ? 'bg-white/25 hover:bg-white/35' : 'bg-black/30 hover:bg-black/50'"
-            @click="showZones = !showZones"
-          >
-            <template #icon>
-              <i-tabler:polygon class="w-5 h-5" />
-            </template>
-          </Button>
-        </div>
-
-        <div v-if="stageLoading" class="absolute top-4 left-4 z-[5]">
-          <ProgressSpinner class="w-[18px] h-[18px] m-0" stroke-width="6" />
-        </div>
-
-        <div class="absolute bottom-0 inset-x-0 z-[5] dark-mode">
-          <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent pointer-events-none" />
-          <div class="relative flex items-center gap-2 px-3 pb-2 pt-6">
-            <Button v-tooltip.top="{ value: playButtonHint }" text severity="contrast" class="control-bar-btn" @click="showPlayback ? togglePlay() : togglePlayback()">
-              <template #icon>
-                <i-tabler:player-pause v-if="isPlaying" class="w-[18px] h-[18px]" />
-                <i-tabler:player-play v-else class="w-[18px] h-[18px]" />
-              </template>
-            </Button>
-            <template v-if="showPlayback">
-              <Button v-tooltip.top="{ value: $t('event_trace.view.back_to_frame') }" text severity="contrast" class="control-bar-btn" @click="togglePlayback">
-                <template #icon>
-                  <i-tabler:photo class="w-[18px] h-[18px]" />
-                </template>
-              </Button>
-              <EventTraceScrubber
-                :frames
-                :start-ms="event.startTime"
-                :end-ms="windowEndMs"
-                :playhead="currentPlayheadMs"
-                @scrub-down="onScrubDown"
-                @scrub-move="applyScrub"
-                @scrub-up="onScrubUp"
-              />
-            </template>
-            <template v-else-if="selected">
-              <span class="font-mono text-sm text-white ml-1">{{ offset(selected.tick.tMs) }}</span>
-              <span class="text-xs text-white/70">{{ formatTimeWithSeconds(selected.tick.tMs) }}</span>
-              <span :class="['text-[10px] px-1.5 py-0.5 rounded-lg font-semibold', statusClass(selected.status)]">
-                {{ $t(`event_trace.status.${selected.status}`) }}
-              </span>
-              <span class="ml-auto text-[10px] font-mono text-white/50">{{ frameSource(selected.tick) }}</span>
-            </template>
-          </div>
-        </div>
+        </Transition>
       </div>
 
-      <div class="bg-black shrink-0">
-        <div class="flex items-center gap-2 h-7 px-4 pt-2 text-[10px] text-white/50 whitespace-nowrap overflow-hidden">
-          <span class="shrink-0">{{ $t('event_trace.view.frame_count', { loaded: frames.length, count: total }) }}</span>
-          <form class="flex items-center gap-1 shrink-0 dark-mode" @submit.prevent="jumpToTime">
-            <DatePicker
-              v-model="jumpAt"
-              v-tooltip.top="{ value: $t('event_trace.view.jump_to_time') }"
-              time-only
-              show-seconds
-              :hour-format="clockHours()"
-              size="small"
-              :aria-label="$t('event_trace.view.jump_to_time')"
-              :pt="{ pcInputText: { root: { class: '!h-5 !w-[84px] !px-1.5 !py-0 !text-[11px] tabular-nums' } } }"
-              @keydown.enter.prevent="jumpToTime"
-            />
-            <Button type="submit" text severity="contrast" class="control-bar-btn !w-5 !h-5" :disabled="!jumpAt">
-              <template #icon>
-                <i-tabler:arrow-right class="w-3.5 h-3.5" />
-              </template>
-            </Button>
-          </form>
-          <ProgressSpinner
-            v-if="framesStatus === 'loading'"
-            v-tooltip.top="{ value: $t('event_trace.view.loading_frames') }"
-            class="w-[12px] h-[12px] m-0 shrink-0"
-            stroke-width="6"
-          />
-          <span v-if="codecFallback" v-tooltip.top="{ value: $t('event_trace.view.smaller_stream_hint') }" class="ml-auto min-w-0 flex items-center gap-1 text-amber-400">
-            <i-mdi:alert-outline class="w-3.5 h-3.5 shrink-0" />
-            <span class="truncate">{{ $t('event_trace.view.smaller_stream') }}</span>
-          </span>
-        </div>
-        <div class="relative">
-          <Button
-            v-if="hasEarlier"
-            v-tooltip.top="{ value: $t('event_trace.view.earlier_frames') }"
-            rounded
-            severity="secondary"
-            class="!absolute left-2 top-1/2 -translate-y-1/2 z-[2] cui-icon-md shadow-md opacity-80 hover:opacity-100"
-            :loading="earlierBusy"
-            @click="showEarlier"
-          >
-            <template #icon>
-              <i-tabler:chevron-left class="w-4 h-4" />
-            </template>
-          </Button>
-          <div ref="stripRef" class="strip flex gap-2 px-4 pt-2 pb-3 overflow-x-auto" @scroll.passive="onStripScroll">
-            <button
-              v-for="(frame, index) in frames"
-              :key="frame.tick.tMs"
-              type="button"
-              class="thumb shrink-0 rounded-lg overflow-hidden bg-black border-2 transition cursor-pointer"
-              :class="index === selectedIndex ? 'border-primary' : 'border-transparent opacity-70 hover:opacity-100 hover:border-white/40'"
-              :style="{ width: `${THUMB_WIDTH}px`, aspectRatio: frameAspect(frame) }"
-              v-tooltip.top="{ value: `${offset(frame.tick.tMs)} · ${formatTimeWithSeconds(frame.tick.tMs)}` }"
-              @click="select(index)"
-            >
-              <canvas v-if="frame.thumb" :ref="(el) => setThumbCanvas(index, el)" class="block w-full h-full" />
-              <div v-else class="w-full h-full flex items-center justify-center text-[10px] text-white/50 px-1 text-center">{{ offset(frame.tick.tMs) }}</div>
-            </button>
-          </div>
-        </div>
+      <CuiPolygon
+        v-if="showPlayback"
+        class="absolute inset-0 z-[4] pointer-events-none"
+        :camera-zones="showZones ? objectZones : []"
+        :motion-zones="showZones ? motionZones : []"
+        :alert-zones="showZones ? alertZones : []"
+        :privacy-zones="privacyZones"
+        :show-labels="showZones"
+      />
+    </template>
+
+    <template #overlay>
+      <div v-if="stageNotice" class="absolute inset-0 z-[4] flex items-center justify-center bg-black/60 pointer-events-none">
+        <CuiMediaNotice :title="$t(stageNotice.title)" :hint="$t(stageNotice.hint)">
+          <template #icon><component :is="stageNotice.icon" /></template>
+        </CuiMediaNotice>
       </div>
 
-      <div class="flex-1 min-h-0 overflow-y-auto">
-        <div v-if="selected" class="flex flex-col gap-2 px-4 py-3" :class="{ 'pb-safe-offset-3': mdBreakpoint }">
-          <div class="tile">
-            <div class="tile-head">
-              <i-tabler:activity class="w-3.5 h-3.5" />
-              <span>{{ $t('event_trace.view.motion_boxes') }}</span>
-            </div>
-            <span class="tile-value text-color">{{ selected.tick.motion?.length ?? 0 }}</span>
-          </div>
+      <div class="absolute top-2 right-2 z-[5] dark-mode">
+        <Button
+          v-tooltip.bottom="{ value: $t('event_trace.view.zones') }"
+          rounded
+          text
+          severity="contrast"
+          :class="showZones ? 'bg-white/25 hover:bg-white/35' : 'bg-black/30 hover:bg-black/50'"
+          @click="showZones = !showZones"
+        >
+          <template #icon>
+            <i-tabler:polygon class="w-5 h-5" />
+          </template>
+        </Button>
+      </div>
 
-          <div class="tile">
-            <div class="tile-head">
-              <i-tabler:focus-centered class="w-3.5 h-3.5" />
-              <span>{{ $t('event_trace.view.objects') }}</span>
-            </div>
-            <div v-if="selected.tick.world.length" class="chips">
-              <span v-for="(obj, i) in selected.tick.world" :key="i" class="chip">
-                <span class="chip-dot" :style="{ background: STATE_COLORS[obj.state] ?? '#fff' }" />
-                {{ objectText(selected.tick, obj) }}
-              </span>
-            </div>
-            <span v-else class="tile-empty">–</span>
-          </div>
-
-          <div class="tile">
-            <div class="tile-head">
-              <i-tabler:id class="w-3.5 h-3.5" />
-              <span>{{ $t('recordings.filter.attributes') }}</span>
-            </div>
-            <div v-if="selected.tick.attrs?.length" class="chips">
-              <span v-for="(attr, i) in selected.tick.attrs" :key="i" class="chip">
-                <span class="chip-dot" :style="{ background: ATTRIBUTE_COLORS[attr.type] ?? '#fff' }" />
-                {{ attributeText(attr) }}
-              </span>
-            </div>
-            <span v-else class="tile-empty">–</span>
-          </div>
-
-          <div v-if="shownReads.length" class="tile">
-            <div class="tile-head">
-              <i-tabler:face-id class="w-3.5 h-3.5" />
-              <span>{{ $t('event_trace.face.title') }}</span>
-            </div>
-            <div class="chips">
-              <span v-for="(read, i) in shownReads" :key="i" class="chip">
-                <span class="chip-dot" :style="{ background: ATTRIBUTE_COLORS.face }" />
-                {{ readText(read) }}
-              </span>
-            </div>
-          </div>
-
-          <div class="tile">
-            <div class="tile-head">
-              <i-tabler:eye class="w-3.5 h-3.5" />
-              <span>{{ $t('event_trace.view.raw_detections') }}</span>
-            </div>
-            <div v-if="selected.tick.detections.length" class="chips">
-              <span v-for="(det, i) in selected.tick.detections" :key="i" class="chip">{{ det.label }} {{ formatPercent(det.confidence) }}</span>
-            </div>
-            <span v-else class="tile-empty">{{ selected.tick.objectRan === false ? $t('event_trace.view.detector_idle') : '–' }}</span>
-          </div>
-
-          <div class="tile">
-            <div class="tile-head">
-              <i-tabler:camera-bolt class="w-3.5 h-3.5" />
-              <span>{{ $t('event_trace.view.camera_report') }}</span>
-            </div>
-            <div v-if="selected.tick.witness?.length" class="chips">
-              <span v-for="(label, i) in selected.tick.witness" :key="i" class="chip">{{ label }}</span>
-            </div>
-            <span v-else class="tile-empty">–</span>
-          </div>
-
-          <div class="tile">
-            <div class="tile-head">
-              <i-tabler:route class="w-3.5 h-3.5" />
-              <span>{{ $t('event_trace.view.tracker_events') }}</span>
-            </div>
-            <div v-if="selected.tick.events.length" class="chips">
-              <span v-for="(e, i) in selected.tick.events" :key="i" class="chip">{{ eventText(e) }}</span>
-            </div>
-            <span v-else class="tile-empty">–</span>
-          </div>
-
-          <div class="tile">
-            <div class="tile-head">
-              <i-tabler:bolt class="w-3.5 h-3.5" />
-              <span>{{ $t('recordings.filter.triggers') }}</span>
-            </div>
-            <div v-if="triggerTexts.length" class="chips">
-              <span v-for="(text, i) in triggerTexts" :key="i" class="chip">{{ text }}</span>
-            </div>
-            <span v-else class="tile-empty">–</span>
-          </div>
-
-          <div class="tile">
-            <div class="tile-head">
-              <i-tabler:info-circle class="w-3.5 h-3.5" />
-              <span>{{ $t('event_trace.view.findings') }}</span>
-            </div>
-            <div v-if="findings.length" class="chips">
-              <span v-for="(finding, i) in findings" :key="i" class="chip">
-                <span class="text-muted">{{ $t(`event_trace.scope.${finding.scope}`) }}</span>
-                {{ finding.text }}
-              </span>
-            </div>
-            <span v-else class="tile-empty">–</span>
-          </div>
-        </div>
+      <div v-if="stageLoading" class="absolute top-4 left-4 z-[5]">
+        <ProgressSpinner class="w-[18px] h-[18px] m-0" stroke-width="6" />
       </div>
     </template>
-  </div>
+
+    <template #bar>
+      <Button v-tooltip.top="{ value: playButtonHint }" text severity="contrast" @click="showPlayback ? togglePlay() : togglePlayback()">
+        <template #icon>
+          <i-tabler:player-pause v-if="isPlaying" class="w-[18px] h-[18px]" />
+          <i-tabler:player-play v-else class="w-[18px] h-[18px]" />
+        </template>
+      </Button>
+      <template v-if="showPlayback">
+        <Button v-tooltip.top="{ value: $t('event_trace.view.back_to_frame') }" text severity="contrast" @click="togglePlayback">
+          <template #icon>
+            <i-tabler:photo class="w-[18px] h-[18px]" />
+          </template>
+        </Button>
+        <EventTraceScrubber
+          :frames
+          :start-ms="event.startTime"
+          :end-ms="windowEndMs"
+          :playhead="currentPlayheadMs"
+          @scrub-down="onScrubDown"
+          @scrub-move="applyScrub"
+          @scrub-up="onScrubUp"
+        />
+      </template>
+      <template v-else>
+        <template v-if="selected">
+          <span class="font-mono text-sm text-white">{{ offset(selected.tick.tMs) }}</span>
+          <span class="text-xs text-white/70 truncate">{{ formatTimeWithSeconds(selected.tick.tMs) }}</span>
+          <span :class="['text-[10px] px-1.5 py-0.5 rounded-lg font-semibold shrink-0', statusClass(selected.status)]">
+            {{ $t(`event_trace.status.${selected.status}`) }}
+          </span>
+        </template>
+        <Button v-tooltip.top="{ value: $t('event_trace.view.jump_to_time') }" text severity="contrast" class="ml-auto" @click="jumpRef?.toggle($event)">
+          <span class="flex items-center gap-1.5 text-xs font-normal tabular-nums text-white/70">
+            <ProgressSpinner v-if="framesStatus === 'loading'" class="w-[14px] h-[14px] m-0" stroke-width="6" />
+            <i-tabler:clock v-else class="w-3.5 h-3.5" />
+            {{ formatNumber(frames.length) }} / {{ formatNumber(total) }}
+          </span>
+        </Button>
+      </template>
+
+      <CuiPopoverSheet ref="jumpRef" width="16rem">
+        <template #default="{ sheet }">
+          <form class="flex flex-col gap-3" :class="{ 'px-5 pb-5': sheet }" @submit.prevent="submitJump">
+            <span class="text-sm font-semibold">{{ $t('event_trace.view.jump_to_time') }}</span>
+            <DatePicker
+              v-model="jumpAt"
+              time-only
+              show-seconds
+              :inline="sheet"
+              :show-on-focus="false"
+              :hour-format="clockHours()"
+              fluid
+              :aria-label="$t('event_trace.view.jump_to_time')"
+              @keydown.enter.prevent="submitJump"
+            />
+            <span class="text-xs text-muted">{{ $t('event_trace.view.frame_count', { loaded: frames.length, count: total }) }}</span>
+            <Button type="submit" :label="$t('event_trace.view.jump_to_time')" :disabled="!jumpAt" />
+          </form>
+        </template>
+      </CuiPopoverSheet>
+    </template>
+
+    <template #earlier>
+      <Button
+        v-if="hasEarlier"
+        v-tooltip.top="{ value: $t('event_trace.view.earlier_frames') }"
+        rounded
+        severity="secondary"
+        class="!absolute left-2 top-[calc(50%-0.375rem)] -translate-y-1/2 z-[2] cui-icon-md shadow-md opacity-80 hover:opacity-100"
+        :loading="earlierBusy"
+        @click="showEarlier"
+      >
+        <template #icon>
+          <i-tabler:chevron-left class="w-4 h-4" />
+        </template>
+      </Button>
+    </template>
+
+    <template #strip>
+      <CuiTraceThumb
+        v-for="(frame, index) in frames"
+        :key="frame.tick.tMs"
+        :active="index === selectedIndex"
+        :hint="`${offset(frame.tick.tMs)} · ${formatTimeWithSeconds(frame.tick.tMs)}`"
+        :aspect="frameAspect(frame)"
+        @click="select(index)"
+      >
+        <canvas v-if="frame.thumb" :ref="(el) => setThumbCanvas(index, el)" class="block w-full h-full" />
+        <div v-else class="w-full h-full flex items-center justify-center text-[10px] text-white/50 px-1 text-center">{{ offset(frame.tick.tMs) }}</div>
+      </CuiTraceThumb>
+    </template>
+
+    <CuiTraceGroup v-if="selected" :label="$t('event_trace.scope.frame')">
+      <CuiTraceRow :label="$t('cameras.source.label')" :empty="!frameSource(selected.tick) && !codecFallback">
+        <span class="font-mono text-xs">{{ frameSource(selected.tick) }}</span>
+        <span v-if="codecFallback" v-tooltip.top="{ value: $t('event_trace.view.smaller_stream_hint') }" class="basis-full text-xs text-amber-500">
+          {{ $t('event_trace.view.smaller_stream') }}
+        </span>
+      </CuiTraceRow>
+      <CuiTraceRow :label="$t('event_trace.view.objects')" :empty="!selected.tick.world.length">
+        <CuiTraceChip v-for="(obj, i) in selected.tick.world" :key="i" :color="STATE_COLORS[obj.state] ?? '#fff'">{{ objectText(selected.tick, obj) }}</CuiTraceChip>
+      </CuiTraceRow>
+      <CuiTraceRow :label="$t('event_trace.view.raw_detections')" :empty="!selected.tick.detections.length && selected.tick.objectRan !== false">
+        <CuiTraceChip v-for="(det, i) in selected.tick.detections" :key="i">{{ det.label }} {{ formatPercent(det.confidence) }}</CuiTraceChip>
+        <span v-if="!selected.tick.detections.length" class="text-muted">{{ $t('event_trace.view.detector_idle') }}</span>
+      </CuiTraceRow>
+      <CuiTraceRow :label="$t('recordings.filter.attributes')" :empty="!selected.tick.attrs?.length">
+        <CuiTraceChip v-for="(attr, i) in selected.tick.attrs" :key="i" :color="ATTRIBUTE_COLORS[attr.type] ?? '#fff'">{{ attributeText(attr) }}</CuiTraceChip>
+      </CuiTraceRow>
+      <CuiTraceRow :label="$t('event_trace.face.title')" :empty="!shownReads.length">
+        <CuiTraceChip v-for="(read, i) in shownReads" :key="i" :color="ATTRIBUTE_COLORS.face">{{ readText(read) }}</CuiTraceChip>
+      </CuiTraceRow>
+      <CuiTraceRow :label="$t('event_trace.view.motion_boxes')" :empty="!selected.tick.motion?.length">{{ formatNumber(selected.tick.motion?.length ?? 0) }}</CuiTraceRow>
+      <CuiTraceRow :label="$t('event_trace.view.camera_report')" :empty="!selected.tick.witness?.length">
+        <CuiTraceChip v-for="(label, i) in selected.tick.witness" :key="i">{{ label }}</CuiTraceChip>
+      </CuiTraceRow>
+      <CuiTraceRow :label="$t('event_trace.view.tracker_events')" :empty="!selected.tick.events.length">
+        <CuiTraceChip v-for="(e, i) in selected.tick.events" :key="i">{{ eventText(e) }}</CuiTraceChip>
+      </CuiTraceRow>
+      <CuiTraceRow :label="$t('event_trace.view.findings')" :empty="!frameFindings.length">
+        <CuiTraceChip v-for="(finding, i) in frameFindings" :key="i">{{ finding }}</CuiTraceChip>
+      </CuiTraceRow>
+    </CuiTraceGroup>
+
+    <CuiTraceGroup :label="$t('event_trace.scope.event')">
+      <CuiTraceRow :label="$t('recordings.filter.triggers')" :empty="!triggerTexts.length">
+        <CuiTraceChip v-for="(text, i) in triggerTexts" :key="i">{{ text }}</CuiTraceChip>
+      </CuiTraceRow>
+      <CuiTraceRow :label="$t('event_trace.view.findings')" :empty="!eventFindings.length">
+        <CuiTraceChip v-for="(finding, i) in eventFindings" :key="i">{{ finding }}</CuiTraceChip>
+      </CuiTraceRow>
+    </CuiTraceGroup>
+  </CuiTraceView>
 </template>
 
 <script setup lang="ts">
 import { playheadUs, useEventTrace, useNvrPlayback, useRecordingExport } from '@camera.ui/nvr';
-import VueZoomable from 'vue-zoomable';
 import DownloadIcon from '~icons/tabler/download';
 
 import { detectionStyle } from '@/common/detectionLabels.js';
 import { PLAYBACK_NOTICES } from '@/components/CuiMediaNotice/types.js';
+import { TRACE_THUMB_GAP, TRACE_THUMB_WIDTH } from '@/components/CuiTrace/types.js';
 import { audioLabelKey, eventKindKey } from '@/common/eventLabels.js';
 import { clockHours, formatList, formatNumber, formatPercent, formatTimeWithSeconds } from '@/common/format.js';
 import { textOr } from '@/common/textOr.js';
-import { extractErrorMessage, randomLetter } from '@/common/utils.js';
+import { extractErrorMessage } from '@/common/utils.js';
 import { buildStoredZip } from '@/utils/zipStore.js';
 import { boxIntersectsPolygon, boxMatchesZone } from '@/utils/zoneGeometry.js';
 import { noticeKey } from '../EpisodePlayer/playback.js';
 import EventTraceScrubber from './EventTraceScrubber.vue';
 import { isShownRead } from './reads.js';
 
+import type CuiPopoverSheet from '@/components/CuiPopoverSheet/CuiPopoverSheet.vue';
+import type CuiTraceView from '@/components/CuiTrace/CuiTraceView.vue';
 import type { DialogRefProps } from '@/composables/useCuiDialog.js';
 import type { ZipEntry } from '@/utils/zipStore.js';
 import type { TraceDetection, TraceFrame, TraceFrameStatus, TraceTick } from '@camera.ui/nvr';
 import type { AlertZone, BoundingBox, EventTrigger, MotionZone, ObjectZone, PrivacyZone } from '@camera.ui/sdk';
 import type { EventTraceProps } from './types.js';
 
-interface TraceFinding {
-  scope: 'frame' | 'event';
-  text: string;
-}
-
 const props = defineProps<EventTraceProps>();
 
 const log = useLogger();
 const toast = useCuiToast();
 const { t } = useI18n();
-const { mdBreakpoint } = useSharedCuiBreakpoint();
 const dialogRefProps = inject<DialogRefProps>('dialogRefProps')!;
 const { isAvailable: nvrAvailable, exportRange } = useRecordingExport();
 const nvrController = useNvrPlayback(
@@ -369,8 +250,6 @@ const {
   exactFrames,
 } = useEventTrace();
 
-const THUMB_WIDTH = 144;
-const STRIP_GAP = 8;
 const BUNDLE_MAX_FRAMES = 60;
 const BUNDLE_FRAME_GROUP = 4;
 const BUNDLE_CLIP_MS = 10 * 60_000;
@@ -399,9 +278,8 @@ const ATTRIBUTE_COLORS: Record<string, string> = {
 
 const stageCanvasRef = useTemplateRef<HTMLCanvasElement>('stageCanvasRef');
 const playerRef = useTemplateRef<HTMLElement>('playerRef');
-const stripRef = useTemplateRef<HTMLElement>('stripRef');
-const stageRef = useTemplateRef<HTMLElement>('stageRef');
-const frameRef = useTemplateRef<HTMLElement>('frameRef');
+const viewRef = useTemplateRef<InstanceType<typeof CuiTraceView>>('viewRef');
+const jumpRef = useTemplateRef<InstanceType<typeof CuiPopoverSheet>>('jumpRef');
 const thumbCanvases = new Map<number, HTMLCanvasElement>();
 const drawnThumbs = new WeakMap<HTMLCanvasElement, ImageBitmap>();
 const selectedTick = shallowRef<TraceTick>();
@@ -427,26 +305,15 @@ let wasPlayingBeforeScrub = false;
 let targetMs = props.startAtMs;
 let lastScrubSent = 0;
 
-const zoomId = randomLetter();
-const {
-  zoom: stageZoomLevel,
-  pan: stagePan,
-  constraining: stageConstraining,
-  minimapStyle: stageMinimapStyle,
-  minimapBoxStyle: stageMinimapBoxStyle,
-  onZoomPan: onStageZoomPan,
-  onDoubleClick: onStageDoubleClick,
-  onTouchStart: onStageTouchStart,
-  onTouchEnd: onStageTouchEnd,
-} = useStageZoom(stageRef, frameRef);
-
 const selectedIndex = computed(() => frames.value.findIndex((f) => f.tick === selectedTick.value));
 const selected = computed<TraceFrame | undefined>(() => frames.value[selectedIndex.value]);
 
-const stageAspect = computed(() => {
+const pictureSize = computed(() => {
   if (ownFrameSize.value) return ownFrameSize.value;
   const picture = stagePicture.value ?? selected.value?.thumb ?? frames.value.find((f) => f.thumb)?.thumb;
-  return picture?.width ? { w: picture.width, h: picture.height } : { w: 16, h: 9 };
+  if (picture?.width) return { w: picture.width, h: picture.height };
+  const [w, h] = (props.camera.interfaceSettings?.aspectRatio ?? '16:9').split(':').map(Number);
+  return { w, h };
 });
 
 const zones = computed(() => trace.value?.config?.zones ?? props.camera.zones);
@@ -460,49 +327,51 @@ const shownReads = computed(() => (selected.value?.tick.reads ?? []).filter(isSh
 
 const triggerTexts = computed(() => [...(props.event.triggers ?? [])].sort((a, b) => a.firstSeen - b.firstSeen).map(triggerText));
 
-const findings = computed<TraceFinding[]>(() => {
+const frameFindings = computed(() => {
   const tick = selected.value?.tick;
   if (!tick) return [];
-  const out: TraceFinding[] = [];
-  const frame = (text: string) => out.push({ scope: 'frame', text });
-  const event = (text: string) => out.push({ scope: 'event', text });
+  const out: string[] = [];
 
   if (tick.objectRan !== false) {
     for (const det of tick.detections) {
       if (rawTaken(tick, det)) continue;
-      frame(rawFinding(det, tick));
+      out.push(rawFinding(det, tick));
     }
   }
-  if (tick.external && tick.objectRan && tick.detections.length === 0) frame(t('event_trace.reason.assist_empty'));
+  if (tick.external && tick.objectRan && tick.detections.length === 0) out.push(t('event_trace.reason.assist_empty'));
   for (const obj of tick.world) {
-    if (obj.state === 'tentative') frame(t('event_trace.reason.tentative', { label: obj.label, id: obj.id }));
-    if (obj.state === 'reported') frame(t('event_trace.reason.assist_missed', { label: obj.label }));
+    if (obj.state === 'tentative') out.push(t('event_trace.reason.tentative', { label: obj.label, id: obj.id }));
+    if (obj.state === 'reported') out.push(t('event_trace.reason.assist_missed', { label: obj.label }));
   }
   for (const attr of tick.attrs ?? []) {
-    if (attr.weak) frame(droppedFinding(attr));
+    if (attr.weak) out.push(droppedFinding(attr));
   }
   for (const read of shownReads.value) {
     const face = faceText(read);
     if (read.match && !read.name && !read.single) {
-      frame(t('event_trace.reason.name_pending', { face, name: read.match, votes: read.votes ?? 0, count: read.reads ?? 0 }));
+      out.push(t('event_trace.reason.name_pending', { face, name: read.match, votes: read.votes ?? 0, count: read.reads ?? 0 }));
     } else if (!read.match && read.closest) {
-      frame(t('event_trace.reason.face_unmatched', { face, closest: missText(read) }));
+      out.push(t('event_trace.reason.face_unmatched', { face, closest: missText(read) }));
     }
   }
   for (const e of tick.events) {
-    if (e.kind === 'objectEntered' && e.attested) frame(t('event_trace.reason.camera_confirmed', { label: e.label, id: e.id }));
+    if (e.kind === 'objectEntered' && e.attested) out.push(t('event_trace.reason.camera_confirmed', { label: e.label, id: e.id }));
   }
+  return out;
+});
 
-  if (props.camera.notificationSettings?.enabled === false) event(t('event_trace.reason.notifications_off'));
+const eventFindings = computed(() => {
+  const out: string[] = [];
+  if (props.camera.notificationSettings?.enabled === false) out.push(t('event_trace.reason.notifications_off'));
   const segments = props.event.segments ?? [];
   if (segments.length === 0) {
-    event(t('event_trace.reason.motion_only'));
+    out.push(t('event_trace.reason.motion_only'));
     return out;
   }
   const detections = segments.flatMap((segment) => segment.detections);
   const blocked = detections.filter((d) => d.alert === false).map((d) => d.label);
   if (blocked.length > 0 && !detections.some((d) => d.alert !== false)) {
-    event(t('event_trace.reason.outside_alert_zones', { labels: [...new Set(blocked)].join(', ') }));
+    out.push(t('event_trace.reason.outside_alert_zones', { labels: [...new Set(blocked)].join(', ') }));
   }
   return out;
 });
@@ -539,14 +408,14 @@ function select(index: number): void {
 }
 
 function revealSelected(): void {
-  scrollThumbIntoView('instant');
+  viewRef.value?.showThumb(selectedIndex.value, 'instant');
   loadVisible();
 }
 
 function loadVisible(): void {
-  const strip = stripRef.value;
+  const strip = viewRef.value?.strip;
   if (!strip) return;
-  const step = THUMB_WIDTH + STRIP_GAP;
+  const step = TRACE_THUMB_WIDTH + TRACE_THUMB_GAP;
   const first = Math.floor(strip.scrollLeft / step);
   const count = Math.ceil(strip.clientWidth / step) + 1;
   ensureFrames(first - PREFETCH_BEHIND, first + count + PREFETCH_AHEAD);
@@ -560,12 +429,12 @@ async function showEarlier(): Promise<void> {
   if (earlierBusy.value) return;
   earlierBusy.value = true;
   try {
-    const strip = stripRef.value;
+    const strip = viewRef.value?.strip;
     const scrollBefore = strip?.scrollLeft ?? 0;
     const added = await loadEarlier();
     if (added === 0) return;
     await nextTick();
-    if (strip) strip.scrollLeft = scrollBefore + added * (THUMB_WIDTH + STRIP_GAP);
+    if (strip) strip.scrollLeft = scrollBefore + added * (TRACE_THUMB_WIDTH + TRACE_THUMB_GAP);
     loadVisible();
   } finally {
     earlierBusy.value = false;
@@ -580,6 +449,11 @@ async function jumpToTime(): Promise<void> {
   let target = at.getTime();
   if (target < props.event.startTime - 1000) target += 24 * 3600_000;
   await jumpToMs(target);
+}
+
+function submitJump(): void {
+  jumpRef.value?.hide();
+  jumpToTime();
 }
 
 async function jumpToMs(tMs: number): Promise<void> {
@@ -802,15 +676,9 @@ function redrawThumbs(): void {
   }
 }
 
-function scrollThumbIntoView(behavior: ScrollBehavior): void {
-  const strip = stripRef.value;
-  const thumb = strip?.children[selectedIndex.value];
-  if (thumb instanceof HTMLElement) thumb.scrollIntoView({ block: 'nearest', inline: 'center', behavior });
-}
-
 function frameAspect(frame: TraceFrame): string {
   if (frame.thumb) return `${frame.thumb.width} / ${frame.thumb.height}`;
-  return `${stageAspect.value.w} / ${stageAspect.value.h}`;
+  return `${pictureSize.value.w} / ${pictureSize.value.h}`;
 }
 
 function covers(tracked: [number, number, number, number], box: [number, number, number, number]): boolean {
@@ -1141,6 +1009,10 @@ function canvasToJpeg(canvas: HTMLCanvasElement): Promise<Uint8Array<ArrayBuffer
   });
 }
 
+function closesBySwipe(target: Node): boolean {
+  return Boolean(viewRef.value?.closesBySwipe(target));
+}
+
 function updateHeaderActions(): void {
   if (!dialogRefProps.headerActions) return;
   dialogRefProps.headerActions.value = [
@@ -1153,18 +1025,6 @@ function updateHeaderActions(): void {
     },
   ];
 }
-
-useEventListener(
-  stripRef,
-  'wheel',
-  (e: WheelEvent) => {
-    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-      e.preventDefault();
-      stripRef.value?.scrollBy({ left: e.deltaY });
-    }
-  },
-  { passive: false },
-);
 
 watch(
   playerRef,
@@ -1201,7 +1061,7 @@ watch(frames, (list) => {
 
 watch(selectedTick, (tick) => {
   showStage(tick);
-  nextTick(() => scrollThumbIntoView('smooth'));
+  nextTick(() => viewRef.value?.showThumb(selectedIndex.value));
   if (tick) jumpAt.value = new Date(tick.tMs);
   if (showPlayback.value && tick) jumpTo(tick.tMs);
 });
@@ -1234,105 +1094,8 @@ onBeforeUnmount(() => {
 onMounted(() => {
   load(props.event.cameraId, props.event.id, props.startAtMs);
 });
+
+defineExpose({
+  closesBySwipe,
+});
 </script>
-
-<style scoped>
-.stage {
-  height: clamp(200px, 42vh, 480px);
-  container-type: size;
-}
-
-.frame {
-  width: min(100cqw, calc(100cqh * var(--ar-w) / var(--ar-h)));
-  height: min(100cqh, calc(100cqw * var(--ar-h) / var(--ar-w)));
-}
-
-.zoom-constraining :deep(> *) {
-  transition: transform 0.15s ease-out !important;
-}
-
-.zoom-minimap {
-  bottom: 56px;
-  z-index: 5;
-}
-
-.control-bar-btn {
-  width: 36px !important;
-  height: 36px !important;
-  min-width: 36px !important;
-  flex-shrink: 0;
-  border-radius: 8px !important;
-  transition: background 0.15s ease !important;
-}
-
-.control-bar-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.12) !important;
-}
-
-.tile {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-  min-width: 0;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--border-color);
-  border-radius: 0.75rem;
-  background: var(--card-background);
-}
-
-.tile-head {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-secondary-color);
-}
-
-.tile-value {
-  font-size: 1.125rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.25;
-}
-
-.tile-empty {
-  font-size: 0.75rem;
-  color: var(--text-secondary-color);
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  max-width: 100%;
-  padding: 0.125rem 0.5rem;
-  border: 1px solid var(--border-color);
-  border-radius: 0.5rem;
-  font-size: 0.75rem;
-  color: var(--text-color);
-}
-
-.chip-dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 9999px;
-  flex-shrink: 0;
-}
-
-.strip {
-  scrollbar-width: none;
-}
-
-.strip::-webkit-scrollbar {
-  display: none;
-}
-</style>

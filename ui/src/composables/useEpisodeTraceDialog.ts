@@ -1,4 +1,5 @@
 import { asyncComponent } from '@/common/asyncComponent.js';
+import { TRACE_DIALOG_SIZE } from '@/components/CuiTrace/types.js';
 
 import type { EpisodeTraceProps } from '@/components/CuiDialog/templates/EpisodeTrace/types.js';
 import type { RecordedEpisode } from '@camera.ui/nvr';
@@ -31,16 +32,10 @@ export function useEpisodeTraceDialog() {
         blockDragOnSelectors: ['.p-dialog-body'],
         dismissableMask: false,
         modal: false,
-        dialogContentClass: '!px-0 h-full',
+        dialogContentClass: '!p-0 h-full',
         goTo: camera ? `/cameras/${encodeURIComponent(camera.name)}?startTs=${episode.startTime}` : undefined,
       },
-      dialogSize: {
-        desktop: {
-          maxWidth: '1000px',
-          maxHeight: 'calc(100% - max(1rem, var(--safe-area-inset-top)) - max(1rem, var(--safe-area-inset-bottom)))',
-          width: '70vw',
-        },
-      },
+      dialogSize: TRACE_DIALOG_SIZE,
     });
   }
 

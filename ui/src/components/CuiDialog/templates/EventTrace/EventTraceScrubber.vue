@@ -7,6 +7,7 @@
     @pointermove="onPointerMove"
     @pointerup="onPointerUp"
     @pointercancel="onPointerUp"
+    @touchstart.stop
   >
     <div class="relative w-full h-1.5 rounded-full bg-white/25">
       <div v-for="mark in scrubMarks" :key="mark" class="absolute top-0 bottom-0 w-px bg-white/60" :style="{ left: `${mark}%` }" />
