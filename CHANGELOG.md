@@ -2,6 +2,40 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.6.11]
+
+### After the update
+
+- **iPhone: update the NVR plugin to 1.9.7 and the app to 1.5.** Version 1.5 follows in the App Store a few days after this release. Until then a push opens the way it did before and no small window opens when you leave the app.
+
+### Added
+
+- **Act right in the push.** Press and hold a camera push on the iPhone to watch the clip, change to the live picture and switch lights, locks, sirens or blinds, without opening the app. **Talk** takes you to the camera with the microphone on. See [Notifications](https://docs.cameraui.com/notifications/#the-opened-push-on-the-iphone).
+
+- **Choose the sensors in the opened push.** Each camera picks fitting ones by itself, or you put together up to six from any room. You find it in the camera's settings under **Notifications**. See [Notifications](https://docs.cameraui.com/notifications/#what-each-camera-alerts-you-about).
+
+- **Live view and recordings go on in a small window.** Leave the app on the iPhone or iPad while a camera is live or a recording, an event or an episode plays, and it keeps running in a small window. Android already did that for live view and now does it for recordings too. Under **Settings → Appearance** you turn it off for either. See [Live view](https://docs.cameraui.com/cameras/live-view#picture-in-picture-in-the-app).
+
+- **Swipe down to close an event or an episode.** On phones it works on the picture and on the title. See [Recordings](https://docs.cameraui.com/recording/browsing#reading-a-card).
+
+### Changed
+
+- **The same menu on every event.** A right-click or a long press on an event now offers the same actions on Home, below a camera's player, in search results and on the timeline as in **Recordings**, from **Ask the assistant** to **Delete recording**. Episodes got **Ask the assistant** and **Delete episode**. See [Recordings](https://docs.cameraui.com/recording/browsing#reading-a-card).
+
+- **Select several events in more places.** The recordings below a camera's player and the object search in **Recordings** now have it too. Pick **Select** in a card's menu, then delete them together.
+
+- **The app has a card for its pushes.** Under **Settings → Notifications**, **Push on this device** now holds the mute buttons and, on the iPhone, when the sensors in a push can be used. See [Notifications](https://docs.cameraui.com/notifications/#your-notification-settings).
+
+### Fixed
+
+- **A security fix for the app lock on phones.**
+
+- **Privacy zones cover the picture in episodes too.**
+
+- **The menus of the Home Assistant cards work on phones again.** In the Home Assistant app, the sensor view and the camera menus opened without any layout, and a large black area covered the dashboard.
+
+- **Diagnostics in the Windows app no longer call working video hardware broken.** The check reported failed snapshots and decoding on every machine.
+
 ## [2.6.10]
 
 ### After the update
