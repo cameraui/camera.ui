@@ -1,6 +1,7 @@
 import { fetchViableNetworkAddresses, isLoopbackAddress } from '@camera.ui/common/network';
 import { X509Certificate } from 'node:crypto';
 
+import { shownWorker } from '../../access/workers.js';
 import { inject } from '../../container.js';
 import { caPin, splitPairingCode } from '../../workers/pairing-code.js';
 import { updatesService } from '../services/updates.service.js';
@@ -35,18 +36,19 @@ export class WorkersController {
     this.workersService = new WorkersService();
   }
 
-  public async getWorkers(_req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
+  public async getWorkers(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      const workers = this.workerManager.getWorkers();
-      return reply.code(200).send(workers);
+      const { access } = req.locals;
+      return reply.code(200).send(this.workerManager.getWorkers().map((worker) => shownWorker(worker, access)));
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
     }
   }
 
-  public async getCrossHostFrameLinks(_req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
+  public async getCrossHostFrameLinks(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      return reply.code(200).send(this.workerManager.getCrossHostFrameLinks());
+      const { access } = req.locals;
+      return reply.code(200).send(this.workerManager.getCrossHostFrameLinks().filter(({ cameraId }) => access.sees(cameraId)));
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
     }

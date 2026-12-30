@@ -6,7 +6,7 @@ import { inject, tryInject } from '../../../container.js';
 import { readLogAround, readLogChunk, readLogTail, stampTime } from '../../../services/logger/logReader.js';
 import { paint } from '../../../utils/colors.js';
 import { setTerminalCols } from '../../utils/install-logger.js';
-import { hasOneOf, socketAccess } from '../audience.js';
+import { emitShown, hasOneOf, socketAccess } from '../audience.js';
 import { onClientEvent } from '../client-events.js';
 
 import type { LogEntry } from '@camera.ui/common/logger';
@@ -396,6 +396,10 @@ export class LogsNamespace {
 
     return targets;
   }
+}
+
+export function emitLogCleared(io: Server, target: string): void {
+  emitShown(io.of('/logs'), 'log:cleared', target, (_target, access) => (readsLog(access, target) ? target : undefined));
 }
 
 function readsLog(access: Access, target: string): boolean {

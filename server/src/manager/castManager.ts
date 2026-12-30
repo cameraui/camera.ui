@@ -1,5 +1,4 @@
-import { accessOf } from '../access/grants.js';
-import { UsersService } from '../api/services/users.service.js';
+import { emitTo } from '../api/websocket/audience.js';
 import { inject, tryInject } from '../container.js';
 
 import type { ProxyServer } from '../rpc/index.js';
@@ -31,7 +30,6 @@ const DEVICE_ID = /^[\w-]{1,64}$/;
 export class CastManager {
   private proxyServer: ProxyServer;
   private logger: LoggerService;
-  private usersService: UsersService;
 
   private targets = new Map<string, CastTarget>();
   private closePresenceUnsub?: () => void;
@@ -40,7 +38,6 @@ export class CastManager {
   constructor() {
     this.proxyServer = inject('proxy');
     this.logger = inject('logger');
-    this.usersService = new UsersService();
   }
 
   public async register(): Promise<void> {
@@ -97,8 +94,6 @@ export class CastManager {
     const payload = this.listTargets();
     const socketService = tryInject('socketService');
     if (!socketService) return;
-    for (const user of this.usersService.list()) {
-      if (accessOf(user).can('cast:write')) socketService.io.of('/notifications').to(`user:${user._id}`).emit('castTargets', payload);
-    }
+    emitTo(socketService.io.of('/notifications'), ['cast:write'], 'castTargets', payload);
   }
 }

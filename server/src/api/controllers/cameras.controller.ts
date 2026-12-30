@@ -15,6 +15,7 @@ import { collectBulk } from '../utils/bulk.js';
 import { isInternalCall } from '../utils/internal-call.js';
 import { newCameraRefusal } from '../utils/new-camera.js';
 import { resolvePluginName } from '../utils/plugin.js';
+import { emitLogCleared } from '../websocket/nsp/logs.js';
 
 import type { Promisify } from '@camera.ui/rpc';
 import type { AccessRight, AssignedPlugin, DeviceStorage, ProbeConfig, SchemaConfig } from '@camera.ui/sdk';
@@ -642,7 +643,8 @@ export class CamerasController {
 
   public async clearLog(req: FastifyRequest<AuthLoginRequest & CamerasParamsRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      const cameraController = this.api.getCamera(req.params.cameraname);
+      const camera = this.service.findByName(req.params.cameraname) ?? this.service.findById(req.params.cameraname);
+      const cameraController = camera && this.api.getCamera(camera._id);
 
       if (!cameraController) {
         return reply.code(404).send({
@@ -652,7 +654,7 @@ export class CamerasController {
       }
 
       await this.logManager.clearLog(cameraController.logPath);
-      this.app.io.of('/logs').emit('log:cleared', `camera:${cameraController.id}`);
+      emitLogCleared(this.app.io, `camera:${cameraController.id}`);
 
       return reply.code(204).send();
     } catch (error: any) {
@@ -665,7 +667,8 @@ export class CamerasController {
 
   public downloadLog(req: FastifyRequest<AuthLoginRequest & CamerasParamsRequest>, reply: FastifyReply): FastifyReply | void {
     try {
-      const cameraController = this.api.getCamera(req.params.cameraname);
+      const camera = this.service.findByName(req.params.cameraname) ?? this.service.findById(req.params.cameraname);
+      const cameraController = camera && this.api.getCamera(camera._id);
 
       if (!cameraController) {
         return reply.code(404).send({

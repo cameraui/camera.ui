@@ -94,8 +94,9 @@ export class MetricsNamespace {
     this.setupIntervals();
   }
 
-  public async snapshot(): Promise<{ system: ProcessInfo | null; processes: AllProcesses | null }> {
-    return this.current();
+  public async snapshot(access: Access): Promise<{ system: ProcessInfo | null; processes: AllProcesses | null }> {
+    const { system, processes } = await this.current();
+    return { system, processes: processes && this.visibleProcesses(processes, access) };
   }
 
   private setupIntervals(): void {

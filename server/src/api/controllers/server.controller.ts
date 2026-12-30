@@ -14,6 +14,7 @@ import { getVersionsAndDistTags } from '../../utils/npm/index.js';
 import { ServerService } from '../services/server.service.js';
 import { updatesService } from '../services/updates.service.js';
 import { customCertificateState, removeCustomCertificate, storeCustomCertificate } from '../utils/custom-cert.js';
+import { emitLogCleared } from '../websocket/nsp/logs.js';
 
 import type { MultipartFile } from '@fastify/multipart';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -336,7 +337,7 @@ export class ServerController {
       await this.logManager.clearLog(this.resolveLogFile(source));
 
       this.app.io.of('/logs').emit('clear-log', source ?? 'all');
-      this.app.io.of('/logs').emit('log:cleared', source && SYSTEM_LOG_SOURCES.has(source) ? `system:${source}` : 'all');
+      emitLogCleared(this.app.io, source && SYSTEM_LOG_SOURCES.has(source) ? `system:${source}` : 'all');
 
       return reply.code(204).send();
     } catch (error: any) {

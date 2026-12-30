@@ -27,6 +27,7 @@ import { assertProtocolCompat, PluginInstallService } from '../services/plugin-i
 import { PluginsService } from '../services/plugins.service.js';
 import { collectBulk, collectBulkParallel } from '../utils/bulk.js';
 import { resolvePluginName } from '../utils/plugin.js';
+import { emitLogCleared } from '../websocket/nsp/logs.js';
 
 import type { JsonSchema } from '@camera.ui/sdk';
 import type { MultipartFile } from '@fastify/multipart';
@@ -647,7 +648,7 @@ export class PluginsController {
       }
 
       await this.logManager.clearLog(plugin.logPath);
-      this.app.io.of('/logs').emit('log:cleared', `plugin:${plugin.id}`);
+      emitLogCleared(this.app.io, `plugin:${plugin.id}`);
 
       return reply.code(204).send();
     } catch (error: any) {

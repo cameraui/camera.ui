@@ -2148,8 +2148,6 @@ export class WorkerManager {
     const socketService = tryInject('socketService');
     if (!socketService) return;
 
-    socketService.io.of('/workers').emit('worker-update', worker);
-
     const workersNsp = socketService.namespaces.get('/workers') as WorkersNamespace | undefined;
     workersNsp?.handleWorkerUpdate(worker);
 

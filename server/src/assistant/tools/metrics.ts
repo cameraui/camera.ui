@@ -19,9 +19,9 @@ const getMetrics = toolDefinition({
   description: 'Current load: CPU and memory of host, server, streaming engine, plugins and workers, plus inference timings. How busy is it, is something slow.',
   inputSchema: zod.object({}),
   metadata: { right: 'metrics:read' } satisfies CoreToolMetadata,
-}).server<ToolContext['context']>(async () => {
+}).server<ToolContext['context']>(async (_input, ctx) => {
   const metrics = inject('socketService').namespaces.get('/metrics') as MetricsNamespace | undefined;
-  const snapshot = await metrics?.snapshot();
+  const snapshot = await metrics?.snapshot(ctx.context.access);
   if (!snapshot?.processes) return toolError('Metrics are not collected yet, ask again in a few seconds.');
 
   const { processes, system } = snapshot;

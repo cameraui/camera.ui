@@ -1,4 +1,6 @@
+import { shownWorker } from '../../../access/workers.js';
 import { inject } from '../../../container.js';
+import { emitShown, socketAccess } from '../audience.js';
 import { onClientEvent } from '../client-events.js';
 
 import type { Namespace, Server, Socket } from 'socket.io';
@@ -21,18 +23,19 @@ export class WorkersNamespace {
 
     this.nsp = io.of(this.nspName);
     this.nsp.on('connection', (socket: Socket) => {
-      onClientEvent(socket, 'get-workers', this.getWorkers.bind(this));
-      onClientEvent(socket, 'get-worker-history', this.getWorkerHistory.bind(this));
+      onClientEvent(socket, 'get-workers', (_payload: unknown, callback?: (data: WorkerInfo[]) => void) => {
+        callback?.(this.workerManager.getWorkers().map((worker) => shownWorker(worker, socketAccess(socket))));
+      });
+      onClientEvent(socket, 'get-worker-history', (_payload: unknown, callback?: (data: Record<string, WorkerInfo[]>) => void) => {
+        const access = socketAccess(socket);
+        const history = Object.entries(this.history).map(([agentId, points]) => [agentId, points.map((point) => shownWorker(point, access))]);
+        callback?.(Object.fromEntries(history));
+      });
     });
   }
 
-  public getWorkers(_payload: any, callback?: (data: WorkerInfo[]) => void): WorkerInfo[] {
-    const workers = this.workerManager.getWorkers();
-    callback?.(workers);
-    return workers;
-  }
-
   public handleWorkerUpdate(worker: WorkerInfo): void {
+    emitShown(this.nsp, 'worker-update', worker, shownWorker);
     if (!this.history[worker.agentId]) {
       this.history[worker.agentId] = [];
     }
@@ -42,10 +45,5 @@ export class WorkersNamespace {
 
   public handleWorkerRemoved(agentId: string): void {
     delete this.history[agentId];
-  }
-
-  private getWorkerHistory(_payload: any, callback?: (data: Record<string, WorkerInfo[]>) => void): Record<string, WorkerInfo[]> {
-    callback?.(this.history);
-    return this.history;
   }
 }
