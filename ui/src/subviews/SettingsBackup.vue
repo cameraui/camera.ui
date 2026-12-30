@@ -1,7 +1,7 @@
 <template>
   <div ref="pageRef">
     <div class="flex flex-col w-full gap-6">
-      <div>
+      <div v-if="restores">
         <span class="card-title">{{ $t('backup.create.title') }}</span>
         <Card class="cui-card">
           <template #content>
@@ -53,7 +53,7 @@
         </Card>
       </div>
 
-      <div v-if="editable">
+      <div v-if="restores">
         <span class="card-title">{{ $t('backup.move.title') }}</span>
         <Card class="cui-card">
           <template #content>
@@ -101,7 +101,7 @@
         </Card>
       </div>
 
-      <div v-if="editable">
+      <div v-if="restores">
         <span class="card-title">{{ $t('backup.restore.title') }}</span>
         <Card class="cui-card">
           <template #content>
@@ -133,7 +133,7 @@
                   <span v-if="lastRestore.error" class="text-xs text-muted select-text">{{ lastRestore.error }}</span>
                 </div>
 
-                <div v-if="lastRestore.state === 'ready'" class="flex gap-2 ml-auto shrink-0">
+                <div v-if="restores && lastRestore.state === 'ready'" class="flex gap-2 ml-auto shrink-0">
                   <Button severity="secondary" text :disabled="isRestoreActive" :label="$t('common.action.discard')" @click="discardStaged" />
                   <Button severity="secondary" :disabled="isRestoreActive" :label="$t('common.action.review')" @click="backupRestore.showStaged(lastRestore)" />
                 </div>
@@ -153,13 +153,14 @@
                     <span v-if="plugin.error" class="text-xs text-muted truncate select-text">{{ plugin.error }}</span>
                   </div>
 
-                  <CuiEntryMore class="ml-auto shrink-0" :disabled="!!pluginBusy" @click="entryMenu.openFrom" />
+                  <CuiEntryMore v-if="restores" class="ml-auto shrink-0" :disabled="!!pluginBusy" @click="entryMenu.openFrom" />
                 </div>
               </div>
 
               <div v-if="previousState" class="flex items-center gap-4">
                 <span class="text-sm">{{ $t('backup.restore.previous_setup', { date: formatDate(previousState.expiresAt) }) }}</span>
                 <Button
+                  v-if="restores"
                   severity="secondary"
                   :disabled="isRestoreActive"
                   class="ml-auto shrink-0 cui-button-medium"
@@ -251,7 +252,7 @@
 
                 <div class="flex flex-col field-gap">
                   <label for="backupDestination" class="cui-label">{{ $t('backup.schedule.destination') }}</label>
-                  <InputText id="backupDestination" v-model="schedulerForm.destinationPath" :placeholder="defaultDestination" :disabled="schedulerSaving" />
+                  <InputText id="backupDestination" v-model="schedulerForm.destinationPath" :placeholder="defaultDestination" :disabled="schedulerSaving || !restores" />
                   <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('backup.schedule.destination_hint') }}</Message>
                   <Message v-if="savedDestination" severity="secondary" variant="simple" size="small" class="cui-input-hint select-text">
                     {{ $t('backup.schedule.saved_in', { path: savedDestination }) }}
@@ -388,6 +389,7 @@ const dialog = useCuiDialog();
 const toast = useCuiToast();
 const { t } = useI18n();
 const editable = useEditable();
+const restores = computed(() => editable.value && can('backup_restore:write'));
 const backupRestore = useBackupRestore();
 const { beginServerRestart } = useServerRestart();
 const serverChannel = useSocket('/server');
@@ -577,7 +579,7 @@ async function waitForJob(id: string): Promise<BackupJob> {
 }
 
 async function loadKey(): Promise<void> {
-  if (!editable.value) return;
+  if (!restores.value) return;
   try {
     backupKey.value = await backupKeyFn();
   } catch {
@@ -648,6 +650,14 @@ function backupMenuItems(entry: HTMLElement): MenuItem[] {
   const filename = entryRowId(entry);
   const backup = scheduledBackups.value.find((item) => item.filename === filename);
   if (!backup) return [];
+  const remove = {
+    key: 'remove',
+    label: t('common.action.remove'),
+    icon: TrashIcon,
+    buttonProps: { severity: 'danger' },
+    onClick: () => confirmDeleteScheduled(backup),
+  };
+  if (!restores.value) return [remove];
   return [
     {
       key: 'restore',
@@ -663,13 +673,13 @@ function backupMenuItems(entry: HTMLElement): MenuItem[] {
       loading: downloadingBackup.value === backup.filename,
       onClick: () => downloadScheduled(backup),
     },
-    { key: 'remove', label: t('common.action.remove'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => confirmDeleteScheduled(backup) },
+    remove,
   ];
 }
 
 function pluginMenuItems(entry: HTMLElement): MenuItem[] {
   const { missingPlugin } = entry.dataset;
-  if (!missingPlugin || !missingPlugins.value.some((plugin) => plugin.name === missingPlugin)) return [];
+  if (!restores.value || !missingPlugin || !missingPlugins.value.some((plugin) => plugin.name === missingPlugin)) return [];
   return [
     { key: 'retry', label: t('common.action.retry'), icon: RetryIcon, disabled: !!pluginBusy.value, onClick: () => retryPlugin(missingPlugin) },
     {

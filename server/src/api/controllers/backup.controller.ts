@@ -97,7 +97,7 @@ export class BackupController {
       return reply.code(404).send({ statusCode: 404, message: 'No backup job' });
     }
     const { download, ...shown } = job;
-    return reply.code(200).send(req.locals.access.can('backup:write') ? job : shown);
+    return reply.code(200).send(req.locals.access.can('backup_restore:write') ? job : shown);
   }
 
   public async getKey(_req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
@@ -396,6 +396,12 @@ export class BackupController {
   }
 
   public async patchScheduler(req: FastifyRequest<AuthLoginRequest & BackupSchedulerPatchRequest>, reply: FastifyReply): Promise<FastifyReply> {
+    const { destinationPath } = req.body;
+    if (destinationPath !== undefined && destinationPath !== this.scheduler.getSettings().destinationPath && !req.locals.access.can('backup_restore:write')) {
+      req.locals.right = 'backup_restore:write';
+      return reply.code(403).send({ statusCode: 403, message: 'Forbidden: missing right backup_restore:write' });
+    }
+
     try {
       const settings = await this.scheduler.updateSettings(req.body);
       return reply.code(200).send(settings);
