@@ -1,5 +1,6 @@
 import { isEqual } from '@camera.ui/common/utils';
 
+import { accessOfUser } from '../../access/grants.js';
 import { inject } from '../../container.js';
 import { isMuteActive } from '../../manager/types.js';
 
@@ -69,8 +70,8 @@ export class NotificationsService {
     });
   }
 
-  public muteState(userId: string): NotificationMuteState {
-    return this.proxyServer.notificationManager.muteState(userId);
+  public muteState(userId: string, access: Access): NotificationMuteState {
+    return this.proxyServer.notificationManager.muteState(userId, access);
   }
 
   public async liftMute(userId: string, scope: NotificationMuteScope): Promise<DBNotificationSettings> {
@@ -86,24 +87,24 @@ export class NotificationsService {
     return this.proxyServer.notificationManager.listSources(access);
   }
 
-  public getHistory(userId: string): StoredNotification[] {
-    return this.proxyServer.notificationManager.getHistory(userId);
+  public getHistory(userId: string, access: Access): StoredNotification[] {
+    return this.proxyServer.notificationManager.getHistory(userId, access);
   }
 
-  public list(userId: string, query: NotificationListQueryInput): NotificationPage {
-    return this.proxyServer.notificationManager.page(userId, query);
+  public list(userId: string, query: NotificationListQueryInput, access: Access): NotificationPage {
+    return this.proxyServer.notificationManager.page(userId, query, access);
   }
 
-  public get(userId: string, id: string): StoredNotification | undefined {
-    return this.proxyServer.notificationManager.getEntry(userId, id);
+  public get(userId: string, id: string, access: Access): StoredNotification | undefined {
+    return this.proxyServer.notificationManager.getEntry(userId, id, access);
   }
 
-  public async remove(userId: string, ids?: string[], bell?: boolean): Promise<void> {
-    await this.proxyServer.notificationManager.remove(userId, ids, bell);
+  public async remove(userId: string, access: Access, ids?: string[], bell?: boolean): Promise<void> {
+    await this.proxyServer.notificationManager.remove(userId, access, ids, bell);
   }
 
-  public getHistoryImagePath(userId: string, id: string): string | null {
-    return this.proxyServer.notificationManager.getImagePath(userId, id);
+  public getHistoryImagePath(userId: string, id: string, access: Access): string | null {
+    return this.proxyServer.notificationManager.getImagePath(userId, id, access);
   }
 
   public async webPushKey(): Promise<string> {
@@ -113,19 +114,19 @@ export class NotificationsService {
   public getWebPushImagePath(deviceId: string, id: string, signature: string): string | null {
     const manager = this.proxyServer.notificationManager;
     const owner = manager.webPush.imageOwner(deviceId, id, signature);
-    return owner ? manager.getImagePath(owner, id) : null;
+    return owner ? manager.getImagePath(owner, id, accessOfUser(owner)) : null;
   }
 
-  public getHistoryVideoPath(userId: string, id: string): string | null {
-    return this.proxyServer.notificationManager.getVideoPath(userId, id);
+  public getHistoryVideoPath(userId: string, id: string, access: Access): string | null {
+    return this.proxyServer.notificationManager.getVideoPath(userId, id, access);
   }
 
-  public async markSeen(userId: string, ids?: string[], bell?: boolean): Promise<void> {
-    await this.proxyServer.notificationManager.markSeen(userId, ids, bell);
+  public async markSeen(userId: string, access: Access, ids?: string[], bell?: boolean): Promise<void> {
+    await this.proxyServer.notificationManager.markSeen(userId, access, ids, bell);
   }
 
-  public async markUnseen(userId: string, id: string): Promise<void> {
-    await this.proxyServer.notificationManager.markUnseen(userId, id);
+  public async markUnseen(userId: string, access: Access, id: string): Promise<void> {
+    await this.proxyServer.notificationManager.markUnseen(userId, access, id);
   }
 
   public async registerDevice(userId: string, body: RegisterDeviceInput, sessionDeviceId?: string): Promise<NotifierDevice> {

@@ -651,26 +651,32 @@ class WebSocketProxy {
     });
 
     if (connId && !relay.privileged) {
-      const firewall = new NatsSubFirewall(connId, relay.userId, stampAccess(relay.userId, relay.access), {
-        forward: (chunk) => {
-          if (server.readyState === WebSocket.OPEN) server.send(chunk, { binary: true });
+      const firewall = new NatsSubFirewall(
+        connId,
+        relay.userId,
+        stampAccess(relay.userId, relay.access),
+        {
+          forward: (chunk) => {
+            if (server.readyState === WebSocket.OPEN) server.send(chunk, { binary: true });
+          },
+          close: (reason) => {
+            this.logger.warn(`RPC firewall closed connection (connId ${connId}): ${reason}`);
+            if (client.readyState === WebSocket.OPEN) client.close(4403, closeReason(`forbidden: ${reason}`));
+            closeUpstream(1000);
+          },
+          publishedAs: (subject) => publishedAs(relay.access, subject),
+          subscribedAs: (subject) => {
+            if (!maySubscribe(relay.access, subject)) return undefined;
+            return FEEDS.has(subject) ? this.relays.joinFeed(relay, subject) : subject;
+          },
+          unsubscribed: (subject) => {
+            this.relays.leaveFeed(relay, subject);
+          },
+          refused: (subject, reply) => this.answerRefused(subject, reply),
+          rewriteConnect: (connectData) => this.applyNatsCreds(connectData, natsCreds),
         },
-        close: (reason) => {
-          this.logger.warn(`RPC firewall closed connection (connId ${connId}): ${reason}`);
-          if (client.readyState === WebSocket.OPEN) client.close(4403, closeReason(`forbidden: ${reason}`));
-          closeUpstream(1000);
-        },
-        publishedAs: (subject) => publishedAs(relay.access, subject),
-        subscribedAs: (subject) => {
-          if (!maySubscribe(relay.access, subject)) return undefined;
-          return FEEDS.has(subject) ? this.relays.joinFeed(relay, subject) : subject;
-        },
-        unsubscribed: (subject) => {
-          this.relays.leaveFeed(relay, subject);
-        },
-        refused: (subject, reply) => this.answerRefused(subject, reply),
-        rewriteConnect: (connectData) => this.applyNatsCreds(connectData, natsCreds),
-      });
+        !relay.access.account,
+      );
       relay.firewall = firewall;
 
       client.on('message', (data) => {

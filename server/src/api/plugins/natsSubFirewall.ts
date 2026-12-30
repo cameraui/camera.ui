@@ -45,9 +45,16 @@ export class NatsSubFirewall {
     private readonly userId: string,
     accessId: string,
     private readonly hooks: NatsSubFirewallHooks,
+    readsInbox = true,
   ) {
     this.replyPrefixes = [`rpc.reply.${connId}`, `_INBOX.${connId}`];
-    this.allowedPrefixes = [...this.replyPrefixes, `rpc.cb.${connId}`, `_rpc.cb.${connId}`, `_rpc.iterator.${connId}`, `notifications.user.${userId}`];
+    this.allowedPrefixes = [
+      ...this.replyPrefixes,
+      `rpc.cb.${connId}`,
+      `_rpc.cb.${connId}`,
+      `_rpc.iterator.${connId}`,
+      ...(readsInbox ? [`notifications.user.${userId}`] : []),
+    ];
     this.stampAccess(accessId);
   }
 

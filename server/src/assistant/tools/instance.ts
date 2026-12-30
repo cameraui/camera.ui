@@ -140,7 +140,7 @@ async function runQuery(action: QueryName, args: Args, ctx: ToolContext): Promis
     case 'notifications': {
       const limit = Math.min(Math.max(Number(args.limit) || 20, 1), 100);
       const filter = args.unseenOnly === true ? 'unread' : 'all';
-      const page = proxy.notificationManager.page(ctx.context.userId, { limit, filter });
+      const page = proxy.notificationManager.page(ctx.context.userId, { limit, filter }, access);
       return {
         total: page.counts?.[filter] ?? page.items.length,
         unseen: page.unread,
@@ -218,15 +218,15 @@ async function runAction(action: ActionName, args: Args, ctx: ToolContext): Prom
       return { ok: true, sensor: sensor.name };
     }
     case 'mark_notifications_seen':
-      proxy.notificationManager.markSeen(ctx.context.userId);
+      proxy.notificationManager.markSeen(ctx.context.userId, ctx.context.access);
       return { ok: true };
     case 'clear_notifications':
-      proxy.notificationManager.remove(ctx.context.userId);
+      proxy.notificationManager.remove(ctx.context.userId, ctx.context.access);
       return { ok: true };
     case 'remove_notification': {
       const id = text(args, 'id');
       if (!id) return toolError('id is required, take it from the notifications query.');
-      proxy.notificationManager.remove(ctx.context.userId, [id]);
+      proxy.notificationManager.remove(ctx.context.userId, ctx.context.access, [id]);
       return { ok: true };
     }
     default:

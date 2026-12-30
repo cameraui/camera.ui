@@ -12,6 +12,17 @@ export async function onlyMasterCanDoThisAction(req: FastifyRequest<AuthLoginReq
   return {} as FastifyReply;
 }
 
+export async function onlyTokenWithoutLimitCanDoThisAction(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
+  if (req.locals.token?.limit) {
+    return reply.code(403).send({
+      statusCode: 403,
+      message: 'This action concerns the whole account, the token is limited',
+    });
+  }
+
+  return {} as FastifyReply;
+}
+
 export async function onlySessionCanDoThisAction(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
   if (req.locals.authKind !== 'session') {
     return reply.code(403).send({

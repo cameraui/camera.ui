@@ -6,12 +6,13 @@ import { join } from 'node:path';
 import { Access } from '../access/access.js';
 import { accessOfUser } from '../access/grants.js';
 import { readsNotification, receivesNotification } from '../access/notifications.js';
-import { readsSensor } from '../access/visible.js';
+import { readsSensor, seesRoom } from '../access/visible.js';
 import { WEB_PUSH_NOTIFIER } from '../api/schemas/notifications.schema.js';
 import { NotificationsService } from '../api/services/notifications.service.js';
 import { PluginsService } from '../api/services/plugins.service.js';
 import { RemoteService } from '../api/services/remote.service.js';
 import { UsersService } from '../api/services/users.service.js';
+import { emitShown } from '../api/websocket/audience.js';
 import { inject, tryInject } from '../container.js';
 import { t } from '../i18n/index.js';
 import { emitInternalEvent } from '../internal-bus.js';
@@ -187,16 +188,16 @@ export class NotificationManager {
       sensors: registry
         ? sensorNotificationSources(
             registry.getRecords().filter((record) => readsSensor(access, record)),
-            (cameraId) => this.dbs.camerasDB.get(cameraId),
+            (cameraId) => (access.sees(cameraId) ? this.dbs.camerasDB.get(cameraId) : undefined),
             (record) => registry.displayNameOf(record),
-          )
+          ).map(({ room, ...source }) => ({ ...source, ...(room && seesRoom(access, room.id) && { room }) }))
         : [],
     };
   }
 
-  public page(userId: string, query: NotificationListQueryInput): NotificationPage {
+  public page(userId: string, query: NotificationListQueryInput, access: Access): NotificationPage {
     const q = query.q?.toLowerCase();
-    const readable = this.readable(userId);
+    const readable = readableWith(access);
     const bell = both(readable, this.bellFilter(userId));
     const found = q ? (entry: DBNotificationEntry) => this.searchTexts(entry).some((text) => text?.toLowerCase().includes(q)) : undefined;
     const matches = both(query.bell ? bell : readable, found);
@@ -205,37 +206,33 @@ export class NotificationManager {
     return { ...page, items: page.items.map((item) => this.named(item)), sources };
   }
 
-  public getEntry(userId: string, id: string): StoredNotification | undefined {
-    const entry = this.visible(userId, id);
+  public getEntry(userId: string, id: string, access: Access): StoredNotification | undefined {
+    const entry = this.visible(userId, id, access);
     return entry && this.named(this.store.view(entry, userId));
   }
 
-  public getHistory(userId: string): StoredNotification[] {
-    return this.store.legacy(userId, this.readable(userId));
+  public getHistory(userId: string, access: Access): StoredNotification[] {
+    return this.store.legacy(userId, readableWith(access));
   }
 
-  public getImagePath(userId: string, id: string): string | null {
-    return this.visible(userId, id) ? join(this.imagesDir, `${id}.img`) : null;
+  public getImagePath(userId: string, id: string, access: Access): string | null {
+    return this.visible(userId, id, access) ? join(this.imagesDir, `${id}.img`) : null;
   }
 
-  public getVideoPath(userId: string, id: string): string | null {
-    return this.visible(userId, id) ? join(this.imagesDir, `${id}.vid`) : null;
+  public getVideoPath(userId: string, id: string, access: Access): string | null {
+    return this.visible(userId, id, access) ? join(this.imagesDir, `${id}.vid`) : null;
   }
 
-  public unreadCount(userId: string): number {
-    return this.store.unreadCount(userId, this.readable(userId));
-  }
-
-  public async remove(userId: string, ids?: string[], bell = false): Promise<void> {
-    await this.applyChange(await this.store.hide(userId, ids, bell ? this.bellFilter(userId) : undefined));
+  public async remove(userId: string, access: Access, ids?: string[], bell = false): Promise<void> {
+    await this.applyChange(await this.store.hide(userId, ids, both(readableWith(access), bell ? this.bellFilter(userId) : undefined)));
   }
 
   public async removeByTagForAll(tag: string): Promise<void> {
     await this.applyChange(await this.store.removeTag(tag));
   }
 
-  public async markSeen(userId: string, ids?: string[], bell = false): Promise<void> {
-    const shown = bell ? this.bellFilter(userId) : undefined;
+  public async markSeen(userId: string, access: Access, ids?: string[], bell = false): Promise<void> {
+    const shown = both(readableWith(access), bell ? this.bellFilter(userId) : undefined);
     const changed = await this.store.setSeen(userId, true, ids, shown);
     if (!changed.length) return;
 
@@ -244,11 +241,12 @@ export class NotificationManager {
     this.publishLegacyHistory(userId);
   }
 
-  public async markUnseen(userId: string, id: string): Promise<void> {
-    const [entry] = await this.store.setSeen(userId, false, [id]);
+  public async markUnseen(userId: string, access: Access, id: string): Promise<void> {
+    const [entry] = await this.store.setSeen(userId, false, [id], readableWith(access));
     if (!entry) return;
 
-    this.emitToUser(userId, 'updated', this.named(this.store.view(entry, userId)));
+    const view = this.named(this.store.view(entry, userId));
+    this.emitToUser(userId, 'updated', view, (limited) => (readsNotification(limited, entry) ? view : undefined));
     this.emitUnread(userId);
     this.publishLegacyHistory(userId);
   }
@@ -456,8 +454,7 @@ export class NotificationManager {
     this.muteChangedForAll();
   }
 
-  public muteState(userId: string): NotificationMuteState {
-    const access = accessOfUser(userId);
+  public muteState(userId: string, access: Access): NotificationMuteState {
     const muted = (this.dbs.settingsDB.get('settings')?.notificationsMutedCameras ?? []).filter((id) => access.sees(id));
     return {
       everyone: this.isGloballySuppressed(),
@@ -724,7 +721,7 @@ export class NotificationManager {
     if (!entry) return false;
 
     for (const userId of entry.recipients) {
-      if (this.visible(userId, entry.id)) this.emitToUser(userId, 'updated', this.named(this.store.view(entry, userId)));
+      if (this.visible(userId, entry.id, accessOfUser(userId))) this.emitToUser(userId, 'updated', this.named(this.store.view(entry, userId)));
       this.emitUnread(userId);
     }
     return true;
@@ -782,7 +779,8 @@ export class NotificationManager {
     for (const userId of entry.recipients) {
       const view = this.named(this.store.view(entry, userId));
       const hidden = this.bellFilter(userId)?.(entry) === false;
-      this.emitToUser(userId, 'added', { ...view, ...(hidden && { inBell: false }), ...(muted?.has(userId) && { muted: true }) });
+      const added = { ...view, ...(hidden && { inBell: false }), ...(muted?.has(userId) && { muted: true }) };
+      this.emitToUser(userId, 'added', added, (limited) => (readsNotification(limited, entry) ? added : undefined));
       if (!entry.listOnly) this.publishLegacy(userId, 'notification', view);
     }
     await this.applyChange(change, entry.recipients);
@@ -849,10 +847,11 @@ export class NotificationManager {
     for (const user of this.usersService.list()) this.muteChanged(user._id);
   }
 
-  private emitToUser(userId: string, event: string, payload: unknown): void {
+  // the payload fits the account, `ofToken` cuts it down for a token with fewer rights
+  private emitToUser(userId: string, event: string, payload: unknown, ofToken: (access: Access) => unknown = () => payload): void {
     try {
-      const socketService = inject('socketService');
-      socketService.io.of('/notifications').to(`user:${userId}`).emit(event, payload);
+      const nsp = inject('socketService').io.of('/notifications');
+      emitShown(nsp, event, payload, (shown, access) => (access.account ? ofToken(access) : shown), `user:${userId}`);
     } catch (err) {
       this.logger.warn(`UI broadcast failed: ${(err as Error).message}`);
     }
@@ -860,19 +859,17 @@ export class NotificationManager {
   }
 
   private emitUnread(userId: string): void {
-    const readable = this.readable(userId);
-    this.emitToUser(userId, 'unread', this.store.unreadCount(userId, readable));
-    this.emitToUser(userId, 'bellUnread', this.store.unreadCount(userId, both(readable, this.bellFilter(userId))));
-  }
-
-  private readable(userId: string): NotificationMatcher | undefined {
     const access = accessOfUser(userId);
-    return access.full ? undefined : (entry) => readsNotification(access, entry);
+    const bell = this.bellFilter(userId);
+    const unread = (reader: Access) => this.store.unreadCount(userId, readableWith(reader));
+    const bellUnread = (reader: Access) => this.store.unreadCount(userId, both(readableWith(reader), bell));
+    this.emitToUser(userId, 'unread', unread(access), unread);
+    this.emitToUser(userId, 'bellUnread', bellUnread(access), bellUnread);
   }
 
-  private visible(userId: string, id: string): DBNotificationEntry | undefined {
+  private visible(userId: string, id: string, access: Access): DBNotificationEntry | undefined {
     const entry = this.store.visible(userId, id);
-    return entry && readsNotification(accessOfUser(userId), entry) ? entry : undefined;
+    return entry && readsNotification(access, entry) ? entry : undefined;
   }
 
   private bellFilter(userId: string): NotificationMatcher | undefined {
@@ -881,7 +878,7 @@ export class NotificationManager {
   }
 
   private publishLegacyHistory(userId: string): void {
-    this.publishLegacy(userId, 'history', this.store.legacy(userId, this.readable(userId)));
+    this.publishLegacy(userId, 'history', this.store.legacy(userId, readableWith(accessOfUser(userId))));
   }
 
   private publishLegacy(userId: string, event: 'notification' | 'history', payload: unknown): void {
@@ -944,6 +941,10 @@ export class NotificationManager {
 
 export function isAdminRole(role: DBRoles): boolean {
   return role === 'master' || role === 'admin';
+}
+
+function readableWith(access: Access): NotificationMatcher | undefined {
+  return access.full ? undefined : (entry) => readsNotification(access, entry);
 }
 
 function both(a: NotificationMatcher | undefined, b: NotificationMatcher | undefined): NotificationMatcher | undefined {

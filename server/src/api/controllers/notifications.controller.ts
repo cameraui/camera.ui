@@ -136,7 +136,7 @@ export class NotificationsController {
 
   public async muteState(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      return reply.code(200).send(this.service.muteState(req.locals.user!._id));
+      return reply.code(200).send(this.service.muteState(req.locals.user!._id, req.locals.access));
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
     }
@@ -163,14 +163,14 @@ export class NotificationsController {
 
   public async list(req: FastifyRequest<AuthLoginRequest & NotificationsListRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      return reply.code(200).send(this.service.list(req.locals.user!._id, req.query));
+      return reply.code(200).send(this.service.list(req.locals.user!._id, req.query, req.locals.access));
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
     }
   }
 
   public async get(req: FastifyRequest<AuthLoginRequest & NotificationsEntryRequest>, reply: FastifyReply): Promise<FastifyReply> {
-    const entry = this.service.get(req.locals.user!._id, req.params.id);
+    const entry = this.service.get(req.locals.user!._id, req.params.id, req.locals.access);
     if (!entry) {
       return reply.code(404).send({ statusCode: 404, message: 'Notification not found' });
     }
@@ -179,7 +179,7 @@ export class NotificationsController {
 
   public async remove(req: FastifyRequest<AuthLoginRequest & NotificationsEntryRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      await this.service.remove(req.locals.user!._id, [req.params.id]);
+      await this.service.remove(req.locals.user!._id, req.locals.access, [req.params.id]);
       return reply.code(204).send();
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
@@ -188,7 +188,7 @@ export class NotificationsController {
 
   public async removeMany(req: FastifyRequest<AuthLoginRequest & NotificationsIdsRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      await this.service.remove(req.locals.user!._id, req.body?.ids);
+      await this.service.remove(req.locals.user!._id, req.locals.access, req.body?.ids);
       return reply.code(204).send();
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
@@ -197,7 +197,7 @@ export class NotificationsController {
 
   public async clear(req: FastifyRequest<AuthLoginRequest & NotificationsClearRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      await this.service.remove(req.locals.user!._id, undefined, req.query.bell);
+      await this.service.remove(req.locals.user!._id, req.locals.access, undefined, req.query.bell);
       return reply.code(204).send();
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
@@ -206,7 +206,7 @@ export class NotificationsController {
 
   public async markUnseen(req: FastifyRequest<AuthLoginRequest & NotificationsEntryRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      await this.service.markUnseen(req.locals.user!._id, req.params.id);
+      await this.service.markUnseen(req.locals.user!._id, req.locals.access, req.params.id);
       return reply.code(204).send();
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
@@ -215,7 +215,7 @@ export class NotificationsController {
 
   public async getHistory(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      const history = this.service.getHistory(req.locals.user!._id);
+      const history = this.service.getHistory(req.locals.user!._id, req.locals.access);
       return reply.code(200).send(history);
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
@@ -224,7 +224,7 @@ export class NotificationsController {
 
   public async clearHistory(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      await this.service.remove(req.locals.user!._id);
+      await this.service.remove(req.locals.user!._id, req.locals.access);
       return reply.code(204).send();
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
@@ -232,7 +232,7 @@ export class NotificationsController {
   }
 
   public async historyImage(req: FastifyRequest<AuthLoginRequest & { Params: { id: string } }>, reply: FastifyReply): Promise<FastifyReply> {
-    return this.sendImage(reply, this.service.getHistoryImagePath(req.locals.user!._id, req.params.id));
+    return this.sendImage(reply, this.service.getHistoryImagePath(req.locals.user!._id, req.params.id, req.locals.access));
   }
 
   public async webPushKey(_req: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> {
@@ -248,7 +248,7 @@ export class NotificationsController {
   }
 
   public async historyVideo(req: FastifyRequest<AuthLoginRequest & { Params: { id: string } }>, reply: FastifyReply): Promise<FastifyReply> {
-    const path = this.service.getHistoryVideoPath(req.locals.user!._id, req.params.id);
+    const path = this.service.getHistoryVideoPath(req.locals.user!._id, req.params.id, req.locals.access);
     if (!path) {
       return reply.code(404).send({ statusCode: 404, message: 'No video for this notification' });
     }
@@ -278,7 +278,7 @@ export class NotificationsController {
 
   public async markSeen(req: FastifyRequest<AuthLoginRequest & NotificationsEntryRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      await this.service.markSeen(req.locals.user!._id, [req.params.id]);
+      await this.service.markSeen(req.locals.user!._id, req.locals.access, [req.params.id]);
       return reply.code(204).send();
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
@@ -287,7 +287,7 @@ export class NotificationsController {
 
   public async markManySeen(req: FastifyRequest<AuthLoginRequest & NotificationsSeenRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      await this.service.markSeen(req.locals.user!._id, req.body?.ids, req.body?.bell);
+      await this.service.markSeen(req.locals.user!._id, req.locals.access, req.body?.ids, req.body?.bell);
       return reply.code(204).send();
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
