@@ -9,61 +9,63 @@
         <span class="card-title">API</span>
         <Card class="cui-card">
           <template #content>
-            <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('streaming.api.description') }}</span>
+            <CuiEditGate right="config:write">
+              <div class="flex flex-col gap-6">
+                <span class="text-sm">{{ $t('streaming.api.description') }}</span>
 
-              <CuiToggleRow :label="$t('streaming.api.network_access')" :hint="$t('streaming.api.network_access_hint')" label-for="apiNetwork">
-                <ToggleSwitch v-model="form.api.network" input-id="apiNetwork" />
-              </CuiToggleRow>
+                <CuiToggleRow :label="$t('streaming.api.network_access')" :hint="$t('streaming.api.network_access_hint')" label-for="apiNetwork">
+                  <ToggleSwitch v-model="form.api.network" input-id="apiNetwork" />
+                </CuiToggleRow>
 
-              <template v-if="form.api.network">
-                <div class="flex flex-col field-gap">
-                  <label for="apiAddress" class="cui-label">{{ $t('common.field.address') }}</label>
-                  <InputGroup>
-                    <InputText id="apiAddress" :model-value="apiAddress" readonly class="font-mono text-xs" />
-                    <CuiCopyAddon :value="apiAddress" />
-                  </InputGroup>
-                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('streaming.api.address_hint') }}</Message>
-                </div>
-
-                <div class="flex flex-col sm:flex-row gap-6">
-                  <div class="flex flex-col field-gap flex-1 min-w-0">
-                    <label for="apiUsername" class="cui-label">{{ $t('common.field.username') }}</label>
-                    <InputText id="apiUsername" v-model.trim="form.api.username" :invalid="!!errors['api.username']" autocomplete="off" class="w-full" />
-                    <span v-if="errors['api.username']" class="cui-input-error">{{ errors['api.username'] }}</span>
-                    <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('streaming.api.login_hint') }}</Message>
-                  </div>
-
-                  <div class="flex flex-col field-gap flex-1 min-w-0">
-                    <label for="apiPassword" class="cui-label">{{ $t('common.field.password') }}</label>
+                <template v-if="form.api.network">
+                  <div class="flex flex-col field-gap">
+                    <label for="apiAddress" class="cui-label">{{ $t('common.field.address') }}</label>
                     <InputGroup>
-                      <Password
-                        v-model="form.api.password"
-                        input-id="apiPassword"
-                        :feedback="false"
-                        :invalid="!!errors['api.password']"
-                        toggle-mask
-                        fluid
-                        autocomplete="new-password"
-                      />
-                      <CuiCopyAddon :value="form?.api.password" />
+                      <InputText id="apiAddress" :model-value="apiAddress" readonly class="font-mono text-xs" />
+                      <CuiCopyAddon :value="apiAddress" />
                     </InputGroup>
-                    <span v-if="errors['api.password']" class="cui-input-error">{{ errors['api.password'] }}</span>
+                    <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('streaming.api.address_hint') }}</Message>
                   </div>
-                </div>
-              </template>
 
-              <div class="flex">
-                <Button
-                  type="button"
-                  class="cui-button-medium ml-auto"
-                  :label="$t('common.action.save')"
-                  :loading="saving === 'api'"
-                  :disabled="!dirty.api || !!saving"
-                  @click="confirmSave('api')"
-                />
+                  <div class="flex flex-col sm:flex-row gap-6">
+                    <div class="flex flex-col field-gap flex-1 min-w-0">
+                      <label for="apiUsername" class="cui-label">{{ $t('common.field.username') }}</label>
+                      <InputText id="apiUsername" v-model.trim="form.api.username" :invalid="!!errors['api.username']" autocomplete="off" class="w-full" />
+                      <span v-if="errors['api.username']" class="cui-input-error">{{ errors['api.username'] }}</span>
+                      <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('streaming.api.login_hint') }}</Message>
+                    </div>
+
+                    <div class="flex flex-col field-gap flex-1 min-w-0">
+                      <label for="apiPassword" class="cui-label">{{ $t('common.field.password') }}</label>
+                      <InputGroup>
+                        <Password
+                          v-model="form.api.password"
+                          input-id="apiPassword"
+                          :feedback="false"
+                          :invalid="!!errors['api.password']"
+                          toggle-mask
+                          fluid
+                          autocomplete="new-password"
+                        />
+                        <CuiCopyAddon :value="form?.api.password" />
+                      </InputGroup>
+                      <span v-if="errors['api.password']" class="cui-input-error">{{ errors['api.password'] }}</span>
+                    </div>
+                  </div>
+                </template>
+
+                <div class="flex">
+                  <Button
+                    type="button"
+                    class="cui-button-medium ml-auto"
+                    :label="$t('common.action.save')"
+                    :loading="saving === 'api'"
+                    :disabled="!dirty.api || !!saving"
+                    @click="confirmSave('api')"
+                  />
+                </div>
               </div>
-            </div>
+            </CuiEditGate>
           </template>
         </Card>
       </div>
@@ -442,7 +444,7 @@
         </Card>
       </div>
 
-      <div v-if="editable">
+      <div v-if="editable && can('config:write')">
         <span class="card-title">{{ $t('common.section.advanced') }}</span>
         <Card class="cui-card">
           <template #content>

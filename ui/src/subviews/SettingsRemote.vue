@@ -265,35 +265,40 @@
                     </template>
 
                     <template v-else-if="cloudflareVariantInput === 'token'">
-                      <div class="flex flex-col field-gap">
-                        <label for="cloudflareHostname" class="cui-label">{{ $t('common.field.hostname') }}</label>
-                        <InputText
-                          id="cloudflareHostname"
-                          v-model.trim="cloudflareHostnameInput"
-                          :loading="isLoading"
-                          type="text"
-                          placeholder="nvr.example.com"
-                          :maxlength="253"
-                        />
-                        <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('remote_access.cloudflare.hostname_hint') }}</Message>
-                      </div>
+                      <CuiEditGate right="config:write">
+                        <div class="flex flex-col gap-4">
+                          <div class="flex flex-col field-gap">
+                            <label for="cloudflareHostname" class="cui-label">{{ $t('common.field.hostname') }}</label>
+                            <InputText
+                              id="cloudflareHostname"
+                              v-model.trim="cloudflareHostnameInput"
+                              :loading="isLoading"
+                              type="text"
+                              placeholder="nvr.example.com"
+                              :maxlength="253"
+                            />
+                            <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
+                              $t('remote_access.cloudflare.hostname_hint')
+                            }}</Message>
+                          </div>
 
-                      <div class="flex flex-col field-gap">
-                        <label for="cloudflareToken" class="cui-label">{{ $t('remote_access.cloudflare.tunnel_token') }}</label>
-                        <Password
-                          id="cloudflareToken"
-                          v-model.trim="cloudflareTokenInput"
-                          :loading="isLoading"
-                          :feedback="false"
-                          toggle-mask
-                          fluid
-                          :placeholder="cloudflareTokenSet ? '••••••••••••' : 'eyJ...'"
-                        />
-                        <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                          cloudflareTokenSet ? $t('remote_access.cloudflare.tunnel_token_stored_hint') : $t('remote_access.cloudflare.tunnel_token_hint')
-                        }}</Message>
-                      </div>
-
+                          <div class="flex flex-col field-gap">
+                            <label for="cloudflareToken" class="cui-label">{{ $t('remote_access.cloudflare.tunnel_token') }}</label>
+                            <Password
+                              id="cloudflareToken"
+                              v-model.trim="cloudflareTokenInput"
+                              :loading="isLoading"
+                              :feedback="false"
+                              toggle-mask
+                              fluid
+                              :placeholder="cloudflareTokenSet ? '••••••••••••' : 'eyJ...'"
+                            />
+                            <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
+                              cloudflareTokenSet ? $t('remote_access.cloudflare.tunnel_token_stored_hint') : $t('remote_access.cloudflare.tunnel_token_hint')
+                            }}</Message>
+                          </div>
+                        </div>
+                      </CuiEditGate>
                       <div class="flex items-center gap-3">
                         <Button
                           type="button"
@@ -311,35 +316,39 @@
                       <Transition name="fade" mode="out-in">
                         <div :key="managedState" class="flex flex-col gap-4">
                           <template v-if="managedState === 'idle'">
-                            <div class="flex flex-col field-gap">
-                              <label for="cloudflareHostnameManaged" class="cui-label">{{ $t('common.field.hostname') }}</label>
-                              <InputText
-                                id="cloudflareHostnameManaged"
-                                v-model.trim="cloudflareHostnameInput"
-                                :loading="isLoading"
-                                type="text"
-                                placeholder="nvr.example.com"
-                                :maxlength="253"
-                              />
-                              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                                $t('remote_access.cloudflare.hostname_hint')
-                              }}</Message>
-                            </div>
+                            <CuiEditGate right="config:write">
+                              <div class="flex flex-col gap-4">
+                                <div class="flex flex-col field-gap">
+                                  <label for="cloudflareHostnameManaged" class="cui-label">{{ $t('common.field.hostname') }}</label>
+                                  <InputText
+                                    id="cloudflareHostnameManaged"
+                                    v-model.trim="cloudflareHostnameInput"
+                                    :loading="isLoading"
+                                    type="text"
+                                    placeholder="nvr.example.com"
+                                    :maxlength="253"
+                                  />
+                                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
+                                    $t('remote_access.cloudflare.hostname_hint')
+                                  }}</Message>
+                                </div>
 
-                            <Message v-if="managedStatus?.lastError" severity="error" variant="simple" size="small">
-                              {{ managedStatus.lastError }}
-                            </Message>
+                                <Message v-if="managedStatus?.lastError" severity="error" variant="simple" size="small">
+                                  {{ managedStatus.lastError }}
+                                </Message>
 
-                            <div class="flex items-center gap-3">
-                              <Button
-                                type="button"
-                                :loading="managedConnectLoading"
-                                :disabled="!canConnectManaged"
-                                class="cui-button-medium"
-                                :label="$t('remote_access.cloudflare.connect')"
-                                @click="onManagedConnect"
-                              />
-                            </div>
+                                <div class="flex items-center gap-3">
+                                  <Button
+                                    type="button"
+                                    :loading="managedConnectLoading"
+                                    :disabled="!canConnectManaged"
+                                    class="cui-button-medium"
+                                    :label="$t('remote_access.cloudflare.connect')"
+                                    @click="onManagedConnect"
+                                  />
+                                </div>
+                              </div>
+                            </CuiEditGate>
                           </template>
 
                           <template v-else-if="managedState === 'awaiting_login'">
@@ -479,21 +488,23 @@
                   </div>
 
                   <div v-else-if="remoteInfoForm.directMode === 'customDomain'" class="cui-toggle-switch flex flex-col gap-4">
-                    <Field
-                      v-slot="{ field, errors }"
-                      v-model.trim="customDomainUrlInput"
-                      :loading="isLoading"
-                      name="customDomain.url"
-                      as="div"
-                      class="flex flex-col field-gap"
-                    >
-                      <label for="customDomain.url" class="cui-label">{{ $t('common.field.url') }}</label>
-                      <InputText v-bind="field" :invalid="errors.length > 0" :loading="isLoading" type="text" placeholder="https://my.example.com" />
+                    <CuiEditGate right="config:write">
+                      <Field
+                        v-slot="{ field, errors }"
+                        v-model.trim="customDomainUrlInput"
+                        :loading="isLoading"
+                        name="customDomain.url"
+                        as="div"
+                        class="flex flex-col field-gap"
+                      >
+                        <label for="customDomain.url" class="cui-label">{{ $t('common.field.url') }}</label>
+                        <InputText v-bind="field" :invalid="errors.length > 0" :loading="isLoading" type="text" placeholder="https://my.example.com" />
 
-                      <Transition name="fade">
-                        <ErrorMessage name="customDomain.url" class="cui-input-error" />
-                      </Transition>
-                    </Field>
+                        <Transition name="fade">
+                          <ErrorMessage name="customDomain.url" class="cui-input-error" />
+                        </Transition>
+                      </Field>
+                    </CuiEditGate>
 
                     <div class="flex items-center gap-3">
                       <Button
@@ -559,27 +570,29 @@
                   }}</Message>
                 </Field>
 
-                <Field v-slot="{ field, errors }" :model-value="serverInfoForm.localUrl" name="localUrl" as="div" class="flex flex-col field-gap">
-                  <label for="localUrl" class="cui-label">{{ $t('remote_access.network.local_address') }}</label>
-                  <InputGroup>
-                    <InputText
-                      v-bind="field"
-                      :model-value="serverInfoForm.localUrl"
-                      :invalid="errors.length > 0"
-                      :loading="isLoading"
-                      placeholder="https://camera.home.lan"
-                      @value-change="(e) => (serverInfoForm!.localUrl = e)"
-                    />
-                  </InputGroup>
+                <CuiEditGate right="config:write">
+                  <Field v-slot="{ field, errors }" :model-value="serverInfoForm.localUrl" name="localUrl" as="div" class="flex flex-col field-gap">
+                    <label for="localUrl" class="cui-label">{{ $t('remote_access.network.local_address') }}</label>
+                    <InputGroup>
+                      <InputText
+                        v-bind="field"
+                        :model-value="serverInfoForm.localUrl"
+                        :invalid="errors.length > 0"
+                        :loading="isLoading"
+                        placeholder="https://camera.home.lan"
+                        @value-change="(e) => (serverInfoForm!.localUrl = e)"
+                      />
+                    </InputGroup>
 
-                  <Transition name="fade">
-                    <ErrorMessage name="localUrl" class="cui-input-error" />
-                  </Transition>
+                    <Transition name="fade">
+                      <ErrorMessage name="localUrl" class="cui-input-error" />
+                    </Transition>
 
-                  <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                    $t('remote_access.network.local_address_hint')
-                  }}</Message>
-                </Field>
+                    <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
+                      $t('remote_access.network.local_address_hint')
+                    }}</Message>
+                  </Field>
+                </CuiEditGate>
 
                 <Button type="submit" :loading="isLoading" :disabled="!networkDirty" class="cui-button-medium ml-auto" :label="$t('common.action.save')" />
               </div>
@@ -592,53 +605,55 @@
         <span class="card-title">{{ $t('system.proxy.title') }}</span>
         <Card class="cui-card">
           <template #content>
-            <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('system.proxy.description') }}</span>
+            <CuiEditGate right="config:write">
+              <div class="flex flex-col gap-6">
+                <span class="text-sm">{{ $t('system.proxy.description') }}</span>
 
-              <div class="flex flex-col field-gap">
-                <label for="trustedProxies" class="cui-label">{{ $t('system.proxy.trusted_proxies') }}</label>
-                <AutoComplete
-                  v-model="proxyForm.trustedProxies"
-                  input-id="trustedProxies"
-                  multiple
-                  fluid
-                  :typeahead="false"
-                  :disabled="!!lockedBy('trustedProxies')"
-                  :invalid="!!proxyErrors.trustedProxies"
-                  placeholder="10.0.0.5"
-                />
-                <span v-if="proxyErrors.trustedProxies" class="cui-input-error">{{ proxyErrors.trustedProxies }}</span>
-                <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                  proxyHint('trustedProxies', 'system.proxy.trusted_proxies_hint')
-                }}</Message>
-              </div>
+                <div class="flex flex-col field-gap">
+                  <label for="trustedProxies" class="cui-label">{{ $t('system.proxy.trusted_proxies') }}</label>
+                  <AutoComplete
+                    v-model="proxyForm.trustedProxies"
+                    input-id="trustedProxies"
+                    multiple
+                    fluid
+                    :typeahead="false"
+                    :disabled="!!lockedBy('trustedProxies')"
+                    :invalid="!!proxyErrors.trustedProxies"
+                    placeholder="10.0.0.5"
+                  />
+                  <span v-if="proxyErrors.trustedProxies" class="cui-input-error">{{ proxyErrors.trustedProxies }}</span>
+                  <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
+                    proxyHint('trustedProxies', 'system.proxy.trusted_proxies_hint')
+                  }}</Message>
+                </div>
 
-              <div class="flex flex-col field-gap">
-                <label for="corsOrigins" class="cui-label">{{ $t('system.proxy.allowed_websites') }}</label>
-                <AutoComplete
-                  v-model="proxyForm.corsOrigins"
-                  input-id="corsOrigins"
-                  multiple
-                  fluid
-                  :typeahead="false"
-                  :invalid="!!proxyErrors.corsOrigins"
-                  placeholder="https://dashboard.example.com"
-                />
-                <span v-if="proxyErrors.corsOrigins" class="cui-input-error">{{ proxyErrors.corsOrigins }}</span>
-                <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('system.proxy.allowed_websites_hint') }}</Message>
-              </div>
+                <div class="flex flex-col field-gap">
+                  <label for="corsOrigins" class="cui-label">{{ $t('system.proxy.allowed_websites') }}</label>
+                  <AutoComplete
+                    v-model="proxyForm.corsOrigins"
+                    input-id="corsOrigins"
+                    multiple
+                    fluid
+                    :typeahead="false"
+                    :invalid="!!proxyErrors.corsOrigins"
+                    placeholder="https://dashboard.example.com"
+                  />
+                  <span v-if="proxyErrors.corsOrigins" class="cui-input-error">{{ proxyErrors.corsOrigins }}</span>
+                  <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('system.proxy.allowed_websites_hint') }}</Message>
+                </div>
 
-              <div class="flex">
-                <Button
-                  type="button"
-                  class="cui-button-medium ml-auto"
-                  :label="$t('common.action.save')"
-                  :loading="proxySaving === 'reverseProxy'"
-                  :disabled="!proxyDirty.reverseProxy || !!proxySaving"
-                  @click="saveReverseProxy"
-                />
+                <div class="flex">
+                  <Button
+                    type="button"
+                    class="cui-button-medium ml-auto"
+                    :label="$t('common.action.save')"
+                    :loading="proxySaving === 'reverseProxy'"
+                    :disabled="!proxyDirty.reverseProxy || !!proxySaving"
+                    @click="saveReverseProxy"
+                  />
+                </div>
               </div>
-            </div>
+            </CuiEditGate>
           </template>
         </Card>
       </div>
@@ -647,135 +662,137 @@
         <span class="card-title">{{ $t('system.proxy_sign_in.title') }}</span>
         <Card class="cui-card">
           <template #content>
-            <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('system.proxy_sign_in.description') }}</span>
+            <CuiEditGate right="config:write">
+              <div class="flex flex-col gap-6">
+                <span class="text-sm">{{ $t('system.proxy_sign_in.description') }}</span>
 
-              <CuiToggleRow :label="$t('common.field.enabled')" :hint="proxyHint('proxyAuth', 'system.proxy_sign_in.enabled_hint')" label-for="signInEnabled">
-                <ToggleSwitch v-model="signInEnabled" input-id="signInEnabled" :disabled="!!lockedBy('proxyAuth')" />
-              </CuiToggleRow>
+                <CuiToggleRow :label="$t('common.field.enabled')" :hint="proxyHint('proxyAuth', 'system.proxy_sign_in.enabled_hint')" label-for="signInEnabled">
+                  <ToggleSwitch v-model="signInEnabled" input-id="signInEnabled" :disabled="!!lockedBy('proxyAuth')" />
+                </CuiToggleRow>
 
-              <template v-if="proxyForm.proxyAuth">
-                <div class="flex flex-col sm:flex-row gap-6">
-                  <div class="flex flex-col field-gap w-full sm:w-40 shrink-0">
-                    <label for="signInPort" class="cui-label">{{ $t('common.field.port') }}</label>
-                    <InputNumber
-                      v-model="proxyForm.proxyAuth.port"
-                      input-id="signInPort"
-                      :min="1"
-                      :max="65535"
-                      :use-grouping="false"
-                      :disabled="!!lockedBy('proxyAuth.port')"
-                      :invalid="!!proxyErrors['proxyAuth.port']"
-                      fluid
-                    />
-                    <span v-if="proxyErrors['proxyAuth.port']" class="cui-input-error">{{ proxyErrors['proxyAuth.port'] }}</span>
-                    <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                      proxyHint('proxyAuth.port', 'system.proxy_sign_in.port_hint')
-                    }}</Message>
-                  </div>
-
-                  <div class="flex flex-col field-gap flex-1 min-w-0">
-                    <label for="signInHeader" class="cui-label">{{ $t('system.proxy_sign_in.header') }}</label>
-                    <InputText
-                      id="signInHeader"
-                      v-model.trim="proxyForm.proxyAuth.header"
-                      :disabled="!!lockedBy('proxyAuth.header')"
-                      :invalid="!!proxyErrors['proxyAuth.header']"
-                      autocomplete="off"
-                      class="w-full"
-                    />
-                    <span v-if="proxyErrors['proxyAuth.header']" class="cui-input-error">{{ proxyErrors['proxyAuth.header'] }}</span>
-                    <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                      proxyHint('proxyAuth.header', 'system.proxy_sign_in.header_hint')
-                    }}</Message>
-                  </div>
-                </div>
-
-                <div class="flex flex-col field-gap">
-                  <label for="signInTrust" class="cui-label">{{ $t('system.proxy_sign_in.addresses') }}</label>
-                  <AutoComplete
-                    v-model="proxyForm.proxyAuth.trust"
-                    input-id="signInTrust"
-                    multiple
-                    fluid
-                    :typeahead="false"
-                    :disabled="!!lockedBy('proxyAuth.trust')"
-                    :invalid="!!proxyErrors['proxyAuth.trust']"
-                    placeholder="10.0.0.5"
-                  />
-                  <span v-if="proxyErrors['proxyAuth.trust']" class="cui-input-error">{{ proxyErrors['proxyAuth.trust'] }}</span>
-                  <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                    proxyHint('proxyAuth.trust', 'system.proxy_sign_in.addresses_hint')
-                  }}</Message>
-                </div>
-
-                <div class="flex flex-col sm:flex-row gap-6">
-                  <div class="flex flex-col field-gap flex-1 min-w-0">
-                    <label for="signInSecret" class="cui-label">{{ $t('system.proxy_sign_in.secret') }}</label>
-                    <InputGroup>
-                      <Password
-                        v-model="signInSecret"
-                        input-id="signInSecret"
-                        :feedback="false"
-                        :disabled="!!lockedBy('proxyAuth.secret')"
-                        :invalid="!!proxyErrors['proxyAuth.secret']"
-                        :placeholder="secretStored ? '••••••••' : ''"
-                        toggle-mask
+                <template v-if="proxyForm.proxyAuth">
+                  <div class="flex flex-col sm:flex-row gap-6">
+                    <div class="flex flex-col field-gap w-full sm:w-40 shrink-0">
+                      <label for="signInPort" class="cui-label">{{ $t('common.field.port') }}</label>
+                      <InputNumber
+                        v-model="proxyForm.proxyAuth.port"
+                        input-id="signInPort"
+                        :min="1"
+                        :max="65535"
+                        :use-grouping="false"
+                        :disabled="!!lockedBy('proxyAuth.port')"
+                        :invalid="!!proxyErrors['proxyAuth.port']"
                         fluid
-                        autocomplete="new-password"
                       />
-                      <InputGroupAddon v-if="secretStored && !lockedBy('proxyAuth.secret')">
-                        <Button
-                          v-tooltip="{ value: $t('common.action.remove') }"
-                          type="button"
-                          severity="secondary"
-                          text
-                          :aria-label="$t('common.action.remove')"
-                          @click="removeSecret = true"
-                        >
-                          <template #icon>
-                            <i-mdi:delete-outline />
-                          </template>
-                        </Button>
-                      </InputGroupAddon>
-                    </InputGroup>
-                    <span v-if="proxyErrors['proxyAuth.secret']" class="cui-input-error">{{ proxyErrors['proxyAuth.secret'] }}</span>
-                    <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                      proxyHint('proxyAuth.secret', secretStored ? 'system.proxy_sign_in.secret_stored_hint' : 'system.proxy_sign_in.secret_hint')
-                    }}</Message>
+                      <span v-if="proxyErrors['proxyAuth.port']" class="cui-input-error">{{ proxyErrors['proxyAuth.port'] }}</span>
+                      <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
+                        proxyHint('proxyAuth.port', 'system.proxy_sign_in.port_hint')
+                      }}</Message>
+                    </div>
+
+                    <div class="flex flex-col field-gap flex-1 min-w-0">
+                      <label for="signInHeader" class="cui-label">{{ $t('system.proxy_sign_in.header') }}</label>
+                      <InputText
+                        id="signInHeader"
+                        v-model.trim="proxyForm.proxyAuth.header"
+                        :disabled="!!lockedBy('proxyAuth.header')"
+                        :invalid="!!proxyErrors['proxyAuth.header']"
+                        autocomplete="off"
+                        class="w-full"
+                      />
+                      <span v-if="proxyErrors['proxyAuth.header']" class="cui-input-error">{{ proxyErrors['proxyAuth.header'] }}</span>
+                      <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
+                        proxyHint('proxyAuth.header', 'system.proxy_sign_in.header_hint')
+                      }}</Message>
+                    </div>
                   </div>
 
-                  <div class="flex flex-col field-gap flex-1 min-w-0">
-                    <label for="signInLogoutUrl" class="cui-label">{{ $t('system.proxy_sign_in.sign_out_page') }}</label>
-                    <InputText
-                      id="signInLogoutUrl"
-                      v-model.trim="proxyForm.proxyAuth.logoutUrl"
-                      :disabled="!!lockedBy('proxyAuth.logoutUrl')"
-                      :invalid="!!proxyErrors['proxyAuth.logoutUrl']"
-                      placeholder="https://auth.example.com/logout"
-                      class="w-full"
+                  <div class="flex flex-col field-gap">
+                    <label for="signInTrust" class="cui-label">{{ $t('system.proxy_sign_in.addresses') }}</label>
+                    <AutoComplete
+                      v-model="proxyForm.proxyAuth.trust"
+                      input-id="signInTrust"
+                      multiple
+                      fluid
+                      :typeahead="false"
+                      :disabled="!!lockedBy('proxyAuth.trust')"
+                      :invalid="!!proxyErrors['proxyAuth.trust']"
+                      placeholder="10.0.0.5"
                     />
-                    <span v-if="proxyErrors['proxyAuth.logoutUrl']" class="cui-input-error">{{ proxyErrors['proxyAuth.logoutUrl'] }}</span>
+                    <span v-if="proxyErrors['proxyAuth.trust']" class="cui-input-error">{{ proxyErrors['proxyAuth.trust'] }}</span>
                     <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-                      proxyHint('proxyAuth.logoutUrl', 'system.proxy_sign_in.sign_out_page_hint')
+                      proxyHint('proxyAuth.trust', 'system.proxy_sign_in.addresses_hint')
                     }}</Message>
                   </div>
+
+                  <div class="flex flex-col sm:flex-row gap-6">
+                    <div class="flex flex-col field-gap flex-1 min-w-0">
+                      <label for="signInSecret" class="cui-label">{{ $t('system.proxy_sign_in.secret') }}</label>
+                      <InputGroup>
+                        <Password
+                          v-model="signInSecret"
+                          input-id="signInSecret"
+                          :feedback="false"
+                          :disabled="!!lockedBy('proxyAuth.secret')"
+                          :invalid="!!proxyErrors['proxyAuth.secret']"
+                          :placeholder="secretStored ? '••••••••' : ''"
+                          toggle-mask
+                          fluid
+                          autocomplete="new-password"
+                        />
+                        <InputGroupAddon v-if="secretStored && !lockedBy('proxyAuth.secret')">
+                          <Button
+                            v-tooltip="{ value: $t('common.action.remove') }"
+                            type="button"
+                            severity="secondary"
+                            text
+                            :aria-label="$t('common.action.remove')"
+                            @click="removeSecret = true"
+                          >
+                            <template #icon>
+                              <i-mdi:delete-outline />
+                            </template>
+                          </Button>
+                        </InputGroupAddon>
+                      </InputGroup>
+                      <span v-if="proxyErrors['proxyAuth.secret']" class="cui-input-error">{{ proxyErrors['proxyAuth.secret'] }}</span>
+                      <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
+                        proxyHint('proxyAuth.secret', secretStored ? 'system.proxy_sign_in.secret_stored_hint' : 'system.proxy_sign_in.secret_hint')
+                      }}</Message>
+                    </div>
+
+                    <div class="flex flex-col field-gap flex-1 min-w-0">
+                      <label for="signInLogoutUrl" class="cui-label">{{ $t('system.proxy_sign_in.sign_out_page') }}</label>
+                      <InputText
+                        id="signInLogoutUrl"
+                        v-model.trim="proxyForm.proxyAuth.logoutUrl"
+                        :disabled="!!lockedBy('proxyAuth.logoutUrl')"
+                        :invalid="!!proxyErrors['proxyAuth.logoutUrl']"
+                        placeholder="https://auth.example.com/logout"
+                        class="w-full"
+                      />
+                      <span v-if="proxyErrors['proxyAuth.logoutUrl']" class="cui-input-error">{{ proxyErrors['proxyAuth.logoutUrl'] }}</span>
+                      <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
+                        proxyHint('proxyAuth.logoutUrl', 'system.proxy_sign_in.sign_out_page_hint')
+                      }}</Message>
+                    </div>
+                  </div>
+                </template>
+
+                <Message v-if="proxyErrors.proxyAuth" severity="error" variant="simple" size="small">{{ proxyErrors.proxyAuth }}</Message>
+
+                <div class="flex">
+                  <Button
+                    type="button"
+                    class="cui-button-medium ml-auto"
+                    :label="$t('common.action.save')"
+                    :loading="proxySaving === 'signIn'"
+                    :disabled="!signInDirty || !!proxySaving"
+                    @click="saveSignIn"
+                  />
                 </div>
-              </template>
-
-              <Message v-if="proxyErrors.proxyAuth" severity="error" variant="simple" size="small">{{ proxyErrors.proxyAuth }}</Message>
-
-              <div class="flex">
-                <Button
-                  type="button"
-                  class="cui-button-medium ml-auto"
-                  :label="$t('common.action.save')"
-                  :loading="proxySaving === 'signIn'"
-                  :disabled="!signInDirty || !!proxySaving"
-                  @click="saveSignIn"
-                />
               </div>
-            </div>
+            </CuiEditGate>
           </template>
         </Card>
       </div>

@@ -74,12 +74,12 @@ export class Access {
     const effective: Reaches = new Map();
 
     for (const area of ACCESS_AREA_NAMES) {
-      const { requires } = ACCESS_AREAS[area];
+      const { requires, scope } = ACCESS_AREAS[area];
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
       for (const right of rightsOf(area, ACCESS_AREAS[area].levels.at(-1)!)) {
         const reach = granted.get(right);
         const usable = reach && requires ? intersection(reach, effective.get(requires)) : reach;
-        if (usable && !isEmpty(usable)) effective.set(right, usable);
+        if (usable && !isEmpty(usable) && (usable.all || scope === 'camera')) effective.set(right, usable);
       }
     }
 

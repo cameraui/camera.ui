@@ -148,7 +148,7 @@ export const RemoteRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/cloudflare/managed/connect',
     method: 'POST',
-    onRequest: [validJWTNeeded, needs('remote:write')],
+    onRequest: [validJWTNeeded, needs('config:write')],
     handler: remoteController.cloudflareManagedConnect.bind(remoteController),
     schema: {
       tags: ['Remote'],

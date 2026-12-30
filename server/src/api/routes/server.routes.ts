@@ -243,7 +243,7 @@ export const ServerRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/restart',
     method: 'PUT',
-    onRequest: [validJWTNeeded, needs('system:write')],
+    onRequest: [validJWTNeeded, needs('system:write', 'updates:write')],
     handler: serverController.restart.bind(serverController),
     schema: {
       tags: ['Server'],
@@ -277,7 +277,7 @@ export const ServerRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/go2rtc',
     method: 'GET',
-    onRequest: [validJWTNeeded, needs('streaming:write')],
+    onRequest: [validJWTNeeded, needs('config:write')],
     handler: serverController.go2rtcInfo.bind(serverController),
     schema: {
       tags: ['Server'],
@@ -288,7 +288,7 @@ export const ServerRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/nats',
     method: 'GET',
-    onRequest: [validJWTNeeded, needs('system:write')],
+    onRequest: [validJWTNeeded, needs('config:write')],
     config: { audit: true },
     handler: serverController.natsInfo.bind(serverController),
     schema: {

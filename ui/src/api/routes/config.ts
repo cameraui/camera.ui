@@ -90,7 +90,7 @@ export class ConfigQuery {
         queryFn: ({ signal }) => getConfigFn({ json: unref(json), signal }),
         enabled: () => this.queryActivator.value.some((query) => query.name === 'getConfigQuery' && query.enabled),
       },
-      'system:write',
+      'config:write',
     );
   }
 
@@ -101,7 +101,7 @@ export class ConfigQuery {
         queryFn: ({ signal }) => getGo2RtcConfigFn({ json: unref(json), signal }),
         enabled: () => this.queryActivator.value.some((query) => query.name === 'getGo2RtcConfigQuery' && query.enabled),
       },
-      'streaming:write',
+      'config:write',
     );
   }
 

@@ -1,7 +1,9 @@
+import type { AccessRight } from '@camera.ui/sdk';
 import type { ComputedRef, InjectionKey } from 'vue';
 
 export interface CuiEditGateProps {
-  editable: boolean;
+  editable?: boolean;
+  right?: AccessRight;
   hintClass?: string;
 }
 

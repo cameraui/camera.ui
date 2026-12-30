@@ -16,6 +16,7 @@ import type { RemoteAccessManager } from '../../remote/index.js';
 import type { ConnectionInfo, RemoteTestResult } from '../../remote/types.js';
 import type { ConfigService } from '../../services/config/index.js';
 import type { LoggerService } from '../../services/logger/index.js';
+import type { DBRemote } from '../database/types.js';
 import type {
   AuthLoginRequest,
   CloudflareManagedConnectRequest,
@@ -53,6 +54,16 @@ function isTunnelToken(token: string): boolean {
   } catch {
     return false;
   }
+}
+
+function movesServer({ customDomain, cloudflare }: RemotePatchRequest['Body'], stored: DBRemote): boolean {
+  // the apps sign in at these addresses, and a tunnel of one's own reaches services on this machine
+  const changes = [
+    [customDomain?.url, stored.customDomain?.url],
+    [cloudflare?.hostname, stored.cloudflare?.hostname],
+    [cloudflare?.token, stored.cloudflare?.token],
+  ];
+  return changes.some(([value, current]) => value && value !== current);
 }
 
 export class RemoteController {
@@ -99,11 +110,16 @@ export class RemoteController {
 
   public async patchRemoteInfo(req: FastifyRequest<AuthLoginRequest & RemotePatchRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
+      const stored = this.service.info();
+      if (!req.locals.access.can('config:write') && movesServer(req.body, stored)) {
+        req.locals.right = 'config:write';
+        return reply.code(403).send({ statusCode: 403, message: 'Forbidden: missing right config:write' });
+      }
+
       const cloudflare = req.body?.cloudflare;
       if (cloudflare) {
-        const stored = this.service.info()?.cloudflare;
-        const mode = cloudflare.mode ?? stored?.mode;
-        const token = cloudflare.token === undefined ? stored?.token : cloudflare.token;
+        const mode = cloudflare.mode ?? stored.cloudflare?.mode;
+        const token = cloudflare.token === undefined ? stored.cloudflare?.token : cloudflare.token;
 
         if (mode === 'token' && !token) {
           return reply.code(400).send({

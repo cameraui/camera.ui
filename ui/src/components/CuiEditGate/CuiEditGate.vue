@@ -2,7 +2,7 @@
   <div class="min-w-0">
     <div v-if="!editable && outer" class="flex items-center gap-2 mb-4 text-sm text-muted" :class="hintClass">
       <i-mdi:eye-outline class="w-4 h-4 shrink-0" />
-      <span>{{ $t('access.message.view_only') }}</span>
+      <span>{{ right ? $t('access.message.needs_right', { right: rightName(right) }) : $t('access.message.view_only') }}</span>
     </div>
     <div v-if="$slots.default" :key="String(editable)" ref="content" class="min-w-0 h-full" :class="{ 'cui-view-only': !editable }">
       <slot />
@@ -11,6 +11,7 @@
 </template>
 
 <script setup lang="ts">
+import { rightName } from '@/common/accessRights.js';
 import { lockFields } from '@/common/lockFields.js';
 import { EDITABLE_KEY } from './types.js';
 
@@ -21,17 +22,18 @@ const props = defineProps<CuiEditGateProps>();
 const content = useTemplateRef('content');
 
 const outer = useEditable();
+const editable = computed(() => (props.right ? can(props.right) : props.editable));
 
 let unlock: (() => void) | undefined;
 
 provide(
   EDITABLE_KEY,
-  computed(() => props.editable && outer.value),
+  computed(() => editable.value && outer.value),
 );
 
 watch(content, (element) => {
   unlock?.();
-  unlock = element && !props.editable ? lockFields(element) : undefined;
+  unlock = element && !editable.value ? lockFields(element) : undefined;
 });
 
 onBeforeUnmount(() => {

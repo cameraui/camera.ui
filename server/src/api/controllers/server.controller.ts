@@ -8,12 +8,14 @@ import { inject } from '../../container.js';
 import { diagnostics } from '../../diagnostics/index.js';
 import { instanceLanguage, instanceUnitSystem } from '../../i18n/index.js';
 import { ConfigService } from '../../services/config/index.js';
+import { isHostAddress } from '../../services/config/platform-values.js';
 import { createLogDownload } from '../../services/logger/logReader.js';
 import { attachmentHeader } from '../../utils/attachment.js';
 import { getVersionsAndDistTags } from '../../utils/npm/index.js';
 import { ServerService } from '../services/server.service.js';
 import { updatesService } from '../services/updates.service.js';
 import { customCertificateState, removeCustomCertificate, storeCustomCertificate } from '../utils/custom-cert.js';
+import { isOffered, serverUpdateState } from '../utils/update-state.js';
 import { emitLogCleared } from '../websocket/nsp/logs.js';
 
 import type { MultipartFile } from '@fastify/multipart';
@@ -72,6 +74,12 @@ export class ServerController {
 
   public async updateServer(req: FastifyRequest<AuthLoginRequest & ServerUpdateRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
+      const { access } = req.locals;
+      if (!access.can('config:write') && !isOffered(await serverUpdateState(), req.body.version)) {
+        req.locals.right = 'config:write';
+        return reply.code(403).send({ statusCode: 403, message: 'Forbidden: only the newest version of camera.ui' });
+      }
+
       updatesService().assertManualAllowed('server');
       await updatesService().assertWorkersFollow(req.body.version, req.body.confirmWorkers === true);
 
@@ -180,6 +188,14 @@ export class ServerController {
   public async patchServerInfo(req: FastifyRequest<AuthLoginRequest & ServerPatchRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
       const oldServer = JSON.parse(JSON.stringify(this.service.info())) as DBServer;
+      const { localUrl, serverAddresses } = req.body;
+      const foreign = serverAddresses.some((address) => !oldServer.serverAddresses?.includes(address) && !isHostAddress(address));
+      // the apps sign in at these addresses
+      if ((foreign || localUrl !== (oldServer.localUrl ?? '')) && !req.locals.access.can('config:write')) {
+        req.locals.right = 'config:write';
+        return reply.code(403).send({ statusCode: 403, message: 'Forbidden: missing right config:write' });
+      }
+
       const serverInfo = await this.service.patch(req.body);
 
       const serverAddressesChanged = isEqual(oldServer.serverAddresses, serverInfo.serverAddresses, true) !== true;

@@ -20,7 +20,7 @@ export const ConfigRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'GET',
-    onRequest: [validJWTNeeded, needs('system:write')],
+    onRequest: [validJWTNeeded, needs('config:write')],
     config: { audit: true },
     handler: configController.showConfig.bind(configController),
     schema: {
@@ -33,7 +33,7 @@ export const ConfigRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/go2rtc',
     method: 'GET',
-    onRequest: [validJWTNeeded, needs('streaming:write')],
+    onRequest: [validJWTNeeded, needs('config:write')],
     config: { audit: true },
     handler: configController.showGo2RtcConfig.bind(configController),
     schema: {
@@ -57,7 +57,7 @@ export const ConfigRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/settings',
     method: 'PATCH',
-    onRequest: [validJWTNeeded, needs('system:write', 'remote:write', 'streaming:write')],
+    onRequest: [validJWTNeeded, needs('system:write', 'remote:write', 'streaming:write', 'config:write')],
     attachValidation: true,
     handler: configController.patchSettings.bind(configController),
     schema: {
@@ -70,7 +70,7 @@ export const ConfigRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/download',
     method: 'GET',
-    onRequest: [validJWTNeeded, needs('system:write')],
+    onRequest: [validJWTNeeded, needs('config:write')],
     config: { audit: true },
     handler: configController.downloadConfig.bind(configController),
     schema: {
@@ -82,7 +82,7 @@ export const ConfigRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/download/go2rtc',
     method: 'GET',
-    onRequest: [validJWTNeeded, needs('streaming:write')],
+    onRequest: [validJWTNeeded, needs('config:write')],
     config: { audit: true },
     handler: configController.downloadGo2RtcConfig.bind(configController),
     schema: {
@@ -94,7 +94,7 @@ export const ConfigRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'PATCH',
-    onRequest: [validJWTNeeded, needs('system:write')],
+    onRequest: [validJWTNeeded, needs('config:write')],
     handler: configController.patchConfig.bind(configController),
     schema: {
       tags: ['Config'],
@@ -106,7 +106,7 @@ export const ConfigRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/go2rtc',
     method: 'PATCH',
-    onRequest: [validJWTNeeded, needs('streaming:write')],
+    onRequest: [validJWTNeeded, needs('config:write')],
     handler: configController.patchGo2RtcConfig.bind(configController),
     schema: {
       tags: ['Config'],

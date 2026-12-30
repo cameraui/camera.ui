@@ -6,7 +6,7 @@
         <Card class="cui-card">
           <template #content>
             <div class="flex flex-col gap-6">
-              <CuiToggleRow :label="$t('updates.app.beta')" :hint="$t('updates.app.beta_hint')" label-for="betaChannel">
+              <CuiToggleRow v-if="can('config:write')" :label="$t('updates.app.beta')" :hint="$t('updates.app.beta_hint')" label-for="betaChannel">
                 <ToggleSwitch input-id="betaChannel" :model-value="isBeta" @update:model-value="onBetaToggle" />
               </CuiToggleRow>
 
@@ -44,7 +44,14 @@
                   @click="openDialog('restart')"
                 />
 
-                <Button :loading="isLoading" :disabled="actionsDisabled" class="cui-button-medium" :label="$t('common.action.manage')" @click="openDialog('versions')" />
+                <Button
+                  v-if="can('updates:write') && can('config:write')"
+                  :loading="isLoading"
+                  :disabled="actionsDisabled"
+                  class="cui-button-medium"
+                  :label="$t('common.action.manage')"
+                  @click="openDialog('versions')"
+                />
               </div>
             </div>
           </template>
@@ -327,7 +334,7 @@
         </Card>
       </div>
 
-      <div v-if="editable">
+      <div v-if="editable && can('config:write')">
         <span class="card-title">{{ $t('common.section.advanced') }}</span>
         <Card class="cui-card">
           <template #content>

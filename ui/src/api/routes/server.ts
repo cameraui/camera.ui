@@ -279,7 +279,7 @@ export class ServerQuery {
         queryFn: ({ signal }) => go2rtcInfo({ signal }),
         enabled: () => this.queryActivator.value.some((query) => query.name === 'getGo2RtcInfoQuery' && query.enabled),
       },
-      'streaming:write',
+      'config:write',
     );
   }
 

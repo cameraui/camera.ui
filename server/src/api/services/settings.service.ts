@@ -10,7 +10,7 @@ import { resolveProxyAuth } from '../../services/config/proxy-auth.js';
 import { RUNTIME_STATUS } from '../../services/config/types.js';
 import { onvifExportPort } from '../../utils/camera.js';
 
-import type { AccessRight } from '@camera.ui/sdk';
+import type { AccessRight, ServerRight } from '@camera.ui/sdk';
 import type { AccessArea } from '@camera.ui/sdk/internal';
 import type { Access } from '../../access/access.js';
 import type { ProxyAuthSettings } from '../../services/config/proxy-auth.js';
@@ -105,10 +105,8 @@ export class SettingsService {
   public read(access: Access): SettingsView {
     const sections = this.sections();
     // whoever only looks gets no passwords
-    if (!access.can('streaming:write')) {
-      sections.streaming.rtsp.password = '';
-      sections.streaming.api.password = '';
-    }
+    if (!access.can('streaming:write')) sections.streaming.rtsp.password = '';
+    if (!access.can('config:write')) sections.streaming.api.password = '';
 
     const seen = Object.entries(sections).filter(([section]) => access.can(`${SECTION_AREAS[section as keyof SettingsSections]}:read`));
     const locked = Object.entries(this.locked()).filter(([path]) => seen.some(([section]) => path.startsWith(`${section}.`)));
@@ -116,9 +114,10 @@ export class SettingsService {
   }
 
   public missingRight(access: Access, patch: SettingsPatchInput): AccessRight | undefined {
-    return Object.keys(patch)
-      .map((section) => `${SECTION_AREAS[section as keyof SettingsSections]}:write` as const)
-      .find((right) => !access.can(right));
+    const { proxy: { cloudflaredProtocol: _protocol, ...proxy } = {}, streaming } = patch;
+    const trusting = Object.keys(proxy).length > 0 || streaming?.api !== undefined;
+    const rights = Object.keys(patch).map((section): ServerRight => `${SECTION_AREAS[section as keyof SettingsSections]}:write`);
+    return [...rights, ...(trusting ? (['config:write'] as const) : [])].find((right) => !access.can(right));
   }
 
   public update(patch: SettingsPatchInput, access: Access): Promise<SettingsUpdate> {
