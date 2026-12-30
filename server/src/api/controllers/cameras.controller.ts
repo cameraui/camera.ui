@@ -2,7 +2,7 @@ import { orderBy } from '@camera.ui/common/utils';
 
 import { withoutSecrets } from '../../access/secrets.js';
 import { sourceRefusal } from '../../access/sources.js';
-import { movesCamera, readsSensor, seesRoom } from '../../access/visible.js';
+import { configuresSensor, movesCamera, readsSensor, seesRoom } from '../../access/visible.js';
 import { inject, tryInject } from '../../container.js';
 import { createLogDownload } from '../../services/logger/logReader.js';
 import { attachmentHeader } from '../../utils/attachment.js';
@@ -16,16 +16,18 @@ import { isInternalCall } from '../utils/internal-call.js';
 import { newCameraRefusal } from '../utils/new-camera.js';
 import { resolvePluginName } from '../utils/plugin.js';
 
-import type { AccessRight, AssignedPlugin, ProbeConfig, SchemaConfig } from '@camera.ui/sdk';
+import type { Promisify } from '@camera.ui/rpc';
+import type { AccessRight, AssignedPlugin, DeviceStorage, ProbeConfig, SchemaConfig } from '@camera.ui/sdk';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { CameraUiAPI } from '../../api.js';
 import type { CameraController } from '../../camera/controller.js';
 import type { Go2RtcApi } from '../../go2rtc/api/index.js';
 import type { RtspAccess } from '../../go2rtc/rtsp-access.js';
 import type { Go2RTCProbe } from '../../go2rtc/types.js';
+import type { Plugin } from '../../plugins/plugin.js';
 import type { ConfigService } from '../../services/config/index.js';
 import type { LogManager } from '../../services/logger/logManager.js';
-import type { DBCamera } from '../database/types.js';
+import type { DBCamera, DBSensor } from '../database/types.js';
 import type {
   AuthLoginRequest,
   CameraProbeSourceQueryRequest,
@@ -57,6 +59,15 @@ const PATCH_RIGHTS: Record<string, AccessRight> = {
   room: 'rooms:write',
   roomId: 'rooms:write',
 };
+
+class RequestError extends Error {
+  constructor(
+    public readonly statusCode: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
 
 export class CamerasController {
   private api: CameraUiAPI;
@@ -976,40 +987,12 @@ export class CamerasController {
 
   public async getSensorConfigByName(req: FastifyRequest<AuthLoginRequest & CamerasSensorStorageParamsRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      const camera = this.service.findByName(req.params.cameraname) ?? this.service.findById(req.params.cameraname);
-
-      if (!camera) {
-        return reply.code(404).send({
-          statusCode: 404,
-          message: 'Camera not exists',
-        });
-      }
-
-      const pluginName = resolvePluginName(req.params);
-      const plugin = this.pluginsService.getPluginByName(pluginName);
-      const cameraDevice = this.api.getCamera(camera._id);
-
-      if (!plugin) {
-        return reply.code(404).send({
-          statusCode: 404,
-          message: 'Plugin not exists',
-        });
-      }
-
-      if (!cameraDevice) {
-        return reply.code(404).send({
-          statusCode: 404,
-          message: 'Camera not exists',
-        });
-      }
-
-      const sensorId = req.params.sensorId;
-      const proxy = cameraDevice.sensorStorageProxy(plugin.id, sensorId);
+      const { plugin, sensor, storage } = this.sensorStorage(req);
 
       let schemaConfig: SchemaConfig = { schema: [], config: {} };
 
       try {
-        schemaConfig = await proxy.getConfig();
+        schemaConfig = await storage.getConfig();
       } catch {
         // no storage for this sensor
       }
@@ -1018,15 +1001,12 @@ export class CamerasController {
         pluginName: plugin.pluginName,
         displayName: plugin.displayName,
         contract: plugin.contract,
-        ...(req.locals.access.can('settings:write', camera._id) ? schemaConfig : withoutSecrets(schemaConfig)),
+        ...(configuresSensor(req.locals.access, sensor) ? schemaConfig : withoutSecrets(schemaConfig)),
       };
 
       return reply.code(200).send(sensorExtension);
     } catch (error: any) {
-      return reply.code(500).send({
-        statusCode: 500,
-        message: error.message,
-      });
+      return sendError(reply, error);
     }
   }
 
@@ -1035,43 +1015,11 @@ export class CamerasController {
     reply: FastifyReply,
   ): Promise<FastifyReply> {
     try {
-      const camera = this.service.findByName(req.params.cameraname) ?? this.service.findById(req.params.cameraname);
-
-      if (!camera) {
-        return reply.code(404).send({
-          statusCode: 404,
-          message: 'Camera not exists',
-        });
-      }
-
-      const pluginName = resolvePluginName(req.params);
-      const plugin = this.pluginsService.getPluginByName(pluginName);
-      const cameraDevice = this.api.getCamera(camera._id);
-
-      if (!plugin) {
-        return reply.code(404).send({
-          statusCode: 404,
-          message: 'Plugin not exists',
-        });
-      }
-
-      if (!cameraDevice) {
-        return reply.code(404).send({
-          statusCode: 404,
-          message: 'Camera not exists',
-        });
-      }
-
-      const sensorId = req.params.sensorId;
-      const proxy = cameraDevice.sensorStorageProxy(plugin.id, sensorId);
-      await proxy.setConfig(req.body);
+      await this.configurableStorage(req).setConfig(req.body);
 
       return reply.code(200).send(req.body);
     } catch (error: any) {
-      return reply.code(500).send({
-        statusCode: 500,
-        message: error.message,
-      });
+      return sendError(reply, error);
     }
   }
 
@@ -1080,43 +1028,11 @@ export class CamerasController {
     reply: FastifyReply,
   ): Promise<FastifyReply> {
     try {
-      const camera = this.service.findByName(req.params.cameraname) ?? this.service.findById(req.params.cameraname);
-
-      if (!camera) {
-        return reply.code(404).send({
-          statusCode: 404,
-          message: 'Camera not exists',
-        });
-      }
-
-      const pluginName = resolvePluginName(req.params);
-      const plugin = this.pluginsService.getPluginByName(pluginName);
-      const cameraDevice = this.api.getCamera(camera._id);
-
-      if (!plugin) {
-        return reply.code(404).send({
-          statusCode: 404,
-          message: 'Plugin not exists',
-        });
-      }
-
-      if (!cameraDevice) {
-        return reply.code(404).send({
-          statusCode: 404,
-          message: 'Camera not exists',
-        });
-      }
-
-      const sensorId = req.params.sensorId;
-      const proxy = cameraDevice.sensorStorageProxy(plugin.id, sensorId);
-      await proxy.setValue<undefined>(req.body.key, undefined);
+      await this.configurableStorage(req).setValue<undefined>(req.body.key, undefined);
 
       return reply.code(204).send();
     } catch (error: any) {
-      return reply.code(500).send({
-        statusCode: 500,
-        message: error.message,
-      });
+      return sendError(reply, error);
     }
   }
 
@@ -1125,44 +1041,37 @@ export class CamerasController {
     reply: FastifyReply,
   ): Promise<FastifyReply> {
     try {
-      const camera = this.service.findByName(req.params.cameraname) ?? this.service.findById(req.params.cameraname);
-
-      if (!camera) {
-        return reply.code(404).send({
-          statusCode: 404,
-          message: 'Camera not exists',
-        });
-      }
-
-      const pluginName = resolvePluginName(req.params);
-      const plugin = this.pluginsService.getPluginByName(pluginName);
-      const cameraDevice = this.api.getCamera(camera._id);
-
-      if (!plugin) {
-        return reply.code(404).send({
-          statusCode: 404,
-          message: 'Plugin not exists',
-        });
-      }
-
-      if (!cameraDevice) {
-        return reply.code(404).send({
-          statusCode: 404,
-          message: 'Camera not exists',
-        });
-      }
-
-      const sensorId = req.params.sensorId;
-      const proxy = cameraDevice.sensorStorageProxy(plugin.id, sensorId);
-      const response = await proxy.submitValue(req.body.key, req.body.payload);
+      const response = await this.configurableStorage(req).submitValue(req.body.key, req.body.payload);
 
       return reply.code(200).send(response);
     } catch (error: any) {
-      return reply.code(500).send({
-        statusCode: 500,
-        message: error.message,
-      });
+      return sendError(reply, error);
     }
+  }
+
+  private sensorStorage(req: FastifyRequest<AuthLoginRequest & CamerasSensorStorageParamsRequest>): {
+    plugin: Plugin;
+    sensor: DBSensor;
+    storage: Promisify<DeviceStorage>;
+  } {
+    const camera = this.service.findByName(req.params.cameraname) ?? this.service.findById(req.params.cameraname);
+    const cameraDevice = camera && this.api.getCamera(camera._id);
+    if (!cameraDevice) throw new RequestError(404, 'Camera not exists');
+
+    const plugin = this.pluginsService.getPluginByName(resolvePluginName(req.params));
+    if (!plugin) throw new RequestError(404, 'Plugin not exists');
+
+    const sensor = inject('sensorRegistry').getRecord(req.params.sensorId);
+    const ofCamera = sensor && (sensor.boundCameraId === camera._id || sensor.assignedCameraIds.includes(camera._id));
+    if (!ofCamera || sensor.pluginInfo.id !== plugin.id || !readsSensor(req.locals.access, sensor)) throw new RequestError(404, 'Sensor not exists');
+
+    return { plugin, sensor, storage: cameraDevice.sensorStorageProxy(plugin.id, sensor._id) };
+  }
+
+  private configurableStorage(req: FastifyRequest<AuthLoginRequest & CamerasSensorStorageParamsRequest>): Promisify<DeviceStorage> {
+    const { sensor, storage } = this.sensorStorage(req);
+    if (!configuresSensor(req.locals.access, sensor)) throw new RequestError(403, 'Forbidden');
+    return storage;
   }
 
   private visibleCamera(req: FastifyRequest<AuthLoginRequest>, nameOrId: string): DBCamera {
@@ -1215,6 +1124,11 @@ export class CamerasController {
       });
     }
   }
+}
+
+function sendError(reply: FastifyReply, error: Error): FastifyReply {
+  const statusCode = error instanceof RequestError ? error.statusCode : 500;
+  return reply.code(statusCode).send({ statusCode, message: error.message });
 }
 
 function showsSourceCredentials(req: FastifyRequest<AuthLoginRequest>, cameraId: string): boolean {

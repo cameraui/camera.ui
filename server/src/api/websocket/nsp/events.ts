@@ -294,7 +294,7 @@ export class EventsNamespace {
     for (const socket of sockets) {
       const access = socketAccess(socket);
       // a deleted sensor has no record left, its id alone tells nothing
-      const shown = message.type === 'removed' || (record && readsSensor(access, record)) ? message : hidden;
+      const shown = (record ? readsSensor(access, record) : message.type === 'removed') ? message : hidden;
       if (shown) socket.emit('sensor', { ...shown, assignedCameraIds: shown.assignedCameraIds.filter((cameraId) => access.sees(cameraId)) });
     }
   }
