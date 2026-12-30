@@ -192,6 +192,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
     url: '/threads/:threadId',
     method: 'GET',
     onRequest: [validJWTNeeded, needs('assistant:write')],
+    preHandler: [controller.threadNeeded.bind(controller)],
     handler: controller.getThread.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -204,6 +205,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
     url: '/threads/:threadId',
     method: 'PATCH',
     onRequest: [validJWTNeeded, needs('assistant:write')],
+    preHandler: [controller.threadNeeded.bind(controller)],
     handler: controller.patchThread.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -217,6 +219,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
     url: '/threads/:threadId/messages',
     method: 'PUT',
     onRequest: [validJWTNeeded, needs('assistant:write')],
+    preHandler: [controller.threadNeeded.bind(controller)],
     handler: controller.replaceThreadMessages.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -230,6 +233,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
     url: '/threads/:threadId/branch',
     method: 'POST',
     onRequest: [validJWTNeeded, needs('assistant:write')],
+    preHandler: [controller.threadNeeded.bind(controller)],
     handler: controller.branchThread.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -243,6 +247,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
     url: '/threads/:threadId',
     method: 'DELETE',
     onRequest: [validJWTNeeded, needs('assistant:write')],
+    preHandler: [controller.threadNeeded.bind(controller)],
     handler: controller.deleteThread.bind(controller),
     schema: {
       tags: ['Assistant'],

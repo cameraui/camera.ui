@@ -674,6 +674,7 @@ export class AssistantManager {
       if (record?.status === 'pending') openInterrupts.add(item.interruptId);
     }
     const resume = (params.resume ?? []).filter((item) => openInterrupts.has(item.interruptId));
+    if (params.threadId && !this.threads.opens(ctx.userId, params.threadId, ctx.access)) throw Object.assign(new Error('Thread not found'), { statusCode: 404 });
     const stored = params.threadId ? this.threads.get(ctx.userId, params.threadId) : undefined;
     if (params.resume?.length ? !resume.length : forwarded.regenerate !== true && repeatsStored(stored?.messages, params.messages)) {
       throw Object.assign(new Error('The conversation changed since this device loaded it'), { statusCode: 409 });
@@ -706,7 +707,7 @@ export class AssistantManager {
     const skillTools = skillRoom ? this.skillTools(model, entry, params.messages, hiddenTools, skillRoom, stats) : undefined;
     const contextBudget = Math.min(settings.contextTokens, plan.historyTokens - skillRoom);
     const rounds = settings.maxIterations + (plan.demoted && !routed ? DISCOVERY_ITERATIONS : 0);
-    const thread = await this.threads.ensure(request.user._id, params.threadId || randomUUID(), params.messages);
+    const thread = await this.threads.ensure(request.user._id, params.threadId || randomUUID(), params.messages, ctx.access);
     ctx.threadId = thread._id;
     await this.threads.setModel(ctx.userId, thread._id, entry._id);
     await this.storeUploads(ctx, thread._id, params.messages.length - 1);

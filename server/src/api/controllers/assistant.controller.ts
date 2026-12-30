@@ -125,6 +125,10 @@ export class AssistantController {
     const user = req.locals.user!;
     const { runId, offset, threadId } = req.query;
     if (threadId) {
+      if (!this.service.opensThread(user._id, threadId, req.locals.access)) {
+        reply.code(404).send({ statusCode: 404, message: 'Thread not found' });
+        return;
+      }
       const hydrated = await manager.hydrate(user._id, threadId);
       reply.header('Cache-Control', 'no-store').code(200).send(hydrated);
       return;
@@ -171,9 +175,16 @@ export class AssistantController {
     return reply.code(405).header('Allow', 'POST').send({ statusCode: 405, message: 'Use POST, this MCP endpoint is stateless' });
   }
 
+  public async threadNeeded(req: FastifyRequest<AuthLoginRequest & AssistantThreadRequest>, reply: FastifyReply): Promise<FastifyReply> {
+    if (!this.service.opensThread(req.locals.user!._id, req.params.threadId, req.locals.access)) {
+      return reply.code(404).send({ statusCode: 404, message: 'Thread not found' });
+    }
+    return {} as FastifyReply;
+  }
+
   public async listThreads(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      return reply.code(200).send(this.service.listThreads(req.locals.user!._id));
+      return reply.code(200).send(this.service.listThreads(req.locals.user!._id, req.locals.access));
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
     }
@@ -334,19 +345,21 @@ export class AssistantController {
 
   public async createSchedule(req: FastifyRequest<AuthLoginRequest & AssistantScheduleCreateRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      return reply.code(201).send(await this.service.createSchedule(req.locals.user!._id, req.body));
+      return reply.code(201).send(await this.service.createSchedule(req.locals.user!._id, req.locals.access, req.body));
     } catch (error: any) {
-      return reply.code(400).send({ statusCode: 400, message: error.message });
+      const statusCode = error.statusCode ?? 400;
+      return reply.code(statusCode).send({ statusCode, message: error.message });
     }
   }
 
   public async patchSchedule(req: FastifyRequest<AuthLoginRequest & AssistantSchedulePatchRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      const schedule = await this.service.updateSchedule(req.locals.user!._id, req.params.scheduleId, req.body);
+      const schedule = await this.service.updateSchedule(req.locals.user!._id, req.locals.access, req.params.scheduleId, req.body);
       if (!schedule) return reply.code(404).send({ statusCode: 404, message: 'Schedule not found' });
       return reply.code(200).send(schedule);
     } catch (error: any) {
-      return reply.code(400).send({ statusCode: 400, message: error.message });
+      const statusCode = error.statusCode ?? 400;
+      return reply.code(statusCode).send({ statusCode, message: error.message });
     }
   }
 
@@ -362,17 +375,18 @@ export class AssistantController {
 
   public async runSchedule(req: FastifyRequest<AuthLoginRequest & AssistantScheduleRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      const schedule = await this.service.runSchedule(req.locals.user!._id, req.params.scheduleId);
+      const schedule = await this.service.runSchedule(req.locals.user!._id, req.locals.access, req.params.scheduleId);
       if (!schedule) return reply.code(404).send({ statusCode: 404, message: 'Schedule not found' });
       return reply.code(200).send(schedule);
     } catch (error: any) {
-      return reply.code(500).send({ statusCode: 500, message: error.message });
+      const statusCode = error.statusCode ?? 500;
+      return reply.code(statusCode).send({ statusCode, message: error.message });
     }
   }
 
   public async deleteAllThreads(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      await this.service.deleteAllThreads(req.locals.user!._id);
+      await this.service.deleteAllThreads(req.locals.user!._id, req.locals.access);
       return reply.code(204).send();
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });

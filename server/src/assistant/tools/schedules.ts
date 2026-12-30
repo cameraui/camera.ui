@@ -51,7 +51,7 @@ const saveScheduledPrompt = toolDefinition({
 
   try {
     const scheduler = inject('assistantManager').scheduler;
-    const schedule = await scheduler.create(ctx.context.userId, {
+    const schedule = await scheduler.create(ctx.context.userId, ctx.context.access, {
       title: parsed.data.title,
       prompt: parsed.data.prompt,
       cron: parsed.data.cron,

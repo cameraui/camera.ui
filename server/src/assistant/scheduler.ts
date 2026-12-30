@@ -7,6 +7,7 @@ import { UsersService } from '../api/services/users.service.js';
 import { inject } from '../container.js';
 import { pushRefusal } from '../manager/pushRefusal.js';
 
+import type { Access } from '../access/access.js';
 import type { Database } from '../api/database/index.js';
 import type { DBAssistantAttachment, DBAssistantSchedule, DBAssistantScheduleDelivery } from '../api/database/types.js';
 import type { CreateAssistantScheduleInput, PatchAssistantScheduleInput } from '../api/schemas/assistant.schema.js';
@@ -41,6 +42,10 @@ export function pushBody(text: string, lead: boolean): string {
     .trim();
   const body = lead ? plain.split(/\n\s*\n/)[0] : plain;
   return body.length > PUSH_BODY_MAX ? `${body.slice(0, PUSH_BODY_MAX - 1)}…` : body;
+}
+
+function assertWholeAccount(access: Access): void {
+  if (access.account) throw Object.assign(new Error('Scheduled prompts run with the rights of the whole account, this token has fewer'), { statusCode: 403 });
 }
 
 export function validateCron(expression: string, timezone?: string): string | undefined {
@@ -90,7 +95,8 @@ export class AssistantScheduler {
     return job?.nextRun()?.getTime() ?? null;
   }
 
-  public async create(userId: string, input: CreateAssistantScheduleInput): Promise<DBAssistantSchedule> {
+  public async create(userId: string, access: Access, input: CreateAssistantScheduleInput): Promise<DBAssistantSchedule> {
+    assertWholeAccount(access);
     if (this.list(userId).length >= MAX_SCHEDULES_PER_USER) throw new Error(`At most ${MAX_SCHEDULES_PER_USER} scheduled prompts per user`);
     const timezone = input.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
     const problem = validateCron(input.cron, timezone);
@@ -117,7 +123,8 @@ export class AssistantScheduler {
     return schedule;
   }
 
-  public async update(userId: string, scheduleId: string, patch: PatchAssistantScheduleInput): Promise<DBAssistantSchedule | undefined> {
+  public async update(userId: string, access: Access, scheduleId: string, patch: PatchAssistantScheduleInput): Promise<DBAssistantSchedule | undefined> {
+    assertWholeAccount(access);
     const existing = this.get(userId, scheduleId);
     if (!existing) return undefined;
 
@@ -149,7 +156,8 @@ export class AssistantScheduler {
     });
   }
 
-  public async runNow(userId: string, scheduleId: string): Promise<DBAssistantSchedule | undefined> {
+  public async runNow(userId: string, access: Access, scheduleId: string): Promise<DBAssistantSchedule | undefined> {
+    assertWholeAccount(access);
     const schedule = this.get(userId, scheduleId);
     if (!schedule) return undefined;
     await this.run(schedule);

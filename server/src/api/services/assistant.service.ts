@@ -75,8 +75,12 @@ export class AssistantService {
     return this.manager.unavailableModels();
   }
 
-  public listThreads(userId: string): AssistantThreadSummary[] {
-    return this.manager.threads.list(userId).map((thread) => {
+  public opensThread(userId: string, threadId: string, access: Access): boolean {
+    return this.manager.threads.opens(userId, threadId, access);
+  }
+
+  public listThreads(userId: string, access: Access): AssistantThreadSummary[] {
+    return this.manager.threads.list(userId, access).map((thread) => {
       const runId = this.manager.runningRun(thread.id);
       return runId ? { ...thread, runId } : thread;
     });
@@ -102,8 +106,8 @@ export class AssistantService {
     return this.manager.threads.remove(userId, threadId);
   }
 
-  public async deleteAllThreads(userId: string): Promise<void> {
-    return this.manager.threads.removeAll(userId);
+  public async deleteAllThreads(userId: string, access: Access): Promise<void> {
+    return this.manager.threads.removeAll(userId, access);
   }
 
   public listSchedules(userId: string): (DBAssistantSchedule & { nextRun: number | null })[] {
@@ -111,20 +115,20 @@ export class AssistantService {
     return scheduler.list(userId).map((schedule) => ({ ...schedule, nextRun: scheduler.nextRun(schedule) }));
   }
 
-  public async createSchedule(userId: string, input: CreateAssistantScheduleInput): Promise<DBAssistantSchedule> {
-    return this.manager.scheduler.create(userId, input);
+  public async createSchedule(userId: string, access: Access, input: CreateAssistantScheduleInput): Promise<DBAssistantSchedule> {
+    return this.manager.scheduler.create(userId, access, input);
   }
 
-  public async updateSchedule(userId: string, scheduleId: string, patch: PatchAssistantScheduleInput): Promise<DBAssistantSchedule | undefined> {
-    return this.manager.scheduler.update(userId, scheduleId, patch);
+  public async updateSchedule(userId: string, access: Access, scheduleId: string, patch: PatchAssistantScheduleInput): Promise<DBAssistantSchedule | undefined> {
+    return this.manager.scheduler.update(userId, access, scheduleId, patch);
   }
 
   public async deleteSchedule(userId: string, scheduleId: string): Promise<boolean> {
     return this.manager.scheduler.remove(userId, scheduleId);
   }
 
-  public async runSchedule(userId: string, scheduleId: string): Promise<DBAssistantSchedule | undefined> {
-    return this.manager.scheduler.runNow(userId, scheduleId);
+  public async runSchedule(userId: string, access: Access, scheduleId: string): Promise<DBAssistantSchedule | undefined> {
+    return this.manager.scheduler.runNow(userId, access, scheduleId);
   }
 
   public listUsage(userId: string): DBAssistantUsageMonth[] {

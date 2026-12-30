@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { Access } from '../access/access.js';
 import { inject } from '../container.js';
 import { dropThreadState } from './persistence.js';
 import { isDataUpload, markerFor, partsOf } from './uploads.js';
@@ -31,8 +32,14 @@ export class AssistantThreadStore {
     this.dbs = inject('dbs');
   }
 
-  public list(userId: string): AssistantThreadSummary[] {
+  public opens(userId: string, threadId: string, access: Access): boolean {
+    const meta = this.dbs.assistantThreadsDB.get(threadKey(userId, threadId));
+    return !meta || opensThread(access, meta);
+  }
+
+  public list(userId: string, access: Access): AssistantThreadSummary[] {
     return this.metas(userId)
+      .filter((meta) => opensThread(access, meta))
       .map((meta) => ({
         id: meta._id,
         title: meta.title,
@@ -63,7 +70,7 @@ export class AssistantThreadStore {
     return { ...meta, messages: this.dbs.assistantThreadMessagesDB.get(key) ?? [], attachments };
   }
 
-  public async ensure(userId: string, threadId: string, messages: (UIMessage | ModelMessage)[]): Promise<DBAssistantThreadMeta> {
+  public async ensure(userId: string, threadId: string, messages: (UIMessage | ModelMessage)[], access: Access): Promise<DBAssistantThreadMeta> {
     if (!THREAD_ID.test(threadId)) throw new Error('Invalid thread id');
     const key = threadKey(userId, threadId);
     const existing = this.dbs.assistantThreadsDB.get(key);
@@ -79,6 +86,7 @@ export class AssistantThreadStore {
       updatedAt: now,
       messageCount: stored.length,
       imageCount: 0,
+      ...(access.account && { access: access.id }),
     };
     await this.dbs.assistantThreadsDB.transaction(() => {
       if (this.dbs.assistantThreadsDB.get(key)) return;
@@ -89,7 +97,7 @@ export class AssistantThreadStore {
     return this.dbs.assistantThreadsDB.get(key) ?? meta;
   }
 
-  public async create(userId: string, title: string, messages: unknown[], attachments: Record<string, DBAssistantAttachment>): Promise<string> {
+  public async create(userId: string, title: string, messages: unknown[], attachments: Record<string, DBAssistantAttachment>, access?: string): Promise<string> {
     const threadId = randomUUID();
     const key = threadKey(userId, threadId);
     const now = Date.now();
@@ -103,6 +111,7 @@ export class AssistantThreadStore {
         updatedAt: now,
         messageCount: messages.length,
         imageCount,
+        ...(access && { access }),
       });
       this.dbs.assistantThreadMessagesDB.put(key, compactMessages(messages));
       this.pruneThreads(userId);
@@ -130,7 +139,7 @@ export class AssistantThreadStore {
   public async branch(userId: string, threadId: string, until: number): Promise<DBAssistantThread | undefined> {
     const source = this.get(userId, threadId);
     if (!source) return undefined;
-    const id = await this.create(userId, source.title, source.messages.slice(0, until + 1), source.attachments);
+    const id = await this.create(userId, source.title, source.messages.slice(0, until + 1), source.attachments, source.access);
     if (source.modelId) await this.setModel(userId, id, source.modelId);
     return this.get(userId, id);
   }
@@ -198,9 +207,9 @@ export class AssistantThreadStore {
     return true;
   }
 
-  public async removeAll(userId: string): Promise<void> {
+  public async removeAll(userId: string, access = Access.FULL): Promise<void> {
     await this.dbs.assistantThreadsDB.transaction(() => {
-      for (const meta of this.metas(userId)) this.drop(threadKey(userId, meta._id));
+      for (const meta of this.metas(userId)) if (opensThread(access, meta)) this.drop(threadKey(userId, meta._id));
     });
   }
 
@@ -279,6 +288,10 @@ export function contentParts(content: unknown): unknown[] | undefined {
   } catch {
     return undefined;
   }
+}
+
+function opensThread(access: Access, thread: DBAssistantThreadMeta): boolean {
+  return !access.account || thread.access === access.id;
 }
 
 function threadKey(userId: string, threadId: string): string {
