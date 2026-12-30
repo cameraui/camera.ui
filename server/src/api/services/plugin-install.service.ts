@@ -1,15 +1,22 @@
 import { inject } from '../../container.js';
+import { isOutdatedNvr, NVR_PLUGIN_NAMES } from '../../plugins/nvrNames.js';
 import { checkProtocolCompat } from '../../utils/engines.js';
-import { assertNotDeprecated, getFullManifest, invalidatePackage } from '../../utils/npm/index.js';
+import { assertNotDeprecated, checkForUpdate, getFullManifest, invalidatePackage } from '../../utils/npm/index.js';
 import { getBlock, getBlocklist } from '../../utils/plugin-registry/index.js';
 import { CamerasService } from './cameras.service.js';
 import { PluginsService } from './plugins.service.js';
+import { updatesService } from './updates.service.js';
 
 import type { PluginManager } from '../../plugins/index.js';
 import type { Plugin } from '../../plugins/plugin.js';
+import type { ConfigService } from '../../services/config/index.js';
 import type { LoggerService } from '../../services/logger/index.js';
 import type { SocketService } from '../websocket/index.js';
 import type { ServerNamespace } from '../websocket/nsp/server.js';
+
+const NVR_RETRY_MS = 24 * 60 * 60 * 1000; // an attempt interrupts the recording
+
+let triedNvrAt = -Infinity;
 
 export function assertProtocolCompat(protocolLevel: unknown): void {
   const protocolCompat = checkProtocolCompat(protocolLevel);
@@ -23,12 +30,14 @@ export function assertProtocolCompat(protocolLevel: unknown): void {
 
 export class PluginInstallService {
   private logger: LoggerService;
+  private configService: ConfigService;
   private pluginManager: PluginManager;
   private socketService: SocketService;
   private service = new PluginsService();
 
   constructor() {
     this.logger = inject('logger');
+    this.configService = inject('configService');
     this.pluginManager = inject('pluginManager');
     this.socketService = inject('socketService');
   }
@@ -80,6 +89,23 @@ export class PluginInstallService {
     );
 
     await (this.socketService.namespaces.get('/server') as ServerNamespace).checkPlugins();
+  }
+
+  public async updateOutdatedNvr(): Promise<void> {
+    const plugin = NVR_PLUGIN_NAMES.map((name) => this.service.getPluginByName(name)).find((entry) => entry !== undefined);
+    const installed = plugin?.info.installedVersion;
+    if (!plugin || plugin.info.local || !isOutdatedNvr(installed) || updatesService().isRunActive()) return;
+    if (Date.now() - triedNvrAt < NVR_RETRY_MS) return;
+
+    try {
+      const { latestVersion } = await checkForUpdate(plugin.pluginName, installed!, 'beta', this.configService.config.plugins.betaVersions ?? false);
+      if (!latestVersion || isOutdatedNvr(latestVersion)) return;
+
+      triedNvrAt = Date.now();
+      await this.installOne(plugin.pluginName, latestVersion);
+    } catch (error: any) {
+      this.logger.warn(`${plugin.displayName} ${installed} is too old for this version of camera.ui and could not be updated: ${error.message}`);
+    }
   }
 
   public async loadInstalledPlugin(installPath: string): Promise<Plugin> {

@@ -9,6 +9,7 @@ import { serverNodeIssue } from '../../../utils/engines.js';
 import { announceUpdateChannel } from '../../../utils/ipc.js';
 import { checkForUpdate } from '../../../utils/npm/index.js';
 import { workerBehind } from '../../../workers/lifecycle/update.js';
+import { PluginInstallService } from '../../services/plugin-install.service.js';
 import { PluginsService } from '../../services/plugins.service.js';
 import { onClientEvent } from '../client-events.js';
 
@@ -132,6 +133,7 @@ export class ServerNamespace {
   public async checkPlugins(interval?: boolean): Promise<void> {
     const pluginUpdatesSize = this.pluginUpdates.length;
 
+    if (interval) await new PluginInstallService().updateOutdatedNvr();
     await this.checkPluginUpdates();
 
     if (this.pluginUpdates.length > 0) {
