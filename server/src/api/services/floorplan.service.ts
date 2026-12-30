@@ -40,6 +40,7 @@ export class FloorPlanService {
     if (access.full) return true;
 
     const fallback = await this.roomsService.fallback();
+    if (!this.roomsService.keepsFallback(input.rooms, fallback.id)) return false;
     const drawn = new Set(input.rooms.map((room) => room.roomId));
     const removed = this.get().rooms.filter((room) => !drawn.has(room.roomId));
     if (!removed.every((room) => dissolvesRoom(access, room.roomId, fallback.id))) return false;

@@ -605,7 +605,7 @@ export class CamerasController {
         });
       }
 
-      const refusal = patchRefusal(req, camera, req.body);
+      const refusal = await patchRefusal(req, camera, req.body);
       if (refusal) {
         return reply.code(403).send({ statusCode: 403, message: refusal });
       }
@@ -961,7 +961,7 @@ export class CamerasController {
     try {
       const result = await collectBulk(req.body.cameranames, async (cameraname) => {
         const camera = this.visibleCamera(req, cameraname);
-        const refusal = patchRefusal(req, camera, req.body.cameraData);
+        const refusal = await patchRefusal(req, camera, req.body.cameraData);
         if (refusal) throw new Error(refusal);
         await this.service.patchCameraByName(camera.name, req.body.cameraData);
       });
@@ -1237,7 +1237,7 @@ function shownProbe(req: FastifyRequest<AuthLoginRequest>, camera: DBCamera, pro
   };
 }
 
-function patchRefusal(req: FastifyRequest<AuthLoginRequest>, camera: DBCamera, patch: CamerasPatchRequest['Body']): string | undefined {
+async function patchRefusal(req: FastifyRequest<AuthLoginRequest>, camera: DBCamera, patch: CamerasPatchRequest['Body']): Promise<string | undefined> {
   const { access } = req.locals;
   const rights = new Set(Object.keys(patch).map((field) => PATCH_RIGHTS[field] ?? 'settings:write'));
   const missing = [...rights].find((right) => !access.can(right, camera._id));
@@ -1247,7 +1247,7 @@ function patchRefusal(req: FastifyRequest<AuthLoginRequest>, camera: DBCamera, p
   }
 
   const { room, roomId } = patch;
-  const target = room !== undefined || roomId !== undefined ? new RoomsService().find({ room, roomId }) : undefined;
+  const target = room !== undefined || roomId !== undefined ? await new RoomsService().destination({ room, roomId }) : undefined;
   if (target && target.id !== camera.roomId && !movesCamera(access, camera._id, target.id)) return 'Forbidden: nobody can give themselves more access';
 
   const known = new Set(camera.sources.flatMap((source) => source.urls));

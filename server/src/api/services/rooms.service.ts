@@ -40,6 +40,10 @@ export class RoomsService {
     return this.byId(roomId) ?? (room ? this.byName(room) : undefined);
   }
 
+  public async destination({ room, roomId }: { room?: string; roomId?: string | null }): Promise<DBRoom | undefined> {
+    return this.find({ room, roomId }) ?? (room ? undefined : await this.fallback());
+  }
+
   public labels(): Map<string, string> {
     const catalog = this.get();
     if (labelCache?.version === catalog.version) return labelCache.labels;
@@ -99,6 +103,10 @@ export class RoomsService {
 
   public isFallback(roomId: string | null | undefined): boolean {
     return this.byId(roomId)?.name === FALLBACK_ROOM;
+  }
+
+  public keepsFallback(rooms: { roomId: string; name: string }[], fallbackId: string): boolean {
+    return rooms.every(({ roomId, name }) => (roomId === fallbackId) === (name.trim().toLowerCase() === FALLBACK_ROOM.toLowerCase()));
   }
 
   public async apply(levels: DBLevel[], rooms: DBRoom[]): Promise<DBRoomCatalog> {

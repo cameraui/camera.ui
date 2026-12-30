@@ -44,6 +44,7 @@ export class Access {
   private constructor(
     private readonly granted: Reaches | undefined,
     private readonly effective: Reaches | undefined,
+    public readonly account?: Access,
   ) {
     this.id = effective ? fingerprint(effective) : 'full';
   }
@@ -69,11 +70,12 @@ export class Access {
     return Access.from(granted);
   }
 
-  private static from(granted: Reaches): Access {
+  private static from(granted: Reaches, account?: Access): Access {
     const effective: Reaches = new Map();
 
     for (const area of ACCESS_AREA_NAMES) {
       const { requires } = ACCESS_AREAS[area];
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
       for (const right of rightsOf(area, ACCESS_AREAS[area].levels.at(-1)!)) {
         const reach = granted.get(right);
         const usable = reach && requires ? intersection(reach, effective.get(requires)) : reach;
@@ -81,7 +83,7 @@ export class Access {
       }
     }
 
-    return new Access(granted, effective);
+    return new Access(granted, effective, account);
   }
 
   public get full(): boolean {
@@ -103,7 +105,8 @@ export class Access {
   }
 
   public gainsByMoving(cameraId: string, roomId: string): boolean {
-    return [...(this.effective ?? [])].some(([, reach]) => !reach.all && reach.rooms.has(roomId) && !reach.cameras.has(cameraId));
+    const gains = [...(this.granted?.values() ?? [])].some((reach) => !reach.all && reach.rooms.has(roomId) && !reach.cameras.has(cameraId));
+    return gains || !!this.account?.gainsByMoving(cameraId, roomId);
   }
 
   public canSomewhere(right: AccessRight): boolean {
@@ -150,8 +153,8 @@ export class Access {
   }
 
   public limitedTo(limit: Access): Access {
-    if (!this.granted) return limit;
     if (!limit.granted) return this;
+    if (!this.granted) return new Access(limit.granted, limit.effective, this);
 
     const granted: Reaches = new Map();
     for (const [right, reach] of this.granted) {
@@ -159,7 +162,7 @@ export class Access {
       if (both && !isEmpty(both)) granted.set(right, both);
     }
 
-    return Access.from(granted);
+    return Access.from(granted, this);
   }
 
   private get visible(): Reach {

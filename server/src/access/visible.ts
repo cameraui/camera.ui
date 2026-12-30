@@ -48,7 +48,8 @@ export function switchesSensor(access: Access, sensor: PlacedSensor): boolean {
 }
 
 export function gainsSensor(access: Access, before: PlacedSensor, after: Partial<PlacedSensor>): boolean {
-  return !switchesSensor(access, before) && switchesSensor(access, { ...before, ...after });
+  const gains = !switchesSensor(access, before) && switchesSensor(access, { ...before, ...after });
+  return gains || (!!access.account && gainsSensor(access.account, before, after));
 }
 
 export function configuresSensor(access: Access, { assignedCameraIds }: PlacedSensor): boolean {
@@ -86,7 +87,10 @@ export function movesCamera(access: Access, cameraId: string, roomId: string): b
 export function dissolvesRoom(access: Access, roomId: string, fallbackId: string): boolean {
   if (access.full) return true;
   const cameras = [...inject('dbs').camerasDB.getRange()].filter(({ value }) => value.roomId === roomId);
-  return cameras.every(({ key }) => movesCamera(access, key, fallbackId));
+  const sensors = inject('sensorRegistry')
+    .getRecords()
+    .filter((record) => record.boundCameraId === undefined && record.roomId === roomId);
+  return cameras.every(({ key }) => movesCamera(access, key, fallbackId)) && !sensors.some((record) => gainsSensor(access, record, { roomId: fallbackId }));
 }
 
 export function visibleRooms(access: Access, catalog: DBRoomCatalog): DBRoomCatalog {

@@ -3,6 +3,7 @@ import { sensorAccess } from '@camera.ui/sdk/internal';
 import { configuresSensor, gainsSensor, readsSensor, seesRoom, shownSensor, switchesSensor } from '../../access/visible.js';
 import { inject } from '../../container.js';
 import { hiddenFromViewer } from '../../sensors/privacy.js';
+import { RoomsService } from '../services/rooms.service.js';
 import { SensorsService } from '../services/sensors.service.js';
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -83,7 +84,7 @@ export class SensorsController {
         (assignedCameraIds && !this.configuresCameras(req, assignedCameraIds)) ||
         (assignedCameraIds?.length === 0 && !access.can('sensors:write')) ||
         (deviceId && !this.configuresDevice(req, deviceId)) ||
-        gainsSensor(access, current, { ...(assignedCameraIds && { assignedCameraIds }), ...(roomId && { roomId }) })
+        gainsSensor(access, current, { ...(assignedCameraIds && { assignedCameraIds }), ...(roomId !== undefined && { roomId: await this.roomIdFor(roomId) }) })
       ) {
         return reply.code(403).send({ statusCode: 403, message: 'Forbidden' });
       }
@@ -121,7 +122,8 @@ export class SensorsController {
       }
 
       const members = this.service.list().filter((sensor) => sensor.device?.id === req.params.id);
-      if (roomId && members.some((sensor) => gainsSensor(access, sensor, { roomId }))) {
+      const target = roomId === undefined ? undefined : await this.roomIdFor(roomId);
+      if (target && members.some((sensor) => gainsSensor(access, sensor, { roomId: target }))) {
         return reply.code(403).send({ statusCode: 403, message: 'Forbidden' });
       }
 
@@ -222,6 +224,10 @@ export class SensorsController {
     if (!sensor || !readsSensor(req.locals.access, sensor)) return undefined;
     req.locals.cameraIds = sensor.assignedCameraIds;
     return sensor;
+  }
+
+  private async roomIdFor(roomId: string | null): Promise<string> {
+    return roomId ?? (await new RoomsService().fallback()).id;
   }
 
   private configures(req: FastifyRequest<AuthLoginRequest>, id: string): boolean {

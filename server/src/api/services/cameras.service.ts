@@ -844,7 +844,7 @@ export class CamerasService {
   public async resolveRoom(camera: { room?: string; roomId?: string | null }): Promise<void> {
     if (camera.roomId === undefined && camera.room === undefined) return;
 
-    const room = this.roomsService.find(camera) ?? (camera.room ? await this.roomsService.resolveByName(camera.room) : await this.roomsService.fallback());
+    const room = (await this.roomsService.destination(camera)) ?? (await this.roomsService.resolveByName(camera.room!));
 
     camera.roomId = room.id;
     camera.room = this.roomsService.label(room.id) ?? room.name;
