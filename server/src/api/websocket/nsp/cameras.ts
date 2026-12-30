@@ -1,6 +1,9 @@
+import * as zod from 'zod';
+
 import { addsCamera } from '../../../access/visible.js';
 import { inject } from '../../../container.js';
 import { NamespaceManager } from '../../../rpc/namespaces.js';
+import { createCameraSchema } from '../../schemas/cameras.schema.js';
 import { UsersService } from '../../services/users.service.js';
 import { newCameraRefusal } from '../../utils/new-camera.js';
 import { recordOfSocket, socketAccess } from '../audience.js';
@@ -17,7 +20,8 @@ import type { SocketNsp } from '../types.js';
 
 interface CamerasSocket extends Socket {
   camerasSubscribed?: boolean;
-  preparedUrls?: Set<string>;
+  shownCameras?: Set<string>;
+  prepared?: { cameraId: string; urls: Set<string> };
 }
 
 export class CamerasNamespace {
@@ -120,8 +124,10 @@ export class CamerasNamespace {
       const isSubscribed = (socket as CamerasSocket).camerasSubscribed;
       if (eventType === 'cameras:discovered' && !isSubscribed) continue;
 
-      const shown = visibleEvent(eventType, data, socketAccess(socket));
-      if (shown) socket.emit(eventType, shown);
+      const shown = visibleEvent(eventType, data, socketAccess(socket), (socket as CamerasSocket).shownCameras);
+      if (!shown) continue;
+      if (eventType === 'cameras:discovered') rememberShown(socket, (shown as DiscoveryManagerProxyEvents['cameras:discovered']).devices);
+      socket.emit(eventType, shown);
     }
   }
 
@@ -136,9 +142,11 @@ export class CamerasNamespace {
     const decodedToken = socket.decodedToken as JwtTokenDecoded | undefined;
     const hiddenDevices = decodedToken ? this.usersService.getHiddenDevices(decodedToken.username) : [];
 
-    const devices = alreadySubscribed ? this.proxyServer.discoveryManager.list() : this.proxyServer.discoveryManager.subscribe();
+    const listed = alreadySubscribed ? this.proxyServer.discoveryManager.list() : this.proxyServer.discoveryManager.subscribe();
+    const devices = visibleDevices(listed, socketAccess(socket));
+    rememberShown(socket, devices);
     const isScanning = this.proxyServer.discoveryManager.isScanningNow();
-    callback?.({ success: true, devices: visibleDevices(devices, socketAccess(socket)), isScanning, hiddenDevices });
+    callback?.({ success: true, devices, isScanning, hiddenDevices });
   }
 
   private handleUnsubscribe(socket: Socket, callback?: (data: { success: boolean }) => void): void {
@@ -205,7 +213,7 @@ export class CamerasNamespace {
     try {
       this.assertAdds(socket);
       const draft = await this.proxyServer.discoveryManager.prepareCamera(payload.discoveredId, payload.credentials);
-      (socket as CamerasSocket).preparedUrls = new Set(draft.sources.flatMap((source) => source.urls));
+      (socket as CamerasSocket).prepared = { cameraId: draft._id, urls: new Set(draft.sources.flatMap((source) => source.urls)) };
       callback?.({ success: true, draft });
     } catch (error: unknown) {
       this.logger.error(`Failed to prepare discovered camera "${payload.discoveredId}":`, error);
@@ -220,10 +228,16 @@ export class CamerasNamespace {
     callback?: (data: { success: boolean; cameraId?: string; cameraName?: string; error?: string }) => void,
   ): Promise<void> {
     try {
-      const refusal = newCameraRefusal(socketAccess(socket), payload.draft, (socket as CamerasSocket).preparedUrls);
+      const access = socketAccess(socket);
+      const { prepared } = socket as CamerasSocket;
+      const draft = createCameraSchema.parse(payload.draft);
+      // footage of a deleted camera stays under its id, a limited account can't take one over
+      if (access.full || payload.draft._id === prepared?.cameraId) draft._id = zod.uuid().parse(payload.draft._id);
+
+      const refusal = newCameraRefusal(access, draft, prepared?.urls);
       if (refusal) throw new Error(refusal);
 
-      const result = await this.proxyServer.discoveryManager.confirmCamera(payload.draft, payload.discoveredId);
+      const result = await this.proxyServer.discoveryManager.confirmCamera(draft, payload.discoveredId);
       callback?.({ success: true, cameraId: result.cameraId, cameraName: result.cameraName });
     } catch (error: unknown) {
       this.logger.error(`Failed to confirm discovered camera "${payload.discoveredId ?? 'unknown'}":`, error);
@@ -278,6 +292,13 @@ function hiddenDevice(device: DBHiddenDevice | undefined): DBHiddenDevice {
   return { id: device.id, name: device.name, ...(typeof device.model === 'string' && { model: device.model }) };
 }
 
+function rememberShown(socket: CamerasSocket, devices: DeviceListItem[]): void {
+  socket.shownCameras ??= new Set();
+  for (const { cameraId } of devices) {
+    if (cameraId) socket.shownCameras.add(cameraId);
+  }
+}
+
 function visibleDevices(devices: DeviceListItem[], access: Access): DeviceListItem[] {
   return devices.filter((device) => device.type === 'discovered' || access.sees(device.cameraId ?? device.id));
 }
@@ -286,6 +307,7 @@ function visibleEvent<K extends keyof DiscoveryManagerProxyEvents>(
   type: K,
   data: DiscoveryManagerProxyEvents[K],
   access: Access,
+  shownCameras?: ReadonlySet<string>,
 ): DiscoveryManagerProxyEvents[K] | undefined {
   if (type === 'cameras:discovered') {
     const event = data as DiscoveryManagerProxyEvents['cameras:discovered'];
@@ -294,6 +316,10 @@ function visibleEvent<K extends keyof DiscoveryManagerProxyEvents>(
   if (type === 'cameras:camera-connected') {
     const { cameraId } = data as DiscoveryManagerProxyEvents['cameras:camera-connected'];
     return access.sees(cameraId) ? data : undefined;
+  }
+  if (type === 'cameras:deleted') {
+    const { cameraId } = data as DiscoveryManagerProxyEvents['cameras:deleted'];
+    return access.seesEverything || shownCameras?.has(cameraId) ? data : undefined;
   }
   return data;
 }

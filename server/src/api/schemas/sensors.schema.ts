@@ -4,6 +4,8 @@ import { VIRTUAL_SENSOR_TYPES } from '../../sensors/types.js';
 
 import type { VirtualSensorType } from '../../sensors/types.js';
 
+export const sensorNameSchema = zod.string().trim().min(1).max(100);
+
 export const sensorParamsSchema = zod.object({
   id: zod.string().min(1),
 });
@@ -11,7 +13,7 @@ export const sensorParamsSchema = zod.object({
 export const createVirtualSensorSchema = zod.object({
   cameraId: zod.string().min(1).optional(),
   type: zod.enum(VIRTUAL_SENSOR_TYPES as [VirtualSensorType, ...VirtualSensorType[]]),
-  name: zod.string().trim().min(1).max(100),
+  name: sensorNameSchema,
   capabilities: zod.array(zod.string().min(1)).optional(),
   sources: zod.array(zod.string().trim().min(1).max(64)).max(96).optional(),
   kind: zod.string().min(1).max(32).optional(),
@@ -22,7 +24,7 @@ export const createVirtualSensorSchema = zod.object({
 
 export const patchSensorSchema = zod
   .object({
-    displayName: zod.string().trim().min(1).max(100).optional(),
+    displayName: sensorNameSchema.optional(),
     assignedCameraIds: zod.array(zod.string().min(1)).optional(),
     exposed: zod.boolean().optional(),
     deviceId: zod.string().min(1).nullable().optional(),
@@ -36,13 +38,13 @@ export const patchSensorSchema = zod
   });
 
 export const createSensorDeviceSchema = zod.object({
-  name: zod.string().trim().min(1).max(100),
+  name: sensorNameSchema,
   sensorIds: zod.array(zod.string().min(1)).min(1).max(100),
 });
 
 export const patchSensorDeviceSchema = zod
   .object({
-    displayName: zod.string().trim().min(1).max(100).optional(),
+    displayName: sensorNameSchema.optional(),
     exposed: zod.boolean().optional(),
     roomId: zod.string().min(1).max(100).nullable().optional(),
   })
@@ -51,8 +53,8 @@ export const patchSensorDeviceSchema = zod
   });
 
 export const adoptSensorSettingsSchema = zod.object({
-  displayName: zod.string().trim().min(1).max(100).optional(),
-  deviceName: zod.string().trim().min(1).max(100).optional(),
+  displayName: sensorNameSchema.optional(),
+  deviceName: sensorNameSchema.optional(),
   roomId: zod.string().min(1).max(100).nullable().optional(),
   roomName: zod.string().trim().min(1).max(100).optional(),
   assignedCameraIds: zod.array(zod.string().min(1)).optional(),

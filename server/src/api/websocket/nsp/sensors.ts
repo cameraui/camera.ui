@@ -1,4 +1,4 @@
-import { readsSensor, seesRoom } from '../../../access/visible.js';
+import { configuresSensor, readsSensor, seesRoom } from '../../../access/visible.js';
 import { inject } from '../../../container.js';
 import { NamespaceManager } from '../../../rpc/namespaces.js';
 import { getSensorDiscovery } from '../../../sensors/discovery.js';
@@ -100,14 +100,18 @@ export class SensorsNamespace {
       'sensors:adopt',
       async (payload: { pluginId: string; sensor: DiscoveredSensor; settings?: unknown }, callback?: (data: { success: boolean; error?: string }) => void) => {
         try {
+          const access = socketAccess(socket);
           const settings = payload.settings === undefined ? undefined : adoptSensorSettingsSchema.parse(payload.settings);
-          if (settings && !adoptsWith(socketAccess(socket), settings)) throw new Error('Forbidden');
-          if (settings) await new SensorsService().adopt(payload.pluginId, payload.sensor, settings);
-          else await getSensorDiscovery().adopt(payload.pluginId, payload.sensor);
+          const sensor = access.full ? payload.sensor : newSensor(payload.pluginId, payload.sensor?.id);
+          if (settings && !adoptsWith(access, payload.pluginId, sensor, settings)) throw new Error('Forbidden');
+
+          const roomId = settings?.roomId ?? hintedRoom(access, sensor);
+          if (settings) await new SensorsService().adopt(payload.pluginId, sensor, { ...settings, roomId });
+          else await getSensorDiscovery().adopt(payload.pluginId, sensor, roomId);
           recordOfSocket(socket, {
             right: 'sensors:write',
             action: 'sensor.adopt',
-            targets: [{ type: 'sensor', name: payload.sensor.name }],
+            targets: [{ type: 'sensor', name: sensor.name }],
             result: 'done',
           });
           callback?.({ success: true });
@@ -187,7 +191,22 @@ export class SensorsNamespace {
   }
 }
 
-function adoptsWith(access: Access, { roomId, roomName, assignedCameraIds = [] }: AdoptSensorSettings): boolean {
+function newSensor(pluginId: string, sensorId: string): DiscoveredSensor {
+  const sensor = getSensorDiscovery().find(pluginId, sensorId);
+  if (!sensor || inject('sensorRegistry').findByNativeId(pluginId, sensorId)) throw new Error('Sensor not found, search again');
+  return sensor;
+}
+
+function hintedRoom(access: Access, sensor: DiscoveredSensor): null | undefined {
+  const name = sensor.room?.trim();
+  return !name || access.can('rooms:write') || new RoomsService().byName(name) ? undefined : null;
+}
+
+function adoptsWith(access: Access, pluginId: string, sensor: DiscoveredSensor, { roomId, roomName, deviceName, assignedCameraIds = [] }: AdoptSensorSettings): boolean {
+  const registry = inject('sensorRegistry');
+  const device = deviceName && sensor.device && registry.findDevice(pluginId, sensor.device.id);
+  if (device && !registry.getDeviceMembers(device._id).every((member) => configuresSensor(access, member))) return false;
+
   const target = roomName ? new RoomsService().byName(roomName)?.id : roomId;
   if (roomName && !target && !access.can('rooms:write')) return false;
   return (!target || seesRoom(access, target)) && assignedCameraIds.every((cameraId) => access.can('settings:write', cameraId));

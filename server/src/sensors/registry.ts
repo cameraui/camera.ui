@@ -8,6 +8,7 @@ import { callerAccess, requireOfCaller } from '../access/caller.js';
 import { addedSensor, shownSensorEvent } from '../access/sensor-events.js';
 import { SENSOR_REGISTRY_FEED, SENSOR_VALUE_FEED } from '../access/subjects.js';
 import { configuresSensor, readsSensor, shownSensor, shownStates } from '../access/visible.js';
+import { sensorNameSchema } from '../api/schemas/sensors.schema.js';
 import { CamerasService } from '../api/services/cameras.service.js';
 import { FloorPlanService } from '../api/services/floorplan.service.js';
 import { PluginsService } from '../api/services/plugins.service.js';
@@ -733,12 +734,24 @@ export class SensorRegistry {
     const record = this.records.get(sensorId);
     requireOfCaller((access) => access.full || (!!record && readsSensor(access, record) && configuresSensor(access, record)));
     if (!record) throw new Error(`Sensor ${sensorId} not found`);
-    this.persistRecord(sensorId, (current) => (current.displayName = displayName));
+    const name = sensorNameSchema.parse(displayName);
+    this.persistRecord(sensorId, (current) => (current.displayName = name));
     this.syncDeviceStates([sensorId]);
   }
 
   public getDevice(deviceId: string): DBSensorDevice | undefined {
     return this.devices.get(deviceId);
+  }
+
+  public findByNativeId(pluginId: string, nativeId: string): DBSensor | undefined {
+    for (const record of this.records.values()) {
+      if (record.pluginInfo.id === pluginId && record.nativeId === nativeId) return record;
+    }
+    return undefined;
+  }
+
+  public findDevice(pluginId: string, nativeId: string): DBSensorDevice | undefined {
+    return Array.from(this.devices.values()).find((device) => device.pluginInfo?.id === pluginId && device.nativeId === nativeId);
   }
 
   public getDeviceMembers(deviceId: string): DBSensor[] {
@@ -887,13 +900,6 @@ export class SensorRegistry {
     }
   }
 
-  private findByNativeId(pluginId: string, nativeId: string): DBSensor | undefined {
-    for (const record of this.records.values()) {
-      if (record.pluginInfo.id === pluginId && record.nativeId === nativeId) return record;
-    }
-    return undefined;
-  }
-
   private applyMembership(record: DBSensor, membership: SensorMembership): (string | undefined)[] {
     if (record.boundCameraId) {
       this.logger.debug(`Sensor "${record.name}" belongs to its camera, the device it reports is ignored`);
@@ -907,7 +913,7 @@ export class SensorRegistry {
   }
 
   private resolveDevice(pluginInfo: DBSensor['pluginInfo'], info: DeviceInfo): DBSensorDevice {
-    const device = Array.from(this.devices.values()).find((candidate) => candidate.pluginInfo?.id === pluginInfo.id && candidate.nativeId === info.id);
+    const device = this.findDevice(pluginInfo.id, info.id);
     if (!device) {
       const now = Date.now();
       const created: DBSensorDevice = {

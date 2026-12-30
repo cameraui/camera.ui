@@ -81,6 +81,10 @@ export class SensorDiscoveryManager {
     await this.scan();
   }
 
+  public find(pluginId: string, sensorId: string): DiscoveredSensor | undefined {
+    return this.cache.get(pluginId)?.find((item) => item.id === sensorId);
+  }
+
   public async adopt(pluginId: string, sensor: DiscoveredSensor, roomId?: string | null): Promise<DBSensor> {
     const plugin = this.pluginsService.getPluginById(pluginId);
     if (!plugin || !this.isSensorDiscoveryPlugin(plugin) || !plugin.worker?.isRunning()) {
