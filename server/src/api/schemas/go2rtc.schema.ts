@@ -11,6 +11,7 @@ import {
   DEFAULT_GO2RTC_CONFIG_WEBRTC,
 } from '../../services/config/defaults.js';
 import { isCommandSource } from '../../utils/camera.js';
+import { partialWithoutDefaults } from './common.schema.js';
 
 export const logLevelGo2rtcSchema = zod.union([
   zod.literal('info'),
@@ -194,7 +195,7 @@ export const webtorrentSchema = zod
 
 export const patchGo2RtcSchema = zod
   .object({
-    log: logSchema.partial(),
+    log: partialWithoutDefaults(logSchema),
     api: apiSchema,
     rtsp: rtspSchema,
     srtp: srtpSchema,

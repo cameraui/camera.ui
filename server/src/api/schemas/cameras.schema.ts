@@ -3,6 +3,7 @@ import { BASE_AUDIO_LABELS } from '@camera.ui/sdk';
 import * as zod from 'zod';
 
 import { normalizeZones } from '../../camera/zones.js';
+import { partialWithoutDefaults } from './common.schema.js';
 import { validationError, validationText } from './validation.js';
 
 import type { CameraActivityMode, CameraAspectRatio, CameraPower, DetectionLabel, RecordingMode, VideoStreamingMode, ZoneLabel } from '@camera.ui/sdk';
@@ -729,19 +730,19 @@ export const patchCameraSchema = zod
     room: zod.string().trim().min(1).optional(),
     roomId: zod.string().trim().min(1).nullable().optional(),
     isCloud: zod.boolean().optional(),
-    snapshotSettings: snapshotSettingsSchema.partial().optional(),
+    snapshotSettings: partialWithoutDefaults(snapshotSettingsSchema).optional(),
     info: cameraInfoSchema.partial().optional(),
     sources: patchInputSchema.array().superRefine(refineSources).optional(),
     plugins: pluginInfo.array().optional(),
     assignments: assignmentsSchema.partial().optional(),
-    interfaceSettings: interfaceSettingsSchema.partial().optional(),
+    interfaceSettings: partialWithoutDefaults(interfaceSettingsSchema).optional(),
     zones: zoneConfigSchema.optional(),
-    detectionSettings: detectionSettingsSchema.partial().optional(),
-    ptzAutotrack: ptzAutotrackSettingsSchema.partial().optional(),
-    recordingSettings: recordingSettingsSchema.partial().optional(),
+    detectionSettings: partialWithoutDefaults(detectionSettingsSchema).optional(),
+    ptzAutotrack: partialWithoutDefaults(ptzAutotrackSettingsSchema).optional(),
+    recordingSettings: partialWithoutDefaults(recordingSettingsSchema).optional(),
     exportSettings: exportSettingsSchema.partial().refine(hasOnvifPort, ONVIF_PORT_REQUIRED).optional(),
-    notificationSettings: notificationSettingsSchema.partial().optional(),
-    frameWorkerSettings: frameWorkerSettingsSchema.partial().optional(),
+    notificationSettings: partialWithoutDefaults(notificationSettingsSchema).optional(),
+    frameWorkerSettings: partialWithoutDefaults(frameWorkerSettingsSchema).optional(),
   })
   .strict()
   .transform(({ sources, ...data }) => {

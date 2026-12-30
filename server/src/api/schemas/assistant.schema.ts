@@ -1,5 +1,6 @@
 import * as zod from 'zod';
 
+import { partialWithoutDefaults } from './common.schema.js';
 import { LANGUAGES } from './users.schema.js';
 import { validationError } from './validation.js';
 
@@ -116,7 +117,7 @@ export const createAssistantProfileSchema = zod
   })
   .strict();
 
-export const patchAssistantProfileSchema = createAssistantProfileSchema.partial().strict();
+export const patchAssistantProfileSchema = partialWithoutDefaults(createAssistantProfileSchema).strict();
 
 export const assistantProfileParamsSchema = zod.object({
   profileId: zod.string().min(1).max(128),
@@ -142,7 +143,7 @@ export const createAssistantScheduleSchema = zod
   })
   .strict();
 
-export const patchAssistantScheduleSchema = createAssistantScheduleSchema.partial().strict();
+export const patchAssistantScheduleSchema = partialWithoutDefaults(createAssistantScheduleSchema).strict();
 
 export const assistantScheduleParamsSchema = zod.object({
   scheduleId: zod.string().min(1).max(128),

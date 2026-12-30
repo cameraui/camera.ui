@@ -7,3 +7,8 @@ export const paginationQuerySchema = zod.object({
 });
 
 export type PaginationQueryInput = zod.output<typeof paginationQuerySchema>;
+
+export function partialWithoutDefaults<T extends zod.ZodRawShape, C extends zod.core.$ZodObjectConfig>(schema: zod.ZodObject<T, C>): ReturnType<typeof schema.partial> {
+  const shape = Object.fromEntries(Object.entries(schema.shape).map(([key, field]) => [key, field instanceof zod.ZodDefault ? field.unwrap() : field]));
+  return schema.extend(shape).partial() as unknown as ReturnType<typeof schema.partial>;
+}

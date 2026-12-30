@@ -1,6 +1,7 @@
 import * as zod from 'zod';
 
 import { uploadSchema } from '../utils/upload.js';
+import { partialWithoutDefaults } from './common.schema.js';
 
 export const ACCEPTED_BACKUP_TYPES = ['application/gzip', 'application/x-gzip', 'application/x-tar'];
 export const MAX_BACKUP_FILE_SIZE = 1024 * 1024 * 200;
@@ -36,7 +37,7 @@ export const backupSchedulerSettingsSchema = zod
   })
   .strict();
 
-export const patchBackupSchedulerSettingsSchema = backupSchedulerSettingsSchema.partial().strict();
+export const patchBackupSchedulerSettingsSchema = partialWithoutDefaults(backupSchedulerSettingsSchema).strict();
 
 export const scheduledBackupParamsSchema = zod
   .object({
