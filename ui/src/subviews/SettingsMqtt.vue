@@ -170,7 +170,10 @@
 
                   <div class="flex flex-col field-gap">
                     <label for="tlsKey" class="cui-label">{{ $t('mqtt.connection.client_key') }}</label>
-                    <Textarea v-model="mqttForm.tls.key" rows="3" auto-resize class="font-mono text-xs" />
+                    <Textarea v-model="tlsKeyInput" rows="3" auto-resize class="font-mono text-xs" :placeholder="tlsKeySet ? '••••••••' : ''" />
+                    <Message v-if="tlsKeySet" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
+                      $t('mqtt.connection.keep_key_hint')
+                    }}</Message>
                   </div>
                 </template>
 
@@ -250,14 +253,19 @@ const modeOptions: { label: string; value: DBMqttMode }[] = [
 
 const mqttForm = ref<MqttFormState | null>(null);
 const passwordInput = ref('');
+const tlsKeyInput = ref('');
 const liveStatus = ref<MqttStatus | null>(null);
 
 const passwordSet = computed(() => mqttInfo.value?.passwordSet ?? false);
+const tlsKeySet = computed(() => mqttInfo.value?.tlsKeySet ?? false);
 
 const status = computed(() => liveStatus.value ?? mqttInfo.value?.status ?? null);
 
 const dirty = computed(
-  () => !!mqttForm.value && !!mqttInfo.value && (!!passwordInput.value || !isEqual(buildPatch(mqttForm.value), buildPatch(mqttInfo.value.settings))),
+  () =>
+    !!mqttForm.value &&
+    !!mqttInfo.value &&
+    (!!passwordInput.value || !!tlsKeyInput.value.trim() || !isEqual(buildPatch(mqttForm.value), buildPatch(mqttInfo.value.settings))),
 );
 
 const statusSeverity = computed(() => {
@@ -325,7 +333,7 @@ function buildPatch(settings: MqttFormState): PatchMqttInput {
       rejectUnauthorized: form.tls.rejectUnauthorized,
       ca: form.tls.ca?.trim() ? form.tls.ca : null,
       cert: form.tls.cert?.trim() ? form.tls.cert : null,
-      key: form.tls.key?.trim() ? form.tls.key : null,
+      ...(tlsKeyInput.value.trim() && { key: tlsKeyInput.value }),
     },
     haDiscovery: {
       enabled: form.haDiscovery.enabled,
@@ -345,6 +353,7 @@ async function onSave(): Promise<void> {
   const saved = await patchMutation.mutateAsync(buildPatch(mqttForm.value));
   mqttForm.value = deepToRaw(saved.settings);
   passwordInput.value = '';
+  tlsKeyInput.value = '';
 }
 
 async function onTest(): Promise<void> {

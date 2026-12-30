@@ -20,6 +20,7 @@ export interface MqttTestResult {
 export interface MqttInfo {
   settings: MqttMaskedSettings;
   passwordSet: boolean;
+  tlsKeySet: boolean;
   status: MqttStatus;
 }
 

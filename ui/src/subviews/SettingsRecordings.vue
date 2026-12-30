@@ -15,7 +15,7 @@
         <span>{{ $t('nvr.storage.small_disk_hint') }}</span>
       </div>
 
-      <CuiRecordingAccount v-if="can('plugins:read')" />
+      <CuiRecordingAccount v-if="can('plugins:write')" />
 
       <CuiSchema
         v-if="pluginConfig"

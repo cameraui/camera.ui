@@ -3,6 +3,8 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { dropFromCameraList, referencesCamera, withCameraList } from '../../automations/detectionCameras.js';
 import { normalizeSwitchCaseHandles } from '../../automations/switchHandles.js';
 import { inject } from '../../container.js';
+import { maskSecrets } from '../../manager/pluginLogBursts.js';
+import { sourceOrigin } from '../../utils/credentials.js';
 
 import type { AutomationRun } from '../../automations/trace.js';
 import type { LoggerService } from '../../services/logger/index.js';
@@ -13,6 +15,7 @@ import type { CreateAutomationInput, ImportBlueprintInput, PatchAutomationInput 
 const RUN_PREFIX = 'run:';
 const CONTEXT_PREFIX = 'context:';
 const MAX_RUNS_PER_FLOW = 50;
+const SECRET_HEADER = /auth|cookie|token|secret|key|pass/i;
 
 export class AutomationsService {
   private dbs: Database;
@@ -268,6 +271,25 @@ export class AutomationsService {
       .onFlowDeleted(flowId)
       .catch((error: unknown) => this.logger.warn(`Failed to notify automation engine: ${error}`));
   }
+}
+
+export function withoutRequestSecrets({ type, data }: DBAutomationNode): DBAutomationNode['data'] {
+  if (type !== 'action-http') return data;
+  return {
+    ...data,
+    url: maskSecrets((data.url as string) ?? ''),
+    headers: withHeaderValues(data.headers, (name, value) => (SECRET_HEADER.test(name) ? '' : value)),
+    body: maskSecrets((data.body as string) ?? ''),
+  };
+}
+
+export function withoutRequestDetails({ type, data }: DBAutomationNode): DBAutomationNode['data'] {
+  if (type !== 'action-http') return data;
+  return { ...data, url: sourceOrigin((data.url as string) ?? ''), headers: withHeaderValues(data.headers, () => ''), body: '' };
+}
+
+function withHeaderValues(headers: unknown, shown: (name: string, value: string) => string): Record<string, string> {
+  return Object.fromEntries(Object.entries((headers as Record<string, string>) ?? {}).map(([name, value]) => [name, shown(name, value)]));
 }
 
 export function withoutTriggerSecrets(data: DBAutomationNode['data']): DBAutomationNode['data'] {

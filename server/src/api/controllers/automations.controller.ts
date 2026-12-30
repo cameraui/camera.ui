@@ -1,11 +1,11 @@
 import { getPluginMethodsForClient } from '../../automations/pluginMethodRegistry.js';
 import { inject } from '../../container.js';
 import { getAutomationBlueprint, getAutomationCatalog, invalidateAutomationRegistry } from '../../utils/automation-registry/index.js';
-import { AutomationsService, withoutTriggerSecrets } from '../services/automations.service.js';
+import { AutomationsService, withoutRequestDetails, withoutRequestSecrets, withoutTriggerSecrets } from '../services/automations.service.js';
 import { collectBulk } from '../utils/bulk.js';
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import type { DBAutomation } from '../database/types.js';
+import type { DBAutomation, DBAutomationNode } from '../database/types.js';
 import type {
   AuthLoginRequest,
   AutomationsBulkDeleteRequest,
@@ -22,13 +22,13 @@ import type {
   AutomationsStoreQueryRequest,
 } from '../types/index.js';
 
-function maskAutomation<T extends Pick<DBAutomation, 'nodes'>>(automation: T): T {
-  return { ...automation, nodes: automation.nodes.map((node) => ({ ...node, data: withoutTriggerSecrets(node.data) })) };
+function maskAutomation<T extends Pick<DBAutomation, 'nodes'>>(automation: T, masked: (node: DBAutomationNode) => DBAutomationNode['data']): T {
+  return { ...automation, nodes: automation.nodes.map((node) => ({ ...node, data: withoutTriggerSecrets(masked(node)) })) };
 }
 
 function shownAutomation({ locals: { access } }: FastifyRequest<AuthLoginRequest>, automation: DBAutomation): DBAutomation {
   if (access.can('automations:write')) return automation;
-  if (access.can('automations:read')) return maskAutomation(automation);
+  if (access.can('automations:read')) return maskAutomation(automation, withoutRequestDetails);
   const nodes = automation.nodes.filter((node) => node.type === 'trigger-manual').map((node) => ({ ...node, data: {} }));
   return { ...automation, nodes, edges: [] };
 }
@@ -133,7 +133,7 @@ export class AutomationsController {
         return reply.code(404).send({ statusCode: 404, message: 'Automation not found' });
       }
       // a blueprint gets shared, strip secrets for every role
-      return reply.code(200).send(maskAutomation(blueprint));
+      return reply.code(200).send(maskAutomation(blueprint, req.locals.access.can('automations:write') ? withoutRequestSecrets : withoutRequestDetails));
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
     }

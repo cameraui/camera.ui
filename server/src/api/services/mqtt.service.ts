@@ -19,8 +19,9 @@ export class MqttService {
     const broker = access.can('mqtt:write') ? settings.broker : { ...settings.broker, password: null };
 
     return {
-      settings: { ...settings, broker, password: null },
+      settings: { ...settings, broker, password: null, tls: { ...settings.tls, key: null } },
       passwordSet: !!settings.password,
+      tlsKeySet: !!settings.tls.key,
       status: this.mqttManager.getStatus(),
     };
   }
@@ -61,7 +62,7 @@ export class MqttService {
       ...rest,
       password: password === undefined ? current.password : password,
       broker: { ...current.broker, ...broker, tls: { ...current.broker.tls, ...broker?.tls } },
-      tls: { ...current.tls, ...tls },
+      tls: { ...current.tls, ...tls, ...(tls?.cert === null && { key: null }) },
       haDiscovery: { ...current.haDiscovery, ...haDiscovery },
     };
   }

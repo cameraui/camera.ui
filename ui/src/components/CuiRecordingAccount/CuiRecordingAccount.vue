@@ -13,7 +13,7 @@
               <p class="text-sm">{{ statusText }}</p>
               <p class="text-xs text-muted-color mt-1">{{ $t('nvr.license.description') }}</p>
             </div>
-            <CuiPluginOAuthButton v-if="can('plugins:write')" :plugin-name="NVR_PLUGIN_NAME" class="flex-shrink-0" data-cui-usable />
+            <CuiPluginOAuthButton :plugin-name="NVR_PLUGIN_NAME" class="flex-shrink-0" data-cui-usable />
           </div>
           <div v-if="planLinkVisible" class="flex justify-end mt-4">
             <Button severity="secondary" class="cui-button-medium" :label="$t('nvr.license.manage_plan')" data-cui-usable @click="$router.absUrl(PLAN_URL)">

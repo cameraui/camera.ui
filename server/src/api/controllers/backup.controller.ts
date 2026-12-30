@@ -91,12 +91,13 @@ export class BackupController {
     }
   }
 
-  public async getJob(_req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
+  public async getJob(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
     const job = this.service.currentJob();
     if (!job) {
       return reply.code(404).send({ statusCode: 404, message: 'No backup job' });
     }
-    return reply.code(200).send(job);
+    const { download, ...shown } = job;
+    return reply.code(200).send(req.locals.access.can('backup:write') ? job : shown);
   }
 
   public async getKey(_req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
