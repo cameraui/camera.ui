@@ -8,6 +8,7 @@ import type { Access } from './access.js';
 const NETWORK_SOURCE = /^(?:rtsps?|rtspx|rtmps?|https?|httpx|onvif):\/\/(?:[^/?#\s\\]*@)?([\d.]+|\[[\da-f:.]+\])(?::\d+)?(?:[/?#]|$)/i;
 const PLUGIN_SOURCE = /^cui:\/\/127\.0\.0\.1:\d+\/api\/cameras\/streams\/([^/?#]+)\//;
 const THIS_MACHINE = ['127.0.0.0/8', '0.0.0.0/8', '::1', '::'];
+const SOURCE_OPTION = /^(?:(?:gop|noAudio|noVideo|noBackchannel|backchannel|timeout|handshake_timeout|media|keepalive|keyframe|header)(?:=.*)?|transport=(?:tcp|udp))?$/;
 
 // go2rtc trusts callers on the same machine and starts programs for some sources: either
 // one could show a hidden camera or read files
@@ -21,6 +22,11 @@ export function sourceRefusal(access: Access, urls: string[], ownCameraId?: stri
     } else if (pluginCameraId !== ownCameraId && !access.can('live:read', pluginCameraId)) {
       return 'This source belongs to another camera';
     }
+    const unknown = url
+      .split('#')
+      .slice(1)
+      .find((option) => !SOURCE_OPTION.test(option));
+    if (unknown !== undefined) return `The option #${unknown} is not available`;
   }
   return undefined;
 }
