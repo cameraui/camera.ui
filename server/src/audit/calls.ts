@@ -17,12 +17,15 @@ export interface CallOrigin {
   access: Access;
 }
 
-type Call = Pick<AuditRecord, 'action' | 'targets' | 'fields'> & { right: AccessRight; cameraIds?: string[]; allowed?: (access: Access) => boolean };
+type Call = Pick<AuditRecord, 'action' | 'targets' | 'fields' | 'unread'> & { right: AccessRight; cameraIds?: string[]; allowed?: (access: Access) => boolean };
 type Reader = (args: unknown[], ...ids: string[]) => Call | undefined;
 
 const PLUGIN_METHOD = /^rpc\.plugin\.([^.]+)\.child\.rpc\.([^.]+)$/;
 const MAX_DEPTH = 4;
 const SESSION_CALLS = ['__pullIterator', '__pullCallback', '__callback'];
+const CAMERA_FIELD = /^cameras?(?:Ids?)?$/i;
+const FRAME_MAGIC = Buffer.from('CUIB');
+const FRAME_HEAD = 8;
 
 const unpackr = new Unpackr({ useRecords: false, bundleStrings: false, int64AsType: 'number' });
 
@@ -51,14 +54,15 @@ export function changesSomething(subject: string): boolean {
   return CALLS.some(([pattern]) => pattern.test(subject));
 }
 
-export function recordCall(subject: string, payload: Buffer | undefined, origin: CallOrigin): void {
+export function recordCall(subject: string, payload: Buffer, origin: CallOrigin): void {
   const args = argsOf(payload);
   for (const [pattern, reader] of CALLS) {
     const match = pattern.exec(subject);
-    const call = match && reader(args, ...match.slice(1));
+    const call = match && reader(args ?? [], ...match.slice(1));
     if (!call) continue;
 
     const { cameraIds = [], allowed = () => true, ...record } = call;
+    if (!args) record.unread = true;
     recordAction(origin, record, cameraIds, publishedAs(origin.access, subject) !== undefined && allowed(origin.access));
     return;
   }
@@ -82,25 +86,31 @@ function pluginCall(args: unknown[], pluginId: string, method: string): Call | u
   const need = writingMethod(pluginId, method);
   if (!need) return undefined;
   const fields = (need.logArgs ?? []).flatMap((name, position) => (name && args[position] != null ? [argument(name, args[position])] : []));
-  const cameraIds = need.cameraArg === undefined ? camerasIn(args) : [args[need.cameraArg]].filter((id) => typeof id === 'string');
+  const cameraId = need.cameraArg === undefined ? undefined : args[need.cameraArg];
+  // what the method does not declare it does not read either
+  const cameras = need.cameraArg === undefined ? camerasIn(args.slice(0, need.logArgs?.length)) : [cameraId].filter((id) => id !== undefined);
+  const cameraIds = cameras.filter((id) => typeof id === 'string');
   return {
     right: need.right,
     action: `plugin.${method}`,
     targets: [named('plugin', pluginId)],
     ...(fields.length && { fields }),
+    ...(cameraIds.length < cameras.length && { unread: true }),
     cameraIds,
-    allowed: (access) => cameraIds.every((id) => access.can(need.right, id)),
+    // a method that filters decides on its own what it leaves out
+    allowed: (access) => typeof cameraId !== 'string' || access.can(need.right, cameraId),
   };
 }
 
-function camerasIn(args: unknown[]): string[] {
+function camerasIn(args: unknown[]): unknown[] {
   const known = new Set(inject('dbs').camerasDB.getKeys());
-  const found = new Set<string>();
+  const found = new Set<unknown>();
   const read = (value: unknown, depth: number): void => {
-    if (typeof value === 'string') {
-      if (known.has(value)) found.add(value);
-    } else if (typeof value === 'object' && value && depth < MAX_DEPTH && !ArrayBuffer.isView(value)) {
-      for (const entry of Object.values(value)) read(entry, depth + 1);
+    if (typeof value !== 'object' || !value || depth === MAX_DEPTH || ArrayBuffer.isView(value)) return;
+    for (const [name, entry] of Object.entries(value)) {
+      const ids = CAMERA_FIELD.test(name) && entry != null ? [entry].flat() : [];
+      for (const id of ids) if (typeof id !== 'string' || known.has(id)) found.add(id);
+      read(entry, depth + 1);
     }
   };
   read(args, 0);
@@ -120,6 +130,7 @@ function sensorValue([property, value]: unknown[], sensorId: string): Call | und
 }
 
 function sensorName([sensorId]: unknown[]): Call | undefined {
+  if (sensorId === undefined) return { right: 'sensors:write', action: 'sensor.rename' };
   const sensor = typeof sensorId === 'string' ? inject('sensorRegistry').getRecord(sensorId) : undefined;
   if (!sensor) return undefined;
   return {
@@ -146,15 +157,27 @@ function writingMethod(pluginId: string, method: string) {
   return need?.right.endsWith(':write') ? need : undefined;
 }
 
-function argsOf(payload: Buffer | undefined): unknown[] {
+function argsOf(payload: Buffer): unknown[] | undefined {
   let params: unknown;
   try {
-    params = payload && (unpackr.unpack(payload) as { params?: unknown }).params;
+    const message = unpackr.unpack(envelopeOf(payload)) as { params?: unknown };
+    if (!('params' in message)) return undefined;
+    ({ params } = message);
   } catch {
-    // a message in parts, only the call itself is known
+    return undefined;
   }
 
-  const setup = (Array.isArray(params) ? params[0] : params) as Record<string, unknown> | null | undefined;
-  if (typeof setup === 'object' && setup && Array.isArray(setup.args) && SESSION_CALLS.some((name) => name in setup)) return setup.args;
-  return Array.isArray(params) ? params : [];
+  const setup = Array.isArray(params) ? params[0] : params;
+  const session = typeof setup === 'object' && setup ? sessionOf(setup, !Array.isArray(params)) : undefined;
+  if (session !== undefined) return session === true && Array.isArray(setup.args) ? setup.args : undefined;
+  return Array.isArray(params) ? params : params == null ? [] : [params];
+}
+
+function sessionOf(setup: Record<string, unknown>, streams: boolean): unknown {
+  return [...SESSION_CALLS, ...(streams ? ['__stream'] : [])].map((name) => setup[name]).find((marker) => marker !== undefined);
+}
+
+function envelopeOf(payload: Buffer): Buffer {
+  if (payload.length < FRAME_HEAD || !payload.subarray(0, FRAME_MAGIC.length).equals(FRAME_MAGIC)) return payload;
+  return payload.subarray(FRAME_HEAD, FRAME_HEAD + payload.readUInt32LE(FRAME_MAGIC.length));
 }

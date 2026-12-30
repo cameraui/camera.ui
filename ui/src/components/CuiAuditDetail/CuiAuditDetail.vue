@@ -25,6 +25,8 @@
         </div>
       </dl>
 
+      <p v-if="entry.unread" class="mt-2 text-xs text-muted">{{ $t('audit.detail.unread') }}</p>
+
       <div v-if="filters.length" class="mt-2 flex flex-wrap gap-2">
         <Button v-for="{ label, filter } in filters" :key="label" severity="secondary" class="cui-button-small" :label="label" @click="emit('filter', filter)" />
       </div>

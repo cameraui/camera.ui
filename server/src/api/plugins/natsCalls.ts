@@ -1,17 +1,20 @@
 const CRLF_SIZE = 2;
 const MAX_CONTROL_LINE = 16384;
 const MAX_PAYLOAD = 64 * 1024;
+const LATER_PART = /^x-chunk-index:[ \t]*0*[1-9]\d*[ \t]*$/im;
+const PART = /^x-chunk-index:/gim;
 
 interface PendingCall {
   subject: string;
   headerSize: number;
   size: number;
+  rest: number;
 }
 
 export interface NatsCallsHooks {
   watches: (subject: string) => boolean;
-  // without a payload when it is too big to look into
-  called: (subject: string, payload?: Buffer) => void;
+  // a big payload only with its beginning
+  called: (subject: string, payload: Buffer) => void;
 }
 
 export class NatsCalls {
@@ -28,11 +31,12 @@ export class NatsCalls {
       if (this.skipped > 0) {
         this.skipped -= this.take(Math.min(this.skipped, this.buffer.length)).length;
       } else if (this.pending) {
-        const { subject, headerSize, size } = this.pending;
+        const { subject, headerSize, size, rest } = this.pending;
         if (this.buffer.length < size) return;
         this.pending = undefined;
-        this.skipped = CRLF_SIZE;
-        this.hooks.called(subject, this.take(size).subarray(headerSize));
+        this.skipped = rest + CRLF_SIZE;
+        const message = this.take(size);
+        if (!continues(message.subarray(0, headerSize))) this.hooks.called(subject, message.subarray(headerSize));
       } else {
         const end = this.buffer.indexOf(0x0a);
         if (end === -1) {
@@ -60,12 +64,11 @@ export class NatsCalls {
 
     if (!this.hooks.watches(subject)) {
       this.skipped = size + CRLF_SIZE;
-    } else if (size > MAX_PAYLOAD) {
-      this.skipped = size + CRLF_SIZE;
-      this.hooks.called(subject);
-    } else {
-      this.pending = { subject, headerSize, size };
+      return;
     }
+    if (headerSize > MAX_PAYLOAD) throw new Error('malformed publish');
+    const read = Math.min(size, headerSize + MAX_PAYLOAD);
+    this.pending = { subject, headerSize, size: read, rest: size - read };
   }
 
   private take(size: number): Buffer {
@@ -73,4 +76,9 @@ export class NatsCalls {
     this.buffer = this.buffer.subarray(size);
     return taken;
   }
+}
+
+function continues(headers: Buffer): boolean {
+  const text = headers.toString('latin1');
+  return LATER_PART.test(text) && text.match(PART)!.length === 1;
 }

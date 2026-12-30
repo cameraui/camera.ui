@@ -28,6 +28,7 @@ export interface AuditEntry {
   cameras?: AuditNamed[];
   targets?: AuditTarget[];
   fields?: string[];
+  unread?: boolean;
   change?: { before?: unknown; after?: unknown };
   result?: AuditResult;
 }
