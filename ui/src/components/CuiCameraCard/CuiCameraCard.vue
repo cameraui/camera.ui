@@ -263,7 +263,7 @@
             ref="arBoxRef"
             :state="zoomState"
             data-native-pip-keep
-            :disabled="ownZoom || (expandableCard && !isExpanded) || !isHoveredZoom || liveResting || gridSearchActive || pictureBlocked"
+            :disabled="s4ControlOpen || ownZoom || (expandableCard && !isExpanded) || !isHoveredZoom || liveResting || gridSearchActive || pictureBlocked"
             :enable-control-button="false"
             :dbl-click-enabled="false"
             :min-zoom="1"
@@ -500,6 +500,15 @@
                 <div class="flex-1" />
 
                 <div class="flex items-center gap-0.5 pointer-events-auto">
+                  <CuiS4Controls
+                    :camera="camera"
+                    :active="streamFinishedLoading && !nvrPlaybackVisible && !pictureBlocked && !liveResting && !gridSearchActive && zoomValue <= 1"
+                    :video-box="videoBoxRef"
+                    :width="cameraStream.nativeWidth.value"
+                    :height="cameraStream.nativeHeight.value"
+                    :compact="playerContainer.width.value < 520"
+                    @hold="s4ControlOpen = $event"
+                  />
                   <Button
                     v-if="canFind && controlBarLayout.search.inline"
                     v-tooltip.top="{ value: $t('search.picture.find_object') }"
@@ -1002,6 +1011,7 @@ import type { DBCamera } from '@shared/types';
 import type { CardPassThroughOptions, Popover } from 'openvue';
 import type { CSSProperties, WatchHandle } from 'vue';
 import type { ZoomableEvent } from 'vue-zoomable';
+import CuiS4Controls from './CuiS4Controls.vue';
 import type { ControlBarItem, CuiCameraCardEmits, CuiCameraCardModels, CuiCameraCardProps } from './types.js';
 
 const ShareForm = asyncComponent(() => import('@/components/CuiDialog/templates/ShareForm/ShareForm.vue'));
@@ -1156,11 +1166,12 @@ const muted = ref(true);
 const timelineScrolling = ref(false);
 const embeddedTimelineStart = ref<number>();
 const bboxEnabled = ref(false);
+const s4ControlOpen = ref(false);
 const controlBarPopoverOpen = ref(false);
 const morePopoverOpen = ref(false);
 
 const controls = useControlsVisibility(() => (control.value ? playerContainerRef.value : null), {
-  held: () => controlBarPopoverOpen.value || morePopoverOpen.value,
+  held: () => controlBarPopoverOpen.value || morePopoverOpen.value || s4ControlOpen.value,
 });
 
 let panAtPointerDown = { x: 0, y: 0 };
@@ -1531,7 +1542,7 @@ const zoomHidesControls = computed(() => cameraStream.isFullscreen.value && zoom
 const controlPossible = computed(
   () => control.value && !liveResting.value && !pictureBlocked.value && playerContainer.width.value >= 150 && !gridSearchActive.value && !zoomHidesControls.value,
 );
-const showControl = computed(() => controlPossible.value && (hovered.value || controlBarPopoverOpen.value || morePopoverOpen.value));
+const showControl = computed(() => controlPossible.value && (hovered.value || controlBarPopoverOpen.value || morePopoverOpen.value || s4ControlOpen.value));
 const showPlayPauseIcon = computed(() => {
   if (nvrMode.value === 'play') return true;
   if (nvrMode.value !== 'idle') return false;
@@ -1541,7 +1552,14 @@ const showPtz = computed(() => ptzState.value && isFullPlayer.value && hasPtz.va
 const besideBackButton = computed(() => backButton.value && !cameraStream.isFullscreen.value);
 const pictureSwipeable = computed(
   () =>
-    zoomValue.value <= 1 && !resizableInteracting.value && !pipActive.value && !findArmed.value && !showPtz.value && !shortcutsEditMode.value && !gridSearchActive.value,
+    zoomValue.value <= 1 &&
+    !s4ControlOpen.value &&
+    !resizableInteracting.value &&
+    !pipActive.value &&
+    !findArmed.value &&
+    !showPtz.value &&
+    !shortcutsEditMode.value &&
+    !gridSearchActive.value,
 );
 const swipeBackEnabled = computed(() => (backButton.value || swipeCloses.value) && pictureSwipeable.value && !cameraStream.isFullscreen.value && !timelineState.value);
 const fullscreenOverlay = computed(() => (cameraStream.isFullscreen.value ? playerContainerRef.value?.parentElement : undefined));
@@ -1780,7 +1798,16 @@ const controlBarOptional = computed<ControlBarItem[]>(() => {
 const controlBarInline = computed(() => {
   if (!isFullPlayer.value && !cameraStream.isFullscreen.value) return 0;
   const fixed = [controlPlayPauseButton.value, controlFsButton.value, showOpenCameraButton.value].filter(Boolean).length;
-  const slots = Math.floor((playerContainer.width.value - CONTROL_BAR_INSET) / CONTROL_BAR_SLOT) - fixed;
+  const s4Slots =
+    /^T8172[A-Za-z0-9]+$/.test(camera.value?.nativeId ?? '') &&
+    !nvrPlaybackVisible.value &&
+    cameraStream.nativeHeight.value > 0 &&
+    Math.abs(cameraStream.nativeWidth.value / cameraStream.nativeHeight.value - 8 / 9) < 0.045
+      ? playerContainer.width.value < 520
+        ? 1
+        : 4
+      : 0;
+  const slots = Math.floor((playerContainer.width.value - CONTROL_BAR_INSET) / CONTROL_BAR_SLOT) - fixed - s4Slots;
   const optional = controlBarOptional.value.length;
   const menuSlot = showFullscreenMenu.value ? 1 : 0;
   return optional + menuSlot <= slots ? optional : Math.max(0, slots - 1);

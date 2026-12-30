@@ -377,6 +377,7 @@ declare module 'vue' {
     CuiRockerSwitch: typeof import('./../components/CuiSensorTile/switch/CuiRockerSwitch.vue')['default']
     CuiRoomSelect: typeof import('./../components/CuiRoomSelect/CuiRoomSelect.vue')['default']
     CuiRouterLoading: typeof import('./../components/CuiRouterLoading/CuiRouterLoading.vue')['default']
+    CuiS4Controls: typeof import('./../components/CuiCameraCard/CuiS4Controls.vue')['default']
     CuiSchema: typeof import('./../components/CuiSchema/CuiSchema.vue')['default']
     CuiSchemaField: typeof import('./../components/CuiSchemaField/CuiSchemaField.vue')['default']
     CuiScreen: typeof import('./../components/CuiScreen/CuiScreen.vue')['default']
