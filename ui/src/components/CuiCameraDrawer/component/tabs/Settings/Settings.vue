@@ -22,7 +22,12 @@
 
           <Field v-slot="{ errors }" :model-value="cameraForm.roomId" name="roomId" as="div" class="flex flex-col field-gap">
             <label for="room" class="cui-label">{{ $t('common.noun.room') }}</label>
-            <CuiRoomSelect :model-value="cameraForm.roomId" :invalid="errors.length > 0" @update:model-value="(value) => (cameraForm.roomId = value)" />
+            <CuiRoomSelect
+              :model-value="cameraForm.roomId"
+              :disabled="!can('rooms:write', camera._id)"
+              :invalid="errors.length > 0"
+              @update:model-value="(value) => (cameraForm.roomId = value)"
+            />
             <Message v-if="!errors.length" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('cameras.room.assign_hint') }}</Message>
           </Field>
 
@@ -69,6 +74,7 @@
                 >
                   <ToggleSwitch
                     :model-value="cameraForm.privacy?.enabled"
+                    :disabled="!canPrivacy"
                     v-bind="field"
                     :invalid="errors.length > 0"
                     :loading="isLoading"
@@ -94,6 +100,7 @@
               >
                 <ToggleSwitch
                   :model-value="cameraForm.privacy?.pauseRecording"
+                  :disabled="!canPrivacy"
                   v-bind="field"
                   :invalid="errors.length > 0"
                   :loading="isLoading"
@@ -113,6 +120,7 @@
                 option-label="label"
                 option-value="value"
                 :placeholder="privacyEndPlaceholder"
+                :disabled="!canPrivacy"
                 :loading="isLoading"
                 @value-change="setPrivacyEnd"
               />
@@ -120,7 +128,17 @@
             <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('camera_settings.privacy.end_hint') }}</Message>
           </div>
 
-          <Button severity="danger" outlined fluid :loading="isLoading" class="cui-button-medium" :label="$t('common.action.remove')" @click="deleteCamera()" />
+          <Button
+            v-if="can('cameras:write', camera._id)"
+            severity="danger"
+            outlined
+            fluid
+            :loading="isLoading"
+            class="cui-button-medium"
+            :label="$t('common.action.remove')"
+            data-cui-usable
+            @click="deleteCamera()"
+          />
         </div>
       </AccordionContent>
     </AccordionPanel>
@@ -2094,6 +2112,7 @@ const zoneListRef = useTemplateRef('zoneListRef');
 
 const zoneMenu = useEntryMenu(zoneListRef, { selector: '[data-zone-entry]', items: zoneMenuItems });
 
+const canPrivacy = computed(() => can('privacy:write', camera.value._id));
 const snoozeHint = computed(() =>
   pausedUntilHint(cameraForm.value.detectionSettings?.snooze ? cameraForm.value.detectionSettings.snoozeUntil : undefined, t('camera_settings.general.snooze_hint')),
 );
@@ -2261,7 +2280,7 @@ const visibleSensorTriggerKeys = computed(() => (cameraForm.value.detectionSetti
 
 const isLoading = computed(() => parentLoading.value || removeLoading.value);
 
-const rtspAddresses = computed(() => streamAddresses('rtsp', settings.value?.streaming.rtsp.port));
+const rtspAddresses = computed(() => streamAddresses('rtsp', settings.value?.streaming?.rtsp.port));
 
 const onvifAddresses = computed(() => {
   const { onvif, onvifPort } = cameraForm.value.exportSettings;
@@ -2269,7 +2288,7 @@ const onvifAddresses = computed(() => {
 });
 
 const rtmpAddresses = computed(() =>
-  cameraForm.value.exportSettings.rtmp && settings.value?.streaming.rtmp.enabled ? streamAddresses('rtmp', settings.value.streaming.rtmp.port) : [],
+  cameraForm.value.exportSettings.rtmp && settings.value?.streaming?.rtmp.enabled ? streamAddresses('rtmp', settings.value.streaming.rtmp.port) : [],
 );
 
 function streamAddresses(protocol: 'rtsp' | 'rtmp', port: number | null | undefined): StreamAddress[] {

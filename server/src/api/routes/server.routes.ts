@@ -1,5 +1,6 @@
 import { ServerController } from '../controllers/server.controller.js';
-import { onlyAdminCanDoThisAction, onlyMasterCanDoThisAction } from '../middlewares/authPermission.middleware.js';
+import { needs } from '../middlewares/access.middleware.js';
+import { onlyMasterCanDoThisAction } from '../middlewares/authPermission.middleware.js';
 import { validJWTNeeded } from '../middlewares/authValidation.middleware.js';
 import {
   diagnosticsQuerySchema,
@@ -20,7 +21,7 @@ export const ServerRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('system:read')],
     handler: serverController.getServerInfo.bind(serverController),
     schema: {
       tags: ['Server'],
@@ -31,7 +32,7 @@ export const ServerRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'PATCH',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('system:write')],
     handler: serverController.patchServerInfo.bind(serverController),
     schema: {
       tags: ['Server'],
@@ -43,7 +44,7 @@ export const ServerRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/language',
     method: 'PUT',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('system:write')],
     handler: serverController.setLanguage.bind(serverController),
     schema: {
       tags: ['Server'],
@@ -66,7 +67,7 @@ export const ServerRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/unit-system',
     method: 'PUT',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('system:write')],
     handler: serverController.setUnitSystem.bind(serverController),
     schema: {
       tags: ['Server'],
@@ -78,7 +79,7 @@ export const ServerRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/location',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('system:read')],
     handler: serverController.getLocation.bind(serverController),
     schema: {
       tags: ['Server'],
@@ -89,7 +90,7 @@ export const ServerRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/location',
     method: 'PUT',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('system:write')],
     handler: serverController.setLocation.bind(serverController),
     schema: {
       tags: ['Server'],
@@ -101,7 +102,7 @@ export const ServerRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/certificate',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('system:read')],
     handler: serverController.getCertificate.bind(serverController),
     schema: {
       tags: ['Server'],
@@ -112,7 +113,7 @@ export const ServerRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/certificate',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction, onlyMasterCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('system:write'), onlyMasterCanDoThisAction],
     handler: serverController.uploadCertificate.bind(serverController),
     config: {
       multipartOptions: { limits: { fileSize: 512 * 1024, files: 3 } },
@@ -126,7 +127,7 @@ export const ServerRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/certificate',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction, onlyMasterCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('system:write'), onlyMasterCanDoThisAction],
     handler: serverController.removeCertificate.bind(serverController),
     schema: {
       tags: ['Server'],
@@ -149,7 +150,7 @@ export const ServerRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/version',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('updates:read')],
     handler: serverController.checkVersion.bind(serverController),
     schema: {
       tags: ['Server'],
@@ -160,7 +161,7 @@ export const ServerRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/changelog',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('updates:read')],
     handler: serverController.getServerChangelog.bind(serverController),
     schema: {
       tags: ['Server'],
@@ -172,7 +173,7 @@ export const ServerRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/update',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('updates:write')],
     handler: serverController.updateServer.bind(serverController),
     schema: {
       tags: ['Server'],
@@ -185,7 +186,7 @@ export const ServerRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/diagnostics',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('system:write')],
     handler: serverController.startDiagnostics.bind(serverController),
     schema: {
       tags: ['Server'],
@@ -197,7 +198,7 @@ export const ServerRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/diagnostics',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('system:write')],
     handler: serverController.getDiagnostics.bind(serverController),
     schema: {
       tags: ['Server'],
@@ -209,7 +210,7 @@ export const ServerRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/log/download',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('logs:read')],
     handler: serverController.downloadLog.bind(serverController),
     schema: {
       tags: ['Server'],
@@ -220,7 +221,7 @@ export const ServerRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/log',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('logs:write')],
     handler: serverController.clearLog.bind(serverController),
     schema: {
       tags: ['Server'],
@@ -231,7 +232,7 @@ export const ServerRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/cert',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('system:read')],
     handler: serverController.downloadCert.bind(serverController),
     schema: {
       tags: ['Server'],
@@ -242,7 +243,7 @@ export const ServerRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/restart',
     method: 'PUT',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('system:write')],
     handler: serverController.restart.bind(serverController),
     schema: {
       tags: ['Server'],
@@ -264,7 +265,7 @@ export const ServerRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/restart/go2rtc',
     method: 'PUT',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('streaming:write')],
     handler: serverController.restartGo2rtc.bind(serverController),
     schema: {
       tags: ['Server'],
@@ -275,7 +276,7 @@ export const ServerRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/go2rtc',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('streaming:write')],
     handler: serverController.go2rtcInfo.bind(serverController),
     schema: {
       tags: ['Server'],
@@ -286,7 +287,7 @@ export const ServerRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/nats',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('system:write')],
     handler: serverController.natsInfo.bind(serverController),
     schema: {
       tags: ['Server'],

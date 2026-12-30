@@ -5,13 +5,13 @@ import { ConfigQuery } from '@/api/routes/config.js';
 import { deepToRaw } from '@/common/utils.js';
 
 import type { InterfaceKey } from '@camera.ui/locales/interface';
-import type { SettingsPatchInput, SettingsUpdate, SettingsView } from '@shared/types';
+import type { SettingsPatchInput, SettingsSections, SettingsUpdate } from '@shared/types';
 import type { Ref } from 'vue';
 
-type Group = 'server' | 'logging' | 'proxy' | 'streaming';
+type Group = keyof SettingsSections;
 type Values = Record<string, unknown>;
 
-export function useSettingsForm<G extends Group, Card extends string>(group: G, cards: Record<Card, (keyof SettingsView[G] & string)[]>) {
+export function useSettingsForm<G extends Group, Card extends string>(group: G, cards: Record<Card, (keyof SettingsSections[G] & string)[]>) {
   const configQuery = new ConfigQuery();
 
   const { t } = useI18n();
@@ -19,7 +19,7 @@ export function useSettingsForm<G extends Group, Card extends string>(group: G, 
   const { data: settings } = configQuery.getSettingsQuery();
   const { mutateAsync: patchSettings, isPending: pending } = configQuery.patchSettingsMutation();
 
-  const form = ref(null) as Ref<SettingsView[G] | null>;
+  const form = ref(null) as Ref<SettingsSections[G] | null>;
   const errors = ref<Record<string, string>>({});
   const saving = ref(null) as Ref<Card | null>;
 
@@ -27,10 +27,11 @@ export function useSettingsForm<G extends Group, Card extends string>(group: G, 
     () => Object.fromEntries((Object.keys(cards) as Card[]).map((card) => [card, Object.keys(changesOf(card)).length > 0])) as Record<Card, boolean>,
   );
 
-  function changesOf(card: Card): Partial<SettingsView[G]> {
-    if (!form.value || !settings.value) return {};
-    const changes = changedValues(form.value, settings.value[group]);
-    return pick(changes, cards[card]) as Partial<SettingsView[G]>;
+  function changesOf(card: Card): Partial<SettingsSections[G]> {
+    const saved = settings.value?.[group];
+    if (!form.value || !saved) return {};
+    const changes = changedValues(form.value, saved);
+    return pick(changes, cards[card]) as Partial<SettingsSections[G]>;
   }
 
   function lockedBy(field: string): string | undefined {
@@ -68,7 +69,7 @@ export function useSettingsForm<G extends Group, Card extends string>(group: G, 
     (saved, previous) => {
       if (!saved) return;
       if (!form.value || !previous) {
-        form.value = deepToRaw(saved as Values) as SettingsView[G];
+        form.value = deepToRaw(saved as Values) as SettingsSections[G];
         return;
       }
       // a save from elsewhere, the YAML editor for one, reaches the cards nobody is editing

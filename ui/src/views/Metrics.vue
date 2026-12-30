@@ -12,7 +12,7 @@
       <TabList class="mb-4">
         <Tab value="overview" class="text-sm">{{ $t('common.section.overview') }}</Tab>
         <Tab value="cameras" class="text-sm">{{ $t('common.noun.cameras') }}</Tab>
-        <Tab value="storage" class="text-sm">{{ $t('common.field.storage') }}</Tab>
+        <Tab v-if="can('recording_settings:read')" value="storage" class="text-sm">{{ $t('common.field.storage') }}</Tab>
       </TabList>
 
       <TabPanels class="cui-tab-slide !p-0 !bg-transparent">
@@ -143,7 +143,7 @@
                     </Button>
                   </div>
 
-                  <div class="flex items-end gap-2">
+                  <div v-if="can('system:write')" class="flex items-end gap-2">
                     <Button
                       v-tooltip.top="{ value: $t('common.action.reset'), disabled: !xsBreakpoint }"
                       severity="secondary"
@@ -493,7 +493,7 @@ const storageTableRef = useTemplateRef('storageTableRef');
 const storageBar = useTemplateRef('storageBar');
 const route = useRoute();
 const router = useRouter();
-const shownTab = ref(typeof route.query.tab === 'string' && METRICS_TABS.includes(route.query.tab) ? route.query.tab : 'overview');
+const shownTab = ref(METRICS_TABS.find((tab) => tab === route.query.tab && (tab !== 'storage' || can('recording_settings:read'))) ?? 'overview');
 // the poll reads shownTab as soon as it starts
 const {
   stats,
@@ -680,7 +680,7 @@ const headers = computed<(type: 'system' | 'core' | 'frameworker' | 'plugins') =
           return false;
         },
         disabled(item: ProcessInfo) {
-          return item.name === 'nats';
+          return !canRestart(item);
         },
         action(item: ProcessInfo) {
           if (item.type === 'core') {
@@ -705,6 +705,8 @@ const headers = computed<(type: 'system' | 'core' | 'frameworker' | 'plugins') =
     return headersObj;
   };
 });
+
+const cameraIds = computed(() => new Map((camerasData.value?.result ?? []).map(({ _id, name }) => [name, _id])));
 
 const analysisItems = computed(() => frameworkerItems.value);
 
@@ -1239,6 +1241,13 @@ function processPath(kind: ProcessHistoryKind, name: string): string | undefined
   if (kind === 'plugins') return `/plugins/${name}`;
   if (kind === 'frameworker') return cameraPath(name);
   return undefined;
+}
+
+function canRestart({ type, name }: ProcessInfo): boolean {
+  if (type === 'plugin') return can('plugins:write');
+  if (type === 'frameworker') return can('settings:write', cameraIds.value.get(name));
+  if (name === 'camera.ui') return can('system:write');
+  return name === 'go2rtc' && can('streaming:write');
 }
 
 function historyMenu(kind: ProcessHistoryKind, item: ProcessInfo): MenuItem[] {

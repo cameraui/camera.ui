@@ -196,7 +196,7 @@ export class UsersQuery {
     return useMutation({
       mutationFn: createUserFn,
       onSuccess: async () => {
-        await this._queryClient.refetchQueries({ queryKey: ['usersList'] });
+        await this.refreshLists();
         this.toast.add({ severity: 'success', detail: this.t('account.user.added'), life: 3000 });
       },
     });
@@ -211,12 +211,15 @@ export class UsersQuery {
   }
 
   public getUsersQuery(pagination: PaginationQuery | Ref<PaginationQuery> | ComputedRef<PaginationQuery>) {
-    return useQueryEnhanced({
-      queryKey: ['usersList', pagination],
-      queryFn: ({ signal }) => getUsersFn({ parameter: unref(pagination), signal }),
-      placeholderData: (previousData: any) => previousData,
-      enabled: () => this.queryActivator.value.some((query) => query.name === 'getUsersQuery' && query.enabled),
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['usersList', pagination],
+        queryFn: ({ signal }) => getUsersFn({ parameter: unref(pagination), signal }),
+        placeholderData: (previousData: any) => previousData,
+        enabled: () => this.queryActivator.value.some((query) => query.name === 'getUsersQuery' && query.enabled),
+      },
+      'users:read',
+    );
   }
 
   public patchUserQuery() {
@@ -225,7 +228,7 @@ export class UsersQuery {
         await patchUserFn({ username, userData });
       },
       onSuccess: async (_data, variables) => {
-        await this._queryClient.refetchQueries({ queryKey: ['users', variables.username] });
+        await Promise.all([this._queryClient.refetchQueries({ queryKey: ['users', variables.username] }), this.refreshLists()]);
       },
     });
   }
@@ -240,7 +243,7 @@ export class UsersQuery {
     return useMutation({
       mutationFn: removeUserFn,
       onSuccess: async () => {
-        await this._queryClient.refetchQueries({ queryKey: ['usersList'] });
+        await this.refreshLists();
         this.toast.add({ severity: 'success', detail: this.t('account.user.removed', { count: 1 }), life: 3000 });
       },
     });
@@ -390,5 +393,9 @@ export class UsersQuery {
     }
 
     return this;
+  }
+
+  private async refreshLists(): Promise<void> {
+    await Promise.all([this._queryClient.invalidateQueries({ queryKey: ['usersList'] }), this._queryClient.invalidateQueries({ queryKey: ['roles'] })]);
   }
 }

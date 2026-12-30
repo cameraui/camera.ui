@@ -1,5 +1,7 @@
 import * as zod from 'zod';
 
+import { scopedRightsSchema } from './access.schema.js';
+
 export const verify2FASchema = zod
   .object({
     tempToken: zod.string().trim().min(1),
@@ -46,6 +48,8 @@ export const refreshTokenSchema = zod.object({
   refresh_token: zod.string().min(1),
 });
 
+export const previewSchema = zod.object({ username: zod.string().trim().min(1) }).strict();
+
 export const sessionParamsSchema = zod.object({
   id: zod.string(),
 });
@@ -53,6 +57,7 @@ export const sessionParamsSchema = zod.object({
 export const createApiTokenSchema = zod
   .object({
     name: zod.string().trim().min(1).max(64),
+    limit: scopedRightsSchema.optional(),
   })
   .strict();
 

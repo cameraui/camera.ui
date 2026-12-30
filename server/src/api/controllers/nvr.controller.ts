@@ -1,6 +1,6 @@
+import { callFor } from '../../access/caller.js';
 import { inject } from '../../container.js';
 import { nvrRpcNamespace } from '../../plugins/nvr.js';
-import { isAdminRequest } from '../middlewares/authPermission.middleware.js';
 
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { NvrEventParams, NvrEventThumbnailQuery } from '../schemas/nvr.schema.js';
@@ -26,14 +26,19 @@ export class NvrController {
     req: FastifyRequest<AuthLoginRequest & { Params: NvrEventParams; Querystring: NvrEventThumbnailQuery }>,
     reply: FastifyReply,
   ): Promise<FastifyReply> {
+    const { access, user } = req.locals;
+    if (!access.can('events:read', req.query.cameraId)) {
+      return reply.code(403).send({ statusCode: 403, message: 'Forbidden' });
+    }
+
     const namespace = nvrRpcNamespace();
     if (!namespace) {
       return reply.code(404).send({ statusCode: 404, message: 'NVR plugin is not running' });
     }
 
     try {
-      const rpc = this.proxyServer.proxy.createProxy<NvrRpc>(namespace);
-      const thumbnails = await rpc.getEventThumbnails(req.query.cameraId, req.query.startMs, req.params.eventId, ['card:cover'], !isAdminRequest(req));
+      const rpc = this.proxyServer.proxy.createProxy<NvrRpc>(namespace, callFor(user!._id, access));
+      const thumbnails = await rpc.getEventThumbnails(req.query.cameraId, req.query.startMs, req.params.eventId, ['card:cover'], !access.full);
       const image = this.pickPrimaryThumbnail(thumbnails);
       if (!image) {
         return reply.code(404).send({ statusCode: 404, message: 'No thumbnail for this event' });

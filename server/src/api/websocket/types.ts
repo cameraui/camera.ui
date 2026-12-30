@@ -1,5 +1,6 @@
 import type { LoadedModel } from '@camera.ui/sdk';
-import type { Namespace } from 'socket.io';
+import type { Namespace, Socket } from 'socket.io';
+import type { Access } from '../../access/access.js';
 import type { PLUGIN_STATUS } from '../../plugins/types.js';
 import type { RuntimeInfo } from '../../services/config/types.js';
 import type { PlacementInfo } from '../../workers/lifecycle/remote-placement.js';
@@ -9,6 +10,7 @@ export type SocketNsp =
 
 export interface SocketNspMap {
   nsp: Namespace;
+  accessChanged?(socket: Socket, before: Access): void;
   [key: string]: any;
 }
 

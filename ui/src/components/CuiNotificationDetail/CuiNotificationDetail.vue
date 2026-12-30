@@ -186,9 +186,8 @@ const liveLink = computed(() => {
 
 const sourceLink = computed(() => {
   const { kind, id } = props.notification.source;
-  if (!hasPermission(undefined, 'admin')) return undefined;
-  if (kind === 'automation') return `/automations/${encodeURIComponent(id)}`;
-  if (kind === 'sensor') return '/sensors';
+  if (kind === 'automation' && can('automations:read')) return `/automations/${encodeURIComponent(id)}`;
+  if (kind === 'sensor' && can('sensors:read')) return '/sensors';
   return undefined;
 });
 

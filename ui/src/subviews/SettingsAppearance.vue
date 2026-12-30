@@ -53,7 +53,7 @@
                 <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('appearance.interface.start_page_hint') }}</Message>
               </div>
 
-              <div v-if="hasPermission(undefined, 'admin')" class="flex flex-col field-gap">
+              <div v-if="settingsViewOptions.length > 1" class="flex flex-col field-gap">
                 <label class="cui-label">{{ $t('appearance.interface.settings_page') }}</label>
                 <Select v-model="uiSettings.interface.selectedSettingsView" :options="settingsViewOptions" option-label="label" option-value="value" />
 
@@ -193,7 +193,7 @@ import { isHaPanel } from '@/common/base.js';
 import { nativePip, pipOwnPlayer } from '@/common/pipService.js';
 import { CAMERAS_PAGE, HOME_PAGE } from '@/components/CuiHomeDashboard/pages.js';
 import { useHomeStartPage } from '@/components/CuiHomeDashboard/useHomeStartPage.js';
-import { landingPageRoutes, routes } from '@/router/index.js';
+import { landingPageRoutes, settingsLandingPages } from '@/router/index.js';
 
 withDefaults(defineProps<{ compact?: boolean }>(), { compact: false });
 
@@ -216,7 +216,6 @@ const { uiSettings } = storeToRefs(uiStore);
 const { data: roomCatalog } = new RoomsQuery().getRoomsQuery(() => !authStore.mustSetPassword);
 
 const themeOptions = computed(() => colors.value.map((value) => ({ value, label: t(`appearance.theme.${value}`) })));
-const settingsPages = routes.find((route) => route.name === 'Settings')!.children!;
 const tableRowsOptions = [5, 10, 15, 25, 50, 100];
 const appLock = isAppLockEnabled();
 
@@ -250,9 +249,9 @@ const startPageChoice = computed({
 });
 
 const settingsViewOptions = computed(() =>
-  settingsViews.map((view) => ({
-    label: t(settingsPages.find((route) => route.meta!.name === view)!.meta!.titleKey!),
-    value: view,
+  settingsLandingPages().map(({ meta }) => ({
+    label: t(meta!.titleKey!),
+    value: meta!.name,
   })),
 );
 </script>

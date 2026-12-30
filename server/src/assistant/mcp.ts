@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 
 import { inject } from '../container.js';
 import { isBrowserTool, isChatOnlyTool } from './tools/index.js';
-import { ASSISTANT_IMAGE_EVENT } from './tools/shared.js';
+import { ASSISTANT_IMAGE_EVENT, needsApproval } from './tools/shared.js';
 
 import type { CallToolResult, Tool } from '@modelcontextprotocol/sdk/types.js';
 import type { ContentPart } from '@tanstack/ai';
@@ -17,10 +17,6 @@ import type { AssistantRunContext } from './types.js';
 
 const EMPTY_SCHEMA = { type: 'object' as const, properties: {} };
 const RESULT_MAX_CHARS = 200_000;
-
-function needsApproval(tool: CoreTool): boolean {
-  return Boolean(tool.needsApproval ?? (tool.metadata as { approval?: boolean } | undefined)?.approval);
-}
 
 function describeTool(tool: CoreTool): Tool {
   const write = needsApproval(tool);
@@ -76,7 +72,7 @@ export class AssistantMcp {
   constructor(private registry: AssistantToolRegistry) {}
 
   public async handle(request: FastifyRequest, reply: FastifyReply, ctx: AssistantRunContext, allowWrites: boolean): Promise<void> {
-    const tools = this.registry.toolsFor(ctx.role).filter((tool) => !isBrowserTool(tool) && !isChatOnlyTool(tool) && (allowWrites || !needsApproval(tool)));
+    const tools = this.registry.toolsFor(ctx.access).filter((tool) => !isBrowserTool(tool) && !isChatOnlyTool(tool) && (allowWrites || !needsApproval(tool)));
 
     // eslint-disable-next-line @typescript-eslint/no-deprecated
     const server = new Server({ name: 'camera.ui', version: '1' }, { capabilities: { tools: {} } });

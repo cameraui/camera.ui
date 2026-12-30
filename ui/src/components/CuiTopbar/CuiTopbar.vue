@@ -29,7 +29,7 @@
           </template>
         </Button>
         <CuiInstanceSwitcher
-          v-if="!hasSlot('left') && hasPermission(undefined, 'admin') && router.currentRoute.value.name === 'Home' && isMultiInstance"
+          v-if="!hasSlot('left') && can('instances:read') && router.currentRoute.value.name === 'Home' && isMultiInstance"
           class="cui-topbar-default non-draggable-region"
         />
         <div id="cui-topbar-left" class="cui-topbar-slot min-w-0 non-draggable-region" />
@@ -71,7 +71,7 @@
       }"
     >
       <CuiNavbarToggle class="non-draggable-region" />
-      <CuiInstanceSwitcher v-if="hasPermission(undefined, 'admin') && isMultiInstance" class="non-draggable-region" />
+      <CuiInstanceSwitcher v-if="can('instances:read') && isMultiInstance" class="non-draggable-region" />
       <CuiThemeSwitch v-if="!isHaPanel()" class="ml-auto non-draggable-region" />
       <Button
         v-if="assistantReady && $route.name !== 'Assistant'"
@@ -133,7 +133,7 @@ const paddingRight = computed(() => {
   return undefined;
 });
 
-const assistantReady = computed(() => assistantStatus.value?.state === 'ready');
+const assistantReady = computed(() => can('assistant:write') && assistantStatus.value?.state === 'ready');
 
 watchEffect((onCleanup) => {
   if (!statusCorner.value) return;

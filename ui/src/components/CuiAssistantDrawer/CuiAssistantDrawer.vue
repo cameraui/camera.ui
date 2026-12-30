@@ -70,8 +70,8 @@
 
         <div v-if="state !== 'ready'" class="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
           <i-mdi:robot-off-outline class="w-8 h-8 text-muted" />
-          <div class="text-sm text-muted">{{ $t(isAdmin ? 'assistant.welcome.setup_hint' : 'assistant.welcome.setup_user_hint') }}</div>
-          <Button v-if="isAdmin" class="cui-button-small" :label="$t('common.action.open_settings')" @click="openSettings(closeCallback)" />
+          <div class="text-sm text-muted">{{ $t(can('assistant_settings:write') ? 'assistant.welcome.setup_hint' : 'assistant.welcome.setup_user_hint') }}</div>
+          <Button v-if="can('assistant_settings:write')" class="cui-button-small" :label="$t('common.action.open_settings')" @click="openSettings(closeCallback)" />
         </div>
 
         <div v-else-if="view === 'history'" class="flex flex-1 min-h-0 flex-col" :class="{ 'pb-safe': !mini }">
@@ -145,9 +145,6 @@ const drawer = useCuiAssistantDrawer();
 const { openTextDialog } = useCuiDialog();
 const { smBreakpoint } = useSharedCuiBreakpoint();
 
-const authStore = useAuthStore();
-const { user } = storeToRefs(authStore);
-
 const { data: info } = assistantQuery.getAssistantInfoQuery();
 const { data: threads, isLoading: threadsLoading } = assistantQuery.listThreadsQuery();
 const threadListRef = useTemplateRef<HTMLElement>('threadListRef');
@@ -162,7 +159,6 @@ const threadGroups = computed(() => groupThreads(threads.value ?? []));
 const mini = computed(() => drawer.mini.value && !smBreakpoint.value);
 const drawerProps = computed(() => (mini.value ? CUI_ASSISTANT_DRAWER_MINI_PROPS : CUI_ASSISTANT_DRAWER_PROPS));
 const state = computed(() => info.value?.status.state ?? 'disabled');
-const isAdmin = computed(() => user.value?.role === 'admin' || user.value?.role === 'master');
 const approvalTools = computed(() => (info.value?.tools ?? []).filter((tool) => tool.approval));
 
 const suggestions = computed(() => [t('assistant.welcome.suggestion_today'), t('assistant.welcome.suggestion_offline'), t('assistant.welcome.suggestion_sensors')]);

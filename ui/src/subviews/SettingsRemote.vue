@@ -24,6 +24,7 @@
                 severity="secondary"
                 class="ml-auto shrink-0"
                 :aria-label="$t('servers.attempt.title')"
+                data-cui-usable
                 @click="openConnectionDetails"
               >
                 <template #icon>
@@ -124,6 +125,7 @@
                       rounded
                       class="cui-icon-lg text-color"
                       :disabled="!isRegistered"
+                      data-cui-usable
                       @click="$router.absUrl(cloudPageUrl)"
                     >
                       <template #icon>
@@ -802,11 +804,11 @@ import type { ConnectionDetailsProps } from '@/components/CuiDialog/templates/Co
 import type { PatchRemoteInput } from '@/schemas/remote.schema.js';
 import type { PatchServerInput } from '@/schemas/server.schema.js';
 import type { InterfaceKey } from '@camera.ui/locales/interface';
-import type { DBCloudflareMode, DBRemote, DBRemoteDirectMode, DBServer, SettingsPatchInput, SettingsView } from '@shared/types';
+import type { DBCloudflareMode, DBRemote, DBRemoteDirectMode, DBServer, SettingsPatchInput, SettingsSections } from '@shared/types';
 
 const ConnectionDetailsDialog = asyncComponent(() => import('@/components/CuiDialog/templates/ConnectionDetails/ConnectionDetails.vue'));
 
-type SignIn = NonNullable<SettingsView['proxy']['proxyAuth']>;
+type SignIn = NonNullable<SettingsSections['proxy']['proxyAuth']>;
 type SignInPatch = NonNullable<SettingsPatchInput['proxy']>['proxyAuth'];
 
 const serverQuery = new ServerQuery();
@@ -894,14 +896,14 @@ const protocolOptions = computed(() => [
 const tunnelProtocol = computed({
   get: () => proxyForm.value?.cloudflaredProtocol || 'http2',
   set: (protocol: string) => {
-    proxyForm.value!.cloudflaredProtocol = protocol === 'http2' && !settings.value?.proxy.cloudflaredProtocol ? '' : protocol;
+    proxyForm.value!.cloudflaredProtocol = protocol === 'http2' && !settings.value?.proxy?.cloudflaredProtocol ? '' : protocol;
   },
 });
 
 const signInEnabled = computed({
   get: () => !!proxyForm.value?.proxyAuth,
   set: (enabled: boolean) => {
-    const saved = settings.value!.proxy.proxyAuth;
+    const saved = settings.value!.proxy!.proxyAuth;
     proxyForm.value!.proxyAuth = enabled ? (saved ? deepToRaw(saved) : newSignIn()) : null;
     signInSecret.value = '';
     removeSecret.value = false;

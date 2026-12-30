@@ -18,6 +18,7 @@ import { OAuthRoute, WellKnownRoute } from './oauth.routes.js';
 import { OAuthCallbackRoute } from './oauthCallback.routes.js';
 import { PluginsRoute } from './plugins.routes.js';
 import { RemoteRoute } from './remote.routes.js';
+import { RolesRoute } from './roles.routes.js';
 import { RoomsRoute } from './rooms.routes.js';
 import { SensorsRoute } from './sensors.routes.js';
 import { ServerRoute } from './server.routes.js';
@@ -51,6 +52,7 @@ export class FastifyRoutes {
     await this.app.register(DownloadRoute, { prefix: '/api/download' });
     await this.app.register(FilesRoute, { prefix: '/api/files' });
     await this.app.register(FloorPlanRoute, { prefix: '/api/floorplan' });
+    await this.app.register(RolesRoute, { prefix: '/api/roles' });
     await this.app.register(RoomsRoute, { prefix: '/api/rooms' });
     await this.app.register(FrameWorkersRoute, { prefix: '/api/frameworkers' });
     await this.app.register(PluginsRoute, { prefix: '/api/plugins' });

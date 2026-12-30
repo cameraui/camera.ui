@@ -60,12 +60,12 @@ export function createNotificationTools(registry: AssistantToolRegistry): CoreTo
       if ('error' in picture) return toolError(picture.error);
       thumbnail = new Uint8Array(picture.data);
     } else if (camera) {
-      const snapshot = await takeSnapshot(camera);
+      const snapshot = await takeSnapshot(camera, ctx.context.access);
       if ('error' in snapshot) return toolError(snapshot.error);
       thumbnail = new Uint8Array(snapshot.data);
     }
 
-    const own = await manager.ownActiveDeviceIds(ctx.context.userId, ctx.context.role);
+    const own = await manager.ownActiveDeviceIds(ctx.context.userId);
     if (own.length === 0) return toolError('The user has no active notification devices.');
 
     const results = await manager.notify({

@@ -18,7 +18,7 @@
           flat-card
           class="w-full"
         />
-        <div v-if="steerable && camera" class="ptz-view__pad">
+        <div v-if="interactive && camera" class="ptz-view__pad">
           <CuiPTZControl :sensor size="small" />
         </div>
       </div>
@@ -26,7 +26,7 @@
       <CuiTileReading :state="stateText" />
 
       <CuiTileControl v-if="hasHome && !disabled" :caption="t('live.ptz.go_home')">
-        <CuiTileButton :icon="HomeIcon" :label="t('live.ptz.go_home')" :color :interactive="steerable" @click="goToHome" />
+        <CuiTileButton :icon="HomeIcon" :label="t('live.ptz.go_home')" :color :interactive @click="goToHome" />
       </CuiTileControl>
 
       <CuiTileChips
@@ -34,7 +34,7 @@
         :label="t('live.ptz.presets')"
         :options="presetOptions"
         :limit="PRESET_CHIPS"
-        :disabled="!steerable"
+        :disabled="!interactive"
         @select="goToPreset"
       />
     </div>
@@ -70,7 +70,6 @@ const { camera } = useCameraById(() => props.sensor.boundCameraId ?? '');
 const { hasHome, hasPresets, presets, goToHome, goToPreset } = usePtzSensor(() => props.sensor);
 
 const icon = computed(() => sensorIcon(props.sensor.type, props.sensor));
-const steerable = computed(() => interactive.value && hasPermission(undefined, 'admin'));
 const presetOptions = computed(() => presets.value.map((preset) => ({ value: preset, label: preset })));
 </script>
 

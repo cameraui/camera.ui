@@ -1,7 +1,7 @@
 import * as zod from 'zod';
 
 import { FloorPlanController } from '../controllers/floorplan.controller.js';
-import { onlyAdminCanDoThisAction } from '../middlewares/authPermission.middleware.js';
+import { needs } from '../middlewares/access.middleware.js';
 import { validJWTNeeded } from '../middlewares/authValidation.middleware.js';
 import { putFloorPlanSchema } from '../schemas/floorplan.schema.js';
 
@@ -25,7 +25,7 @@ export const FloorPlanRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'PUT',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('rooms:write')],
     handler: floorPlanController.replace.bind(floorPlanController),
     schema: {
       tags: ['Floor plan'],

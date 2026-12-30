@@ -41,6 +41,7 @@ import {
 } from '../../services/config/restore.js';
 import { browseCameraUi } from '../../services/mdns/browse.js';
 import { restoreSummaryPath } from '../../utils/path.js';
+import { emitTo } from '../websocket/audience.js';
 import { PluginsService } from './plugins.service.js';
 
 import type { MultipartFile } from '@fastify/multipart';
@@ -429,7 +430,7 @@ export class BackupService {
     if (socketService && BackupService.job) {
       // the link opens the archive without a session, keep it out of the broadcast
       const { download: _download, ...job } = BackupService.job;
-      socketService.io.of('/server').emit('backup-job', job);
+      emitTo(socketService.io.of('/server'), ['backup:read'], 'backup-job', job);
     }
   }
 

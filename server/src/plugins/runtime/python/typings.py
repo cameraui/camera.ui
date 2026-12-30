@@ -3,6 +3,7 @@ from typing import Any, Literal, NotRequired, TypedDict
 
 from _camera_ui_tools.camera_ui_sdk import (
     Camera,
+    MethodAccess,
     ModelSpec,
     PluginInfo,
     PropertySpecOverride,
@@ -46,6 +47,7 @@ class ProcessResponse(TypedDict):
     runId: NotRequired[str | None]
     resumed: NotRequired[bool]
     code: NotRequired[Literal["resume-mismatch"]]
+    methodAccess: NotRequired[dict[str, MethodAccess]]
 
 
 class PLUGIN_STATUS(Enum):

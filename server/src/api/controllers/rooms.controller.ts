@@ -1,3 +1,4 @@
+import { dissolvesRoom, visibleRooms } from '../../access/visible.js';
 import { CamerasService } from '../services/cameras.service.js';
 import { FloorPlanService } from '../services/floorplan.service.js';
 import { RoomsService } from '../services/rooms.service.js';
@@ -20,9 +21,9 @@ export class RoomsController {
     this.sensorsService = new SensorsService();
   }
 
-  public list(_req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): FastifyReply {
+  public list(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): FastifyReply {
     try {
-      return reply.code(200).send(this.service.get());
+      return reply.code(200).send(visibleRooms(req.locals.access, this.service.get()));
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
     }
@@ -42,6 +43,9 @@ export class RoomsController {
       if (!room) return reply.code(404).send({ statusCode: 404, message: 'Room not found' });
       const fallback = await this.service.fallback();
       if (room.id === fallback.id) return reply.code(400).send({ statusCode: 400, message: 'The Default room takes the cameras of deleted rooms and cannot be deleted' });
+      if (!dissolvesRoom(req.locals.access, room.id, fallback.id)) {
+        return reply.code(403).send({ statusCode: 403, message: 'Forbidden: the room holds cameras of others' });
+      }
 
       await this.floorPlanService.dropRoom(room.id);
       await this.service.remove(room.id);

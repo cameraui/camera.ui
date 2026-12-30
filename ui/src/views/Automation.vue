@@ -8,8 +8,9 @@
       <CuiAutomationToolbar
         :flow="draft"
         :editing
-        :show-history="!isNew && isAdmin"
-        :deletable="!isNew"
+        :show-history="!isNew"
+        :editable="edits"
+        :deletable="edits && !isNew"
         @delete="confirmDeleteFlow"
         :left-offset="navbarOffset"
         @show-history="openRunHistory"
@@ -85,7 +86,7 @@
           @discard="discardEdit"
         >
           <CuiFloatingButton
-            v-if="hasManualTrigger"
+            v-if="hasManualTrigger && runs"
             :tooltip-props="{ value: t('automations.editor.run') }"
             :button-props="{ severity: 'secondary', disabled: isNew || hasChanges }"
             :icon="PlayIcon"
@@ -118,7 +119,7 @@
             @click="onExportBlueprint()"
           />
           <CuiFloatingButton
-            v-if="hasManualTrigger"
+            v-if="hasManualTrigger && runs"
             :tooltip-props="{ value: t('automations.editor.run') }"
             :button-props="{ severity: 'secondary', disabled: isNew || hasChanges }"
             :icon="PlayIcon"
@@ -126,6 +127,7 @@
             @click="onRun"
           />
           <CuiFloatingButton
+            v-if="edits"
             :tooltip-props="{ value: t('common.action.edit') }"
             :button-props="{ severity: 'secondary', disabled: editing }"
             :icon="PencilIcon"
@@ -220,7 +222,8 @@ const store = useAutomationsStore();
 
 const flowId = computed(() => route.params.id as string);
 const isNew = computed(() => flowId.value === 'new');
-const isAdmin = computed(() => hasPermission(undefined, 'admin'));
+const edits = computed(() => can('automations:write'));
+const runs = computed(() => can('automations_run:write'));
 
 const { data: flowData, isBusy: isFlowLoading } = automationsQuery.getAutomationQuery(flowId);
 const { mutateAsync: createFlow } = automationsQuery.createAutomationQuery();
@@ -262,7 +265,7 @@ const fabRight = computed(() => {
 
 const hasManualTrigger = computed(() => draft.value?.nodes.some((n) => n.type === 'trigger-manual') ?? false);
 
-const assistantReady = computed(() => isAdmin.value && assistantStatus.value?.state === 'ready');
+const assistantReady = computed(() => can('assistant:write') && assistantStatus.value?.state === 'ready');
 
 const shownRunDot = computed(() => {
   switch (store.shownRun?.status) {
@@ -280,8 +283,8 @@ const shownRunDot = computed(() => {
 useIntervalFn(async () => {
   const shown = store.shownRun;
   if (shown?.status !== 'running') return;
-  const runs = await getAutomationRunsFn({ id: shown.flowId }).catch(() => undefined);
-  const latest = runs?.find((run) => run.startedAt === shown.startedAt);
+  const recent = await getAutomationRunsFn({ id: shown.flowId }).catch(() => undefined);
+  const latest = recent?.find((run) => run.startedAt === shown.startedAt);
   if (latest && store.shownRun === shown) store.shownRun = latest;
 }, 2000);
 
@@ -649,6 +652,10 @@ function confirmDeleteFlow() {
 watch(
   flowId,
   (id) => {
+    if (id === 'new' && !edits.value) {
+      router.replace('/automations');
+      return;
+    }
     store.activeFlowId = id === 'new' ? null : (id ?? null);
     store.selectedNodeId = null;
     store.lastOutput = null;

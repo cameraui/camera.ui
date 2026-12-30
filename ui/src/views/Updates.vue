@@ -8,6 +8,8 @@
       <CuiTopbarBack fallback="/menu" />
     </CuiTopbarSlot>
 
+    <CuiEditGate :editable="edits" />
+
     <div v-if="!status" class="w-full flex items-center justify-center py-16">
       <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
     </div>
@@ -33,6 +35,7 @@
               </Message>
             </div>
             <Button
+              v-if="edits"
               severity="secondary"
               class="cui-button-medium shrink-0"
               :disabled="cancelRequested"
@@ -69,7 +72,7 @@
                 {{ serverPending ? $t('updates.page.server_last_hint') : $t('updates.page.checked_at', { time: checkedAtLabel }) }}
               </Message>
             </div>
-            <Button class="cui-button-medium shrink-0 ml-auto" :disabled="busy" :label="$t('updates.page.update_all')" @click="updatesStore.updateAll()" />
+            <Button v-if="edits" class="cui-button-medium shrink-0 ml-auto" :disabled="busy" :label="$t('updates.page.update_all')" @click="updatesStore.updateAll()" />
           </div>
         </template>
       </Card>
@@ -178,6 +181,7 @@ const {
   serverPending,
 } = storeToRefs(updatesStore);
 
+const edits = computed(() => can('updates:write'));
 const sections = computed<{ kind: UpdateKind; title: string; items: UpdateItem[] }[]>(() =>
   (
     [
@@ -204,7 +208,7 @@ function blockedLabel(item: UpdateItem): string {
 }
 
 function canUpdate(item: UpdateItem): boolean {
-  return item.status === 'pending' || item.status === 'error';
+  return edits.value && (item.status === 'pending' || item.status === 'error');
 }
 
 function openItem(item: UpdateItem): void {

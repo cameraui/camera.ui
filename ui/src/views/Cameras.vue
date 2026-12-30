@@ -4,7 +4,7 @@
       {{ $route.meta.titleKey && $t($route.meta.titleKey) }}
     </h1>
 
-    <div v-if="!isAdmin" class="flex min-h-0 flex-col">
+    <div v-if="!manages" class="flex min-h-0 flex-col">
       <Card class="cui-card">
         <template #content>
           <CuiCameraTable />
@@ -19,13 +19,13 @@
 
       <CuiEmptyState
         v-if="!isLoading && !hasDevices"
-        :title="isScanning ? $t('cameras.device.scanning') : $t('cameras.device.empty')"
-        :hint="isScanning ? $t('cameras.device.scanning_hint') : $t('cameras.device.empty_hint')"
+        :title="isScanning ? $t('cameras.device.scanning') : $t(adds ? 'cameras.device.empty' : 'cameras.page.empty')"
+        :hint="isScanning ? $t('cameras.device.scanning_hint') : $t(adds ? 'cameras.device.empty_hint' : 'access.message.ask_admin')"
       >
         <template #icon>
           <i-bxs:cctv />
         </template>
-        <Button class="cui-button-medium" severity="secondary" :label="$t('cameras.device.rescan')" :loading="isScanning" @click="handleRescan" />
+        <Button v-if="adds" class="cui-button-medium" severity="secondary" :label="$t('cameras.device.rescan')" :loading="isScanning" @click="handleRescan" />
       </CuiEmptyState>
 
       <div v-if="!isLoading && hasDevices" class="flex min-h-0 flex-col">
@@ -145,7 +145,7 @@
               <i-mdi:radar v-else width="32px" height="32px" class="text-muted" />
               <span class="text-muted text-sm">{{ isScanning ? $t('cameras.device.scanning') : $t('cameras.device.none_discovered') }}</span>
             </div>
-            <div class="flex flex-wrap items-center gap-2 mt-4">
+            <div v-if="adds" class="flex flex-wrap items-center gap-2 mt-4">
               <div class="ml-auto"></div>
               <Button
                 v-if="hiddenCount > 0"
@@ -161,7 +161,7 @@
       </div>
     </template>
 
-    <CuiFloatingButtonGroup v-if="isAdmin" :force-visible="selectionMode">
+    <CuiFloatingButtonGroup v-if="adds" :force-visible="selectionMode">
       <CuiFabMenu
         v-if="selectionMode || addedDevices.length || discoveredDevices.length"
         v-model:open="selectionMode"
@@ -246,6 +246,7 @@ const DeleteCameraDialog = asyncComponent(() => import('@/components/CuiDialog/t
 const camerasQuery = new CamerasQuery();
 
 const { t } = useI18n();
+const router = useRouter();
 const toast = useCuiToast();
 const dialog = useCuiDialog();
 const drawer = useCuiCameraDrawer();
@@ -265,7 +266,8 @@ const tablePtOptions: PassThrough<DataTablePassThroughOptions> = {
   },
 };
 
-const isAdmin = computed(() => hasPermission(undefined, 'admin'));
+const manages = computed(() => can('cameras:read'));
+const adds = computed(() => can('cameras:write'));
 const sortedDevices = computed(() => camerasSocket.sortedDevices.value);
 const addedDevices = computed<DeviceListItem[]>((previous) =>
   keepUnchangedItems(
@@ -293,7 +295,7 @@ const { selectionMode, selectedIds, selectedItems, allSelected, bulkBusy, exitSe
   deviceKey,
 );
 
-const selectedCameras = computed(() => selectedItems.value.filter((device) => device.type === 'camera'));
+const selectedCameras = computed(() => selectedItems.value.filter((device) => device.type === 'camera' && can('cameras:write', device.cameraId)));
 const hideableSelected = computed(() => selectedItems.value.filter((device) => device.type === 'discovered' && !isDeviceHidden(device)));
 
 function deviceKey(device: DeviceListItem): string {
@@ -363,21 +365,27 @@ function deviceMenuItems(entry: HTMLElement): MenuItem[] {
   const camera = device.type === 'camera';
   return [
     { key: 'camera', label: t('cameras.page.open'), icon: CameraIcon, hide: !camera, to: cameraPath(device.name) },
-    { key: 'edit', label: t('common.action.edit'), icon: PencilIcon, hide: !camera, onClick: () => drawer.open({ cameraName: device.name }) },
-    { key: 'connect', label: t('common.action.connect'), icon: LinkIcon, hide: camera || hidden, onClick: () => handleRowClick(device) },
+    {
+      key: 'edit',
+      label: t('common.action.edit'),
+      icon: PencilIcon,
+      hide: !camera || !canOpenSettings(device.cameraId),
+      onClick: () => drawer.open({ cameraName: device.name }),
+    },
+    { key: 'connect', label: t('common.action.connect'), icon: LinkIcon, hide: camera || hidden || !adds.value, onClick: () => handleRowClick(device) },
     {
       key: 'hide',
       label: hidden ? t('common.action.unhide') : t('common.action.hide'),
       icon: hidden ? EyeIcon : EyeOffIcon,
-      hide: camera,
+      hide: camera || !adds.value,
       onClick: () => (hidden ? unhideDevice(device) : hideDevice(device)),
     },
-    { key: 'select', label: t('common.action.select'), icon: CheckCircleIcon, onClick: () => selectDevice(device) },
+    { key: 'select', label: t('common.action.select'), icon: CheckCircleIcon, hide: !adds.value, onClick: () => selectDevice(device) },
     {
       key: 'delete',
       label: t('common.action.remove'),
       icon: TrashIcon,
-      hide: !camera,
+      hide: !camera || !can('cameras:write', device.cameraId),
       buttonProps: { severity: 'danger' },
       onClick: () => confirmDeleteCameras([device]),
     },
@@ -390,7 +398,7 @@ function selectDevice(device: DeviceListItem) {
 }
 
 function onRowClick(device: DeviceListItem, event?: Event) {
-  if (!selectionMode.value && isSelectClick(event)) {
+  if (!selectionMode.value && adds.value && isSelectClick(event)) {
     selectDevice(device);
     return;
   }
@@ -405,9 +413,11 @@ async function handleRowClick(device: DeviceListItem) {
   if (isDeviceHidden(device)) return;
 
   if (device.type === 'camera') {
-    drawer.open({ cameraName: device.name });
+    if (canOpenSettings(device.cameraId)) drawer.open({ cameraName: device.name });
+    else router.push(cameraPath(device.name));
     return;
   }
+  if (!adds.value) return;
 
   if (device.type === 'discovered' && device.discoveredId) {
     if (device.status === 'adopting') {
@@ -633,7 +643,7 @@ function handleToggleShowHidden() {
 }
 
 function pluginPath(provider: string): string | undefined {
-  return isAdmin.value && provider !== 'camera.ui' ? `/plugins/${provider}` : undefined;
+  return can('plugins:read') && provider !== 'camera.ui' ? `/plugins/${provider}` : undefined;
 }
 
 function getRowClass(device: DeviceListItem): string {
@@ -644,11 +654,11 @@ function getRowClass(device: DeviceListItem): string {
 }
 
 onMounted(() => {
-  if (isAdmin.value) camerasSocket.connect();
+  if (manages.value) camerasSocket.connect();
 });
 
 onUnmounted(() => {
-  if (isAdmin.value) camerasSocket.unsubscribe();
+  if (manages.value) camerasSocket.unsubscribe();
 });
 </script>
 

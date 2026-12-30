@@ -2,6 +2,7 @@ import { PromiseTimeout } from '@camera.ui/common/utils';
 import { createRPCClient } from '@camera.ui/rpc';
 import { toolDefinition } from '@tanstack/ai';
 
+import { callFor } from '../access/caller.js';
 import { inject } from '../container.js';
 import { NamespaceManager } from '../rpc/namespaces.js';
 import { emitReferences, withImages } from './tools/shared.js';
@@ -78,7 +79,14 @@ export class PluginToolClient {
       description: `[${pluginName}] ${spec.description}`,
       inputSchema: spec.inputSchema as unknown as JSONSchema,
       lazy: spec.lazy ?? false,
-      metadata: { adminOnly: spec.adminOnly ?? false, pluginId, pluginName, approval: spec.approval ?? false },
+      metadata: {
+        adminOnly: !spec.right && (spec.adminOnly ?? false),
+        right: spec.right,
+        everyCamera: !spec.right && !spec.adminOnly,
+        pluginId,
+        pluginName,
+        approval: spec.approval ?? false,
+      },
     };
 
     const execute = async (input: unknown, ctx: ToolContext) => {
@@ -107,8 +115,8 @@ export class PluginToolClient {
   public async call(pluginId: string, name: string, input: unknown, ctx: ToolContext): Promise<AssistantToolResult> {
     const client = await this.ensureClient();
     const namespace = NamespaceManager.pluginNamespaces(pluginId).pluginChildRpc;
-    const proxy = client.createProxy<AssistantToolProvider>(namespace);
-    const { userId, role, language, timezone, threadId } = ctx.context;
+    const { userId, role, access, language, timezone, threadId } = ctx.context;
+    const proxy = client.createProxy<AssistantToolProvider>(namespace, callFor(userId, access));
     const result = await proxy.callAssistantTool(name, (input ?? {}) as Record<string, unknown>, { userId, role, language, timezone, ...(threadId ? { threadId } : {}) });
     return result ?? {};
   }

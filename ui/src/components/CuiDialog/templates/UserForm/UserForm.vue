@@ -51,36 +51,57 @@
       </Transition>
     </Field>
 
-    <Field v-if="user?.role !== 'master'" v-slot="{ errors }" :model-value="userData.role" name="role" as="div" class="flex flex-col field-gap">
-      <label for="role" class="cui-label">{{ $t('account.user.role') }}</label>
-      <InputGroup>
-        <Select
-          :model-value="user?.role ?? userData.role"
-          :options="roles"
-          option-label="label"
-          option-value="value"
-          :invalid="errors.length > 0"
-          :loading="isLoading"
-          type="text"
-          @value-change="(e) => (userData.role = e)"
+    <Field v-if="!isMaster" :model-value="admin ? 'admin' : 'user'" name="role" as="div" class="flex flex-col gap-6">
+      <div v-for="(grant, index) in shownGrants" :key="index" class="flex flex-col gap-6" :class="{ 'border-t border-color pt-6': index }">
+        <CuiRoleSelect
+          :model-value="admin ? 'admin' : grant.roleId"
+          :roles="roles ?? []"
+          :label="$t('account.user.role')"
+          :admin="!index && (admin || hasFullAccess())"
+          :disabled="accessLocked"
+          @update:model-value="(roleId: string) => setRole(index, roleId)"
         />
-      </InputGroup>
+        <CuiAccessGrant v-if="!admin" v-model="grants[index]" :roles="roles ?? []" :disabled="accessLocked" />
+        <Button
+          v-if="index"
+          type="button"
+          severity="danger"
+          outlined
+          class="cui-button-medium self-start"
+          :label="$t('access.grant.remove')"
+          :disabled="accessLocked"
+          @click="grants.splice(index, 1)"
+        />
+      </div>
 
-      <Transition name="fade">
-        <ErrorMessage name="role" class="cui-input-error" />
-      </Transition>
+      <Button
+        v-if="!admin && !accessLocked"
+        type="button"
+        severity="secondary"
+        outlined
+        class="cui-button-medium self-start"
+        :label="$t('access.grant.add')"
+        @click="addGrant"
+      >
+        <template #icon><i-mdi:plus class="w-4 h-4" /></template>
+      </Button>
+
+      <Message v-if="accessLocked" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('access.message.own_locked') }}</Message>
     </Field>
   </Form>
 </template>
 
 <script setup lang="ts">
+import { isEqual } from '@camera.ui/common/utils';
 import { validationError } from '@shared/types';
 import { ErrorMessage, Field, Form } from 'vee-validate';
 
+import { RolesQuery } from '@/api/routes/roles.js';
 import { UsersQuery } from '@/api/routes/users.js';
 import { isHaIngress, isProxySignIn } from '@/common/base.js';
 import { userCreateSchema, userPatchSchema } from '@/schemas/users.schema.js';
 
+import type { AccessGrant } from '@shared/types';
 import type { CustomDialogComponent, DialogRefProps } from '@/composables/useCuiDialog.js';
 import type { CreateUserInput, PatchUserInput } from '@/schemas/users.schema.js';
 import type { UserFormProps } from './types.js';
@@ -98,6 +119,9 @@ const authStore = useAuthStore();
 
 const { mutateAsync: addUser, isPending: addLoading } = usersQuery.createUserQuery();
 const { mutateAsync: patchUser, isPending: patchLoading } = usersQuery.patchUserQuery();
+const { data: roles } = new RolesQuery().getRolesQuery();
+
+const NEW_GRANT: AccessGrant = { roleId: 'user', scope: 'all', overrides: {} };
 
 const ownAccount = !!props.user && props.user._id === authStore.user?._id;
 // behind Home Assistant or a proxy the account never typed a password
@@ -109,31 +133,54 @@ const patchSchema = asksCurrentPassword
     })
   : userPatchSchema;
 const schema = props.user ? patchSchema : userCreateSchema;
+const isMaster = props.user?.role === 'master';
+const accessLocked = ownAccount && !hasFullAccess();
+const savedGrants = props.user?.access?.length ? props.user.access : [NEW_GRANT];
 
 const { user } = toRefs(props);
 const formRef = useTemplateRef<InstanceType<typeof Form>>('formRef');
 const userData = ref<Partial<CreateUserInput | PatchUserInput>>({});
 const currentPassword = ref('');
+const admin = ref(props.user?.role === 'admin');
+const grants = ref<AccessGrant[]>(structuredClone(toRaw(savedGrants)));
 
-const roles = computed(() => (['user', 'admin'] as const).map((role) => ({ label: t(`account.role.${role}`), value: role })));
+const shownGrants = computed(() => (admin.value ? grants.value.slice(0, 1) : grants.value));
+const reachesNothing = computed(() => !admin.value && grants.value.some(({ scope }) => scope !== 'all' && !scope.rooms.length && !scope.cameras.length));
 const isLoading = computed(() => Boolean(dialogRefProps.loading?.value || addLoading.value || patchLoading.value));
+
+function setRole(index: number, roleId: string) {
+  if (!index) admin.value = roleId === 'admin';
+  if (roleId !== 'admin') grants.value[index] = { ...grants.value[index], roleId, overrides: {} };
+}
+
+function addGrant() {
+  grants.value.push({ ...NEW_GRANT, scope: { rooms: [], cameras: [] } });
+}
 
 async function onConfirm(): Promise<void | null> {
   const result = await formRef.value?.validate();
 
-  if (!result?.valid) {
+  if (!result?.valid || reachesNothing.value) {
     log.error('Validation failed', result);
     toast.add({ severity: 'error', detail: t('common.message.validation_failed'), life: 3000 });
     return null;
   }
 
+  const role = admin.value ? 'admin' : 'user';
+  const access = grants.value;
+
   if (user.value) {
     await patchUser({
       username: user.value.username,
-      userData: { ...userData.value, ...(currentPassword.value && { currentPassword: currentPassword.value }) },
+      userData: {
+        ...userData.value,
+        ...(currentPassword.value && { currentPassword: currentPassword.value }),
+        ...(!isMaster && role !== user.value.role && { role }),
+        ...(!isMaster && !admin.value && !isEqual(access, savedGrants) && { access }),
+      },
     });
   } else {
-    const created = await addUser({ userData: userData.value as CreateUserInput });
+    const created = await addUser({ userData: { ...userData.value, role, ...(!admin.value && { access }) } as CreateUserInput });
     if (created.startPassword) props.onStartPassword?.(created.username, created.startPassword);
   }
 }

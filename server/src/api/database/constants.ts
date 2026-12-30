@@ -6,6 +6,7 @@ export const PLUGINS_ID = 'plugins';
 export const USER_PLUGINS_ID = 'user-plugins';
 export const SETTINGS_ID = 'settings';
 export const USERS_ID = 'users';
+export const ROLES_ID = 'roles';
 export const SERVER_ID = 'server';
 export const REMOTE_ID = 'remote';
 export const MQTT_ID = 'mqtt';

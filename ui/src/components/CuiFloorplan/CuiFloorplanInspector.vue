@@ -18,7 +18,7 @@
     </div>
 
     <div class="flex-1 overflow-y-auto" :class="{ 'pb-[var(--cui-bottom-gap)]': readOnly }">
-      <CuiSensorTile v-if="liveSensor" :key="liveSensor.id" :sensor="liveSensor" size="small" :disabled="!canControl" class="p-4 border-bottom-color" />
+      <CuiSensorTile v-if="liveSensor" :key="liveSensor.id" :sensor="liveSensor" size="small" class="p-4 border-bottom-color" />
 
       <Accordion multiple :value="openPanels" :class="fluid ? 'w-full' : 'w-[300px]'">
         <AccordionPanel v-if="room" value="general">
@@ -303,8 +303,6 @@ const emit = defineEmits<CuiFloorplanInspectorEmits>();
 
 const { t } = useI18n();
 const { sensors: liveSensors } = useAllSensors();
-
-const canControl = canControlSensors();
 
 const openPanels = ref(['general', 'view']);
 

@@ -61,10 +61,13 @@ export class SharesQuery {
   }
 
   public getSharesQuery(cameraId?: string | Ref<string> | ComputedRef<string>) {
-    return useQueryEnhanced({
-      queryKey: ['shares', cameraId],
-      queryFn: ({ signal }) => getSharesFn({ camera: unref(cameraId), signal }),
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['shares', cameraId],
+        queryFn: ({ signal }) => getSharesFn({ camera: unref(cameraId), signal }),
+      },
+      'shares:read',
+    );
   }
 
   public createShareQuery() {

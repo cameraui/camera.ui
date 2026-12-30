@@ -63,7 +63,7 @@
   </CuiTileWidget>
 
   <CuiPopoverSheet ref="listRef" v-slot="{ sheet }" shrink>
-    <CuiHomeTileGrid v-if="sheet" :sensors="members" :disabled />
+    <CuiHomeTileGrid v-if="sheet" :sensors="members" />
     <div v-else class="home-lights__list">
       <template v-for="member in members" :key="member.id">
         <CuiHomeLightChip v-if="member.type === SensorType.Light" :sensor="member" :disabled />

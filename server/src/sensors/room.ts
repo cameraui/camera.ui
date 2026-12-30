@@ -8,7 +8,7 @@ export interface SensorRoom {
   name: string;
 }
 
-export function sensorRoomId(record: DBSensor): string | undefined {
+export function sensorRoomId(record: Pick<DBSensor, 'boundCameraId' | 'roomId'>): string | undefined {
   if (!record.boundCameraId) return record.roomId;
   return inject('dbs').camerasDB.get(record.boundCameraId)?.roomId ?? undefined;
 }

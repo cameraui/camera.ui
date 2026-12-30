@@ -1,5 +1,6 @@
 import { RPCMethod } from '@camera.ui/rpc';
 
+import { callerAccess } from '../access/caller.js';
 import { CamerasService } from '../api/services/cameras.service.js';
 import { inject } from '../container.js';
 import { ProxyServer } from '../rpc/index.js';
@@ -46,6 +47,7 @@ export class DeviceManager implements DeviceManagerInterface {
 
   @RPCMethod
   public async getCamera(cameraIdOrName: string): Promise<Camera | undefined> {
-    return this.camerasService.findTransformedByName(cameraIdOrName) ?? this.camerasService.findTransformedById(cameraIdOrName);
+    const camera = this.camerasService.findTransformedByName(cameraIdOrName) ?? this.camerasService.findTransformedById(cameraIdOrName);
+    return camera && callerAccess().sees(camera._id) ? camera : undefined;
   }
 }

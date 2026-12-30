@@ -232,15 +232,16 @@ export class OAuthService {
       .sort((a, b) => b.created_at - a.created_at);
   }
 
-  public listAllApps(): AccountAppInfo[] {
+  public listAllApps(shown: (userId: string) => boolean): AccountAppInfo[] {
     return [...this.dbs.oauthGrantsDB.getRange()]
+      .filter(({ value: grant }) => shown(grant.user_id))
       .map(({ value: grant }) => ({ ...this.appInfo(grant), username: this.dbs.usersDB.get(grant.user_id)?.username ?? '' }))
       .sort((a, b) => b.created_at - a.created_at);
   }
 
-  public async removeApp(userId: string, id: string, anyAccount = false): Promise<boolean> {
+  public async removeApp(id: string, allowed: (userId: string) => boolean): Promise<boolean> {
     const grant = this.dbs.oauthGrantsDB.get(id);
-    if (!grant || (!anyAccount && grant.user_id !== userId)) return false;
+    if (!grant || !allowed(grant.user_id)) return false;
 
     await this.dbs.oauthGrantsDB.remove(id);
     return true;

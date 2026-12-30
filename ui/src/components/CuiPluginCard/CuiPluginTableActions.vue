@@ -1,7 +1,7 @@
 <template>
   <div ref="rootRef" class="flex items-center justify-end gap-1">
     <Button
-      v-if="pluginUpdate?.updateAvailable || updating"
+      v-if="can('plugins:write') && (pluginUpdate?.updateAvailable || updating)"
       v-tooltip.top="{
         value: updating
           ? $t(queued ? 'plugins.card.update_queued' : 'plugins.card.update_running')

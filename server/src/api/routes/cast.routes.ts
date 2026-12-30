@@ -1,5 +1,5 @@
 import { CastController } from '../controllers/cast.controller.js';
-import { onlyAdminCanDoThisAction } from '../middlewares/authPermission.middleware.js';
+import { needs } from '../middlewares/access.middleware.js';
 import { validJWTNeeded } from '../middlewares/authValidation.middleware.js';
 import { castSchema } from '../schemas/cast.schema.js';
 
@@ -12,7 +12,7 @@ export const CastRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
   app.route({
     url: '/targets',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('cast:write')],
     handler: controller.listTargets.bind(controller),
     schema: {
       tags: ['Cast'],
@@ -23,7 +23,7 @@ export const CastRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('cast:write')],
     handler: controller.cast.bind(controller),
     schema: {
       tags: ['Cast'],

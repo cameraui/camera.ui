@@ -129,10 +129,13 @@ export class InstancesQuery {
   private t = i18n.global.t;
 
   public listQuery() {
-    return useQueryEnhanced({
-      queryKey: ['instances'],
-      queryFn: ({ signal }) => getInstancesFn(signal),
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['instances'],
+        queryFn: ({ signal }) => getInstancesFn(signal),
+      },
+      'instances:read',
+    );
   }
 
   public identityQuery() {

@@ -1,5 +1,6 @@
 import { AuthController } from '../controllers/auth.controller.js';
-import { onlyAdminCanDoThisAction, onlySessionCanDoThisAction } from '../middlewares/authPermission.middleware.js';
+import { needs } from '../middlewares/access.middleware.js';
+import { onlySessionCanDoThisAction } from '../middlewares/authPermission.middleware.js';
 import { isPasswordAndUserMatch, validJWTNeeded } from '../middlewares/authValidation.middleware.js';
 import { pages } from '../middlewares/pagination.middleware.js';
 import {
@@ -9,6 +10,7 @@ import {
   enable2FASchema,
   setup2FASchema,
   oauthTokenSchema,
+  previewSchema,
   pushTokenSchema,
   refreshTokenSchema,
   regenerateBackupCodesSchema,
@@ -47,6 +49,29 @@ export const AuthRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
   });
 
   app.withTypeProvider<ZodTypeProvider>().route({
+    url: '/preview',
+    method: 'PUT',
+    onRequest: [validJWTNeeded, onlySessionCanDoThisAction, needs('users:read')],
+    handler: authController.startPreview.bind(authController),
+    schema: {
+      tags: ['Auth'],
+      summary: 'Use the access of another user in this session until it is ended',
+      body: previewSchema,
+    },
+  });
+
+  app.withTypeProvider<ZodTypeProvider>().route({
+    url: '/preview',
+    method: 'DELETE',
+    onRequest: [validJWTNeeded, onlySessionCanDoThisAction],
+    handler: authController.endPreview.bind(authController),
+    schema: {
+      tags: ['Auth'],
+      summary: 'Go back to the own access',
+    },
+  });
+
+  app.withTypeProvider<ZodTypeProvider>().route({
     url: '/sessions',
     method: 'GET',
     onRequest: [validJWTNeeded],
@@ -62,7 +87,7 @@ export const AuthRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/sessions/all',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('users:read')],
     preSerialization: [pages],
     handler: authController.listAll.bind(authController),
     schema: {

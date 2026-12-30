@@ -21,18 +21,17 @@ export function useHomeData() {
       .map((sensor) => sensor.id),
   );
   const { sensors: live, isLoading: sensorsLoading } = useAllSensors({ sensorIds: homeSensorIds });
-  const admin = hasPermission(undefined, 'admin');
+  const runsAutomations = computed(() => can('automations_run:write'));
   const { data: automations, isFetched: automationsFetched } = useQueryEnhanced({
     queryKey: ['automationsList'],
     queryFn: ({ signal }) => getAutomationsFn({ signal }),
-    enabled: admin,
+    enabled: runsAutomations,
   });
 
   const cameras = computed(() => cameraList.value?.result ?? []);
-  const canControl = canControlSensors();
   const tiles = computed(() => {
     const shown = new Set((sensorList.value ?? []).filter(showsOnHome).map((sensor) => sensor.id));
-    return live.value.filter((sensor) => shown.has(sensor.id) && (canControl || sensor.type !== SensorType.Scene));
+    return live.value.filter((sensor) => shown.has(sensor.id) && (sensor.type !== SensorType.Scene || canControl(sensor)));
   });
 
   const devices = computed(() => {
@@ -73,7 +72,7 @@ export function useHomeData() {
     cameras: !cameraList.value,
     sensors: !sensorList.value || sensorsLoading.value,
     rooms: !catalog.value,
-    automations: admin && !automationsFetched.value,
+    automations: runsAutomations.value && !automationsFetched.value,
   }));
   const ready = computed(() => !Object.values(waiting.value).some(Boolean));
 

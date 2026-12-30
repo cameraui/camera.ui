@@ -84,19 +84,25 @@ export class ConfigQuery {
   }
 
   public getConfigQuery(json: boolean | Ref<boolean> | ComputedRef<boolean> = false) {
-    return useQueryEnhanced({
-      queryKey: ['config', { json }],
-      queryFn: ({ signal }) => getConfigFn({ json: unref(json), signal }),
-      enabled: () => this.queryActivator.value.some((query) => query.name === 'getConfigQuery' && query.enabled),
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['config', { json }],
+        queryFn: ({ signal }) => getConfigFn({ json: unref(json), signal }),
+        enabled: () => this.queryActivator.value.some((query) => query.name === 'getConfigQuery' && query.enabled),
+      },
+      'system:write',
+    );
   }
 
   public getGo2RtcConfigQuery(json: boolean | Ref<boolean> | ComputedRef<boolean> = false) {
-    return useQueryEnhanced({
-      queryKey: ['go2rtcConfig'],
-      queryFn: ({ signal }) => getGo2RtcConfigFn({ json: unref(json), signal }),
-      enabled: () => this.queryActivator.value.some((query) => query.name === 'getGo2RtcConfigQuery' && query.enabled),
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['go2rtcConfig'],
+        queryFn: ({ signal }) => getGo2RtcConfigFn({ json: unref(json), signal }),
+        enabled: () => this.queryActivator.value.some((query) => query.name === 'getGo2RtcConfigQuery' && query.enabled),
+      },
+      'streaming:write',
+    );
   }
 
   public patchConfigQuery() {
@@ -123,10 +129,15 @@ export class ConfigQuery {
   }
 
   public getSettingsQuery() {
-    return useQueryEnhanced({
-      queryKey: ['settings'],
-      queryFn: ({ signal }) => getSettingsFn({ signal }),
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['settings'],
+        queryFn: ({ signal }) => getSettingsFn({ signal }),
+      },
+      'system:read',
+      'remote:read',
+      'streaming:read',
+    );
   }
 
   public patchSettingsMutation() {

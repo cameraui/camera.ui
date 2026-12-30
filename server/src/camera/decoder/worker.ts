@@ -3,6 +3,7 @@ import { IS_DEV, IS_ELECTRON, isEqual, sleep, Subscribed } from '@camera.ui/comm
 import { Disposable } from '@camera.ui/sdk';
 import { fork } from 'node:child_process';
 
+import { emitShown } from '../../api/websocket/audience.js';
 import { inject } from '../../container.js';
 import { isNvrPluginName, nvrRpcNamespace } from '../../plugins/nvr.js';
 import { PLUGIN_STATUS } from '../../plugins/types.js';
@@ -838,7 +839,7 @@ export class FrameWorker extends Subscribed {
         this.nvrRpcStale = false;
       }
     }
-    this.socketService.io.of('/status').emit('frameworker-process-status', runtime);
+    emitShown(this.socketService.io.of('/status'), 'frameworker-process-status', runtime, (value, access) => (access.sees(this.camera.id) ? value : undefined));
   }
 
   private pushNvrRpc(): void {

@@ -1,5 +1,6 @@
 import { OAuthController } from '../controllers/oauth.controller.js';
-import { onlyAdminCanDoThisAction, onlySessionCanDoThisAction } from '../middlewares/authPermission.middleware.js';
+import { needs } from '../middlewares/access.middleware.js';
+import { onlySessionCanDoThisAction } from '../middlewares/authPermission.middleware.js';
 import { validJWTNeeded } from '../middlewares/authValidation.middleware.js';
 import { oauthAnswerSchema, oauthAppParamsSchema, oauthAuthorizeQuerySchema, oauthRequestParamsSchema } from '../schemas/oauth.schema.js';
 import { MCP_RESOURCE_PATH } from '../services/oauth.service.js';
@@ -92,7 +93,7 @@ export const OAuthRoute: FastifyPluginAsync = async (app) => {
   app.route({
     url: '/apps/all',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('users:read')],
     handler: controller.listAllApps.bind(controller),
     schema: {
       tags: ['OAuth'],

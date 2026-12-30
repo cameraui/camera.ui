@@ -1,7 +1,12 @@
+import { ERROR_CODES } from '@camera.ui/rpc';
 import fp from 'fastify-plugin';
 import { randomUUID } from 'node:crypto';
 import { WebSocket, WebSocketServer } from 'ws';
 
+import { stampAccess } from '../../access/caller.js';
+import { accessPerToken } from '../../access/effective.js';
+import { accessOf, accessOfShare } from '../../access/grants.js';
+import { maySubscribe, publishedAs, SENSOR_REGISTRY_FEED, SENSOR_VALUE_FEED } from '../../access/subjects.js';
 import { inject, provide, tryInject } from '../../container.js';
 import { workerConnId } from '../../rpc/utils.js';
 import { createSourceName } from '../../utils/camera.js';
@@ -9,7 +14,8 @@ import { AuthService } from '../services/auth.service.js';
 import { UsersService } from '../services/users.service.js';
 import { WorkersService } from '../services/workers.service.js';
 import { PUSH_TOKEN_PREFIX, SHARE_USER_PREFIX } from '../types/index.js';
-import { liveRefusal, streamDenial } from '../utils/live-access.js';
+import { liveRefusal, streamCamera, streamDenial } from '../utils/live-access.js';
+import { listenOnly } from '../utils/sdp.js';
 import { mustSetPassword } from '../utils/utils.js';
 import { Go2rtcSender } from './go2rtcSender.js';
 import { NatsSubFirewall } from './natsSubFirewall.js';
@@ -19,6 +25,7 @@ import type { FastifyInstance, FastifyPluginAsync, HookHandlerDoneFunction } fro
 import type { IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
 import type { ClientOptions, RawData } from 'ws';
+import type { Access } from '../../access/access.js';
 import type { TurnRelay } from '../../remote/turnRelay.js';
 import type { ProxyServer } from '../../rpc/index.js';
 import type { AuthConfig } from '../../rpc/interfaces/config.js';
@@ -47,9 +54,16 @@ interface Relay {
   tokenId: string;
   userId: string;
   target: ProxyOptions['target'];
-  src?: string;
+  // for a share viewer the one of its creator
+  access: Access;
   privileged: boolean;
   upstream: WebSocket;
+  src?: string;
+  cameraId?: string;
+  // what a viewer may send to go2rtc
+  messages?: ReadonlySet<string>;
+  connId?: string;
+  firewall?: NatsSubFirewall;
   client?: WebSocket;
   ended?: Refusal;
   endsAt?: number;
@@ -59,6 +73,9 @@ interface Relay {
 const GO2RTC_VIEWER_MESSAGES = new Set(['mse', 'mse/stop', 'mp4', 'hls', 'mjpeg', 'webcodecs', 'webrtc/offer', 'webrtc/candidate', 'talkback']);
 // a push only watches
 const GO2RTC_PUSH_MESSAGES = new Set(['mse', 'mse/stop']);
+
+const FEEDS: ReadonlySet<string> = new Set([SENSOR_REGISTRY_FEED, SENSOR_VALUE_FEED]);
+const REPLY_PREFIX = 'rpc.reply.';
 
 const HEARTBEAT_MS = 30_000;
 // 60 to 90 s of silence, above the 45 s after which the browser drops a silent connection itself
@@ -109,6 +126,11 @@ const MAX_RELAYS_PER_SHARE = 50;
 // setTimeout fires at once above this
 const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 const SESSION_REVOKED: Refusal = [4401, 'unauthorized: session revoked'];
+const ROLE_CHANGED: Refusal = [4401, 'unauthorized: role changed'];
+// a 4403 makes a client drop this connection for good and dial with a new id
+const HAD_MORE_RIGHTS: Refusal = [4403, 'forbidden: role changed'];
+// above the 6 min after which rpc ends a subscription that nobody hears
+const FORGET_CONNECTION_MS = 15 * 60_000;
 const SHARE_ENDED: Refusal = [4401, 'unauthorized: share ended'];
 // clients retry a 4429 with backoff, a 4403 or a forbidden reason makes them give up
 const TOO_MANY_RELAYS: Refusal = [4429, 'too many connections'];
@@ -117,6 +139,29 @@ const UPSTREAM_REFUSALS: [line: Buffer, refusal: Refusal][] = [
   [Buffer.from("-ERR 'Authorization Violation'"), [4500, 'upstream rejected relay credentials']],
   [Buffer.from("-ERR 'Authentication Timeout'"), [4500, 'upstream timed out waiting for CONNECT']],
 ];
+
+function feedSubject({ connId }: Relay, feed: string): string {
+  return `${feed === SENSOR_REGISTRY_FEED ? 'sensors' : 'sensor'}.viewer.${connId}`;
+}
+
+function talks({ access, cameraId }: Relay): boolean {
+  return access.can('talk:write', cameraId ?? '');
+}
+
+function stillCovers(access: Access, before: Access): boolean {
+  return access.covers(before, (cameraId) => !inject('dbs').camerasDB.get(cameraId));
+}
+
+function keepsRelay(relay: Relay, access: Access): boolean {
+  if (access.full !== relay.access.full) return false;
+  if (relay.target === 'nats') return stillCovers(access, relay.access);
+  return access.can('live:read', relay.cameraId ?? '') && (!talks(relay) || talks({ ...relay, access }));
+}
+
+function shareAccess(userId: string): Access | undefined {
+  const share = inject('dbs').sharesDB.get(userId.slice(SHARE_USER_PREFIX.length));
+  return share && accessOfShare(share);
+}
 
 function isValidCloseCode(code: number): boolean {
   return (code >= 1000 && code <= 1014 && code !== 1004 && code !== 1005 && code !== 1006) || (code >= 3000 && code <= 4999);
@@ -155,6 +200,10 @@ export class RelayRegistry {
   private byToken = new Map<string, Set<Relay>>();
   private byUser = new Map<string, Set<Relay>>();
   private shareEnds = new Map<string, NodeJS.Timeout>();
+  // per feed the subject of each connection that listens
+  private feeds = new Map<string, Map<string, Relay>>();
+  // what a connection could reach when it left, its subscriptions live on for a while and answer to the same id
+  private left = new Map<string, { access: Access; at: number }>();
 
   constructor() {
     provide('relayRegistry', this);
@@ -168,8 +217,45 @@ export class RelayRegistry {
     for (const userId of userIds) this.endAll(this.byUser.get(userId), SESSION_REVOKED, (relay) => !alive(relay.tokenId));
   }
 
-  public dropAdmin(userId: string): void {
-    this.endAll(this.byUser.get(userId), [4401, 'unauthorized: role changed'], (relay) => relay.privileged);
+  public refreshAccess(): void {
+    const ofToken = accessPerToken();
+    for (const relay of [...this.byToken.values()].flatMap((relays) => [...relays])) {
+      const access = relay.userId.startsWith(SHARE_USER_PREFIX) ? shareAccess(relay.userId) : ofToken(relay.tokenId);
+      if (access?.id === relay.access.id) continue;
+      if (access && keepsRelay(relay, access)) {
+        relay.access = access;
+        relay.firewall?.stampAccess(stampAccess(relay.userId, access));
+      } else {
+        this.remember(relay);
+        this.endAll(new Set([relay]), ROLE_CHANGED);
+      }
+    }
+  }
+
+  public hadMoreRights(connId: string, access: Access): boolean {
+    const last = this.left.get(connId);
+    return !!last && performance.now() - last.at < FORGET_CONNECTION_MS && !stillCovers(access, last.access);
+  }
+
+  public recheckSubscriptions(): void {
+    for (const relays of this.byToken.values()) {
+      for (const relay of relays) relay.firewall?.recheckSubscriptions();
+    }
+  }
+
+  public joinFeed(relay: Relay, feed: string): string {
+    const subject = feedSubject(relay, feed);
+    const listeners = this.feeds.get(feed) ?? new Map<string, Relay>();
+    this.feeds.set(feed, listeners.set(subject, relay));
+    return subject;
+  }
+
+  public leaveFeed(relay: Relay, feed: string): void {
+    this.feeds.get(feed)?.delete(feedSubject(relay, feed));
+  }
+
+  public listeners(feed: string): { subject: string; access: Access }[] {
+    return [...(this.feeds.get(feed) ?? [])].map(([subject, { access }]) => ({ subject, access }));
   }
 
   public endLive(before: DBCamera, camera: DBCamera): void {
@@ -209,12 +295,28 @@ export class RelayRegistry {
   }
 
   public remove(relay: Relay): void {
+    this.remember(relay);
     removeFrom(this.byToken, relay.tokenId, relay);
     removeFrom(this.byUser, relay.userId, relay);
+    for (const [feed, listeners] of this.feeds) {
+      if (listeners.get(feedSubject(relay, feed)) === relay) this.leaveFeed(relay, feed);
+    }
     if (!this.byUser.has(relay.userId) && this.shareEnds.has(relay.userId)) {
       clearTimeout(this.shareEnds.get(relay.userId));
       this.shareEnds.delete(relay.userId);
     }
+  }
+
+  private remember({ connId, access }: Relay): void {
+    if (!connId) return;
+    const now = performance.now();
+    for (const [id, { at }] of this.left) {
+      if (now - at < FORGET_CONNECTION_MS) break;
+      this.left.delete(id);
+    }
+    // moves it to the end, the oldest come first
+    this.left.delete(connId);
+    this.left.set(connId, { access, at: now });
   }
 
   private endAll(relays: Set<Relay> | undefined, why: Refusal, match?: (relay: Relay) => boolean): void {
@@ -353,21 +455,27 @@ class WebSocketProxy {
         return;
       }
 
+      const access = user ? accessOf(user, dbToken) : shareAccess(dbToken.user_id);
+      if (!access) {
+        this.reject(request, socket, head, ...SHARE_ENDED);
+        return;
+      }
+
       let targetUrl = this.upstream;
       let natsCreds: AuthConfig = this.proxy.auth.server;
-      let firewallConnId: string | null = null;
-      let firewallUserId: string | undefined;
-      let go2rtcMessages: ReadonlySet<string> | undefined;
+      let connId: string | undefined;
+      let messages: ReadonlySet<string> | undefined;
       let privileged = false;
       let src: string | undefined;
       let owner: string | undefined;
 
       if (this.target === 'go2rtc') {
         src = url.searchParams.get('src') ?? '';
-        const viewer = this.isGo2rtcViewer(dbToken);
-        if (viewer) go2rtcMessages = dbToken.scope === 'push' ? GO2RTC_PUSH_MESSAGES : GO2RTC_VIEWER_MESSAGES;
+        const viewer = !access.full || !user || Boolean(dbToken.scope) || Boolean(dbToken.stream_scope);
+        if (viewer) messages = dbToken.scope === 'push' ? GO2RTC_PUSH_MESSAGES : GO2RTC_VIEWER_MESSAGES;
         privileged = !viewer;
-        const denied = this.go2rtcSrcDenial(dbToken, src, viewer);
+        const scoped = !user || Boolean(dbToken.stream_scope);
+        const denied = streamDenial(src, viewer, access, scoped ? (dbToken.stream_scope ?? '') : undefined);
         if (denied) {
           this.reject(request, socket, head, 4403, denied);
           return;
@@ -384,18 +492,18 @@ class WebSocketProxy {
           return;
         }
 
-        const isAdmin = this.isAdmin(dbToken.user_id);
-        natsCreds = isAdmin ? this.proxy.auth.server : this.proxy.auth.viewer;
-        privileged = isAdmin;
+        natsCreds = access.full ? this.proxy.auth.server : this.proxy.auth.viewer;
+        privileged = access.full;
 
-        if (!isAdmin) {
-          const connId = url.searchParams.get('connId') ?? '';
-          if (!VIEWER_CONN_ID.test(connId) || this.isWorkerConnId(connId)) {
-            this.reject(request, socket, head, 4400, 'bad request: missing or invalid connId');
-            return;
-          }
-          firewallConnId = connId;
-          firewallUserId = dbToken.user_id;
+        const id = url.searchParams.get('connId') ?? '';
+        if (VIEWER_CONN_ID.test(id)) connId = id;
+        if (!access.full && (!connId || this.isWorkerConnId(connId))) {
+          this.reject(request, socket, head, 4400, 'bad request: missing or invalid connId');
+          return;
+        }
+        if (connId && this.relays.hadMoreRights(connId, access)) {
+          this.reject(request, socket, head, ...HAD_MORE_RIGHTS);
+          return;
         }
       }
 
@@ -434,7 +542,20 @@ class WebSocketProxy {
       };
 
       const serverWs = new WebSocket(targetUrl, wsOptions);
-      const relay: Relay = { tokenId: dbToken.id, userId: dbToken.user_id, target: this.target, src, privileged, upstream: serverWs, endsAt, owner };
+      const relay: Relay = {
+        tokenId: dbToken.id,
+        userId: dbToken.user_id,
+        target: this.target,
+        access,
+        privileged,
+        upstream: serverWs,
+        src,
+        cameraId: src === undefined ? undefined : streamCamera(src)?._id,
+        messages,
+        connId,
+        endsAt,
+        owner,
+      };
       this.relays.add(relay);
       serverWs.once('close', () => {
         if (!relay.client) this.relays.remove(relay);
@@ -484,7 +605,7 @@ class WebSocketProxy {
         clientWs.once('close', () => this.relays.remove(relay));
         serverWs.off('message', hold);
         const framed = remote && wantsFrameDeflate(request, url) && !clientWs.extensions.includes('permessage-deflate');
-        this.proxyWebSockets(clientWs, serverWs, natsCreds, firewallConnId, firewallUserId, go2rtcMessages, turnRelay, early, framed ? new FrameDeflater() : undefined);
+        this.proxyWebSockets(clientWs, relay, natsCreds, turnRelay, early, framed ? new FrameDeflater() : undefined);
       });
 
       // handleUpgrade calls back synchronously or never, never means the client left
@@ -499,15 +620,14 @@ class WebSocketProxy {
 
   private proxyWebSockets(
     client: WebSocket,
-    server: WebSocket,
+    relay: Relay,
     natsCreds: AuthConfig,
-    firewallConnId: string | null,
-    firewallUserId: string | undefined,
-    go2rtcMessages: ReadonlySet<string> | undefined,
     turnRelay: TurnRelay | undefined,
     early: [RawData, boolean][],
     deflater?: FrameDeflater,
   ): void {
+    const { upstream: server, connId, messages } = relay;
+
     const seen = (): void => {
       this.unanswered.set(client, 0);
     };
@@ -523,29 +643,35 @@ class WebSocketProxy {
       else server.close(code, reason);
     };
 
-    if (firewallConnId) {
-      const firewall = new NatsSubFirewall(
-        firewallConnId,
-        {
-          forward: (chunk) => {
-            if (server.readyState === WebSocket.OPEN) server.send(chunk, { binary: true });
-          },
-          close: (reason) => {
-            this.logger.warn(`RPC firewall closed connection (connId ${firewallConnId}): ${reason}`);
-            if (client.readyState === WebSocket.OPEN) client.close(4403, closeReason(`forbidden: ${reason}`));
-            closeUpstream(1000);
-          },
-          rewriteConnect: (connectData) => this.applyNatsCreds(connectData, natsCreds),
+    if (connId && !relay.privileged) {
+      const firewall = new NatsSubFirewall(connId, relay.userId, stampAccess(relay.userId, relay.access), {
+        forward: (chunk) => {
+          if (server.readyState === WebSocket.OPEN) server.send(chunk, { binary: true });
         },
-        firewallUserId,
-      );
+        close: (reason) => {
+          this.logger.warn(`RPC firewall closed connection (connId ${connId}): ${reason}`);
+          if (client.readyState === WebSocket.OPEN) client.close(4403, closeReason(`forbidden: ${reason}`));
+          closeUpstream(1000);
+        },
+        publishedAs: (subject) => publishedAs(relay.access, subject),
+        subscribedAs: (subject) => {
+          if (!maySubscribe(relay.access, subject)) return undefined;
+          return FEEDS.has(subject) ? this.relays.joinFeed(relay, subject) : subject;
+        },
+        unsubscribed: (subject) => {
+          this.relays.leaveFeed(relay, subject);
+        },
+        refused: (subject, reply) => this.answerRefused(subject, reply),
+        rewriteConnect: (connectData) => this.applyNatsCreds(connectData, natsCreds),
+      });
+      relay.firewall = firewall;
 
       client.on('message', (data) => {
         if (server.readyState !== WebSocket.OPEN) return;
         try {
           firewall.push(this.toBuffer(data));
         } catch (error) {
-          this.logger.warn(`RPC firewall failed on a frame (connId ${firewallConnId}): ${(error as Error).message}`);
+          this.logger.warn(`RPC firewall failed on a frame (connId ${connId}): ${(error as Error).message}`);
           if (client.readyState === WebSocket.OPEN) client.close(4400, closeReason('bad frame'));
           closeUpstream(1000);
         }
@@ -559,8 +685,11 @@ class WebSocketProxy {
 
         if (this.target === 'go2rtc' && !isBinary && this.answerAppPing(client, data)) return;
 
-        if (go2rtcMessages && !isBinary) {
-          const message = this.viewerMessage(data, go2rtcMessages);
+        // talk audio
+        if (messages && isBinary && !talks(relay)) return;
+
+        if (messages && !isBinary) {
+          const message = this.viewerMessage(data, relay);
           if (!message) {
             this.warnThrottled('viewer', 'Proxy closed go2rtc viewer connection (4403): message type not allowed');
             server.close(1000);
@@ -867,23 +996,9 @@ class WebSocketProxy {
     return new WorkersService().listCredentials().some(({ agentId, secret }) => workerConnId(agentId, secret) === connId);
   }
 
-  private isAdmin(userId: string): boolean {
-    const role = this.usersService.findById(userId)?.role;
-    return role === 'admin' || role === 'master';
-  }
-
   private resolvePushToken(token: string): { token: DBToken; via: 'current' } | undefined {
     const found = this.target === 'go2rtc' && token.startsWith(PUSH_TOKEN_PREFIX) ? this.authService.findPushToken(token) : undefined;
     return found && { token: found, via: 'current' };
-  }
-
-  private isGo2rtcViewer(dbToken: DBToken): boolean {
-    return Boolean(dbToken.scope) || Boolean(dbToken.stream_scope) || dbToken.user_id.startsWith(SHARE_USER_PREFIX) || !this.isAdmin(dbToken.user_id);
-  }
-
-  private go2rtcSrcDenial(dbToken: DBToken, src: string, viewer: boolean): string | undefined {
-    const scoped = Boolean(dbToken.stream_scope) || dbToken.user_id.startsWith(SHARE_USER_PREFIX);
-    return streamDenial(src, viewer, scoped ? (dbToken.stream_scope ?? '') : undefined);
   }
 
   private hasRelaySlot(tokenId: string): boolean {
@@ -901,17 +1016,26 @@ class WebSocketProxy {
     return Math.max(others, inject('go2rtcState').countConsumersByTag(dbToken.user_id) - 1);
   }
 
-  private viewerMessage(data: RawData, allowed: ReadonlySet<string>): Go2rtcMessage | undefined {
+  private answerRefused(subject: string, reply?: string): void {
+    this.logger.debug(`RPC firewall refused ${subject}`);
+    if (!reply?.startsWith(REPLY_PREFIX)) return;
+    const error = { code: ERROR_CODES.FORBIDDEN, message: `Permission denied for "${subject}"` };
+    this.proxy.proxy.publish(reply, { id: reply.slice(REPLY_PREFIX.length), error }).catch(() => {});
+  }
+
+  private viewerMessage(data: RawData, relay: Relay): Go2rtcMessage | undefined {
     let message: { type?: unknown; value?: unknown } | null;
     try {
       message = JSON.parse(this.extractMessage(data));
     } catch {
       return undefined;
     }
-    if (typeof message?.type !== 'string' || !allowed.has(message.type)) {
-      return undefined;
-    }
-    return { type: message.type, value: message.value };
+    if (typeof message?.type !== 'string' || !relay.messages?.has(message.type)) return undefined;
+    if (talks(relay)) return { type: message.type, value: message.value };
+    if (message.type === 'talkback') return undefined;
+    // the microphone may also be a track of the offer
+    const value = message.type === 'webrtc/offer' && typeof message.value === 'string' ? listenOnly(message.value) : message.value;
+    return { type: message.type, value };
   }
 
   private startsGo2rtcReplay(data: Buffer): boolean {

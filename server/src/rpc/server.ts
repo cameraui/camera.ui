@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { stripVTControlCharacters } from 'node:util';
 
+import { CORE_STATUS_RIGHTS, emitTo } from '../api/websocket/audience.js';
 import { inject, provide, tryInject } from '../container.js';
 import { RUNTIME_STATUS } from '../services/config/types.js';
 import { isShuttingDown } from '../shutdown-state.js';
@@ -138,66 +139,34 @@ export class NATS {
                   'rpc.cb.>',
                   '_rpc.iterator.>',
 
-                  // plugin metadata reads only, everything else on coreManager writes or is server-internal
+                  // the relay firewall checks each call against the rights of its user
                   'rpc.coreManager.rpc.getPlugin',
                   'rpc.coreManager.rpc.getPluginsByInterface',
-
+                  'rpc.coreManager.rpc.__methods',
                   'rpc.deviceManager.rpc.getCamera',
-
-                  // list and states only, the registry writes share this namespace
+                  'rpc.deviceManager.rpc.__methods',
                   'rpc.sensors.rpc.getSensors',
                   'rpc.sensors.rpc.getSensorStates',
                   'rpc.sensors.rpc.readsPrivateDetections',
-
+                  'rpc.sensors.rpc.setDisplayName',
+                  'rpc.sensors.rpc.__methods',
                   'rpc.camera.*.controller.rpc.snapshot',
                   'rpc.camera.*.controller.rpc.snapshotWithMeta',
                   'rpc.camera.*.controller.rpc.probeStream',
                   'rpc.camera.*.controller.rpc.refreshStates',
                   'rpc.camera.*.controller.rpc.onActivity',
-
-                  'rpc.plugin.*.child.rpc.getInstanceId',
-                  'rpc.plugin.*.child.rpc.getEvents',
-                  'rpc.plugin.*.child.rpc.getCameraEvents',
-                  'rpc.plugin.*.child.rpc.getEventStats',
-                  'rpc.plugin.*.child.rpc.getEventThumbnails',
-                  'rpc.plugin.*.child.rpc.getEpisodes',
-                  'rpc.plugin.*.child.rpc.getEpisode',
-                  'rpc.plugin.*.child.rpc.getEpisodeMosaic',
-                  'rpc.plugin.*.child.rpc.getDetectionHeatmap',
-                  'rpc.plugin.*.child.rpc.getRecordingDays',
-                  'rpc.plugin.*.child.rpc.getRecordingSegments',
-                  'rpc.plugin.*.child.rpc.getRecordingCoverage',
-                  'rpc.plugin.*.child.rpc.getManagedCameraIds',
-                  'rpc.plugin.*.child.rpc.getStorageStats',
-                  'rpc.plugin.*.child.rpc.getSystemEvents',
-                  'rpc.plugin.*.child.rpc.getClipReindexStatus',
-                  'rpc.plugin.*.child.rpc.onClipReindex',
-                  'rpc.plugin.*.child.rpc.getFacesRescanStatus',
-                  'rpc.plugin.*.child.rpc.onFacesRescan',
-                  'rpc.plugin.*.child.rpc.onRecordingState',
-                  'rpc.plugin.*.child.rpc.onSystemEvent',
-                  'rpc.plugin.*.child.rpc.onEventsDeleted',
-                  'rpc.plugin.*.child.rpc.onRecordingsDeleted',
-                  'rpc.plugin.*.child.rpc.onDetectionEvent',
-                  'rpc.plugin.*.child.rpc.nvrScrub',
-                  'rpc.plugin.*.child.rpc.nvrPlayback',
-                  'rpc.plugin.*.child.rpc.nvrPlaybackCmd',
-                  'rpc.plugin.*.child.rpc.nvrPreviewFrames',
-                  'rpc.plugin.*.child.rpc.nvrExport',
-                  'rpc.plugin.*.child.rpc.nvrExportBatch',
-                  'rpc.plugin.*.child.rpc.nvrExportEstimate',
-                  'rpc.plugin.*.child.rpc.nvrExportEpisode',
-                  'rpc.plugin.*.child.rpc.searchEventsByText',
-                  'rpc.plugin.*.child.rpc.searchEventsByTextQuery',
-
-                  // any account may be a cast target, casting stays an admin call
-                  'cast.presence',
-
-                  'rpc.coreManager.rpc.__methods',
-                  'rpc.deviceManager.rpc.__methods',
-                  'rpc.sensors.rpc.__methods',
                   'rpc.camera.*.controller.rpc.__methods',
-                  'rpc.plugin.*.child.rpc.__methods',
+                  'rpc.plugin.*.child.rpc.*',
+                  'rpc.plugin.*.storage.rpc.*',
+                  'rpc.plugin.*.camera.*.cameraStorage.rpc.*',
+                  'rpc.plugin.*.sensor.*.storage.rpc.*',
+                  'rpc.plugin.*.sensor.*.rpc.updateValue',
+                  'rpc.plugin.*.sensor.*.rpc.__methods',
+                  'rpc.terminalManager.rpc.*',
+                  'rpc.unavailable',
+
+                  // any account may be a cast target
+                  'cast.presence',
                 ],
               },
               subscribe: {
@@ -208,14 +177,17 @@ export class NATS {
                   '_rpc.cb.>',
                   '_rpc.iterator.>',
                   '_INBOX.>',
+                  'stream.rpc.terminalManager.rpc.generateOutput.*.*',
                   'notifications.user.*',
 
                   // broadcasts only, a request subject would hand a viewer its caller's reply inbox
                   'coreManager.subscriber',
                   'camera.*.subscriber',
                   'camera.*.state',
-                  'sensors.subject',
                   'sensor.*.subject',
+                  // what the relay puts in place of the feeds of all sensors
+                  'sensors.viewer.*',
+                  'sensor.viewer.*',
                   'cast.device.*',
                 ],
               },
@@ -865,7 +837,8 @@ export class NATS {
       nats: { name: 'nats', status: status },
     };
 
-    tryInject('socketService')?.io.of('/status').emit('process-status', runtimeInfo);
+    const statusNsp = tryInject('socketService')?.io.of('/status');
+    if (statusNsp) emitTo(statusNsp, CORE_STATUS_RIGHTS, 'process-status', runtimeInfo);
   }
 
   private processLogger(line: string): void {

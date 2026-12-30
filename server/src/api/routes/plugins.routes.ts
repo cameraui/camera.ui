@@ -1,5 +1,5 @@
 import { PluginsController } from '../controllers/plugins.controller.js';
-import { onlyAdminCanDoThisAction } from '../middlewares/authPermission.middleware.js';
+import { needs, needsOnPluginSettings } from '../middlewares/access.middleware.js';
 import { validJWTNeeded } from '../middlewares/authValidation.middleware.js';
 import { pages } from '../middlewares/pagination.middleware.js';
 import { paginationQuerySchema } from '../schemas/common.schema.js';
@@ -79,7 +79,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('plugins:write')],
     handler: pluginsController.installOrUpdate.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -91,7 +91,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('plugins:write')],
     handler: pluginsController.uninstallAll.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -104,7 +104,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.route({
     url: '/local',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('plugins:write')],
     handler: pluginsController.installLocal.bind(pluginsController),
     config: {
       uploadToDisk: true,
@@ -119,7 +119,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/local',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('plugins:write')],
     handler: pluginsController.localTarget.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -130,7 +130,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/setup',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('plugins:read')],
     handler: pluginsController.setup.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -141,7 +141,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/setup',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('plugins:write')],
     handler: pluginsController.installSetup.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -153,7 +153,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/setup',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('plugins:write')],
     handler: pluginsController.clearFailedInstalls.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -165,7 +165,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/install',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('plugins:write')],
     handler: pluginsController.installBulk.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -177,7 +177,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/enable',
     method: 'PUT',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('plugins:write')],
     handler: pluginsController.enableBulk.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -189,7 +189,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/disable',
     method: 'PUT',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('plugins:write')],
     handler: pluginsController.disableBulk.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -323,7 +323,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:pluginname/config',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needsOnPluginSettings('read')],
     handler: pluginsController.getConfigByName.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -335,7 +335,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/@:scope/:pluginname/config',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needsOnPluginSettings('read')],
     handler: pluginsController.getConfigByName.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -347,7 +347,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:pluginname/config',
     method: 'PATCH',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needsOnPluginSettings('write')],
     handler: pluginsController.patchConfigByName.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -360,7 +360,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/@:scope/:pluginname/config',
     method: 'PATCH',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needsOnPluginSettings('write')],
     handler: pluginsController.patchConfigByName.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -373,7 +373,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:pluginname/config',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needsOnPluginSettings('write')],
     handler: pluginsController.submitConfigByName.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -386,7 +386,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/@:scope/:pluginname/config',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needsOnPluginSettings('write')],
     handler: pluginsController.submitConfigByName.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -399,7 +399,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:pluginname/config',
     method: 'PUT',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needsOnPluginSettings('write')],
     handler: pluginsController.setConfigByName.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -412,7 +412,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/@:scope/:pluginname/config',
     method: 'PUT',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needsOnPluginSettings('write')],
     handler: pluginsController.setConfigByName.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -525,7 +525,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:pluginname/start',
     method: 'PUT',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('plugins:write')],
     handler: pluginsController.startByName.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -537,7 +537,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/@:scope/:pluginname/start',
     method: 'PUT',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('plugins:write')],
     handler: pluginsController.startByName.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -549,7 +549,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:pluginname/stop',
     method: 'PUT',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('plugins:write')],
     handler: pluginsController.stopByName.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -561,7 +561,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/@:scope/:pluginname/stop',
     method: 'PUT',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('plugins:write')],
     handler: pluginsController.stopByName.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -573,7 +573,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:pluginname/restart',
     method: 'PUT',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('plugins:write')],
     handler: pluginsController.restartByName.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -585,7 +585,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/@:scope/:pluginname/restart',
     method: 'PUT',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('plugins:write')],
     handler: pluginsController.restartByName.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -597,7 +597,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:pluginname/enable',
     method: 'PUT',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('plugins:write')],
     handler: pluginsController.enableByName.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -609,7 +609,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/@:scope/:pluginname/enable',
     method: 'PUT',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('plugins:write')],
     handler: pluginsController.enableByName.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -621,7 +621,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:pluginname/disable',
     method: 'PUT',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('plugins:write')],
     handler: pluginsController.disableByName.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -633,7 +633,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/@:scope/:pluginname/disable',
     method: 'PUT',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('plugins:write')],
     handler: pluginsController.disableByName.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -645,7 +645,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/@:scope/:pluginname/log/download',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('logs:read')],
     handler: pluginsController.downloadLog.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -657,7 +657,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:pluginname/log/download',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('logs:read')],
     handler: pluginsController.downloadLog.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -669,7 +669,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:pluginname/log',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('logs:write')],
     handler: pluginsController.clearLog.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -681,7 +681,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/@:scope/:pluginname/log',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('logs:write')],
     handler: pluginsController.clearLog.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -693,7 +693,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:pluginname',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('plugins:write')],
     handler: pluginsController.uninstallByName.bind(pluginsController),
     schema: {
       tags: ['Plugins'],
@@ -706,7 +706,7 @@ export const PluginsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/@:scope/:pluginname',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('plugins:write')],
     handler: pluginsController.uninstallByName.bind(pluginsController),
     schema: {
       tags: ['Plugins'],

@@ -4,10 +4,11 @@ import { inject } from '../../container.js';
 import { isMuteActive } from '../../manager/types.js';
 
 import type { NotifierDevice } from '@camera.ui/sdk';
+import type { Access } from '../../access/access.js';
 import type { NotifierDeviceWithSource, SourcesListing } from '../../manager/types.js';
 import type { ProxyServer } from '../../rpc/index.js';
 import type { Database } from '../database/index.js';
-import type { DBNotificationSettings, DBRoles, StoredNotification } from '../database/types.js';
+import type { DBNotificationSettings, StoredNotification } from '../database/types.js';
 import type { NotificationListQueryInput, NotificationMuteScope } from '../schemas/notifications.schema.js';
 import type { NotificationMuteState, NotificationPage } from '../types/index.js';
 
@@ -77,12 +78,12 @@ export class NotificationsService {
     return this.getSettings(userId);
   }
 
-  public async listDevices(userId: string, userRole: DBRoles): Promise<NotifierDeviceWithSource[]> {
-    return this.proxyServer.notificationManager.listAllDevices(userId, userRole);
+  public async listDevices(userId: string, access: Access): Promise<NotifierDeviceWithSource[]> {
+    return this.proxyServer.notificationManager.listAllDevices(userId, access);
   }
 
-  public listSources(userRole: DBRoles): SourcesListing {
-    return this.proxyServer.notificationManager.listSources(userRole);
+  public listSources(access: Access): SourcesListing {
+    return this.proxyServer.notificationManager.listSources(access);
   }
 
   public getHistory(userId: string): StoredNotification[] {
@@ -131,12 +132,12 @@ export class NotificationsService {
     return this.proxyServer.notificationManager.registerDevice(body.pluginName, userId, body.input, sessionDeviceId);
   }
 
-  public async revokeDevice(deviceId: string, requesterUserId: string, requesterRole: DBRoles): Promise<void> {
-    await this.proxyServer.notificationManager.revokeDevice(deviceId, requesterUserId, requesterRole);
+  public async revokeDevice(deviceId: string, requesterUserId: string, access: Access): Promise<void> {
+    await this.proxyServer.notificationManager.revokeDevice(deviceId, requesterUserId, access);
   }
 
-  public async updateDevice(deviceId: string, patch: Record<string, unknown>, requesterUserId: string, requesterRole: DBRoles): Promise<NotifierDevice> {
-    return this.proxyServer.notificationManager.updateDevice(deviceId, patch, requesterUserId, requesterRole);
+  public async updateDevice(deviceId: string, patch: Record<string, unknown>, requesterUserId: string, access: Access): Promise<NotifierDevice> {
+    return this.proxyServer.notificationManager.updateDevice(deviceId, patch, requesterUserId, access);
   }
 
   private async commitMute(userId: string, apply: (settings: DBNotificationSettings) => DBNotificationSettings): Promise<DBNotificationSettings> {

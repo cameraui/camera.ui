@@ -106,7 +106,6 @@
           :sensor="hoveredSensor.sensor"
           size="small"
           expand-in-place
-          :disabled="!canControl"
         >
           <Button severity="secondary" size="small" :label="$t('sensor_controls.tile.remove_from_image')" @click="removeSensor(hoveredSensor.shortcut)" />
         </CuiSensorTile>
@@ -117,7 +116,7 @@
       </div>
     </Popover>
 
-    <CuiSensorTileSheet v-if="sheetSensor?.sensor" ref="sensorSheetRef" :key="sheetSensor.shortcut._id" :sensor="sheetSensor.sensor" :disabled="!canControl">
+    <CuiSensorTileSheet v-if="sheetSensor?.sensor" ref="sensorSheetRef" :key="sheetSensor.shortcut._id" :sensor="sheetSensor.sensor">
       <Button severity="secondary" size="small" :label="$t('sensor_controls.tile.remove_from_image')" @click="removeSensor(sheetSensor.shortcut)" />
     </CuiSensorTileSheet>
 
@@ -247,7 +246,6 @@ const { camera: cameraDevice } = useCameraById(cameraName);
 const { sensors: allSensors } = useSensors(cameraDevice);
 const cameraUi = useCameraUi();
 const nvrCtx = useNvrCtx();
-const canControl = canControlSensors();
 const parentNvr = inject(NvrPlaybackKey, undefined);
 
 const authStore = useAuthStore();

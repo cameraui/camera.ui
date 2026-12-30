@@ -1,5 +1,6 @@
 import { RPCMethod } from '@camera.ui/rpc';
 import { isDiscoveryProvider } from '@camera.ui/sdk/internal';
+import * as zod from 'zod';
 
 import { createCameraSchema } from '../api/schemas/cameras.schema.js';
 import { CamerasService } from '../api/services/cameras.service.js';
@@ -304,7 +305,7 @@ export class DiscoveryManager implements DiscoveryManagerInterface {
 
     try {
       const validatedData = createCameraSchema.parse(draft);
-      validatedData._id = draft._id;
+      validatedData._id = zod.uuid().parse(draft._id);
 
       const dbCamera = await this.camerasService.createCamera(validatedData);
 

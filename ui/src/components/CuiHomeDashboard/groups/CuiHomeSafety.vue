@@ -58,7 +58,7 @@
   </CuiTileWidget>
 
   <CuiPopoverSheet ref="listRef" v-slot="{ sheet }">
-    <CuiHomeTileGrid v-if="sheet" :sensors="members" :disabled />
+    <CuiHomeTileGrid v-if="sheet" :sensors="members" />
     <div v-else class="home-safety__list">
       <CuiHomeChip v-for="sensor in members" :key="sensor.id" v-bind="chipOf(sensor)" />
     </div>

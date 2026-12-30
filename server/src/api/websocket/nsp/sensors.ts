@@ -1,13 +1,17 @@
+import { readsSensor, seesRoom } from '../../../access/visible.js';
 import { inject } from '../../../container.js';
 import { NamespaceManager } from '../../../rpc/namespaces.js';
 import { getSensorDiscovery } from '../../../sensors/discovery.js';
 import { adoptSensorSettingsSchema } from '../../schemas/sensors.schema.js';
+import { RoomsService } from '../../services/rooms.service.js';
 import { SensorsService } from '../../services/sensors.service.js';
 import { UsersService } from '../../services/users.service.js';
+import { socketAccess } from '../audience.js';
 import { onClientEvent } from '../client-events.js';
 
 import type { DiscoveredSensor } from '@camera.ui/sdk';
 import type { Namespace, Server, Socket } from 'socket.io';
+import type { Access } from '../../../access/access.js';
 import type { ProxyServer } from '../../../rpc/index.js';
 import type {
   DiscoveredSensorListItem,
@@ -18,6 +22,7 @@ import type {
   SensorsNamespaceEvents,
 } from '../../../rpc/interfaces/sensor.js';
 import type { DBHiddenSensor } from '../../database/types.js';
+import type { AdoptSensorSettings } from '../../schemas/sensors.schema.js';
 import type { JwtTokenDecoded } from '../../types/index.js';
 import type { SocketNsp } from '../types.js';
 
@@ -96,6 +101,7 @@ export class SensorsNamespace {
       async (payload: { pluginId: string; sensor: DiscoveredSensor; settings?: unknown }, callback?: (data: { success: boolean; error?: string }) => void) => {
         try {
           const settings = payload.settings === undefined ? undefined : adoptSensorSettingsSchema.parse(payload.settings);
+          if (settings && !adoptsWith(socketAccess(socket), settings)) throw new Error('Forbidden');
           if (settings) await new SensorsService().adopt(payload.pluginId, payload.sensor, settings);
           else await getSensorDiscovery().adopt(payload.pluginId, payload.sensor);
           callback?.({ success: true });
@@ -160,19 +166,25 @@ export class SensorsNamespace {
   }
 
   private broadcastEvent<K extends keyof SensorsNamespaceEvents>(eventType: K, data: SensorsNamespaceEvents[K]): void {
-    for (const [, socket] of this.nsp.sockets) {
-      const decodedToken = socket.decodedToken as JwtTokenDecoded | undefined;
-      if (!decodedToken) continue;
-
-      const user = this.usersService.findByName(decodedToken.username);
-      if (!user) continue;
-      if (user.role !== 'admin' && user.role !== 'master') continue;
-
+    for (const socket of this.nsp.sockets.values()) {
+      if (eventType === 'sensor:source:changed' && !this.readsAdopted(socket, (data as SensorSourceChangedEvent).sensorId)) continue;
       if (eventType === 'sensors:discovered' && !(socket as Socket & { sensorsSubscribed?: boolean }).sensorsSubscribed) continue;
 
       socket.emit(eventType, data);
     }
   }
+
+  private readsAdopted(socket: Socket, sensorId: string): boolean {
+    const access = socketAccess(socket);
+    const record = inject('sensorRegistry').getRecord(sensorId);
+    return access.full || (!!record && readsSensor(access, record));
+  }
+}
+
+function adoptsWith(access: Access, { roomId, roomName, assignedCameraIds = [] }: AdoptSensorSettings): boolean {
+  const target = roomName ? new RoomsService().byName(roomName)?.id : roomId;
+  if (roomName && !target && !access.can('rooms:write')) return false;
+  return (!target || seesRoom(access, target)) && assignedCameraIds.every((cameraId) => access.can('settings:write', cameraId));
 }
 
 function hiddenSensorList(value: unknown): DBHiddenSensor[] {

@@ -23,7 +23,7 @@
 
     <section v-for="group in groups" :key="group.id" class="flex flex-col gap-2">
       <span class="home-dock-panel__group">{{ group.name }}</span>
-      <CuiHomeTileGrid :sensors="group.sensors" :disabled />
+      <CuiHomeTileGrid :sensors="group.sensors" />
     </section>
   </section>
 </template>
@@ -39,8 +39,6 @@ const props = defineProps<CuiHomeDockPanelProps>();
 const emit = defineEmits<CuiHomeDockPanelEmits>();
 
 const { t } = useI18n();
-
-const disabled = !canControlSensors();
 
 const groups = computed(() => {
   const category = DOCK_CATEGORIES.find((entry) => entry.key === props.item.key);

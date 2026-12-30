@@ -2,6 +2,7 @@ import { isEqual, PromiseTimeout } from '@camera.ui/common/utils';
 import { callerIsViewer, RPCMethod } from '@camera.ui/rpc';
 import { API_EVENT, BehaviorSubject, filter, pairwise, SensorType, Subject } from '@camera.ui/sdk';
 
+import { callerAccess } from '../access/caller.js';
 import { inject } from '../container.js';
 import { emitInternalEvent } from '../internal-bus.js';
 import { PLUGIN_STATUS } from '../plugins/types.js';
@@ -355,7 +356,7 @@ export class CameraController extends CameraDevice implements CameraDeviceInterf
       camera: this.camera,
       cameraState: this.connected,
       frameWorkerState: this.frameWorker.status === PLUGIN_STATUS.STARTED,
-      sensorStates: this.sensorController.getStatesForCamera(callerIsViewer()),
+      sensorStates: this.sensorController.getStatesForCamera(callerAccess()),
       stateSubject: true,
       viewerStateSubject: true,
     };

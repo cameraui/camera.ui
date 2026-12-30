@@ -1,4 +1,5 @@
 import { NvrController } from '../controllers/nvr.controller.js';
+import { needs } from '../middlewares/access.middleware.js';
 import { validJWTNeeded } from '../middlewares/authValidation.middleware.js';
 import { nvrEventParamsSchema, nvrEventThumbnailQuerySchema } from '../schemas/nvr.schema.js';
 
@@ -11,7 +12,7 @@ export const NvrRoute: FastifyPluginAsync = async (app: FastifyInstance): Promis
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/events/:eventId/thumbnail',
     method: 'GET',
-    onRequest: [validJWTNeeded],
+    onRequest: [validJWTNeeded, needs('events:read')],
     handler: controller.getEventThumbnail.bind(controller),
     schema: {
       tags: ['NVR'],

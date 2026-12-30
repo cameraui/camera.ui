@@ -89,7 +89,7 @@
               </template>
             </Button>
             <Button
-              v-if="cardRef?.streamHasIntercom"
+              v-if="cardRef?.streamHasIntercom && can('talk:write', shown._id)"
               v-tooltip.top="t(talking ? 'home.camera.stop_talking' : 'home.camera.talk')"
               :severity="talking ? 'primary' : 'secondary'"
               rounded
@@ -220,8 +220,6 @@ const TOOL_STEP = 32;
 const BAR_INSET = 16;
 const TOP_ROOM = 64;
 
-const isAdmin = hasPermission(undefined, 'admin');
-
 const rootRef = useTemplateRef<HTMLDivElement>('rootRef');
 const cardRef = useTemplateRef<InstanceType<typeof CuiCameraCard>>('cardRef');
 const menuRef = useTemplateRef('menuRef');
@@ -258,7 +256,7 @@ const followable = computed(
   () => new Map([...props.activity].filter(([id]) => props.cameras.some((camera) => camera._id === id && !camera.disabled && !inPrivacy(camera)))),
 );
 const pictureFit = computed(() => (props.fit === 'aspect' ? 'contain' : props.fit));
-const playable = computed(() => !shown.value.disabled && !isPrivate.value);
+const playable = computed(() => !shown.value.disabled && !isPrivate.value && can('live:read', shown.value._id));
 const states = computed<HomeCameraState[]>(() => {
   const camera = shown.value;
   if (camera.disabled) return [{ key: 'disabled', label: t('cameras.state.disabled'), icon: VideoOffIcon, color: toneColor('alarm') }];
@@ -275,25 +273,20 @@ const states = computed<HomeCameraState[]>(() => {
   return states;
 });
 const tools = computed<HomeCameraTool[]>(() => {
-  if (!isAdmin) return [];
   const camera = shown.value;
-  const power: HomeCameraTool = {
-    key: 'power',
-    label: t(camera.disabled ? 'home.camera.enable' : 'home.camera.disable'),
-    icon: PowerIcon,
-    on: camera.disabled,
-    busy: busy.value === 'power',
-    run: () => patch('power', { disabled: !camera.disabled }),
-  };
-  const settings: HomeCameraTool = { key: 'settings', label: t('common.section.settings'), icon: SettingsIcon, run: () => drawer.open({ cameraName: camera.name }) };
-  if (camera.disabled) return [settings, power];
-
+  const seesSettings = canOpenSettings(camera._id);
+  const seesLog = can('settings:read', camera._id);
+  const changes = can('settings:write', camera._id);
+  const switchesPrivacy = !camera.disabled && can('privacy:write', camera._id);
+  const switchesSnooze = !camera.disabled && changes;
+  const switchesRecording = switchesSnooze && hasNvr.value && camera.recordingSettings?.enabled;
   const snoozed = !!camera.detectionSettings?.snooze;
   const paused = !!camera.recordingSettings?.paused;
-  return [
-    settings,
-    { key: 'log', label: t('common.section.log'), icon: LogIcon, run: () => openCameraConsole(camera) },
-    {
+
+  const tools: (HomeCameraTool | false | undefined)[] = [
+    seesSettings && { key: 'settings', label: t('common.section.settings'), icon: SettingsIcon, run: () => drawer.open({ cameraName: camera.name }) },
+    seesLog && !camera.disabled && { key: 'log', label: t('common.section.log'), icon: LogIcon, run: () => openCameraConsole(camera) },
+    switchesSnooze && {
       key: 'snooze',
       label: t(snoozed ? 'quick_actions.snooze.resume' : 'quick_actions.snooze.label'),
       icon: snoozed ? HOME_ACTION_LOOKS.snooze.onIcon : HOME_ACTION_LOOKS.snooze.icon,
@@ -301,7 +294,7 @@ const tools = computed<HomeCameraTool[]>(() => {
       busy: busy.value === 'snooze',
       run: () => patch('snooze', { detectionSettings: { snooze: !snoozed } }),
     },
-    {
+    switchesPrivacy && {
       key: 'privacy',
       label: t(isPrivate.value ? 'quick_actions.privacy.turn_off' : 'quick_actions.privacy.turn_on'),
       icon: isPrivate.value ? HOME_ACTION_LOOKS.privacy.onIcon : HOME_ACTION_LOOKS.privacy.icon,
@@ -309,20 +302,24 @@ const tools = computed<HomeCameraTool[]>(() => {
       busy: switching.value,
       run: () => setPrivacy(camera.name, !isPrivate.value),
     },
-    ...(hasNvr.value && camera.recordingSettings?.enabled
-      ? [
-          {
-            key: 'recording',
-            label: t(paused ? 'quick_actions.recording.resume' : 'quick_actions.recording.label'),
-            icon: paused ? HOME_ACTION_LOOKS.recording.onIcon : HOME_ACTION_LOOKS.recording.icon,
-            on: paused,
-            busy: busy.value === 'recording',
-            run: () => patch('recording', { recordingSettings: { paused: !paused } }),
-          },
-        ]
-      : []),
-    power,
+    switchesRecording && {
+      key: 'recording',
+      label: t(paused ? 'quick_actions.recording.resume' : 'quick_actions.recording.label'),
+      icon: paused ? HOME_ACTION_LOOKS.recording.onIcon : HOME_ACTION_LOOKS.recording.icon,
+      on: paused,
+      busy: busy.value === 'recording',
+      run: () => patch('recording', { recordingSettings: { paused: !paused } }),
+    },
+    changes && {
+      key: 'power',
+      label: t(camera.disabled ? 'home.camera.enable' : 'home.camera.disable'),
+      icon: PowerIcon,
+      on: camera.disabled,
+      busy: busy.value === 'power',
+      run: () => patch('power', { disabled: !camera.disabled }),
+    },
   ];
+  return tools.filter((tool) => !!tool);
 });
 const toolItems = computed<MenuItem[]>(() =>
   tools.value.map((tool) => ({ key: tool.key, label: tool.label, icon: tool.icon, active: tool.on, loading: tool.busy, onClick: tool.run })),

@@ -46,7 +46,7 @@
                 <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
               </div>
 
-              <div v-else class="w-full h-full">
+              <CuiEditGate v-else :editable="editable" hint-class="px-4 pt-4" class="w-full h-full">
                 <Overview
                   v-if="currentSegment === 'overview'"
                   :camera
@@ -58,7 +58,7 @@
                 <Sources v-if="currentSegment === 'sources'" v-model="cameraForm" :camera :camera-device :loading="isLoading" @close="emit('close')"></Sources>
                 <Settings v-if="currentSegment === 'settings'" v-model="cameraForm" :camera :camera-device :loading="isLoading" @close="emit('close')"></Settings>
                 <Plugins v-if="currentSegment === 'plugins'" :camera :camera-device :loading="isLoading" @close="emit('close')"></Plugins>
-              </div>
+              </CuiEditGate>
             </div>
           </TabPanel>
         </div>
@@ -108,7 +108,7 @@ const formRef = useTemplateRef<InstanceType<typeof Form>>('formRef');
 const cameraDevice = shallowRef<ReactiveCameraDevice>();
 const cameraForm = ref<DBCamera>();
 const currentSegment = ref('overview');
-const segments = ref<CameraOptionsSegment[]>([
+const ALL_SEGMENTS: CameraOptionsSegment[] = [
   {
     name: 'overview',
     labelKey: 'common.section.overview',
@@ -118,22 +118,33 @@ const segments = ref<CameraOptionsSegment[]>([
     name: 'sources',
     labelKey: 'cameras.source.title',
     icon: SourceIcon,
+    right: 'sources:read',
+    edit: 'sources:write',
   },
   {
     name: 'settings',
     labelKey: 'common.section.settings',
     icon: SettingsIcon,
+    right: 'settings:read',
+    edit: 'settings:write',
   },
   {
     name: 'plugins',
     labelKey: 'common.noun.plugins',
     icon: PluginsIcon,
+    right: 'settings:read',
+    edit: 'settings:write',
   },
-]);
+];
 
 const isLoading = computed(() => cameraLoading.value || cameraDeviceLoading.value || patchLoading.value);
 
-const showSaveButton = computed(() => currentSegment.value === 'sources' || currentSegment.value === 'settings');
+const segments = computed(() => ALL_SEGMENTS.filter(({ right }) => !right || can(right, camera.value?._id)));
+const editable = computed(() => {
+  const right = segments.value.find(({ name }) => name === currentSegment.value)?.edit;
+  return !right || can(right, camera.value?._id);
+});
+const showSaveButton = computed(() => editable.value && (currentSegment.value === 'sources' || currentSegment.value === 'settings'));
 
 function withPipSources(values: Record<string, any>): Record<string, any> {
   if (!Array.isArray(values.sources)) {
@@ -154,12 +165,22 @@ function withPipSources(values: Record<string, any>): Record<string, any> {
   };
 }
 
+// the server refuses the whole form when one field is not allowed
+function allowedFields({ roomId, privacy, ...values }: Record<string, any>): Record<string, any> {
+  const id = camera.value?._id;
+  return {
+    ...values,
+    ...(can('rooms:write', id) && roomId !== undefined && { roomId }),
+    ...(can('privacy:write', id) && privacy && { privacy }),
+  };
+}
+
 async function onFormSubmit() {
   const result = await formRef.value?.validate();
   if (result?.valid && result.values) {
     const newName = result.values.name;
     patchCamera(
-      { cameraname: cameraName.value, cameraData: withPipSources(result.values) },
+      { cameraname: cameraName.value, cameraData: allowedFields(withPipSources(result.values)) },
       {
         onSuccess: () => {
           if (newName && newName !== cameraName.value) {

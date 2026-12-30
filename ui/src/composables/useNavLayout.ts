@@ -47,7 +47,7 @@ export function useNavLayout() {
     const out: NavLayoutEntry[] = [];
 
     for (const route of routes) {
-      if (!route.meta?.navbar || (route.meta.navbar.position !== 'top' && !route.meta.navbar.group) || !hasPermission(route)) continue;
+      if (!route.meta?.navbar || (route.meta.navbar.position !== 'top' && !route.meta.navbar.group) || !canOpen(route)) continue;
       out.push({
         route,
         name: route.name as string,
@@ -62,7 +62,7 @@ export function useNavLayout() {
 
     const settings = routes.find((route) => route.name === 'Settings');
     for (const route of settings?.children ?? []) {
-      if (!route.meta?.settingsBar || !hasPermission(route)) continue;
+      if (!route.meta?.settingsBar || !canOpen(route)) continue;
       out.push({
         route,
         name: route.name as string,
@@ -101,7 +101,7 @@ export function useNavLayout() {
 
   const settingsInNav = computed(() => layout.value.settingsInNav ?? false);
 
-  const bottomBarOptions = computed<RouteRecordRaw[]>(() => routes.filter((route) => route.meta?.navbar && hasPermission(route)));
+  const bottomBarOptions = computed<RouteRecordRaw[]>(() => routes.filter((route) => route.meta?.navbar && canOpen(route)));
 
   const bottomBar = computed<RouteRecordRaw[]>(() => {
     const byName = new Map(bottomBarOptions.value.map((route) => [route.name as string, route]));

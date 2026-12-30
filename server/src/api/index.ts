@@ -41,6 +41,7 @@ import { SharesService } from './services/shares.service.js';
 import { CertificateGeneration } from './utils/cert.js';
 import { customSecureContext, logCustomCertificate } from './utils/custom-cert.js';
 import { parseRouteForm } from './utils/form-body.js';
+import { CORE_STATUS_RIGHTS, emitTo } from './websocket/audience.js';
 
 import type { FastifyCorsOptions } from '@fastify/cors';
 import type { FastifyHelmetOptions } from '@fastify/helmet';
@@ -635,7 +636,7 @@ export class Server {
           'camera.ui': { name: 'camera.ui', status: RUNTIME_STATUS.STARTED },
         };
 
-        this.app!.io.of('/status').emit('process-status', runtimeInfo);
+        emitTo(this.app!.io.of('/status'), CORE_STATUS_RIGHTS, 'process-status', runtimeInfo);
         this.api.emit(API_EVENT.FINISH_LAUNCHING);
       });
 
@@ -646,7 +647,7 @@ export class Server {
           'camera.ui': { name: 'camera.ui', status: RUNTIME_STATUS.STOPPED },
         };
 
-        this.app!.io.of('/status').emit('process-status', runtimeInfo);
+        emitTo(this.app!.io.of('/status'), CORE_STATUS_RIGHTS, 'process-status', runtimeInfo);
         this.api.emit(API_EVENT.SHUTDOWN);
       });
 

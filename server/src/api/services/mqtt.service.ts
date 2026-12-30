@@ -1,5 +1,6 @@
 import { inject } from '../../container.js';
 
+import type { Access } from '../../access/access.js';
 import type { MqttManager } from '../../mqtt/manager.js';
 import type { MqttInfo, MqttStatus, MqttTestResult } from '../../mqtt/types.js';
 import type { Database } from '../database/index.js';
@@ -13,11 +14,12 @@ export class MqttService {
     this.dbs = inject('dbs');
   }
 
-  public info(): MqttInfo {
+  public info(access: Access): MqttInfo {
     const settings = this.settings();
+    const broker = access.can('mqtt:write') ? settings.broker : { ...settings.broker, password: null };
 
     return {
-      settings: { ...settings, password: null },
+      settings: { ...settings, broker, password: null },
       passwordSet: !!settings.password,
       status: this.mqttManager.getStatus(),
     };
@@ -31,11 +33,11 @@ export class MqttService {
     return this.mqttManager.getRecentTopics();
   }
 
-  public async patch(patch: PatchMqttInput): Promise<MqttInfo> {
+  public async patch(patch: PatchMqttInput, access: Access): Promise<MqttInfo> {
     await this.dbs.commit(this.dbs.mqttDB, 'mqtt', (current) => this.mergeSettings(current ?? this.settings(), patch));
     await this.mqttManager.applySettings();
 
-    return this.info();
+    return this.info(access);
   }
 
   public async test(patch: PatchMqttInput): Promise<MqttTestResult> {

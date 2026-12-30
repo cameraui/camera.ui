@@ -1,6 +1,8 @@
 import { API_EVENT } from '@camera.ui/sdk';
 import { Server } from 'socket.io';
 
+import { accessPerToken } from '../../access/effective.js';
+import { accessOf } from '../../access/grants.js';
 import { inject, provide } from '../../container.js';
 import { authorize, contained, UnauthorizedError } from '../middlewares/socketAuth.middleware.js';
 import { AuthService } from '../services/auth.service.js';
@@ -8,6 +10,7 @@ import { updatesService } from '../services/updates.service.js';
 import { UsersService } from '../services/users.service.js';
 import { API_TOKEN_PREFIX } from '../types/index.js';
 import { mustSetPassword } from '../utils/utils.js';
+import { LIMITED_ROOM, mayConnect, socketAccess } from './audience.js';
 import { CamerasNamespace } from './nsp/cameras.js';
 import { EventsNamespace } from './nsp/events.js';
 import { LogsNamespace } from './nsp/logs.js';
@@ -23,6 +26,7 @@ import { WorkersNamespace } from './nsp/workers.js';
 
 import type { FastifyInstance } from 'fastify';
 import type { DisconnectReason, Namespace, ServerOptions, Socket } from 'socket.io';
+import type { Access } from '../../access/access.js';
 import type { CameraUiAPI } from '../../api.js';
 import type { ConfigService } from '../../services/config/index.js';
 import type { LoggerService } from '../../services/logger/index.js';
@@ -35,10 +39,8 @@ export class SocketService {
   public io: Server;
 
   public namespaces = new Map<SocketNsp, SocketNspMap>();
-  public adminNsp: SocketNsp[] = ['/logs', '/status', '/metrics', '/plugins', '/server', '/cameras', '/sensors', '/workers', '/training'];
 
   private logger: LoggerService;
-  private events?: EventsNamespace;
   private authService!: AuthService;
   private usersService!: UsersService;
   private configService: ConfigService;
@@ -71,23 +73,24 @@ export class SocketService {
     this.closeEngines((socket) => users.has(socket.data.userId) && !this.authService.findById(socket.data.tokenId ?? ''));
   }
 
-  public dropAdminNamespaces(userId: string): void {
-    for (const name of this.adminNsp) {
-      const sockets = [...(this.namespaces.get(name)?.nsp.sockets.values() ?? [])];
-      for (const socket of sockets) {
-        if (socket.data.userId === userId) socket.disconnect();
+  public refreshAccess(): void {
+    const accessOf = accessPerToken();
+
+    for (const [name, namespace] of this.namespaces) {
+      for (const socket of [...namespace.nsp.sockets.values()]) {
+        const access = accessOf(socket.data.tokenId);
+        if (access) this.applyAccess(socket, name, access);
+        else socket.disconnect();
       }
     }
-    this.events?.demote(userId);
   }
 
   private async registerNamespaces(): Promise<void> {
     this.authService = new AuthService();
     this.usersService = new UsersService();
-    this.events = new EventsNamespace(this.io);
 
     this.namespaces.set('/camera.ui', new MainNamespace(this.io));
-    this.namespaces.set('/events', this.events);
+    this.namespaces.set('/events', new EventsNamespace(this.io));
     this.namespaces.set('/server', new ServerNamespace(this.io));
     this.namespaces.set('/notifications', new NotificationsNamespace(this.io));
     this.namespaces.set('/metrics', new MetricsNamespace(this.io));
@@ -139,16 +142,14 @@ export class SocketService {
         return next(new UnauthorizedError('user_not_found', { message: 'User not found' }));
       }
 
-      socket.data.userId = user._id;
-      socket.data.userRole = user.role;
-
-      if (this.adminNsp.includes(nsp) && user.role !== 'admin' && user.role !== 'master') {
-        return next(new UnauthorizedError('insufficient_role', { message: `Not authorized to connect to ${nsp}` }));
-      }
-
       const dbToken = this.authService.resolveAccessToken(socket.encodedToken!)?.token;
       if (dbToken?.user_id !== user._id || dbToken.stream_scope) {
         return next(new UnauthorizedError('unauthenticated', { message: 'Unauthenticated' }));
+      }
+
+      const access = accessOf(user, dbToken);
+      if (!mayConnect(access, nsp)) {
+        return next(new UnauthorizedError('insufficient_role', { message: `Not authorized to connect to ${nsp}` }));
       }
 
       if (nsp !== '/camera.ui' && mustSetPassword(user, dbToken)) {
@@ -159,10 +160,27 @@ export class SocketService {
         return next(new UnauthorizedError('too_many_connections', { message: `Too many connections to ${nsp}` }));
       }
 
+      socket.data.userId = user._id;
       socket.data.tokenId = dbToken.id;
+      socket.data.access = access;
+      if (!access.full) socket.join(LIMITED_ROOM);
 
       return next();
     };
+  }
+
+  private applyAccess(socket: Socket, name: SocketNsp, access: Access): void {
+    const before = socketAccess(socket);
+    if (before.id === access.id) return;
+    if (!mayConnect(access, name)) {
+      socket.disconnect();
+      return;
+    }
+
+    socket.data.access = access;
+    if (access.full) socket.leave(LIMITED_ROOM);
+    else socket.join(LIMITED_ROOM);
+    this.namespaces.get(name)?.accessChanged?.(socket, before);
   }
 
   private closeEngines(match: (socket: Socket) => boolean): void {

@@ -1,6 +1,6 @@
 <template>
   <Transition name="fade">
-    <div v-if="visible" class="cui-updates-indicator shadow-xl" :class="{ 'cursor-pointer': isAdmin }" :style="{ bottom: bottomOffset }" @click="openPage">
+    <div v-if="visible" class="cui-updates-indicator shadow-xl" :class="{ 'cursor-pointer': opensPage }" :style="{ bottom: bottomOffset }" @click="openPage">
       <div class="cui-updates-indicator__content">
         <ProgressSpinner v-if="!finishedText" class="!w-5 !h-5 shrink-0" stroke-width="5" />
         <i-mdi:alert-circle v-else-if="failedCount > 0" class="w-5 h-5 shrink-0 text-red-500" />
@@ -25,13 +25,11 @@ const { bottombarHeight } = useSharedCuiStates();
 const updatesSocket = useUpdatesSocket();
 
 const authStore = useAuthStore();
-const { isLoggedIn, user } = storeToRefs(authStore);
+const { isLoggedIn } = storeToRefs(authStore);
 
 const finishedText = ref(false);
 let finishedTimer: ReturnType<typeof setTimeout> | undefined;
 let doneInDialog = false;
-
-const isAdmin = computed(() => user.value?.role === 'admin' || user.value?.role === 'master');
 
 const payload = updatesSocket.status;
 
@@ -46,6 +44,7 @@ const shownInDialog = computed(() => !runActive.value && updatingItems.value.len
 const visible = computed(() => isLoggedIn.value && !restarting.value && !shownInDialog.value && (updating.value || finishedText.value));
 
 const installing = computed(() => !runActive.value && !!payload.value?.items.length && payload.value.items.every((item) => item.install));
+const opensPage = computed(() => can(installing.value ? 'plugins:read' : 'updates:read'));
 
 const text = computed(() => {
   if (installing.value) return installText();
@@ -76,9 +75,7 @@ function installText(): string {
 }
 
 function openPage(): void {
-  if (isAdmin.value) {
-    router.push(installing.value ? '/plugins' : '/updates');
-  }
+  if (opensPage.value) router.push(installing.value ? '/plugins' : '/updates');
 }
 
 function clearFinished(): void {

@@ -87,6 +87,7 @@
       }"
     ></div>
 
+    <CuiAccessPreview v-if="user?.previewOf" :name="user.previewOf" />
     <CuiConnectionIndicator />
     <CuiUpdateIndicator />
     <CuiUpdatesIndicator />
@@ -109,7 +110,8 @@ import { getConnection, isConnectionBooted } from '@/connection/index.js';
 
 const CuiAssistantDrawer = defineAsyncComponent(() => import('@/components/CuiAssistantDrawer/CuiAssistantDrawer.vue'));
 
-const { navbarState, subbarState, showBottombar, bottombarHeight, verticalBars, railShort, edgeToEdge, cameraFold, showNavbar, showTopbar } = useSharedCuiStates();
+const { navbarState, subbarState, showBottombar, bottombarHeight, phoneChrome, verticalBars, railShort, edgeToEdge, cameraFold, showNavbar, showTopbar } =
+  useSharedCuiStates();
 const routeMeta = useRouteMeta();
 const route = useRoute();
 const router = useRouter();
@@ -127,6 +129,8 @@ usePushHandler();
 useServerCompatibility();
 useDirectServerSync();
 useBackupRestoreDialog(() => !showLoadingScreen.value);
+useAccessSync();
+watchNvrVersion();
 provideTimelineFilter();
 provide(TimelineOverlayKey, CuiPopoverSheet);
 useElectronNotifications();
@@ -140,7 +144,7 @@ const themeStore = useThemeStore();
 const { theme } = storeToRefs(themeStore);
 
 const authStore = useAuthStore();
-const { isLoggedIn } = storeToRefs(authStore);
+const { isLoggedIn, user } = storeToRefs(authStore);
 
 const instanceStore = useInstanceStore();
 
@@ -192,13 +196,17 @@ const containerHeight = computed(() => `calc(100dvh - ${topInset.value} - var(--
 const railBottomLine = computed(() => verticalBars.value && !railShort.value);
 const bottomInset = computed(() => (railBottomLine.value ? 'var(--cui-rail-bottom)' : 'var(--safe-area-inset-bottom)'));
 
+const previewLift = computed(() => (user.value?.previewOf && phoneChrome.value ? '3.75rem' : '0px'));
+
 const layoutVars = computed(() => ({
   '--cui-top-bar': topInset.value,
   '--cui-bottom-bar': bottombarHeight.value
     ? `max(calc(${bottombarHeight.value}px + var(--safe-area-inset-bottom)), var(--keyboard-inset, 0px))`
     : 'var(--keyboard-inset, 0px)',
   '--cui-bottom-gap': bottombarHeight.value ? '8px' : `max(8px, calc(${bottomInset.value} - var(--keyboard-inset, 0px)))`,
-  '--cui-fab-bottom': railBottomLine.value ? 'var(--cui-rail-bottom)' : `calc(${bottombarHeight.value}px + 1.25rem + var(--safe-area-inset-bottom))`,
+  '--cui-fab-bottom': railBottomLine.value
+    ? 'var(--cui-rail-bottom)'
+    : `calc(${bottombarHeight.value}px + 1.25rem + ${previewLift.value} + var(--safe-area-inset-bottom))`,
   '--cui-nav-left': navbarPaddingLeft.value,
 }));
 

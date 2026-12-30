@@ -14,19 +14,31 @@
       :activity
       :editing
     />
-    <CuiSensorTile v-else-if="entry.kind === 'sensor'" ref="sensorTileRef" :sensor="entry.sensor" :size="tileSizeFor(size)" :disabled />
+    <CuiSensorTile v-else-if="entry.kind === 'sensor'" ref="sensorTileRef" :sensor="entry.sensor" :size="tileSizeFor(size)" />
     <CuiHomeNotes v-else-if="entry.kind === 'notes'" :tiles="entry.content.tiles" :batteries="entry.content.batteries" :room="entry.room" />
-    <CuiHomeLights v-else-if="entry.kind === 'lights'" :name="t('home_groups.lights.title')" :sensors="entry.lights" :room="entry.room" :row="size.h === 1" :disabled />
+    <CuiHomeLights
+      v-else-if="entry.kind === 'lights'"
+      :name="t('home_groups.lights.title')"
+      :sensors="entry.lights"
+      :room="entry.room"
+      :row="size.h === 1"
+      :disabled="!canControlAll(entry.lights)"
+    />
     <CuiHomeScene v-else-if="entry.kind === 'automation'" :automation="entry.automation" :row="size.h === 1" />
     <CuiHomeFloorplan v-else-if="entry.kind === 'floorplan'" :level="entry.level" :hidden-rooms="entry.hiddenRooms" />
-    <component :is="entry.design.component" v-else-if="entry.kind === 'group' && entry.design" :name="entry.name" :sensors="entry.sensors" :disabled />
+    <component
+      :is="entry.design.component"
+      v-else-if="entry.kind === 'group' && entry.design"
+      :name="entry.name"
+      :sensors="entry.sensors"
+      :disabled="!canControlAll(entry.sensors)"
+    />
     <CuiHomeGroup
       v-else-if="entry.kind === 'group'"
       :name="entry.name"
       :sensors="entry.sensors"
       :own="entry.own"
       :editing
-      :disabled
       @update="emit('update', $event)"
       @take="emit('take', $event)"
     />
@@ -151,8 +163,6 @@ const emit = defineEmits<CuiHomeWidgetEmits>();
 const { t } = useI18n();
 
 const NO_CAMERAS: DBCamera[] = [];
-
-const disabled = !canControlSensors();
 
 const current = computed(() => nearestSize(props.sizes, props.size));
 const next = computed(() => props.sizes[(props.sizes.indexOf(current.value) + 1) % props.sizes.length]);

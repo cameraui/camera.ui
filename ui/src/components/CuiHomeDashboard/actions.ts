@@ -29,10 +29,10 @@ export const HOME_ACTION_MINUTES = 60;
 export const EXTEND_MINUTES = 60;
 
 export const HOME_ACTION_LOOKS: Record<DBHomeAction, HomeActionLook> = {
-  snooze: { icon: SnoozeIcon, onIcon: SnoozedIcon, goIcon: PauseIcon, backIcon: PlayIcon, color: toneColor('warn'), admin: true, hold: false },
-  recording: { icon: RecordIcon, onIcon: PausedIcon, goIcon: PauseIcon, backIcon: PlayIcon, color: toneColor('alarm'), admin: true, hold: true },
-  mute: { icon: BellIcon, onIcon: BellOffIcon, goIcon: BellOffIcon, backIcon: BellIcon, color: toneColor('info'), admin: false, hold: false },
-  privacy: { icon: PrivacyIcon, onIcon: PrivateIcon, goIcon: PrivacyIcon, backIcon: ShowIcon, color: toneColor('night'), admin: true, hold: false },
+  snooze: { icon: SnoozeIcon, onIcon: SnoozedIcon, goIcon: PauseIcon, backIcon: PlayIcon, color: toneColor('warn'), right: 'settings:write', hold: false },
+  recording: { icon: RecordIcon, onIcon: PausedIcon, goIcon: PauseIcon, backIcon: PlayIcon, color: toneColor('alarm'), right: 'settings:write', hold: true },
+  mute: { icon: BellIcon, onIcon: BellOffIcon, goIcon: BellOffIcon, backIcon: BellIcon, color: toneColor('info'), hold: false },
+  privacy: { icon: PrivacyIcon, onIcon: PrivateIcon, goIcon: PrivacyIcon, backIcon: ShowIcon, color: toneColor('night'), right: 'privacy:write', hold: false },
 };
 
 const PAUSE_MINUTES = [60, 480, 0];
@@ -46,8 +46,11 @@ const RESUME: Record<PauseAction, BulkPatchCamerasInput['cameraData']> = {
   privacy: { privacy: { enabled: false } },
 };
 
-export function allowedActions(actions: readonly DBHomeAction[], admin: boolean): DBHomeAction[] {
-  return actions.filter((action) => admin || !HOME_ACTION_LOOKS[action].admin);
+export function allowedActions(actions: readonly DBHomeAction[]): DBHomeAction[] {
+  return actions.filter((action) => {
+    const { right } = HOME_ACTION_LOOKS[action];
+    return !right || can(right);
+  });
 }
 
 export function actionDurations(action: DBHomeAction): number[] {
@@ -77,7 +80,8 @@ export function useHomeActions(scope: () => CuiHomeActionProps) {
   const active = computed(() => states.value.filter(isActionOn));
 
   function stateOf(action: DBHomeAction): HomeActionState {
-    const { cameras, all, minutes } = scope();
+    const { all, minutes } = scope();
+    const cameras = allowedCameras(action);
     const counted = action === 'recording' ? cameras.filter((camera) => camera.recordingSettings?.enabled) : cameras;
     const rows = counted.map((camera) => ({ camera, ...pauseOf(action, camera) }));
     const on = rows.filter((row) => row.on);
@@ -99,6 +103,11 @@ export function useHomeActions(scope: () => CuiHomeActionProps) {
       durations: actionDurations(action),
       minutes,
     };
+  }
+
+  function allowedCameras(action: DBHomeAction): DBCamera[] {
+    const { right } = HOME_ACTION_LOOKS[action];
+    return right ? scope().cameras.filter((camera) => can(right, camera._id)) : scope().cameras;
   }
 
   function pauseOf(action: DBHomeAction, camera: DBCamera): Omit<HomeActionCamera, 'camera'> {

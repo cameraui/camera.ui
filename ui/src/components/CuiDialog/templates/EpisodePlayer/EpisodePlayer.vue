@@ -253,6 +253,7 @@ import { extractErrorMessage, randomLetter } from '@/common/utils.js';
 import { FindObjectKey } from '@/components/CuiFindObjectView/types.js';
 import { PLAYBACK_NOTICES } from '@/components/CuiMediaNotice/types.js';
 import { SIMILAR_PANEL_WIDTH } from '@/components/CuiSimilarResults/types.js';
+import { episodeCameraIds } from '@/utils/episodeCameras.js';
 import { frozenReaction } from '@/utils/frozenPicture.js';
 import { hapticImpact } from '@/common/haptics.js';
 import { createLongPress } from '@/utils/longPress.js';
@@ -297,7 +298,7 @@ const TRANSITION_MAX_MS = 1500;
 const LEAD_RESYNC_MS = 1500;
 const JUMP_FRAME_TOLERANCE_MS = 5000;
 
-const memberCameraIds = [...new Set(props.episode.members.map((m) => m.cameraId))];
+const memberCameraIds = episodeCameraIds(props.episode.members);
 const angleBlocks = (props.episode.blocks ?? []).filter((block) => block.secondAngle);
 const blocks = buildBlocks();
 const totalMs = Math.max(
@@ -420,7 +421,6 @@ const visibleCtrl = computed(() => controllers.get(visibleCameraId.value));
 const isPlaying = computed(() => mode.value === 'play');
 const visibleCamera = computed(() => props.cameraById.get(visibleCameraId.value));
 const privacyZones = computed(() => visibleCamera.value?.zones?.privacy ?? []);
-const isAdmin = computed(() => hasPermission(undefined, 'admin'));
 const canFind = computed(() => find.available.value && Boolean(visibleCamera.value?.assignments?.object));
 const pages = computed<EpisodePage[]>(() => (canFind.value || findOpen.value ? ['story', 'find'] : ['story']));
 
@@ -1104,14 +1104,14 @@ watch(
 );
 
 watch(
-  [nvrAvailable, isDownloading, isAdmin],
-  ([available]) => {
+  [nvrAvailable, isDownloading, () => canOnAll('analysis:read', memberCameraIds), () => canOnAll('export:write', memberCameraIds)],
+  ([available, , mayAnalyse, mayExport]) => {
     if (!dialogRefProps.headerActions) return;
     dialogRefProps.headerActions.value = [
-      ...(isAdmin.value
+      ...(mayAnalyse
         ? [{ icon: TraceIcon, tooltip: t('event_trace.episode.open'), onClick: () => openEpisodeTrace(props.episode, props.cameraById), disabled: !available }]
         : []),
-      { icon: DownloadIcon, tooltip: t('recordings.page.download'), onClick: handleDownload, loading: isDownloading.value, disabled: !available },
+      ...(mayExport ? [{ icon: DownloadIcon, tooltip: t('recordings.page.download'), onClick: handleDownload, loading: isDownloading.value, disabled: !available }] : []),
     ];
   },
   { immediate: true },

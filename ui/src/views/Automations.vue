@@ -8,6 +8,8 @@
       <CuiTopbarBack fallback="/menu" />
     </CuiTopbarSlot>
 
+    <CuiEditGate :editable="edits" />
+
     <div class="flex gap-2 mb-4">
       <IconField class="flex-1">
         <InputIcon>
@@ -16,7 +18,7 @@
         <InputText v-model="searchQuery" :placeholder="t('automations.page.search')" class="w-full" />
       </IconField>
       <Button
-        v-if="isAdmin"
+        v-if="edits"
         v-tooltip.left="{ value: t('automations.store.browse') }"
         severity="secondary"
         outlined
@@ -28,6 +30,7 @@
         </template>
       </Button>
       <Button
+        v-if="edits"
         v-tooltip="{ value: t('automations.blueprint.import_file') }"
         severity="secondary"
         outlined
@@ -39,7 +42,7 @@
         </template>
       </Button>
       <Button
-        v-if="isAdmin"
+        v-if="reads"
         v-tooltip="{ value: t('automations.variable.title') }"
         severity="secondary"
         outlined
@@ -87,7 +90,7 @@
         />
       </div>
 
-      <CuiEmptyState v-else key="empty" :title="t('automations.page.empty')" :hint="t('automations.page.empty_hint')">
+      <CuiEmptyState v-else key="empty" :title="t('automations.page.empty')" :hint="edits ? t('automations.page.empty_hint') : undefined">
         <template #icon>
           <i-material-symbols:automation />
         </template>
@@ -96,7 +99,7 @@
 
     <CuiFloatingButtonGroup :force-visible="selectionMode">
       <CuiFabMenu
-        v-if="selectionMode || (isAdmin && flows.length)"
+        v-if="selectionMode || (edits && flows.length)"
         v-model:open="selectionMode"
         :count="selectedIds.size"
         :label="t('automations.page.select')"
@@ -129,6 +132,7 @@
         />
       </CuiFabMenu>
       <CuiFloatingButton
+        v-if="edits"
         :tooltip-props="{ value: t('automations.page.create') }"
         :button-props="{ class: 'text-white' }"
         :icon="PlusIcon"
@@ -184,7 +188,8 @@ const searchQuery = ref('');
 const fileInputRef = useTemplateRef<HTMLInputElement>('fileInputRef');
 const gridRef = useTemplateRef<HTMLElement>('gridRef');
 
-const isAdmin = computed(() => hasPermission(undefined, 'admin'));
+const reads = computed(() => can('automations:read'));
+const edits = computed(() => can('automations:write'));
 
 const flows = computed(() => flowsData.value ?? []);
 
@@ -209,7 +214,7 @@ const allSelectedDisabled = computed(() => selectedItems.value.length > 0 && sel
 
 const entryMenu = useEntryMenu(gridRef, {
   selector: '[data-flow-id]',
-  enabled: () => isAdmin.value && !selectionMode.value,
+  enabled: () => !selectionMode.value,
   items: flowMenuItems,
 });
 
@@ -217,10 +222,17 @@ function flowMenuItems(entry: HTMLElement): MenuItem[] {
   const id = entry.dataset.flowId;
   if (!id) return [];
   return [
-    { key: 'edit', label: t('common.action.edit'), icon: EditIcon, onClick: () => openFlow(id) },
-    { key: 'history', label: t('common.section.history'), icon: HistoryIcon, onClick: () => openRunHistory(id) },
-    { key: 'select', label: t('common.action.select'), icon: CheckCircleIcon, onClick: () => selectFlow(id) },
-    { key: 'delete', label: t('automations.delete.action'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => confirmDelete([id]) },
+    { key: 'edit', label: t('common.action.edit'), icon: EditIcon, hide: !edits.value, onClick: () => openFlow(id) },
+    { key: 'history', label: t('common.section.history'), icon: HistoryIcon, hide: !reads.value, onClick: () => openRunHistory(id) },
+    { key: 'select', label: t('common.action.select'), icon: CheckCircleIcon, hide: !edits.value, onClick: () => selectFlow(id) },
+    {
+      key: 'delete',
+      label: t('automations.delete.action'),
+      icon: TrashIcon,
+      hide: !edits.value,
+      buttonProps: { severity: 'danger' },
+      onClick: () => confirmDelete([id]),
+    },
   ];
 }
 
@@ -230,13 +242,13 @@ function selectFlow(flowId: string) {
 }
 
 function onCardClick(flowId: string, event: MouseEvent) {
-  if (!selectionMode.value && isAdmin.value && isSelectClick(event)) {
+  if (!selectionMode.value && edits.value && isSelectClick(event)) {
     selectFlow(flowId);
     return;
   }
   if (selectionMode.value) {
     toggleSelection(flowId);
-  } else {
+  } else if (reads.value) {
     openFlow(flowId);
   }
 }

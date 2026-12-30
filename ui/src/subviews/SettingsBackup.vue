@@ -53,7 +53,7 @@
         </Card>
       </div>
 
-      <div>
+      <div v-if="editable">
         <span class="card-title">{{ $t('backup.move.title') }}</span>
         <Card class="cui-card">
           <template #content>
@@ -101,7 +101,7 @@
         </Card>
       </div>
 
-      <div>
+      <div v-if="editable">
         <span class="card-title">{{ $t('backup.restore.title') }}</span>
         <Card class="cui-card">
           <template #content>
@@ -387,6 +387,7 @@ const JOB_POLL_ATTEMPTS = 10;
 const dialog = useCuiDialog();
 const toast = useCuiToast();
 const { t } = useI18n();
+const editable = useEditable();
 const backupRestore = useBackupRestore();
 const { beginServerRestart } = useServerRestart();
 const serverChannel = useSocket('/server');
@@ -576,6 +577,7 @@ async function waitForJob(id: string): Promise<BackupJob> {
 }
 
 async function loadKey(): Promise<void> {
+  if (!editable.value) return;
   try {
     backupKey.value = await backupKeyFn();
   } catch {

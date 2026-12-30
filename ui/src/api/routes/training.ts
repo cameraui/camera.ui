@@ -60,11 +60,14 @@ export class TrainingQuery {
   private queryClient = useQueryClient();
 
   public getCandidatesQuery() {
-    return useQueryEnhanced({
-      queryKey: ['training-candidates'],
-      queryFn: ({ signal }) => getTrainingCandidates({}, { signal }),
-      staleTime: 5_000,
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['training-candidates'],
+        queryFn: ({ signal }) => getTrainingCandidates({}, { signal }),
+        staleTime: 5_000,
+      },
+      'training:read',
+    );
   }
 
   public removeCandidatesFromCache(ids: string[]): boolean {
@@ -81,11 +84,14 @@ export class TrainingQuery {
   }
 
   public getSettingsQuery() {
-    return useQueryEnhanced({
-      queryKey: ['training-settings'],
-      queryFn: ({ signal }) => getTrainingSettings({ signal }),
-      staleTime: 30_000,
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['training-settings'],
+        queryFn: ({ signal }) => getTrainingSettings({ signal }),
+        staleTime: 30_000,
+      },
+      'training:read',
+    );
   }
 
   public patchCandidateMutation() {

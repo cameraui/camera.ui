@@ -148,7 +148,7 @@ export const useUpdatesStore = defineStore('updates', () => {
   }
 
   function connect(): void {
-    if (connected.value) return;
+    if (connected.value || !can('updates:read')) return;
     connected.value = true;
 
     updatesSocket.connect();

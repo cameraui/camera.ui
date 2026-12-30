@@ -1,5 +1,6 @@
 import { inject } from '../../../container.js';
 import { RUNTIME_STATUS } from '../../../services/config/types.js';
+import { CORE_STATUS_RIGHTS, hasOneOf, PLUGIN_STATUS_RIGHTS, socketAccess } from '../audience.js';
 import { onClientEvent } from '../client-events.js';
 
 import type { Namespace, Server, Socket } from 'socket.io';
@@ -29,13 +30,17 @@ export class StatusNamespace {
 
     this.nsp = io.of(this.nspName);
     this.nsp.on('connection', (socket: Socket) => {
-      onClientEvent(socket, 'get-process-status', this.watchStats.bind(this, socket));
-      onClientEvent(socket, 'get-plugin-process-status', this.watchPluginStats.bind(this, socket));
-      onClientEvent(socket, 'get-frameworker-process-status', this.watchFrameWorkerStats.bind(this, socket));
+      onClientEvent(socket, 'get-process-status', (_payload: unknown, callback?: (data: ServerRuntime) => void) => this.watchStats(socket, callback));
+      onClientEvent(socket, 'get-plugin-process-status', (_payload: unknown, callback?: (data: WorkerRuntime) => void) => this.watchPluginStats(socket, callback));
+      onClientEvent(socket, 'get-frameworker-process-status', (_payload: unknown, callback?: (data: WorkerRuntime) => void) =>
+        this.watchFrameWorkerStats(socket, callback),
+      );
     });
   }
 
-  public watchStats(socket: Socket, _payload: any, callback?: (data: ServerRuntime) => void): ServerRuntime {
+  private watchStats(socket: Socket, callback?: (data: ServerRuntime) => void): void {
+    if (!hasOneOf(socketAccess(socket), CORE_STATUS_RIGHTS)) return;
+
     const runtimeStatus: ServerRuntime = {
       'camera.ui': { name: 'camera.ui', status: RUNTIME_STATUS.STARTED },
       go2rtc: { name: 'go2rtc', status: this.go2rtc.status },
@@ -45,10 +50,11 @@ export class StatusNamespace {
     socket.emit('process-status', runtimeStatus);
 
     callback?.(runtimeStatus);
-    return runtimeStatus;
   }
 
-  public watchPluginStats(socket: Socket, _payload: any, callback?: (data: WorkerRuntime) => void): WorkerRuntime {
+  private watchPluginStats(socket: Socket, callback?: (data: WorkerRuntime) => void): void {
+    if (!hasOneOf(socketAccess(socket), PLUGIN_STATUS_RIGHTS)) return;
+
     const pluginWorkers: WorkerRuntime = {};
 
     Array.from(this.pluginManager.plugins).map(([pluginName, plugin]) => {
@@ -58,13 +64,13 @@ export class StatusNamespace {
     socket.emit('plugin-process-status', pluginWorkers);
 
     callback?.(pluginWorkers);
-    return pluginWorkers;
   }
 
-  public watchFrameWorkerStats(socket: Socket, _payload: any, callback?: (data: WorkerRuntime) => void): WorkerRuntime {
+  private watchFrameWorkerStats(socket: Socket, callback?: (data: WorkerRuntime) => void): void {
+    const access = socketAccess(socket);
     const frameWorkers: WorkerRuntime = {};
 
-    const cameraControllers = this.api.getCameras();
+    const cameraControllers = this.api.getCameras().filter((controller) => access.sees(controller.id));
     cameraControllers.forEach((cameraController) => {
       const frameWorker = cameraController.frameWorker;
       frameWorkers[frameWorker.name] = { name: frameWorker.name, status: frameWorker.status, placement: frameWorker.placementInfo };
@@ -73,6 +79,5 @@ export class StatusNamespace {
     socket.emit('frameworker-process-status', frameWorkers);
 
     callback?.(frameWorkers);
-    return frameWorkers;
   }
 }

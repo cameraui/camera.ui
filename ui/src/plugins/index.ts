@@ -27,6 +27,10 @@ function surfaceMutationFailure(error: unknown): void {
     useCuiToast().add({ severity: 'error', detail: i18n.global.t('servers.connection.not_connected'), life: 3000 });
     return;
   }
+  if (extractStatus(error) === 403 && !hasFullAccess()) {
+    useCuiToast().add({ severity: 'error', detail: i18n.global.t('access.message.refused'), life: 3000 });
+    return;
+  }
   surfaceQueryFailure(error);
 }
 
@@ -45,6 +49,11 @@ function buildVueQueryOptions(): VueQueryPluginOptions {
             const status = extractStatus(error);
             // the transport's tokenLifecycle retries 401s itself
             if (status === 401) return false;
+            // the rights changed a moment ago, the new ones hide what asked
+            if (status === 403) {
+              useAuthStore().refreshUser();
+              return false;
+            }
             const willRetry = failureCount < 2;
             if (willRetry) return true;
             surfaceQueryFailure(error);

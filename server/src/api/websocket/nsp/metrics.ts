@@ -5,11 +5,13 @@ import { inject } from '../../../container.js';
 import { StreamRates } from '../../../go2rtc/stream-rates.js';
 import { createSourceName } from '../../../utils/camera.js';
 import { WorkerCapability } from '../../../workers/types.js';
+import { emitShown, socketAccess } from '../audience.js';
 import { onClientEvent } from '../client-events.js';
 import { deriveWorkerPerf } from './worker-perf.js';
 
 import type { Namespace, Server, Socket } from 'socket.io';
 import type { ProcessesProcessData } from 'systeminformation/common/types';
+import type { Access } from '../../../access/access.js';
 import type { CameraUiAPI } from '../../../api.js';
 import type { Go2Rtc } from '../../../go2rtc/index.js';
 import type { Go2RtcState, Go2RtcStreamStats } from '../../../go2rtc/state.js';
@@ -79,9 +81,11 @@ export class MetricsNamespace {
       onClientEvent(socket, 'get-system-info', this.handleGetSystemInfo.bind(this));
       onClientEvent(socket, 'get-server-process-info', this.handleGetServerProcessInfo.bind(this));
       onClientEvent(socket, 'get-plugins-process-info', this.handleGetPluginsProcessInfo.bind(this));
-      onClientEvent(socket, 'get-frameworker-process-info', this.handleGetFrameWorkerProcessInfo.bind(this));
+      onClientEvent(socket, 'get-frameworker-process-info', (_payload: unknown, callback?: (data: WorkerProcesses) => void) => {
+        callback?.(this.visibleWorkers(this.history.frameWorkers, socketAccess(socket)));
+      });
 
-      socket.emit('stream-stats-realtime', this.streamStats);
+      socket.emit('stream-stats-realtime', visibleStreams(this.streamStats, socketAccess(socket)));
       this.sendRealtime(socket).catch(() => {});
     });
 
@@ -130,7 +134,7 @@ export class MetricsNamespace {
   private async sendRealtime(socket: Socket): Promise<void> {
     const { processes, system } = await this.current();
     socket.emit('system-infos-realtime', system);
-    socket.emit('process-infos-realtime', processes);
+    socket.emit('process-infos-realtime', this.visibleProcesses(processes, socketAccess(socket)));
   }
 
   private async current(): Promise<MetricsSample> {
@@ -366,7 +370,7 @@ export class MetricsNamespace {
       return;
     }
 
-    this.nsp.emit('process-infos', processData);
+    emitShown(this.nsp, 'process-infos', processData, (processes, access) => this.visibleProcesses(processes, access));
     this.nsp.emit('system-infos', systemData);
   }
 
@@ -375,7 +379,7 @@ export class MetricsNamespace {
       return;
     }
 
-    this.nsp.emit('process-infos-realtime', processData);
+    emitShown(this.nsp, 'process-infos-realtime', processData, (processes, access) => this.visibleProcesses(processes, access));
     this.nsp.emit('system-infos-realtime', systemData);
   }
 
@@ -399,9 +403,19 @@ export class MetricsNamespace {
     return this.history.plugins;
   }
 
-  private async handleGetFrameWorkerProcessInfo(_payload: any, callback?: (data: WorkerProcesses) => void): Promise<WorkerProcesses> {
-    callback?.(this.history.frameWorkers);
-    return this.history.frameWorkers;
+  private visibleProcesses(processes: AllProcesses, access: Access): AllProcesses {
+    return { ...processes, workers: this.visibleWorkers(processes.workers, access) };
+  }
+
+  private visibleWorkers<T>(workers: Record<string, T>, access: Access): Record<string, T> {
+    if (access.full) return workers;
+    const names = new Set(
+      this.api
+        .getCameras()
+        .filter((controller) => access.sees(controller.id))
+        .map((controller) => controller.frameWorker.name),
+    );
+    return Object.fromEntries(Object.entries(workers).filter(([name]) => names.has(name)));
   }
 
   private updateStreamStats(stats: Record<string, Go2RtcStreamStats>): void {
@@ -429,7 +443,7 @@ export class MetricsNamespace {
     this.streamStats = rows;
 
     if (this.hasConnectedClients()) {
-      this.nsp.emit('stream-stats-realtime', rows);
+      emitShown(this.nsp, 'stream-stats-realtime', rows, visibleStreams);
     }
   }
 
@@ -454,4 +468,8 @@ export class MetricsNamespace {
       (Object.keys(this.history.frameWorkers).length === 0 && this.api.getCameras().length > 0)
     );
   }
+}
+
+function visibleStreams(rows: StreamStatsRow[], access: Access): StreamStatsRow[] {
+  return rows.filter((row) => access.sees(row.cameraId));
 }

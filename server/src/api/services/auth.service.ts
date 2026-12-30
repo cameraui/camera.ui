@@ -1,11 +1,13 @@
 import { mergeWith } from '@camera.ui/common/utils';
 import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from 'node:crypto';
 
+import { accessChanged } from '../../access/effective.js';
 import { inject, tryInject } from '../../container.js';
 import { tokenIndex } from '../database/tokenIndex.js';
 import { isExpiredToken } from '../database/tokenSweep.js';
 import { API_TOKEN_PREFIX, PUSH_TOKEN_PREFIX, TOKEN_LIFETIME } from '../types/index.js';
 
+import type { ScopedRights } from '../../access/access.js';
 import type { Database } from '../database/index.js';
 import type { ClientKind, DBToken, DBTokenDevice, DBTokenScope } from '../types/index.js';
 
@@ -156,12 +158,6 @@ export class AuthService {
     tryInject('relayRegistry')?.closeOrphans([...users], (id) => this.findById(id) !== undefined);
   }
 
-  public dropAdminConnections(userId: string): void {
-    tryInject('socketService')?.dropAdminNamespaces(userId);
-    tryInject('relayRegistry')?.dropAdmin(userId);
-    tryInject('rtspAccess')?.recheck();
-  }
-
   public async invalidateFamily(parentTokenId: string): Promise<number> {
     const family = this.listTokens().filter((t) => t.parent_token_id === parentTokenId || t.id === parentTokenId);
     await Promise.all(family.map((t) => this.invalidateById(t.id)));
@@ -219,7 +215,7 @@ export class AuthService {
     };
   }
 
-  public createApiToken(params: { userId: string; name: string; ip: string }): DBToken {
+  public createApiToken(params: { userId: string; name: string; limit?: ScopedRights; ip: string }): DBToken {
     const now = Date.now();
     const id = randomUUID();
 
@@ -232,6 +228,7 @@ export class AuthService {
       persistent: true,
       type: 'api',
       name: params.name,
+      limit: params.limit,
       device: {
         id: `api_${id}`,
         name: params.name,
@@ -242,6 +239,11 @@ export class AuthService {
         last_seen_at: now,
       },
     };
+  }
+
+  public async setPreview(tokenId: string, userId: string | undefined): Promise<void> {
+    await this.dbs.commit(this.dbs.tokensDB, tokenId, (current) => current && { ...current, preview: userId });
+    accessChanged();
   }
 
   public async ensurePushToken(session: DBToken, current: string | undefined, ip: string): Promise<string> {

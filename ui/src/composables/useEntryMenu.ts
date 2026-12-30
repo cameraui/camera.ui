@@ -34,6 +34,8 @@ interface Press {
 }
 
 export function useEntryMenu(target: MaybeElementRef, options: EntryMenuOptions) {
+  const editable = useEditable();
+
   let press: Press | undefined;
   let fired = false;
   let lastTouchAt = 0;
@@ -61,16 +63,20 @@ export function useEntryMenu(target: MaybeElementRef, options: EntryMenuOptions)
     return entry && container.contains(entry) ? entry : undefined;
   }
 
+  function itemsOf(entry: HTMLElement): MenuItem[] {
+    return editable.value || entry.closest('[data-cui-usable]') ? options.items(entry) : [];
+  }
+
   function claimedElsewhere(node: EventTarget | null): boolean {
     return !!options.fallback && [...claims].some((claim) => claim(node));
   }
 
   function open(entry: HTMLElement, point: { x: number; y: number }, touch: boolean, anchor?: HTMLElement): boolean {
-    return openEntryMenu({ source: entry, items: options.items(entry), point, touch, anchor, ...previewOf(entry, touch, anchor) });
+    return openEntryMenu({ source: entry, items: itemsOf(entry), point, touch, anchor, ...previewOf(entry, touch, anchor) });
   }
 
   function canOpen(entry: HTMLElement, touch: boolean): boolean {
-    return options.items(entry).some((item) => !item.hide) || !!previewOf(entry, touch).preview;
+    return itemsOf(entry).some((item) => !item.hide) || !!previewOf(entry, touch).preview;
   }
 
   function previewOf(entry: HTMLElement, touch: boolean, anchor?: HTMLElement): { preview?: EntryMenuPreview; previewAbove?: boolean } {

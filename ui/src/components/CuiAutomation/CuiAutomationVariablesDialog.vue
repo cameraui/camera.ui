@@ -19,6 +19,7 @@
           <span v-if="entry.expiresAt" class="text-xs text-muted">{{ t('automations.variable.expires', { when: formatRelativeTime(entry.expiresAt) }) }}</span>
         </div>
         <Button
+          v-if="can('automations:write')"
           v-tooltip="t('automations.variable.forget')"
           severity="danger"
           text

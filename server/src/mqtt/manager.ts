@@ -1,6 +1,7 @@
 import { PromiseTimeout } from '@camera.ui/common/utils';
 import mqtt from 'mqtt';
 
+import { emitTo } from '../api/websocket/audience.js';
 import { inject, provide, tryInject } from '../container.js';
 import { MqttBridge } from './bridge.js';
 import { MqttBroker } from './broker.js';
@@ -292,7 +293,8 @@ export class MqttManager {
     if (!changed) return;
 
     // without the socket service the UI fetches the status on connect
-    tryInject('socketService')?.io.of('/server').emit('mqtt-status', this.getStatus());
+    const serverNsp = tryInject('socketService')?.io.of('/server');
+    if (serverNsp) emitTo(serverNsp, ['mqtt:read'], 'mqtt-status', this.getStatus());
   }
 }
 

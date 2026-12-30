@@ -11,8 +11,10 @@ import { checkForUpdate } from '../../../utils/npm/index.js';
 import { workerBehind } from '../../../workers/lifecycle/update.js';
 import { PluginInstallService } from '../../services/plugin-install.service.js';
 import { PluginsService } from '../../services/plugins.service.js';
+import { emitTo, socketAccess } from '../audience.js';
 import { onClientEvent } from '../client-events.js';
 
+import type { AccessRight } from '@camera.ui/sdk';
 import type { Namespace, Server, Socket } from 'socket.io';
 import type { MqttStatus } from '../../../mqtt/types.js';
 import type { ProxyServer } from '../../../rpc/index.js';
@@ -20,6 +22,13 @@ import type { AppUpdateAvailableMessage } from '../../../types.js';
 import type { EngineIssue, INpmPluginState } from '../../types/index.js';
 import type { SocketNsp } from '../types.js';
 
+interface AvailableUpdates {
+  server?: INpmPluginState;
+  plugins: INpmPluginState[];
+  workerUpdateAvailable: boolean;
+}
+
+const UPDATE_RIGHTS: AccessRight[] = ['updates:read'];
 const UPDATE_CHECK_MS = 10 * 60 * 1000; // the desktop app's updater pace, every check hits the npm registry
 
 export class ServerNamespace {
@@ -55,8 +64,12 @@ export class ServerNamespace {
 
     this.nsp = io.of(this.nspName);
     this.nsp.on('connection', (socket: Socket) => {
-      onClientEvent(socket, 'get-updates', this.getUpdates.bind(this));
-      onClientEvent(socket, 'get-mqtt-status', this.getMqttStatus.bind(this));
+      onClientEvent(socket, 'get-updates', (_payload: unknown, callback?: (data: AvailableUpdates) => void) => {
+        if (socketAccess(socket).can('updates:read')) callback?.(this.getUpdates());
+      });
+      onClientEvent(socket, 'get-mqtt-status', (_payload: unknown, callback?: (data: MqttStatus | undefined) => void) => {
+        if (socketAccess(socket).can('mqtt:read')) callback?.(tryInject('mqttManager')?.getStatus());
+      });
     });
 
     this.checkPlugins();
@@ -69,19 +82,13 @@ export class ServerNamespace {
     }
   }
 
-  public getUpdates(
-    _payload?: any,
-    callback?: (data: { server?: INpmPluginState; plugins: INpmPluginState[]; workerUpdateAvailable: boolean }) => void,
-  ): { server?: INpmPluginState; plugins: INpmPluginState[]; workerUpdateAvailable: boolean } {
+  public getUpdates(): AvailableUpdates {
     this.refreshWorkerUpdateAvailable();
-    const data = {
+    return {
       server: this.serverUpdate,
       plugins: this.pluginUpdates,
       workerUpdateAvailable: this.workerUpdateAvailable,
     };
-
-    callback?.(data);
-    return data;
   }
 
   public getServerEngineIssue(): EngineIssue | undefined {
@@ -101,7 +108,7 @@ export class ServerNamespace {
     const available = updatable.length > 0;
     if (available !== this.workerUpdateAvailable) {
       this.workerUpdateAvailable = available;
-      this.nsp.emit('worker-updates', { updateAvailable: available });
+      emitTo(this.nsp, UPDATE_RIGHTS, 'worker-updates', { updateAvailable: available });
     }
 
     const target = this.targetServerVersion();
@@ -124,12 +131,6 @@ export class ServerNamespace {
     }
   }
 
-  public getMqttStatus(_payload?: any, callback?: (data: MqttStatus | undefined) => void): MqttStatus | undefined {
-    const status = tryInject('mqttManager')?.getStatus();
-    callback?.(status);
-    return status;
-  }
-
   public async checkPlugins(interval?: boolean): Promise<void> {
     const pluginUpdatesSize = this.pluginUpdates.length;
 
@@ -138,7 +139,7 @@ export class ServerNamespace {
 
     if (this.pluginUpdates.length > 0) {
       if (pluginUpdatesSize !== this.pluginUpdates.length || interval) {
-        this.nsp.emit('plugin-updates', this.pluginUpdates);
+        emitTo(this.nsp, UPDATE_RIGHTS, 'plugin-updates', this.pluginUpdates);
       }
 
       if (!pluginUpdatesSize) {
@@ -157,7 +158,7 @@ export class ServerNamespace {
       this.restartPluginInterval();
     } else {
       if (pluginUpdatesSize > 0) {
-        this.nsp.emit('plugin-updates', this.pluginUpdates);
+        emitTo(this.nsp, UPDATE_RIGHTS, 'plugin-updates', this.pluginUpdates);
       }
 
       this.proxyServer.notificationManager.removeByTagForAll(SystemNotificationTypeId.PluginUpdateAvailable);
@@ -176,7 +177,7 @@ export class ServerNamespace {
 
     if (hasUpdate) {
       if (!hadUpdate || interval) {
-        this.nsp.emit('server-updates', this.serverUpdate);
+        emitTo(this.nsp, UPDATE_RIGHTS, 'server-updates', this.serverUpdate);
       }
 
       if (this.serverUpdate.latestVersion !== this.lastNotifiedServerVersion) {
@@ -196,7 +197,7 @@ export class ServerNamespace {
       this.restartServerInterval();
     } else {
       if (hadUpdate) {
-        this.nsp.emit('server-updates', this.serverUpdate);
+        emitTo(this.nsp, UPDATE_RIGHTS, 'server-updates', this.serverUpdate);
       }
 
       this.lastNotifiedServerVersion = undefined;
@@ -230,7 +231,7 @@ export class ServerNamespace {
       // on desktop the app update is the server update
       if (!this.serverUpdate.updateAvailable || this.serverUpdate.latestVersion !== message.version) {
         this.serverUpdate = { ...this.serverUpdate, updateAvailable: true, latestVersion: message.version };
-        this.nsp.emit('server-updates', this.serverUpdate);
+        emitTo(this.nsp, UPDATE_RIGHTS, 'server-updates', this.serverUpdate);
       }
 
       if (message.version === this.lastNotifiedAppVersion) {

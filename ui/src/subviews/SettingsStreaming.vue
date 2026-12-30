@@ -442,7 +442,7 @@
         </Card>
       </div>
 
-      <div>
+      <div v-if="editable">
         <span class="card-title">{{ $t('common.section.advanced') }}</span>
         <Card class="cui-card">
           <template #content>
@@ -479,6 +479,7 @@ const remoteQuery = new RemoteQuery();
 
 const dialog = useCuiDialog();
 const { t } = useI18n();
+const editable = useEditable();
 const { settings, form, errors, saving, pending, dirty, changesOf, showIssues, save } = useSettingsForm('streaming', {
   rtsp: ['rtsp'],
   onvif: ['onvif'],
@@ -505,7 +506,7 @@ const webrtcForm = ref<{ stun: string[]; turn: TurnServerForm[] }>({ stun: [], t
 
 const queryOptions = computed(() => {
   const options: { value: string; label: string }[] = QUERY_PRESETS.map(({ value, label }) => ({ value, label: t(`streaming.rtsp_query.${label}`) }));
-  const saved = settings.value?.streaming.rtsp.defaultQuery;
+  const saved = settings.value?.streaming?.rtsp.defaultQuery;
   if (saved && !QUERY_PRESETS.some(({ value }) => value === saved)) options.push({ value: saved, label: t('streaming.rtsp_query.custom') });
   return options;
 });
@@ -554,7 +555,7 @@ function confirmSave(section: Section): void {
     patch.rtsp?.port !== undefined ||
     patch.webrtc?.port !== undefined ||
     patch.api !== undefined ||
-    (patch.srtpPort !== undefined && settings.value!.streaming.srtpPort === null);
+    (patch.srtpPort !== undefined && settings.value!.streaming!.srtpPort === null);
   const loginChanged = patch.rtsp?.username !== undefined || patch.rtsp?.password !== undefined;
   const rtmpOpened = patch.rtmp?.enabled === true;
   const apiOpened = patch.api?.network === true;

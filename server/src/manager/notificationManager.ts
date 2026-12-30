@@ -3,6 +3,10 @@ import { hasCapability, PluginCapability, Severity } from '@camera.ui/sdk';
 import { copyFile, mkdir, readdir, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { Access } from '../access/access.js';
+import { accessOfUser } from '../access/grants.js';
+import { readsNotification, receivesNotification } from '../access/notifications.js';
+import { readsSensor } from '../access/visible.js';
 import { WEB_PUSH_NOTIFIER } from '../api/schemas/notifications.schema.js';
 import { NotificationsService } from '../api/services/notifications.service.js';
 import { PluginsService } from '../api/services/plugins.service.js';
@@ -140,14 +144,13 @@ export class NotificationManager {
     this.floods.clear();
   }
 
-  public async ownActiveDeviceIds(userId: string, userRole: DBRoles): Promise<string[]> {
-    const devices = await this.listAllDevices(userId, userRole);
+  public async ownActiveDeviceIds(userId: string): Promise<string[]> {
+    const devices = await this.listAllDevices(userId, Access.NONE);
     return devices.filter((device) => device.ownerUserId === userId && device.active).map((device) => device.id);
   }
 
-  public async listAllDevices(userId: string, userRole: DBRoles): Promise<NotifierDeviceWithSource[]> {
-    const isAdmin = isAdminRole(userRole);
-    const ownerFilter = isAdmin ? [] : [userId];
+  public async listAllDevices(userId: string, access: Access): Promise<NotifierDeviceWithSource[]> {
+    const ownerFilter = access.full ? [] : [userId];
 
     const results = await Promise.allSettled(
       this.notifiers().map(async (notifier) => {
@@ -155,7 +158,7 @@ export class NotificationManager {
           const raw = (await notifier.proxy.getDevices(ownerFilter)) ?? [];
           // a device without owner belongs to the instance, only admins see it
           return raw
-            .filter((d) => isAdmin || d.ownerUserId === userId)
+            .filter((d) => access.full || d.ownerUserId === userId)
             .map<NotifierDeviceWithSource>((d) => ({
               ...d,
               pluginId: notifier.id,
@@ -174,16 +177,16 @@ export class NotificationManager {
     return devices;
   }
 
-  public listSources(userRole: DBRoles): SourcesListing {
+  public listSources(access: Access): SourcesListing {
     const publisherPlugins = this.pluginsService.listPlugins().filter((p) => hasCapability(p.contract, PluginCapability.PublishNotifications));
-    const systemTypes = isAdminRole(userRole) ? [...SYSTEM_NOTIFICATION_TYPES] : [];
+    const systemTypes = access.can('system_notifications:read') ? [...SYSTEM_NOTIFICATION_TYPES] : [];
     const registry = tryInject('sensorRegistry');
     return {
       plugins: publisherPlugins.map((p) => ({ id: p.id, name: p.pluginName, displayName: p.displayName })),
       system: systemTypes,
       sensors: registry
         ? sensorNotificationSources(
-            registry.getRecords(),
+            registry.getRecords().filter((record) => readsSensor(access, record)),
             (cameraId) => this.dbs.camerasDB.get(cameraId),
             (record) => registry.displayNameOf(record),
           )
@@ -193,36 +196,34 @@ export class NotificationManager {
 
   public page(userId: string, query: NotificationListQueryInput): NotificationPage {
     const q = query.q?.toLowerCase();
-    const bell = this.bellFilter(userId);
-    const shown = query.bell ? bell : undefined;
-    const matches =
-      q || shown
-        ? (entry: DBNotificationEntry) => (!shown || shown(entry)) && (!q || this.searchTexts(entry).some((text) => text?.toLowerCase().includes(q)))
-        : undefined;
-    const page = this.store.page(userId, { cursor: query.cursor, limit: query.limit, filter: query.filter, source: query.source, matches, bell });
+    const readable = this.readable(userId);
+    const bell = both(readable, this.bellFilter(userId));
+    const found = q ? (entry: DBNotificationEntry) => this.searchTexts(entry).some((text) => text?.toLowerCase().includes(q)) : undefined;
+    const matches = both(query.bell ? bell : readable, found);
+    const page = this.store.page(userId, { cursor: query.cursor, limit: query.limit, filter: query.filter, source: query.source, matches, readable, bell });
     const sources = query.cursor ? undefined : this.sources(userId, query.filter, matches);
     return { ...page, items: page.items.map((item) => this.named(item)), sources };
   }
 
   public getEntry(userId: string, id: string): StoredNotification | undefined {
-    const entry = this.store.visible(userId, id);
+    const entry = this.visible(userId, id);
     return entry && this.named(this.store.view(entry, userId));
   }
 
   public getHistory(userId: string): StoredNotification[] {
-    return this.store.legacy(userId);
+    return this.store.legacy(userId, this.readable(userId));
   }
 
   public getImagePath(userId: string, id: string): string | null {
-    return this.store.visible(userId, id) ? join(this.imagesDir, `${id}.img`) : null;
+    return this.visible(userId, id) ? join(this.imagesDir, `${id}.img`) : null;
   }
 
   public getVideoPath(userId: string, id: string): string | null {
-    return this.store.visible(userId, id) ? join(this.imagesDir, `${id}.vid`) : null;
+    return this.visible(userId, id) ? join(this.imagesDir, `${id}.vid`) : null;
   }
 
   public unreadCount(userId: string): number {
-    return this.store.unreadCount(userId);
+    return this.store.unreadCount(userId, this.readable(userId));
   }
 
   public async remove(userId: string, ids?: string[], bell = false): Promise<void> {
@@ -285,11 +286,11 @@ export class NotificationManager {
 
     // a push to chosen devices lands only in the lists of their owners, an instance device's in the admins'
     const targetDevices = targets?.length ? await this.findTargetDevices(targets) : undefined;
-    const userIds = targetDevices
-      ? this.deviceOwners(Array.from(targetDevices.values(), (target) => target.device))
-      : await this.findRecipientUserIds(source, opts.notification.adminOnly ?? false);
+    const userIds = targetDevices ? this.deviceOwners(Array.from(targetDevices.values(), (target) => target.device)) : await this.findRecipientUserIds(source);
     if (userIds.length === 0) return [];
 
+    const message = { source, data: opts.notification.data };
+    const allowed = (access: Access) => (targetDevices ? readsNotification(access, message) : receivesNotification(access, message, opts.notification.adminOnly));
     // one id and createdAt for UI and push, so client dedup matches across channels
     const cloud = this.remoteService.getCloud();
     const originData: Record<string, string> = {};
@@ -341,6 +342,11 @@ export class NotificationManager {
     const muted = new Set<string>();
     const held = new Map<string, string>();
     for (const userId of userIds) {
+      if (!allowed(accessOfUser(userId))) {
+        held.set(userId, 'no access to what this notification is about');
+        continue;
+      }
+
       const settings = await this.notificationsService.getSettings(userId);
       if (!settings.enabled) {
         held.set(userId, 'notifications are turned off for this user');
@@ -451,7 +457,8 @@ export class NotificationManager {
   }
 
   public muteState(userId: string): NotificationMuteState {
-    const muted = this.dbs.settingsDB.get('settings')?.notificationsMutedCameras ?? [];
+    const access = accessOfUser(userId);
+    const muted = (this.dbs.settingsDB.get('settings')?.notificationsMutedCameras ?? []).filter((id) => access.sees(id));
     return {
       everyone: this.isGloballySuppressed(),
       user: this.dbs.notificationsDB.get(userId)?.suppressed === true,
@@ -487,7 +494,7 @@ export class NotificationManager {
     return device;
   }
 
-  public async revokeDevice(deviceId: string, requesterUserId: string, requesterRole: DBRoles): Promise<void> {
+  public async revokeDevice(deviceId: string, requesterUserId: string, access: Access): Promise<void> {
     for (const { proxy } of this.notifiers()) {
       let device: NotifierDevice | null = null;
       try {
@@ -498,14 +505,14 @@ export class NotificationManager {
       }
       if (!device) continue;
 
-      this.assertCanManageDevice(device, requesterUserId, requesterRole);
+      this.assertCanManageDevice(device, requesterUserId, access);
       await proxy.revokeDevice(deviceId);
       await this.dbs.pushSessionsDB.remove(deviceId);
       return;
     }
   }
 
-  public async updateDevice(deviceId: string, patch: Record<string, unknown>, requesterUserId: string, requesterRole: DBRoles): Promise<NotifierDevice> {
+  public async updateDevice(deviceId: string, patch: Record<string, unknown>, requesterUserId: string, access: Access): Promise<NotifierDevice> {
     for (const { proxy } of this.notifiers()) {
       let device: NotifierDevice | null = null;
       try {
@@ -514,15 +521,15 @@ export class NotificationManager {
         continue;
       }
       if (!device) continue;
-      this.assertCanManageDevice(device, requesterUserId, requesterRole);
+      this.assertCanManageDevice(device, requesterUserId, access);
       const updated = await proxy.updateDevice(deviceId, patch);
       if (updated) return updated;
     }
     throw new Error(`Device not found: ${deviceId}`);
   }
 
-  private assertCanManageDevice(device: NotifierDevice, requesterUserId: string, requesterRole: DBRoles): void {
-    if (!isAdminRole(requesterRole) && device.ownerUserId !== requesterUserId) {
+  private assertCanManageDevice(device: NotifierDevice, requesterUserId: string, access: Access): void {
+    if (!access.full && device.ownerUserId !== requesterUserId) {
       throw new DeviceForbiddenError('You can only manage your own devices');
     }
   }
@@ -604,8 +611,8 @@ export class NotificationManager {
     }
   }
 
-  private async findRecipientUserIds(source: NotificationSource, adminOnly: boolean): Promise<string[]> {
-    if (source.kind === 'system' || adminOnly) return this.adminUserIds();
+  private async findRecipientUserIds(source: NotificationSource): Promise<string[]> {
+    if (source.kind === 'system' && source.id === 'assistant') return this.adminUserIds();
     return this.usersService.list().map((u) => u._id);
   }
 
@@ -717,7 +724,7 @@ export class NotificationManager {
     if (!entry) return false;
 
     for (const userId of entry.recipients) {
-      this.emitToUser(userId, 'updated', this.named(this.store.view(entry, userId)));
+      if (this.visible(userId, entry.id)) this.emitToUser(userId, 'updated', this.named(this.store.view(entry, userId)));
       this.emitUnread(userId);
     }
     return true;
@@ -725,7 +732,8 @@ export class NotificationManager {
 
   private async addListOnly(n: ListOnlyNotification): Promise<void> {
     const recipients: string[] = [];
-    for (const userId of await this.findRecipientUserIds(n.source, true)) {
+    for (const userId of await this.findRecipientUserIds(n.source)) {
+      if (!receivesNotification(accessOfUser(userId), n, true)) continue;
       if ((await this.notificationsService.getSettings(userId)).enabled) recipients.push(userId);
     }
     if (!recipients.length) return;
@@ -852,8 +860,19 @@ export class NotificationManager {
   }
 
   private emitUnread(userId: string): void {
-    this.emitToUser(userId, 'unread', this.store.unreadCount(userId));
-    this.emitToUser(userId, 'bellUnread', this.store.unreadCount(userId, this.bellFilter(userId)));
+    const readable = this.readable(userId);
+    this.emitToUser(userId, 'unread', this.store.unreadCount(userId, readable));
+    this.emitToUser(userId, 'bellUnread', this.store.unreadCount(userId, both(readable, this.bellFilter(userId))));
+  }
+
+  private readable(userId: string): NotificationMatcher | undefined {
+    const access = accessOfUser(userId);
+    return access.full ? undefined : (entry) => readsNotification(access, entry);
+  }
+
+  private visible(userId: string, id: string): DBNotificationEntry | undefined {
+    const entry = this.store.visible(userId, id);
+    return entry && readsNotification(accessOfUser(userId), entry) ? entry : undefined;
   }
 
   private bellFilter(userId: string): NotificationMatcher | undefined {
@@ -862,7 +881,7 @@ export class NotificationManager {
   }
 
   private publishLegacyHistory(userId: string): void {
-    this.publishLegacy(userId, 'history', this.store.legacy(userId));
+    this.publishLegacy(userId, 'history', this.store.legacy(userId, this.readable(userId)));
   }
 
   private publishLegacy(userId: string, event: 'notification' | 'history', payload: unknown): void {
@@ -925,6 +944,10 @@ export class NotificationManager {
 
 export function isAdminRole(role: DBRoles): boolean {
   return role === 'master' || role === 'admin';
+}
+
+function both(a: NotificationMatcher | undefined, b: NotificationMatcher | undefined): NotificationMatcher | undefined {
+  return a && b ? (entry) => a(entry) && b(entry) : (a ?? b);
 }
 
 function isMutedFor(settings: DBNotificationSettings, cameraId: string | undefined, now: number): boolean {

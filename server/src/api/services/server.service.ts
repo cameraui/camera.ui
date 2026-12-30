@@ -10,6 +10,7 @@ import { ConfigService } from '../../services/config/index.js';
 import { assertServerUpdateSpace } from '../../utils/disk-space.js';
 import { liveVersion } from '../../utils/npm/index.js';
 import { getTerminalCols, InstallLogger } from '../utils/install-logger.js';
+import { emitTo } from '../websocket/audience.js';
 import { updatesService } from './updates.service.js';
 
 import type { UnitSystem } from '@camera.ui/sdk';
@@ -102,7 +103,7 @@ export class ServerService {
 
   public async install(version = 'latest', opts: { internal?: boolean } = {}): Promise<void> {
     const log = new InstallLogger(
-      (message) => inject('socketService').io.of('/logs').emit('stdout/server', message),
+      (message) => emitTo(inject('socketService').io.of('/logs'), ['logs:read', 'updates:write'], 'stdout/server', message),
       () => getTerminalCols('server'),
     );
 

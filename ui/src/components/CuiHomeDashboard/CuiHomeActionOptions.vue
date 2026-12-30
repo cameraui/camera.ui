@@ -33,8 +33,6 @@ const { t } = useI18n();
 const { say, durationLabel } = useActionText();
 const { isAvailable: hasNvr } = useRecordingExport();
 
-const admin = hasPermission(undefined, 'admin');
-
 const menuRef = useTemplateRef('menuRef');
 
 const items = computed<MenuItem[]>(() => {
@@ -49,7 +47,7 @@ const items = computed<MenuItem[]>(() => {
     onClick: () => emit('update', { minutes: minutes === HOME_ACTION_MINUTES ? undefined : minutes }),
   }));
 
-  const offered = allowedActions(HOME_ACTIONS, admin).filter((action) => action !== 'recording' || hasNvr.value || props.actions.includes(action));
+  const offered = allowedActions(HOME_ACTIONS).filter((action) => action !== 'recording' || hasNvr.value || props.actions.includes(action));
   if (offered.length < 2) return durationItems;
 
   const actionItems = offered.map((action) => ({

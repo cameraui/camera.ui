@@ -40,7 +40,7 @@
       </div>
 
       <div
-        v-if="!selectionMode"
+        v-if="!selectionMode && can('faces:write')"
         class="absolute bottom-0 left-0 right-0 p-1.5 bg-gradient-to-t from-black/60 to-transparent flex items-center justify-center gap-1 dark-mode"
       >
         <template v-if="variant === 'ignored'">

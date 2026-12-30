@@ -1,5 +1,5 @@
 import { AutomationsController } from '../controllers/automations.controller.js';
-import { onlyAdminCanDoThisAction } from '../middlewares/authPermission.middleware.js';
+import { needs } from '../middlewares/access.middleware.js';
 import { validJWTNeeded } from '../middlewares/authValidation.middleware.js';
 import {
   automationParamsSchema,
@@ -27,7 +27,7 @@ export const AutomationsRoute: FastifyPluginAsync = async (app: FastifyInstance)
   app.route({
     url: '/',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('automations:read', 'automations_run:write')],
     handler: controller.list.bind(controller),
     schema: {
       tags: ['Automations'],
@@ -38,7 +38,7 @@ export const AutomationsRoute: FastifyPluginAsync = async (app: FastifyInstance)
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'PATCH',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('automations:write')],
     handler: controller.updateBulk.bind(controller),
     schema: {
       tags: ['Automations'],
@@ -50,7 +50,7 @@ export const AutomationsRoute: FastifyPluginAsync = async (app: FastifyInstance)
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('automations:write')],
     handler: controller.deleteBulk.bind(controller),
     schema: {
       tags: ['Automations'],
@@ -62,7 +62,7 @@ export const AutomationsRoute: FastifyPluginAsync = async (app: FastifyInstance)
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/store',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('automations:read')],
     handler: controller.storeList.bind(controller),
     schema: {
       tags: ['Automations'],
@@ -74,7 +74,7 @@ export const AutomationsRoute: FastifyPluginAsync = async (app: FastifyInstance)
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/store/:id',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('automations:read')],
     handler: controller.storeItem.bind(controller),
     schema: {
       tags: ['Automations'],
@@ -86,7 +86,7 @@ export const AutomationsRoute: FastifyPluginAsync = async (app: FastifyInstance)
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:id',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('automations:read')],
     handler: controller.getById.bind(controller),
     schema: {
       tags: ['Automations'],
@@ -98,7 +98,7 @@ export const AutomationsRoute: FastifyPluginAsync = async (app: FastifyInstance)
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('automations:write')],
     handler: controller.create.bind(controller),
     schema: {
       tags: ['Automations'],
@@ -110,7 +110,7 @@ export const AutomationsRoute: FastifyPluginAsync = async (app: FastifyInstance)
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:id',
     method: 'PATCH',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('automations:write')],
     handler: controller.update.bind(controller),
     schema: {
       tags: ['Automations'],
@@ -123,7 +123,7 @@ export const AutomationsRoute: FastifyPluginAsync = async (app: FastifyInstance)
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:id',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('automations:write')],
     handler: controller.delete.bind(controller),
     schema: {
       tags: ['Automations'],
@@ -135,7 +135,7 @@ export const AutomationsRoute: FastifyPluginAsync = async (app: FastifyInstance)
   app.route({
     url: '/variables',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('automations:read')],
     handler: controller.listVariables.bind(controller),
     schema: {
       tags: ['Automations'],
@@ -146,7 +146,7 @@ export const AutomationsRoute: FastifyPluginAsync = async (app: FastifyInstance)
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/variables',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('automations:write')],
     handler: controller.clearVariable.bind(controller),
     schema: {
       tags: ['Automations'],
@@ -158,7 +158,7 @@ export const AutomationsRoute: FastifyPluginAsync = async (app: FastifyInstance)
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/draft',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('automations:write')],
     handler: controller.draft.bind(controller),
     schema: {
       tags: ['Automations'],
@@ -170,7 +170,7 @@ export const AutomationsRoute: FastifyPluginAsync = async (app: FastifyInstance)
   app.route({
     url: '/plugin-methods',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('automations:read')],
     handler: controller.pluginMethods.bind(controller),
     schema: {
       tags: ['Automations'],
@@ -181,7 +181,7 @@ export const AutomationsRoute: FastifyPluginAsync = async (app: FastifyInstance)
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/import',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('automations:write')],
     handler: controller.importBlueprint.bind(controller),
     schema: {
       tags: ['Automations'],
@@ -193,7 +193,7 @@ export const AutomationsRoute: FastifyPluginAsync = async (app: FastifyInstance)
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:id/export',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('automations:read')],
     handler: controller.exportBlueprint.bind(controller),
     schema: {
       tags: ['Automations'],
@@ -205,7 +205,7 @@ export const AutomationsRoute: FastifyPluginAsync = async (app: FastifyInstance)
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:id/runs',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('automations:read')],
     handler: controller.listRuns.bind(controller),
     schema: {
       tags: ['Automations'],
@@ -217,7 +217,7 @@ export const AutomationsRoute: FastifyPluginAsync = async (app: FastifyInstance)
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:id/trigger',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('automations_run:write')],
     handler: controller.trigger.bind(controller),
     schema: {
       tags: ['Automations'],

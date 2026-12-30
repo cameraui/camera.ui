@@ -16,7 +16,7 @@ const MAX_NAMES = 2;
 
 const rows = computed(() => {
   const list: { key: string; label: string; end?: () => void }[] = [];
-  const isAdmin = hasPermission(undefined, 'admin');
+  const isAdmin = hasFullAccess();
   const { everyone, user, cameras = [] } = automationMute.value ?? {};
 
   if (mutedUntil.value) list.push({ key: 'own', label: muteLabel('muted_until', mutedUntil.value), end: () => unmute() });

@@ -299,6 +299,7 @@
                   :disabled="actionsDisabled"
                   class="cui-button-medium"
                   :label="$t('common.action.download')"
+                  data-cui-usable
                   @click="downloadCert"
                 />
                 <Button
@@ -314,7 +315,7 @@
         </Card>
       </div>
 
-      <div>
+      <div v-if="editable">
         <span class="card-title">{{ $t('diagnostics.test.title') }}</span>
         <Card class="cui-card">
           <template #content>
@@ -326,7 +327,7 @@
         </Card>
       </div>
 
-      <div>
+      <div v-if="editable">
         <span class="card-title">{{ $t('common.section.advanced') }}</span>
         <Card class="cui-card">
           <template #content>
@@ -335,7 +336,7 @@
         </Card>
       </div>
 
-      <div>
+      <div v-if="editable">
         <span class="card-title">{{ $t('system.server.restart') }}</span>
         <Card class="cui-card">
           <template #content>
@@ -353,7 +354,7 @@
         </Card>
       </div>
 
-      <div v-if="hasPermission(undefined, 'master')">
+      <div v-if="isMasterAccount()">
         <span class="card-title">{{ $t('system.server.reset') }}</span>
         <Card class="cui-card !border-red-900">
           <template #content>
@@ -403,6 +404,7 @@ const log = useLogger();
 const dialog = useCuiDialog();
 const toast = useCuiToast();
 const { t, locale } = useI18n();
+const editable = useEditable();
 const { isElectronApp, electron } = useElectron();
 const { isOnline } = useConnection();
 const { restarting, beginServerRestart } = useServerRestart();
@@ -458,7 +460,7 @@ const locating = ref(false);
 
 let refreshRun = 0;
 
-const canManageCertificate = computed(() => !isElectronApp && hasPermission(undefined, 'master'));
+const canManageCertificate = computed(() => !isElectronApp && isMasterAccount());
 
 const chainMissing = computed(() => {
   const info = certificateState.value?.info;
@@ -480,7 +482,7 @@ const actionsDisabled = computed(() => isLoading.value || !isOnline.value || res
 const hostOptions = computed(() => {
   // the desktop app opens its window on 127.0.0.1, a single LAN address would lock it out
   const addresses = isElectronBuild.value ? [] : (serverInfo.value?.availableAddresses ?? []).map(({ address }) => address);
-  const saved = settings.value?.server.host ?? '';
+  const saved = settings.value?.server?.host ?? '';
   const options = [
     { value: ANY_HOSTS.includes(saved) ? saved : ANY_HOSTS[0], label: t('system.network.address_all') },
     { value: LOCAL_HOST, label: t('system.network.address_local') },
@@ -565,7 +567,7 @@ async function saveAndRestart(patch: ReturnType<typeof serverChanges>, target: s
 
 function movedPageUrl(port: number | undefined): string | undefined {
   // only a page served straight from the HTTPS port moves with it
-  if (!port || __CAPACITOR__ || isElectronApp || window.location.port !== String(settings.value!.server.port)) return undefined;
+  if (!port || __CAPACITOR__ || isElectronApp || window.location.port !== String(settings.value!.server!.port)) return undefined;
   const url = new URL(window.location.href);
   url.port = String(port);
   return url.href;
@@ -853,7 +855,7 @@ onMounted(() => {
   if (canManageCertificate.value) {
     loadCertificateState();
   }
-  if (hasPermission(undefined, 'admin')) {
+  if (can('backup:read')) {
     loadLastBackup();
   }
 });

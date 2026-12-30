@@ -1,5 +1,7 @@
 import { mergeWith } from '@camera.ui/common/utils';
 
+import { accessChanged } from '../../access/effective.js';
+import { accessOf } from '../../access/grants.js';
 import { inject, tryInject } from '../../container.js';
 import { AuthService } from './auth.service.js';
 
@@ -39,6 +41,7 @@ export class UsersService {
     const existing = this.findByName(username);
     if (!existing) return undefined;
 
+    const accessBefore = accessOf(existing).id;
     const usernameChanged = userData.username !== undefined && userData.username !== existing.username;
     const passwordChanged = userData.password !== undefined && userData.password !== existing.password;
 
@@ -57,9 +60,7 @@ export class UsersService {
       return current;
     });
 
-    if (updated && isAdmin(existing.role) && !isAdmin(updated.role)) {
-      this.authService.dropAdminConnections(existing._id);
-    }
+    if (updated && accessOf(updated).id !== accessBefore) accessChanged();
 
     return updated;
   }
@@ -72,6 +73,7 @@ export class UsersService {
     await tryInject('assistantManager')?.forgetUser(user._id);
     await tryInject('proxy')?.notificationManager.webPush.forgetUsers([user._id]);
     await this.dbs.usersDB.remove(user._id);
+    accessChanged();
   }
 
   public async removeAll(): Promise<void> {
@@ -88,6 +90,7 @@ export class UsersService {
     await this.authService.revokeUsers([...removed], { apiTokens: true });
     await tryInject('proxy')?.notificationManager.webPush.forgetUsers([...removed]);
     await Promise.all(tasks);
+    accessChanged();
   }
 
   public getEventTypes(username: string, field: EventTypesField): EventTypesByCamera | undefined {
@@ -437,10 +440,6 @@ export class UsersService {
 
     return user?.preferences.discovery?.hiddenSensors ?? [];
   }
-}
-
-function isAdmin(role: DBUser['role']): boolean {
-  return role === 'admin' || role === 'master';
 }
 
 function sameSensor(a: DBHiddenSensor, b: DBHiddenSensor): boolean {

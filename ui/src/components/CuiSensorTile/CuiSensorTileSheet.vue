@@ -1,7 +1,7 @@
 <template>
   <CuiPopoverSheet ref="sheetRef" width="20rem" :popover="{ pt: { content: { class: 'p-4' } } }">
     <div class="flex flex-col gap-4">
-      <component :is="large" :sensor size="large" :disabled class="sensor-sheet__tile" />
+      <component :is="large" :sensor size="large" :disabled="disabled || !canControl(sensor)" class="sensor-sheet__tile" />
       <slot />
     </div>
   </CuiPopoverSheet>

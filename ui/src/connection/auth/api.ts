@@ -6,7 +6,7 @@ import { LOCAL_SUFFIXES } from '../endpointScope.js';
 import { bearer } from '../fetchAuth.js';
 import { installNativeHttp } from '../nativeHttp.js';
 
-import type { JwtTokenResponse, SessionResponse, TwoFactorPendingResponse } from '@shared/types';
+import type { AccessView, JwtTokenResponse, SessionResponse, TwoFactorPendingResponse } from '@shared/types';
 import type { AuthApi, LoginCredentials, LoginOutcome, LoginResult, ProxyMintResult, Tokens, TunnelAddresses } from '../types.js';
 
 const log = useLogger('AuthApi');
@@ -18,6 +18,7 @@ interface LoginResponse extends JwtTokenResponse {
   firstLogin?: boolean;
   avatar?: string;
   language?: string;
+  access?: AccessView;
 }
 
 type LoginRawResponse = LoginResponse | TwoFactorPendingResponse;
@@ -259,6 +260,7 @@ function extractUser(data: LoginResponse): LoginResult['user'] {
     firstLogin: data.firstLogin,
     avatar: data.avatar,
     language: data.language,
+    access: data.access,
   };
 }
 

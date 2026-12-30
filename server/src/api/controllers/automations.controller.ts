@@ -1,7 +1,6 @@
 import { getPluginMethodsForClient } from '../../automations/pluginMethodRegistry.js';
 import { inject } from '../../container.js';
 import { getAutomationBlueprint, getAutomationCatalog, invalidateAutomationRegistry } from '../../utils/automation-registry/index.js';
-import { isAdminRequest } from '../middlewares/authPermission.middleware.js';
 import { AutomationsService, withoutTriggerSecrets } from '../services/automations.service.js';
 import { collectBulk } from '../utils/bulk.js';
 
@@ -27,6 +26,13 @@ function maskAutomation<T extends Pick<DBAutomation, 'nodes'>>(automation: T): T
   return { ...automation, nodes: automation.nodes.map((node) => ({ ...node, data: withoutTriggerSecrets(node.data) })) };
 }
 
+function shownAutomation({ locals: { access } }: FastifyRequest<AuthLoginRequest>, automation: DBAutomation): DBAutomation {
+  if (access.can('automations:write')) return automation;
+  if (access.can('automations:read')) return maskAutomation(automation);
+  const nodes = automation.nodes.filter((node) => node.type === 'trigger-manual').map((node) => ({ ...node, data: {} }));
+  return { ...automation, nodes, edges: [] };
+}
+
 export class AutomationsController {
   private service: AutomationsService;
 
@@ -36,9 +42,7 @@ export class AutomationsController {
 
   public list(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): FastifyReply {
     try {
-      const automations = this.service.list();
-      const result = isAdminRequest(req) ? automations : automations.map(maskAutomation);
-      return reply.code(200).send(result);
+      return reply.code(200).send(this.service.list().map((automation) => shownAutomation(req, automation)));
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
     }
@@ -50,7 +54,7 @@ export class AutomationsController {
       if (!automation) {
         return reply.code(404).send({ statusCode: 404, message: 'Automation not found' });
       }
-      return reply.code(200).send(isAdminRequest(req) ? automation : maskAutomation(automation));
+      return reply.code(200).send(shownAutomation(req, automation));
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
     }
@@ -183,7 +187,7 @@ export class AutomationsController {
 
   public async draft(req: FastifyRequest<AuthLoginRequest & AutomationsDraftRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      const draft = await inject('assistantManager').draftAutomation(req.locals.user!, req.body.text, { language: req.body.language });
+      const draft = await inject('assistantManager').draftAutomation(req.locals.user!, req.locals.access, req.body.text, { language: req.body.language });
       return reply.code(200).send(draft);
     } catch (error: any) {
       return reply.code(400).send({ statusCode: 400, message: error.message });

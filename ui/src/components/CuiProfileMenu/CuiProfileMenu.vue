@@ -36,7 +36,7 @@ const { user } = storeToRefs(authStore);
 
 const menuRef = useTemplateRef<InstanceType<typeof CuiMenu>>('menuRef');
 
-const profileRoutes = computed<RouteRecordRaw[]>(() => routes.filter((route) => route.meta?.menu && route.meta.auth && hasPermission(route)));
+const profileRoutes = computed<RouteRecordRaw[]>(() => routes.filter((route) => route.meta?.menu && route.meta.auth && canOpen(route)));
 const items = computed<MenuItem[]>(() => {
   const headerItem: MenuItem = {
     label: user.value?.username,

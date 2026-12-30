@@ -5,6 +5,7 @@ import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { readFile, unlink } from 'node:fs/promises';
 
+import { defaultGrants } from '../../access/grants.js';
 import { inject, provide } from '../../container.js';
 import { DEFAULT_MASTER_PASSWORD, DEFAULT_MASTER_USERNAME, INGRESS_USERNAME, MIN_DATABASE_VERSION } from '../../services/config/constants.js';
 import { isMovedAway, readMoveRecord } from '../../services/config/move.js';
@@ -45,6 +46,7 @@ import {
   PRIVACY_SPANS_ID,
   PUSH_SESSIONS_ID,
   REMOTE_ID,
+  ROLES_ID,
   ROOMS_ID,
   SENSOR_DEVICES_ID,
   SENSOR_HISTORY_ID,
@@ -109,6 +111,7 @@ import type {
   DBPrivacySpan,
   DBPushSession,
   DBRemote,
+  DBRole,
   DBRoles,
   DBRoomCatalog,
   DBSensor,
@@ -147,6 +150,7 @@ export class Database {
   public sourceBitratesDB!: DB<VideoBitrate, string>;
   public pluginsDB!: DB<DBPlugin, string>;
   public usersDB!: DB<DBUser, string>;
+  public rolesDB!: DB<DBRole, string>;
   public sharesDB!: DB<DBShare, string>;
   public automationsDB!: DB<DBAutomation, string>;
   public automationStateDB!: DB<unknown, string>;
@@ -210,6 +214,7 @@ export class Database {
     this.pluginsDB = this.lowdb.openDB({ name: PLUGINS_ID });
     this.settingsDB = this.lowdb.openDB({ name: SETTINGS_ID });
     this.usersDB = this.lowdb.openDB({ name: USERS_ID });
+    this.rolesDB = this.lowdb.openDB({ name: ROLES_ID });
     this.serverDB = this.lowdb.openDB({ name: SERVER_ID });
     this.remoteDB = this.lowdb.openDB({ name: REMOTE_ID });
     this.mqttDB = this.lowdb.openDB({ name: MQTT_ID });
@@ -605,6 +610,7 @@ export class Database {
       username,
       password: hashPassword(DEFAULT_MASTER_PASSWORD),
       role: 'master',
+      access: defaultGrants(),
       firstLogin: true,
       preferences: {
         camview: {
@@ -637,6 +643,7 @@ export function ingressUser(username: string, role: DBRoles, _id: string = rando
     username,
     password: hashPassword(randomBytes(32).toString('base64')),
     role,
+    access: defaultGrants(),
     firstLogin: false,
     preferences: {
       camview: {

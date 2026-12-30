@@ -5,6 +5,7 @@ from _camera_ui_tools.camera_ui_rpc import RPCClient
 from _camera_ui_tools.camera_ui_sdk import (
     API_EVENT,
     APIListener,
+    CallerAccess,
     CoreManager,
     DeviceManager,
     DownloadManager,
@@ -13,6 +14,7 @@ from _camera_ui_tools.camera_ui_sdk import (
 )
 from _camera_ui_tools.camera_ui_sdk import PluginAPI as PluginAPIInterface
 from _camera_ui_tools.camera_ui_sdk.internal import AsyncEventEmitter
+from plugins.runtime.python.access_gate import AccessGate
 from plugins.runtime.python.config_db import PluginConfigDb
 from plugins.runtime.python.proxy.core_manager import CoreManagerProxy
 from plugins.runtime.python.proxy.device_manager import DeviceManagerProxy
@@ -44,6 +46,7 @@ class PluginAPI(AsyncEventEmitter, PluginAPIInterface):
         )
         self.download_manager = DownloadManagerProxy(proxy, plugin)
         self.notification_manager = NotificationManagerProxy(proxy, plugin)
+        self.access_gate = AccessGate(self.core_manager.get_caller_access, logger)
 
     @property
     def coreManager(self) -> CoreManager:
@@ -72,6 +75,9 @@ class PluginAPI(AsyncEventEmitter, PluginAPIInterface):
     @property
     def storagePath(self) -> str:
         return self.storage_path
+
+    def callerAccess(self) -> CallerAccess:
+        return self.access_gate.caller_access()
 
     @staticmethod
     def _resolve_event(event: str | API_EVENT) -> str:

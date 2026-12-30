@@ -186,7 +186,7 @@
     </main>
 
     <CuiFloatingButtonGroup
-      v-if="isAdmin && availableCameras.length"
+      v-if="can('recording_settings:write') && availableCameras.length"
       side="left"
       :offset="`calc(${reindexAnchorLeft}px + ${mainPaddingLeft} + 0.75rem)`"
       :scroll-y="gridScrollY"
@@ -216,9 +216,14 @@
       </Button>
     </CuiFloatingButtonGroup>
 
-    <CuiFloatingButtonGroup v-if="availableCameras.length" :force-visible="selectionMode" :scroll-y="gridScrollY" :list="gridRef?.element">
+    <CuiFloatingButtonGroup
+      v-if="selectionMode || selectableCards.length || exportCameras.length"
+      :force-visible="selectionMode"
+      :scroll-y="gridScrollY"
+      :list="gridRef?.element"
+    >
       <EventSelectMenu
-        v-if="selectionMode || (isAdmin && selectableCards.length)"
+        v-if="selectionMode || selectableCards.length"
         v-model:open="selectionMode"
         :count="selectedIds.size"
         :all-selected
@@ -227,6 +232,7 @@
         @delete="deleteSelected"
       />
       <CuiFloatingButton
+        v-if="exportCameras.length"
         :tooltip-props="{ value: $t('recordings.export.title') }"
         :button-props="{ class: 'text-white' }"
         :icon="DownloadIcon"
@@ -267,6 +273,7 @@ import { triggerQuery, vehicleAttributeLabels } from '@/components/CuiRecordings
 import { buildUngroupedItems, newestFirst, selectableEvents } from '@/components/CuiRecordings/ungrouped.js';
 import { mergeSimilarItems, similarItems } from '@/components/CuiSimilarResults/utils.js';
 import { provideEventHoverPreview } from '@/composables/provideEventHoverPreview.js';
+import { episodeCameraIds } from '@/utils/episodeCameras.js';
 import { defaultMotionTypes } from '@/utils/motionDefault.js';
 
 import type { CameraStreamEventProps } from '@/components/CuiDialog/templates/CameraStreamEvent/types.js';
@@ -648,8 +655,9 @@ const resultCapped = computed(() => {
   return s.capped || (totalWithEpisodes.value && !!s.episodesCapped);
 });
 
-const isAdmin = computed(() => hasPermission(undefined, 'admin'));
-const imageSearchAvailable = computed(() => isAdmin.value && similarAvailable.value);
+const mayFavorite = computed(() => can('events:write'));
+const imageSearchAvailable = computed(() => can('analysis:read') && similarAvailable.value);
+const exportCameras = computed(() => availableCameras.value.filter((camera) => can('export:write', camera.id)));
 
 const gridHasMore = computed(() => {
   if (isSimilarActive.value) return false;
@@ -662,7 +670,10 @@ const selectableCards = computed<SelectableCard[]>(() => {
   if (isSimilarActive.value) return selectableEvents(similarMatches.value.map((item) => item.event));
   return [
     ...(episodesOnly.value ? [] : selectableEvents(listedEvents.value)),
-    ...episodeGridItems.value.map((item) => ({ key: item.key, eventIds: item.episode!.members.map((member) => member.eventId) })),
+    ...episodeGridItems.value
+      .map((item) => ({ key: item.key, members: item.episode!.members }))
+      .filter(({ members }) => canOnAll('delete:write', episodeCameraIds(members)))
+      .map(({ key, members }) => ({ key, eventIds: members.map((member) => member.eventId) })),
   ];
 });
 
@@ -692,7 +703,7 @@ const viewMenuItems = computed<MenuItem[]>(() => [
       filters.value = { ...filters.value, onlyWithRecordings: !filters.value.onlyWithRecordings };
     },
   },
-  ...(isAdmin.value
+  ...(mayFavorite.value
     ? [
         {
           key: 'favoritesOnly',
@@ -723,8 +734,8 @@ function openExportDialog(): void {
     data: {
       title: t('recordings.export.title'),
       contentProps: {
-        cameras: availableCameras.value,
-        preselect: filters.value.cameraIds?.length ? filters.value.cameraIds : [],
+        cameras: exportCameras.value,
+        preselect: filters.value.cameraIds ?? [],
       },
       confirmText: t('recordings.export.action'),
     },
@@ -760,7 +771,7 @@ async function onAssistantSearch(text: string): Promise<void> {
     const query = result.filters.semanticQuery.trim();
     // set before the filters, or the rerun watch searches the previous text
     semanticText.value = query;
-    onFilterUpdate({ ...DEFAULT_FILTERS, ...result.filters, favoritesOnly: isAdmin.value && result.filters.favoritesOnly });
+    onFilterUpdate({ ...DEFAULT_FILTERS, ...result.filters, favoritesOnly: mayFavorite.value && result.filters.favoritesOnly });
     // the search takes the filters along, let them settle first
     await nextTick();
     if (query) searchSemantic(false);

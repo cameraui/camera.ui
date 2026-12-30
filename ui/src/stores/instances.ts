@@ -146,7 +146,7 @@ export const useInstanceStore = defineStore('instances', () => {
 
   async function fetchInstances(): Promise<void> {
     try {
-      if (!hasPermission(undefined, 'admin')) return;
+      if (!can('instances:read')) return;
       const response = await getInstancesFn();
       serverInstances.value = response.instances;
       serverHomeId.value = response.homeId;

@@ -10,286 +10,288 @@
       <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
     </div>
 
-    <div v-else class="flex flex-col w-full gap-6">
-      <div>
-        <span class="card-title">{{ $t('workers.settings.title') }}</span>
-        <Card class="cui-card">
-          <template #content>
-            <div class="flex flex-col gap-6">
-              <CuiToggleRow :label="$t('workers.settings.enable')" :hint="$t('workers.settings.enable_hint')">
-                <ToggleSwitch :model-value="workersEnabled" :disabled="configSaving" @update:model-value="handleToggle" />
-              </CuiToggleRow>
+    <CuiEditGate v-else :editable="edits">
+      <div class="flex flex-col w-full gap-6">
+        <div>
+          <span class="card-title">{{ $t('workers.settings.title') }}</span>
+          <Card class="cui-card">
+            <template #content>
+              <div class="flex flex-col gap-6">
+                <CuiToggleRow :label="$t('workers.settings.enable')" :hint="$t('workers.settings.enable_hint')">
+                  <ToggleSwitch :model-value="workersEnabled" :disabled="configSaving" @update:model-value="handleToggle" />
+                </CuiToggleRow>
 
-              <template v-if="workersEnabled">
-                <div class="flex flex-col field-gap">
-                  <label for="master-address" class="cui-label">{{ $t('workers.settings.master_address') }}</label>
+                <template v-if="workersEnabled">
+                  <div class="flex flex-col field-gap">
+                    <label for="master-address" class="cui-label">{{ $t('workers.settings.master_address') }}</label>
+                    <Select
+                      v-model="addressDraft"
+                      input-id="master-address"
+                      :options="addressOptions"
+                      editable
+                      option-label="label"
+                      option-value="value"
+                      :placeholder="$t('workers.settings.master_address_placeholder')"
+                      class="w-full"
+                    />
+                    <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
+                      {{ $t('workers.settings.master_address_hint') }}
+                    </Message>
+                  </div>
+
+                  <div class="flex flex-col field-gap">
+                    <label for="leaf-port" class="cui-label">{{ $t('workers.settings.connection_port') }}</label>
+                    <InputNumber v-model="portDraft" input-id="leaf-port" :min="1024" :max="65535" :use-grouping="false" class="w-full" />
+                    <Message v-if="portChanged && (workersConfig?.pairedWorkers ?? 0) > 0" severity="warn" variant="simple" size="small" class="cui-input-hint">
+                      {{ $t('workers.settings.port_change_warning') }}
+                    </Message>
+                  </div>
+
+                  <div class="flex flex-row items-end justify-end">
+                    <Button class="cui-button-medium" :label="$t('common.action.save')" :loading="configSaving" :disabled="!configDirty" @click="handleSaveConfig" />
+                  </div>
+                </template>
+              </div>
+            </template>
+          </Card>
+        </div>
+
+        <Message v-if="workersEnabled && workersConfig?.acceptorError" severity="error" size="small" :closable="false">
+          {{ $t('workers.page.connections_blocked', { error: workersConfig.acceptorError }) }}
+        </Message>
+
+        <div v-if="workersEnabled">
+          <span class="card-title">{{ $t('navigation.page.workers') }}</span>
+          <CuiChartTable v-if="workers.length" :items="workers" :headers="workerHeaders" :chart-data="workerChartData" :entry-menu="edits" />
+          <Card v-else class="cui-card" :pt="{ root: { class: 'h-full' } }">
+            <template #content>
+              <div class="flex flex-col items-center justify-center gap-4 py-6">
+                <i-icon-park-solid:circular-connection class="w-12 h-12 text-muted" />
+                <span class="text-muted text-sm">{{ $t('workers.page.no_workers') }}</span>
+              </div>
+            </template>
+          </Card>
+        </div>
+
+        <div v-if="workersEnabled && workers.length">
+          <span class="card-title">{{ $t('workers.assign.cameras') }}</span>
+          <Card class="cui-card">
+            <template #content>
+              <span class="text-sm block mb-6">{{ $t('workers.assign.cameras_description') }}</span>
+              <CuiDataTable :value="cameras" :loading="camerasLoading" :pt="assignmentTablePt" striped-rows class="w-full">
+                <template #loading>
+                  <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
+                </template>
+                <template #empty>
+                  <span class="text-muted text-sm">{{ $t('cameras.page.empty') }}</span>
+                </template>
+
+                <Column header="" header-class="p-2 w-5 max-w-5" class="p-2 w-5 max-w-5">
+                  <template #body="{ data }">
+                    <div class="flex items-center justify-center">
+                      <Badge
+                        v-tooltip="{ value: placementTooltip(placementSocket.cameras.value[data.name]) }"
+                        :style="{ background: placementColor(placementSocket.cameras.value[data.name]) }"
+                      />
+                    </div>
+                  </template>
+                </Column>
+
+                <Column field="name" sortable :header="$t('common.noun.camera')" header-class="p-2 w-full min-w-40" class="p-2 w-full min-w-40">
+                  <template #body="{ data }">
+                    <div class="flex items-center gap-1.5">
+                      <RouterLink :to="cameraPath(data.name)" class="cui-row-link font-bold text-color text-sm">{{ data.name }}</RouterLink>
+                      <i-mdi:alert-circle v-if="frameLinkHints.has(data._id)" v-tooltip="frameLinkHints.get(data._id)" class="w-4 h-4 shrink-0 text-orange-500" />
+                    </div>
+                  </template>
+                </Column>
+
+                <Column :header="$t('navigation.page.workers')" header-class="p-2" class="p-2">
+                  <template #body="{ data }">
+                    <Select
+                      :model-value="cameraDraft(data).agentId"
+                      :options="getWorkerOptions(data.workerAgentId)"
+                      option-label="label"
+                      option-value="value"
+                      :placeholder="$t('workers.assign.local')"
+                      class="w-64"
+                      show-clear
+                      :loading="isAssigning(data._id)"
+                      :disabled="savingCameras"
+                      @update:model-value="(val: string | null) => setCameraWorker(data, val)"
+                    />
+                  </template>
+                </Column>
+
+                <Column :header="$t('workers.assign.fallback')" header-class="p-2" class="p-2">
+                  <template #body="{ data }">
+                    <span v-tooltip.top="cameraDraft(data).agentId ? $t('workers.assign.fallback_hint') : $t('workers.assign.fallback_no_worker')" class="inline-flex">
+                      <ToggleSwitch
+                        :model-value="!cameraDraft(data).workerOnly"
+                        :disabled="!cameraDraft(data).agentId || savingCameras"
+                        @update:model-value="(fallback: boolean) => setCameraFallback(data, fallback)"
+                      />
+                    </span>
+                  </template>
+                </Column>
+              </CuiDataTable>
+              <div class="flex flex-row justify-end mt-6">
+                <Button class="cui-button-medium" :label="$t('common.action.save')" :loading="savingCameras" :disabled="!camerasDirty" @click="handleSaveCameras" />
+              </div>
+            </template>
+          </Card>
+        </div>
+
+        <div v-if="workersEnabled && workers.length">
+          <span class="card-title">{{ $t('workers.assign.plugins') }}</span>
+          <Card class="cui-card">
+            <template #content>
+              <span class="text-sm block mb-6">{{ $t('workers.assign.plugins_description') }}</span>
+              <CuiDataTable :value="plugins" :loading="pluginsLoading" :pt="assignmentTablePt" striped-rows class="w-full">
+                <template #loading>
+                  <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
+                </template>
+                <template #empty>
+                  <span class="text-muted text-sm">{{ $t('plugins.page.empty') }}</span>
+                </template>
+
+                <Column header="" header-class="p-2 w-5 max-w-5" class="p-2 w-5 max-w-5">
+                  <template #body="{ data }">
+                    <div class="flex items-center justify-center">
+                      <Badge
+                        v-tooltip="{ value: placementTooltip(placementSocket.plugins.value[data.pluginName], pluginInstallVersion(data.pluginName)) }"
+                        :style="{ background: placementColor(placementSocket.plugins.value[data.pluginName]) }"
+                      />
+                    </div>
+                  </template>
+                </Column>
+
+                <Column field="displayName" sortable :header="$t('common.noun.plugin')" header-class="p-2 w-full min-w-40" class="p-2 w-full min-w-40">
+                  <template #body="{ data }">
+                    <div class="flex flex-col">
+                      <RouterLink :to="`/plugins/${data.pluginName}`" class="cui-row-link font-bold text-color text-sm w-fit">{{ data.displayName }}</RouterLink>
+                      <span v-if="platformRequirement(data)" class="text-muted text-xs">{{ platformRequirement(data) }}</span>
+                      <span v-if="data.local" class="text-muted text-xs">{{ $t('workers.assign.local_only') }}</span>
+                    </div>
+                  </template>
+                </Column>
+
+                <Column :header="$t('navigation.page.workers')" header-class="p-2" class="p-2">
+                  <template #body="{ data }">
+                    <Select
+                      :model-value="pluginDraft(data).agentId"
+                      :options="getPluginWorkerOptions(data)"
+                      option-label="label"
+                      option-value="value"
+                      option-disabled="disabled"
+                      :placeholder="$t('workers.assign.local')"
+                      class="w-64"
+                      show-clear
+                      :loading="isAssigningPlugin(data.pluginName)"
+                      :disabled="savingPlugins || data.local"
+                      @update:model-value="(val: string | null) => setPluginWorker(data, val)"
+                    />
+                  </template>
+                </Column>
+
+                <Column :header="$t('workers.assign.fallback')" header-class="p-2" class="p-2">
+                  <template #body="{ data }">
+                    <span v-tooltip.top="pluginFallbackTooltip(data)" class="inline-flex">
+                      <ToggleSwitch
+                        :model-value="data.compatible && !pluginDraft(data).workerOnly"
+                        :disabled="!pluginDraft(data).agentId || !data.compatible || savingPlugins"
+                        @update:model-value="(fallback: boolean) => setPluginFallback(data, fallback)"
+                      />
+                    </span>
+                  </template>
+                </Column>
+              </CuiDataTable>
+              <div class="flex flex-row justify-end mt-6">
+                <Button class="cui-button-medium" :label="$t('common.action.save')" :loading="savingPlugins" :disabled="!pluginsDirty" @click="handleSavePlugins" />
+              </div>
+            </template>
+          </Card>
+        </div>
+
+        <div v-if="workersEnabled && edits">
+          <span class="card-title">{{ $t('workers.pairing.title') }}</span>
+          <Card class="cui-card">
+            <template #content>
+              <div class="flex flex-col gap-6">
+                <span class="text-sm">{{ $t('workers.pairing.description') }}</span>
+
+                <div v-if="workers.length" class="flex flex-col field-gap">
+                  <label for="pairing-replaces" class="cui-label">{{ $t('workers.pairing.replaces') }}</label>
                   <Select
-                    v-model="addressDraft"
-                    input-id="master-address"
-                    :options="addressOptions"
-                    editable
+                    v-model="replacesDraft"
+                    input-id="pairing-replaces"
+                    :options="replaceOptions"
                     option-label="label"
                     option-value="value"
-                    :placeholder="$t('workers.settings.master_address_placeholder')"
+                    :placeholder="$t('workers.pairing.replaces_none')"
                     class="w-full"
+                    show-clear
                   />
                   <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
-                    {{ $t('workers.settings.master_address_hint') }}
+                    {{ $t('workers.pairing.replaces_hint') }}
                   </Message>
                 </div>
 
-                <div class="flex flex-col field-gap">
-                  <label for="leaf-port" class="cui-label">{{ $t('workers.settings.connection_port') }}</label>
-                  <InputNumber v-model="portDraft" input-id="leaf-port" :min="1024" :max="65535" :use-grouping="false" class="w-full" />
-                  <Message v-if="portChanged && (workersConfig?.pairedWorkers ?? 0) > 0" severity="warn" variant="simple" size="small" class="cui-input-hint">
-                    {{ $t('workers.settings.port_change_warning') }}
-                  </Message>
-                </div>
+                <template v-if="pairing">
+                  <div class="flex flex-col field-gap">
+                    <label class="cui-label">{{ $t('workers.pairing.code') }}</label>
+                    <InputGroup>
+                      <InputText :model-value="pairing.code" readonly type="text" />
+                      <CuiCopyAddon :value="pairing?.code" />
+                    </InputGroup>
+                    <Message v-if="pairingMinutesLeft > 0" severity="secondary" variant="simple" size="small" class="cui-input-hint">
+                      {{ $t('workers.pairing.expires', { duration: formatUnit(pairingMinutesLeft, 'minute') }) }}
+                    </Message>
+                    <Message v-else severity="warn" variant="simple" size="small" class="cui-input-hint">
+                      {{ $t('workers.pairing.expired') }}
+                    </Message>
+                  </div>
+
+                  <div class="flex flex-col field-gap">
+                    <label class="cui-label">{{ $t('workers.pairing.desktop_address') }}</label>
+                    <InputGroup>
+                      <InputText :model-value="desktopWorkerAddress" readonly type="text" />
+                      <CuiCopyAddon :value="desktopWorkerAddress" />
+                    </InputGroup>
+                    <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
+                      {{ $t('workers.pairing.desktop_address_hint') }}
+                    </Message>
+                  </div>
+
+                  <div v-if="pairing.caFingerprint" class="flex flex-col field-gap">
+                    <label class="cui-label">{{ $t('workers.pairing.fingerprint') }}</label>
+                    <span class="text-xs font-mono break-all">{{ pairing.caFingerprint }}</span>
+                    <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
+                      {{ $t('workers.pairing.fingerprint_hint') }}
+                    </Message>
+                  </div>
+
+                  <div class="flex flex-col field-gap">
+                    <label class="cui-label">{{ $t('workers.pairing.snippet') }}</label>
+                    <InputGroup>
+                      <Textarea :model-value="pairingSnippet" readonly auto-resize rows="3" wrap="off" class="font-mono text-xs" />
+                      <CuiCopyAddon :value="pairingSnippet" />
+                    </InputGroup>
+                    <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
+                      {{ $t('workers.pairing.snippet_hint') }}
+                    </Message>
+                  </div>
+                </template>
 
                 <div class="flex flex-row items-end justify-end">
-                  <Button class="cui-button-medium" :label="$t('common.action.save')" :loading="configSaving" :disabled="!configDirty" @click="handleSaveConfig" />
+                  <Button class="cui-button-medium" :label="$t('workers.pairing.generate_code')" :loading="generatingCode" @click="handleCreatePairing" />
                 </div>
-              </template>
-            </div>
-          </template>
-        </Card>
-      </div>
-
-      <Message v-if="workersEnabled && workersConfig?.acceptorError" severity="error" size="small" :closable="false">
-        {{ $t('workers.page.connections_blocked', { error: workersConfig.acceptorError }) }}
-      </Message>
-
-      <div v-if="workersEnabled">
-        <span class="card-title">{{ $t('navigation.page.workers') }}</span>
-        <CuiChartTable v-if="workers.length" :items="workers" :headers="workerHeaders" :chart-data="workerChartData" entry-menu />
-        <Card v-else class="cui-card" :pt="{ root: { class: 'h-full' } }">
-          <template #content>
-            <div class="flex flex-col items-center justify-center gap-4 py-6">
-              <i-icon-park-solid:circular-connection class="w-12 h-12 text-muted" />
-              <span class="text-muted text-sm">{{ $t('workers.page.no_workers') }}</span>
-            </div>
-          </template>
-        </Card>
-      </div>
-
-      <div v-if="workersEnabled && workers.length">
-        <span class="card-title">{{ $t('workers.assign.cameras') }}</span>
-        <Card class="cui-card">
-          <template #content>
-            <span class="text-sm block mb-6">{{ $t('workers.assign.cameras_description') }}</span>
-            <CuiDataTable :value="cameras" :loading="camerasLoading" :pt="assignmentTablePt" striped-rows class="w-full">
-              <template #loading>
-                <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
-              </template>
-              <template #empty>
-                <span class="text-muted text-sm">{{ $t('cameras.page.empty') }}</span>
-              </template>
-
-              <Column header="" header-class="p-2 w-5 max-w-5" class="p-2 w-5 max-w-5">
-                <template #body="{ data }">
-                  <div class="flex items-center justify-center">
-                    <Badge
-                      v-tooltip="{ value: placementTooltip(placementSocket.cameras.value[data.name]) }"
-                      :style="{ background: placementColor(placementSocket.cameras.value[data.name]) }"
-                    />
-                  </div>
-                </template>
-              </Column>
-
-              <Column field="name" sortable :header="$t('common.noun.camera')" header-class="p-2 w-full min-w-40" class="p-2 w-full min-w-40">
-                <template #body="{ data }">
-                  <div class="flex items-center gap-1.5">
-                    <RouterLink :to="cameraPath(data.name)" class="cui-row-link font-bold text-color text-sm">{{ data.name }}</RouterLink>
-                    <i-mdi:alert-circle v-if="frameLinkHints.has(data._id)" v-tooltip="frameLinkHints.get(data._id)" class="w-4 h-4 shrink-0 text-orange-500" />
-                  </div>
-                </template>
-              </Column>
-
-              <Column :header="$t('navigation.page.workers')" header-class="p-2" class="p-2">
-                <template #body="{ data }">
-                  <Select
-                    :model-value="cameraDraft(data).agentId"
-                    :options="getWorkerOptions(data.workerAgentId)"
-                    option-label="label"
-                    option-value="value"
-                    :placeholder="$t('workers.assign.local')"
-                    class="w-64"
-                    show-clear
-                    :loading="isAssigning(data._id)"
-                    :disabled="savingCameras"
-                    @update:model-value="(val: string | null) => setCameraWorker(data, val)"
-                  />
-                </template>
-              </Column>
-
-              <Column :header="$t('workers.assign.fallback')" header-class="p-2" class="p-2">
-                <template #body="{ data }">
-                  <span v-tooltip.top="cameraDraft(data).agentId ? $t('workers.assign.fallback_hint') : $t('workers.assign.fallback_no_worker')" class="inline-flex">
-                    <ToggleSwitch
-                      :model-value="!cameraDraft(data).workerOnly"
-                      :disabled="!cameraDraft(data).agentId || savingCameras"
-                      @update:model-value="(fallback: boolean) => setCameraFallback(data, fallback)"
-                    />
-                  </span>
-                </template>
-              </Column>
-            </CuiDataTable>
-            <div class="flex flex-row justify-end mt-6">
-              <Button class="cui-button-medium" :label="$t('common.action.save')" :loading="savingCameras" :disabled="!camerasDirty" @click="handleSaveCameras" />
-            </div>
-          </template>
-        </Card>
-      </div>
-
-      <div v-if="workersEnabled && workers.length">
-        <span class="card-title">{{ $t('workers.assign.plugins') }}</span>
-        <Card class="cui-card">
-          <template #content>
-            <span class="text-sm block mb-6">{{ $t('workers.assign.plugins_description') }}</span>
-            <CuiDataTable :value="plugins" :loading="pluginsLoading" :pt="assignmentTablePt" striped-rows class="w-full">
-              <template #loading>
-                <ProgressSpinner class="w-[30px] h-[30px] m-0" stroke-width="5" />
-              </template>
-              <template #empty>
-                <span class="text-muted text-sm">{{ $t('plugins.page.empty') }}</span>
-              </template>
-
-              <Column header="" header-class="p-2 w-5 max-w-5" class="p-2 w-5 max-w-5">
-                <template #body="{ data }">
-                  <div class="flex items-center justify-center">
-                    <Badge
-                      v-tooltip="{ value: placementTooltip(placementSocket.plugins.value[data.pluginName], pluginInstallVersion(data.pluginName)) }"
-                      :style="{ background: placementColor(placementSocket.plugins.value[data.pluginName]) }"
-                    />
-                  </div>
-                </template>
-              </Column>
-
-              <Column field="displayName" sortable :header="$t('common.noun.plugin')" header-class="p-2 w-full min-w-40" class="p-2 w-full min-w-40">
-                <template #body="{ data }">
-                  <div class="flex flex-col">
-                    <RouterLink :to="`/plugins/${data.pluginName}`" class="cui-row-link font-bold text-color text-sm w-fit">{{ data.displayName }}</RouterLink>
-                    <span v-if="platformRequirement(data)" class="text-muted text-xs">{{ platformRequirement(data) }}</span>
-                    <span v-if="data.local" class="text-muted text-xs">{{ $t('workers.assign.local_only') }}</span>
-                  </div>
-                </template>
-              </Column>
-
-              <Column :header="$t('navigation.page.workers')" header-class="p-2" class="p-2">
-                <template #body="{ data }">
-                  <Select
-                    :model-value="pluginDraft(data).agentId"
-                    :options="getPluginWorkerOptions(data)"
-                    option-label="label"
-                    option-value="value"
-                    option-disabled="disabled"
-                    :placeholder="$t('workers.assign.local')"
-                    class="w-64"
-                    show-clear
-                    :loading="isAssigningPlugin(data.pluginName)"
-                    :disabled="savingPlugins || data.local"
-                    @update:model-value="(val: string | null) => setPluginWorker(data, val)"
-                  />
-                </template>
-              </Column>
-
-              <Column :header="$t('workers.assign.fallback')" header-class="p-2" class="p-2">
-                <template #body="{ data }">
-                  <span v-tooltip.top="pluginFallbackTooltip(data)" class="inline-flex">
-                    <ToggleSwitch
-                      :model-value="data.compatible && !pluginDraft(data).workerOnly"
-                      :disabled="!pluginDraft(data).agentId || !data.compatible || savingPlugins"
-                      @update:model-value="(fallback: boolean) => setPluginFallback(data, fallback)"
-                    />
-                  </span>
-                </template>
-              </Column>
-            </CuiDataTable>
-            <div class="flex flex-row justify-end mt-6">
-              <Button class="cui-button-medium" :label="$t('common.action.save')" :loading="savingPlugins" :disabled="!pluginsDirty" @click="handleSavePlugins" />
-            </div>
-          </template>
-        </Card>
-      </div>
-
-      <div v-if="workersEnabled">
-        <span class="card-title">{{ $t('workers.pairing.title') }}</span>
-        <Card class="cui-card">
-          <template #content>
-            <div class="flex flex-col gap-6">
-              <span class="text-sm">{{ $t('workers.pairing.description') }}</span>
-
-              <div v-if="workers.length" class="flex flex-col field-gap">
-                <label for="pairing-replaces" class="cui-label">{{ $t('workers.pairing.replaces') }}</label>
-                <Select
-                  v-model="replacesDraft"
-                  input-id="pairing-replaces"
-                  :options="replaceOptions"
-                  option-label="label"
-                  option-value="value"
-                  :placeholder="$t('workers.pairing.replaces_none')"
-                  class="w-full"
-                  show-clear
-                />
-                <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
-                  {{ $t('workers.pairing.replaces_hint') }}
-                </Message>
               </div>
-
-              <template v-if="pairing">
-                <div class="flex flex-col field-gap">
-                  <label class="cui-label">{{ $t('workers.pairing.code') }}</label>
-                  <InputGroup>
-                    <InputText :model-value="pairing.code" readonly type="text" />
-                    <CuiCopyAddon :value="pairing?.code" />
-                  </InputGroup>
-                  <Message v-if="pairingMinutesLeft > 0" severity="secondary" variant="simple" size="small" class="cui-input-hint">
-                    {{ $t('workers.pairing.expires', { duration: formatUnit(pairingMinutesLeft, 'minute') }) }}
-                  </Message>
-                  <Message v-else severity="warn" variant="simple" size="small" class="cui-input-hint">
-                    {{ $t('workers.pairing.expired') }}
-                  </Message>
-                </div>
-
-                <div class="flex flex-col field-gap">
-                  <label class="cui-label">{{ $t('workers.pairing.desktop_address') }}</label>
-                  <InputGroup>
-                    <InputText :model-value="desktopWorkerAddress" readonly type="text" />
-                    <CuiCopyAddon :value="desktopWorkerAddress" />
-                  </InputGroup>
-                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
-                    {{ $t('workers.pairing.desktop_address_hint') }}
-                  </Message>
-                </div>
-
-                <div v-if="pairing.caFingerprint" class="flex flex-col field-gap">
-                  <label class="cui-label">{{ $t('workers.pairing.fingerprint') }}</label>
-                  <span class="text-xs font-mono break-all">{{ pairing.caFingerprint }}</span>
-                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
-                    {{ $t('workers.pairing.fingerprint_hint') }}
-                  </Message>
-                </div>
-
-                <div class="flex flex-col field-gap">
-                  <label class="cui-label">{{ $t('workers.pairing.snippet') }}</label>
-                  <InputGroup>
-                    <Textarea :model-value="pairingSnippet" readonly auto-resize rows="3" wrap="off" class="font-mono text-xs" />
-                    <CuiCopyAddon :value="pairingSnippet" />
-                  </InputGroup>
-                  <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
-                    {{ $t('workers.pairing.snippet_hint') }}
-                  </Message>
-                </div>
-              </template>
-
-              <div class="flex flex-row items-end justify-end">
-                <Button class="cui-button-medium" :label="$t('workers.pairing.generate_code')" :loading="generatingCode" @click="handleCreatePairing" />
-              </div>
-            </div>
-          </template>
-        </Card>
+            </template>
+          </Card>
+        </div>
       </div>
-    </div>
+    </CuiEditGate>
   </div>
 </template>
 
@@ -397,6 +399,7 @@ const portDraft = ref(7422);
 let updateErrorsSeeded = false;
 const seenUpdateErrors = new Map<string, string>();
 
+const edits = computed(() => can('workers:write'));
 const cameras = computed(() => camerasData.value?.result ?? []);
 const plugins = computed(() => pluginsData.value?.result ?? []);
 const workersEnabled = computed(() => workersConfig.value?.enabled ?? false);

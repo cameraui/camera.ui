@@ -57,11 +57,21 @@
               </CuiMediaNotice>
             </div>
 
-            <div v-if="isPrivate && !nvrPlaybackVisible" key="privacy" class="absolute inset-0 bg-black flex items-center justify-center z-5 pointer-events-none">
+            <div
+              v-else-if="liveForbidden && !nvrPlaybackVisible"
+              key="forbidden"
+              class="absolute inset-0 bg-black flex items-center justify-center z-5 pointer-events-none"
+            >
+              <CuiMediaNotice :title="$t('live.error.live_forbidden')" :hint="$t('live.error.live_forbidden_hint')" :compact="!fullNotice">
+                <template #icon><i-mdi:lock-outline /></template>
+              </CuiMediaNotice>
+            </div>
+
+            <div v-else-if="isPrivate && !nvrPlaybackVisible" key="privacy" class="absolute inset-0 bg-black flex items-center justify-center z-5 pointer-events-none">
               <CuiMediaNotice :title="privacyText" :hint="$t('quick_actions.privacy.hint')" :compact="!fullNotice">
                 <template #icon><i-mdi:eye-off /></template>
                 <Button
-                  v-if="hasPermission(undefined, 'admin')"
+                  v-if="can('privacy:write', cameraId)"
                   severity="secondary"
                   size="small"
                   class="dark-mode pointer-events-auto mt-2"
@@ -531,7 +541,7 @@
                   </Button>
 
                   <Button
-                    v-if="controlMicrophoneButton && controlBarLayout.microphone.inline"
+                    v-if="canTalk && controlBarLayout.microphone.inline"
                     :disabled="micButtonDisabled"
                     fluid
                     text
@@ -717,7 +727,7 @@
                   </button>
 
                   <button
-                    v-if="controlMicrophoneButton && controlBarLayout.microphone.inMenu"
+                    v-if="canTalk && controlBarLayout.microphone.inMenu"
                     :disabled="micButtonDisabled"
                     class="more-menu-item"
                     @click="
@@ -837,7 +847,7 @@
           </template>
 
           <Button
-            v-if="toolbarTimelineButton"
+            v-if="toolbarTimelineButton && canTimeline"
             v-tooltip.top="{ value: timelineState ? $t('live.player.hide_timeline') : $t('live.player.show_timeline') }"
             :disabled="showPtz"
             fluid
@@ -854,7 +864,7 @@
           </Button>
 
           <Button
-            v-if="toolbarAskButton && !liveBlocked"
+            v-if="toolbarAskButton && !liveBlocked && can('assistant:write')"
             v-tooltip.top="{ value: $t('assistant.chat.ask') }"
             fluid
             text
@@ -868,7 +878,7 @@
           </Button>
 
           <Button
-            v-if="castTargets.length && hasPermission(undefined, 'admin')"
+            v-if="castTargets.length && can('cast:write') && !liveForbidden"
             v-tooltip.top="{ value: $t('live.player.cast') }"
             fluid
             text
@@ -911,7 +921,7 @@
           </Button>
 
           <Button
-            v-if="toolbarSettingsButton && hasPermission(undefined, 'admin')"
+            v-if="toolbarSettingsButton && canOpenSettings(cameraId)"
             v-tooltip.top="{ value: $t('common.section.settings') }"
             fluid
             text
@@ -976,6 +986,7 @@ import { nativePip } from '@/common/pipService.js';
 import { randomLetter } from '@/common/utils.js';
 import { FindObjectKey } from '@/components/CuiFindObjectView/types.js';
 import { GridSearchKey } from '@/components/CuiGridSearch/types.js';
+import { refusedNotice } from '@/components/CuiMediaNotice/refused.js';
 import { MEDIA_NOTICE_FULL_WIDTH, PLAYBACK_NOTICES } from '@/components/CuiMediaNotice/types.js';
 import { useCameraPtz } from '@/components/CuiPTZControl/useCameraPtz.js';
 import { resolveEventIcons } from '@/utils/eventIcons.js';
@@ -1230,11 +1241,13 @@ const nvrCurrentTimestamp = computed(() => nvr.value?.currentTimestamp.value ?? 
 const nvrPlaybackVisible = computed(() => nvrMode.value !== 'idle');
 const nvrLicenseRequired = computed(() => nvrPlaybackVisible.value && (nvr.value?.licenseRequired.value ?? false));
 const nvrNoData = computed(() => nvrPlaybackVisible.value && !nvrLicenseRequired.value && (nvr.value?.noData.value ?? false));
+const nvrForbidden = computed(() => nvrPlaybackVisible.value && (nvr.value?.forbidden.value ?? false));
 const nvrPlaybackFailed = computed(() => nvrPlaybackVisible.value && !nvrLicenseRequired.value && (nvr.value?.playbackError.value ?? false));
 const nvrLoading = computed(() => nvrPlaybackVisible.value && (nvr.value?.loading.value ?? false));
 const codecUnsupported = computed(() => (nvrPlaybackVisible.value ? (nvr.value?.unsupported.value ?? false) : streamUnsupported.value));
 const playbackNotice = computed(() => {
   if (nvrLicenseRequired.value) return PLAYBACK_NOTICES.license;
+  if (nvrForbidden.value) return PLAYBACK_NOTICES[refusedNotice()];
   if (codecUnsupported.value) return nvrPlaybackVisible.value ? PLAYBACK_NOTICES.codec_recording : PLAYBACK_NOTICES.codec;
   if (nvrPlaybackFailed.value) return PLAYBACK_NOTICES.failed;
   if (nvrNoData.value) return PLAYBACK_NOTICES.no_recording;
@@ -1439,7 +1452,7 @@ const {
   goToHome: goToPtzHome,
   goToPreset: goToPtzPreset,
 } = useCameraPtz(cameraDevice, () => camera.value?.assignments?.ptz?.sensorId);
-const hasPtz = computed(() => Boolean(ptzSensor.value) && hasPermission(undefined, 'admin'));
+const hasPtz = computed(() => Boolean(ptzSensor.value) && can('ptz:write', cameraId.value));
 const ptzPresetMenuItems = computed<MenuItem[]>(() => ptzPresets.value.map((preset) => ({ key: preset, label: preset, onClick: () => goToPtzPreset(preset) })));
 const hasMotionDetector = computed(() => cameraDevice.value?.hasMotionSensor.value ?? false);
 const hasObjectDetector = computed(() => cameraDevice.value?.hasObjectSensor.value ?? false);
@@ -1456,8 +1469,9 @@ const gridSearchActive = computed(() => !!gridSearch?.active.value);
 const infoText = computed<string | undefined>(() => undefined);
 const hovered = computed(() => controls.visible.value && control.value && !shortcutsEditMode.value);
 const cameraDisabled = computed(() => liveCamera.value?.disabled === true);
-const isPrivate = computed(() => !cameraDisabled.value && (livePrivacy.value || privacyRefused.value));
-const liveBlocked = computed(() => cameraDisabled.value || isPrivate.value);
+const liveForbidden = computed(() => !cameraDisabled.value && !can('live:read', cameraId.value));
+const isPrivate = computed(() => !cameraDisabled.value && !liveForbidden.value && (livePrivacy.value || privacyRefused.value));
+const liveBlocked = computed(() => cameraDisabled.value || liveForbidden.value || isPrivate.value);
 // a recording plays on a camera that shows no live picture
 const pictureBlocked = computed(() => liveBlocked.value && !nvrPlaybackVisible.value);
 const liveResting = computed(() => inStandby.value && !nvrPlaybackVisible.value);
@@ -1489,7 +1503,7 @@ const {
     else nvr.value?.play(positionMs * 1000);
   },
 });
-const canPickObject = computed(() => hasPermission(undefined, 'admin') && Boolean(camera.value?.assignments?.object) && !liveBlocked.value);
+const canPickObject = computed(() => can('analysis:read', cameraId.value) && Boolean(camera.value?.assignments?.object) && !liveBlocked.value);
 const canFind = computed(() => Boolean(find?.pickable.value) && canPickObject.value && control.value);
 const canFreeze = computed(() => canFind.value && !frozen.value && !liveResting.value && !gridSearchActive.value);
 const canLongPress = computed(() => canFreeze.value && Boolean(find?.holdToPick));
@@ -1584,11 +1598,13 @@ const timelineContainerStyle = computed(() => {
     height: `${fullscreenTimelineHeight.value}px`,
   };
 });
-const embeddedTimelineShown = computed(() => embeddedTimeline.value && timelineVisible.value && Boolean(cameraId.value));
+const canTimeline = computed(() => can('events:read', cameraId.value));
+const canTalk = computed(() => controlMicrophoneButton.value && can('talk:write', cameraId.value));
+const embeddedTimelineShown = computed(() => embeddedTimeline.value && canTimeline.value && timelineVisible.value && Boolean(cameraId.value));
 const embeddedTimelineCameraIds = computed(() => (cameraId.value ? [cameraId.value] : []));
 const { locks: embeddedLocks } = useRecordingLocks(
   cameraId,
-  computed(() => embeddedTimelineShown.value && hasPermission(undefined, 'admin')),
+  computed(() => embeddedTimelineShown.value && can('recordings:read', cameraId.value)),
 );
 
 const { icons: eventIconMap, generic: genericEventIcon } = resolveEventIcons();
@@ -1688,21 +1704,21 @@ const layerMenuActive = computed(() => layerMenuItems.value.some((item) => item.
 
 const actionMenuItems = computed<MenuItem[]>(() => {
   const items: MenuItem[] = [];
-  const admin = hasPermission(undefined, 'admin');
+  const id = cameraId.value;
 
   if (!pictureBlocked.value && toolbarSnapshotButton.value) {
     items.push({ key: 'snapshot', label: t('live.player.capture_snapshot'), onClick: () => captureScreenshot() });
   }
 
-  if (!liveBlocked.value && toolbarShareButton.value && admin) {
+  if (!liveBlocked.value && toolbarShareButton.value && can('shares:write', id)) {
     items.push({ key: 'share', label: t('cameras.share.action'), onClick: () => openShareDialog() });
   }
 
-  if (admin && camera.value && (camera.value.recordingSettings?.enabled ?? true)) {
+  if (can('recordings:write', id) && camera.value && (camera.value.recordingSettings?.enabled ?? true)) {
     items.push({ key: 'record', label: t('recordings.request.action'), onClick: () => openRecordOnRequest() });
   }
 
-  if (props.onOpenTrace && nvrPlaybackVisible.value && admin) {
+  if (props.onOpenTrace && nvrPlaybackVisible.value && can('analysis:read', id)) {
     items.push({
       key: 'trace',
       label: t('event_trace.view.open'),
@@ -1769,7 +1785,7 @@ const controlBarOptional = computed<ControlBarItem[]>(() => {
     rewind: controlRewindButton.value,
     fastForward: controlFastForwardButton.value,
     speed: true,
-    microphone: controlMicrophoneButton.value,
+    microphone: canTalk.value,
     pip: controlPipButton.value,
     search: canFind.value,
     expand: showExpandButton.value,
@@ -1808,7 +1824,7 @@ const fullscreenMenuItems = computed<MenuItem[]>(() => {
     });
   }
 
-  if (fullscreenTimeline.value) {
+  if (fullscreenTimeline.value && canTimeline.value) {
     items.push({
       key: 'timeline',
       label: t('cameras.page.view_timeline'),
@@ -1845,7 +1861,7 @@ const hasMoreMenuItems = computed(() => {
     l.speed.inMenu ||
     (l.speaker.inMenu && controlSpeakerButton.value) ||
     (l.expand.inMenu && showExpandButton.value) ||
-    (l.microphone.inMenu && controlMicrophoneButton.value) ||
+    (l.microphone.inMenu && canTalk.value) ||
     (l.pip.inMenu && controlPipButton.value) ||
     (l.search.inMenu && canFind.value)
   );

@@ -4,8 +4,11 @@ import { pathExists, remove } from 'fs-extra/esm';
 import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
+import { nvrNamesRights, pluginSettingsRight } from '../../access/plugins.js';
+import { withoutSecrets } from '../../access/secrets.js';
 import { inject } from '../../container.js';
 import { PluginManager } from '../../plugins/index.js';
+import { NVR_PLUGIN_NAMES } from '../../plugins/nvrNames.js';
 import { PLUGIN_IDENTIFIER_PATTERN } from '../../plugins/types.js';
 import { ConfigService } from '../../services/config/index.js';
 import { createLogDownload } from '../../services/logger/logReader.js';
@@ -19,7 +22,6 @@ import { objectPluginForThisHost } from '../../utils/object-plugin.js';
 import { hostPlatform, isPlatformCompatible, platformRequirement } from '../../utils/platform.js';
 import { computeTrust, getBlock, getBlocklist, getCatalog, getVerified, getWeeklyDownloads, invalidateRegistry } from '../../utils/plugin-registry/index.js';
 import { TtlCache } from '../../utils/ttl-cache.js';
-import { isAdminRequest } from '../middlewares/authPermission.middleware.js';
 import { CamerasService } from '../services/cameras.service.js';
 import { assertProtocolCompat, PluginInstallService } from '../services/plugin-install.service.js';
 import { PluginsService } from '../services/plugins.service.js';
@@ -203,7 +205,8 @@ export class PluginsController {
         });
       }
 
-      return reply.code(200).send(plugin.info);
+      const isNvr = NVR_PLUGIN_NAMES.includes(plugin.pluginName);
+      return reply.code(200).send({ ...plugin.info, ...(isNvr && { namesRights: nvrNamesRights(plugin) }) });
     } catch (error: any) {
       return reply.code(500).send({
         statusCode: 500,
@@ -288,7 +291,7 @@ export class PluginsController {
     try {
       const pluginName = resolvePluginName(req.params);
       const plugin = this.service.getPluginByName(pluginName);
-      if (!plugin && !isAdminRequest(req)) {
+      if (!plugin && !req.locals.access.can('plugins:read')) {
         return reply.code(403).send({ statusCode: 403, message: 'Forbidden' });
       }
 
@@ -334,7 +337,7 @@ export class PluginsController {
         pluginName: pluginWorker.plugin.pluginName,
         displayName: pluginWorker.plugin.displayName,
         contract: pluginWorker.plugin.contract,
-        ...schemaConfig,
+        ...(req.locals.access.can(pluginSettingsRight(pluginName, 'write')) ? schemaConfig : withoutSecrets(schemaConfig)),
       };
 
       return reply.code(200).send(cameraExtension);
@@ -485,14 +488,17 @@ export class PluginsController {
       const camerasList = onlyOwnCameras ? this.camerasService.listByPluginId(plugin.id) : this.camerasService.list();
 
       const cameras =
-        camerasList?.map((camera) => {
-          return {
-            name: camera.name,
-            plugins: camera.plugins,
-            assignments: camera.assignments,
-            pluginInfo: camera.pluginInfo,
-          };
-        }) || [];
+        camerasList
+          .filter((camera) => req.locals.access.sees(camera._id))
+          .map((camera) => {
+            return {
+              id: camera._id,
+              name: camera.name,
+              plugins: camera.plugins,
+              assignments: camera.assignments,
+              pluginInfo: camera.pluginInfo,
+            };
+          }) || [];
 
       return reply.code(200).send({ contract, cameras });
     } catch (error: any) {
@@ -508,7 +514,7 @@ export class PluginsController {
       const pluginName = resolvePluginName(req.params);
       const plugin = this.service.getPluginByName(pluginName);
       const installed = isInstalledVersion(plugin, req.query.pluginversion);
-      if (!installed && !isAdminRequest(req)) {
+      if (!installed && !req.locals.access.can('plugins:read')) {
         return reply.code(403).send({ statusCode: 403, message: 'Forbidden' });
       }
 
@@ -536,7 +542,7 @@ export class PluginsController {
       const pluginName = resolvePluginName(req.params);
       const plugin = this.service.getPluginByName(pluginName);
       const installed = isInstalledVersion(plugin, req.query.pluginversion);
-      if (!installed && !isAdminRequest(req)) {
+      if (!installed && !req.locals.access.can('plugins:read')) {
         return reply.code(403).send({ statusCode: 403, message: 'Forbidden' });
       }
 

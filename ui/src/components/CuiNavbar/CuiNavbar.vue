@@ -84,7 +84,7 @@
               <CuiNavItem
                 :icon="route.meta!.navbar!.icon.default"
                 :active-icon="route.meta!.navbar!.icon.active"
-                :to="route.path === '/settings' ? `/settings/${defaultSettingsPage}` : route.path"
+                :to="route.path === '/settings' ? resolveSettingsPage() : route.path"
                 :fallback-active-path="route.path"
                 :label="$t(route.meta!.titleKey!)"
                 :expanded="navbarWidth === NAVBAR_SIZE.EXPANDED"
@@ -220,7 +220,7 @@ import { ApiQuery } from '@/api/routes/api.js';
 import { canSignOut } from '@/common/base.js';
 import { getImageUrl } from '@/common/utils.js';
 import { WINDOW_CONTROL_HEIGHT } from '@/components/CuiWindowButtons/types.js';
-import { routes } from '@/router/index.js';
+import { resolveSettingsPage, routes } from '@/router/index.js';
 import { NAVBAR_SIZE } from './types.js';
 
 import type { NavLayoutEntry, NavLayoutGroup } from '@/composables/useNavLayout.js';
@@ -269,13 +269,8 @@ const isElectronBuild = computed(() => apiInfo.value?.electron ?? false);
 
 const serverUpdatesViaElectron = computed(() => isElectronApp && isElectronBuild.value);
 
-const defaultSettingsPage = computed(() => {
-  const view = uiSettings.value.interface.selectedSettingsView;
-  return settingsViews.includes(view) ? view : 'account';
-});
-
 const bottomPrimaryRoutes = computed<RouteRecordRaw[]>(() =>
-  routes.filter((route) => route.meta?.navbar?.position === 'bottom' && !route.meta?.navbar?.group && hasPermission(route) && !hiddenInElectron(route)),
+  routes.filter((route) => route.meta?.navbar?.position === 'bottom' && !route.meta?.navbar?.group && canOpen(route) && !hiddenInElectron(route)),
 );
 
 const topGroups = computed(() => buildGroupVms(['main', 'manage']));
@@ -522,15 +517,12 @@ watch(router.currentRoute, (newRoute, oldRoute) => {
 });
 
 watch(
-  user,
-  () => {
-    if (user.value?.role === 'admin' || user.value?.role === 'master') {
-      serverSocket.connect();
-    } else {
-      serverSocket.disconnect();
-    }
+  () => canOneOf(['updates:read', 'mqtt:read', 'backup:read']),
+  (allowed) => {
+    if (allowed) serverSocket.connect();
+    else serverSocket.disconnect();
   },
-  { deep: true, immediate: true },
+  { immediate: true },
 );
 
 onMounted(() => {

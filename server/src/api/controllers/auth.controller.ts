@@ -1,5 +1,7 @@
 import jwt from 'jsonwebtoken';
 
+import { managesAccount } from '../../access/authority.js';
+import { accessOf } from '../../access/grants.js';
 import { inject } from '../../container.js';
 import { isExpiredToken } from '../database/tokenSweep.js';
 import { currentPasswordRefusal, remoteDefaultLogin, verifyLogin } from '../middlewares/authValidation.middleware.js';
@@ -86,12 +88,37 @@ export class AuthController {
         firstLogin: user.firstLogin,
         language: user.preferences.language ?? 'auto',
         navLayout: user.preferences.navLayout ?? null,
+        access: req.locals.access.view(),
+        previewOf: this.previewedUser(req)?.username,
       });
     } catch (error: any) {
       return reply.code(500).send({
         statusCode: 500,
         message: error.message,
       });
+    }
+  }
+
+  public async startPreview(req: FastifyRequest<AuthLoginRequest & { Body: { username: string } }>, reply: FastifyReply): Promise<FastifyReply> {
+    try {
+      const { access, user: own, token } = req.locals;
+      const user = this.userService.findByName(req.body.username);
+      if (!user) return reply.code(404).send({ statusCode: 404, message: 'User not exists' });
+      if (user._id === own!._id || token!.preview || !managesAccount(access, user._id)) return reply.code(403).send({ statusCode: 403, message: 'Forbidden' });
+
+      await this.service.setPreview(token!.id, user._id);
+      return reply.code(204).send();
+    } catch (error: any) {
+      return reply.code(500).send({ statusCode: 500, message: error.message });
+    }
+  }
+
+  public async endPreview(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
+    try {
+      await this.service.setPreview(req.locals.token!.id, undefined);
+      return reply.code(204).send();
+    } catch (error: any) {
+      return reply.code(500).send({ statusCode: 500, message: error.message });
     }
   }
 
@@ -110,7 +137,7 @@ export class AuthController {
 
   public listAll(req: FastifyRequest<AuthLoginRequest & PaginationRequest>, reply: FastifyReply): FastifyReply | SessionInfo[] {
     try {
-      const tokens = this.service.listTokens().filter((t) => t.type !== 'api');
+      const tokens = this.service.listTokens().filter((t) => t.type !== 'api' && managesAccount(req.locals.access, t.user_id));
       return this.toSessionInfos(tokens, req);
     } catch (error: any) {
       return reply.code(500).send({
@@ -210,8 +237,7 @@ export class AuthController {
         return reply.code(404).send({ statusCode: 404, message: 'Token not found' });
       }
 
-      const isAdmin = requester.role === 'admin' || requester.role === 'master';
-      if (target.user_id !== requester._id && !isAdmin) {
+      if (target.user_id !== requester._id && !(req.locals.access.can('users:write') && managesAccount(req.locals.access, target.user_id))) {
         return reply.code(403).send({ statusCode: 403, message: 'Forbidden' });
       }
 
@@ -247,9 +273,7 @@ export class AuthController {
   public async logoutAll(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
       const requester = req.locals.user!;
-      const isAdmin = requester.role === 'admin' || requester.role === 'master';
-
-      const userIds = isAdmin ? [...this.userService.list().map((u) => u._id), ...this.service.listTokens().map((t) => t.user_id)] : [requester._id];
+      const userIds = req.locals.access.full ? [...this.userService.list().map((u) => u._id), ...this.service.listTokens().map((t) => t.user_id)] : [requester._id];
       await this.service.revokeUsers(userIds);
 
       return reply.code(204).send();
@@ -597,7 +621,7 @@ export class AuthController {
   public async createApiToken(req: FastifyRequest<AuthLoginRequest & ApiTokenCreateRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
       const user = req.locals.user!;
-      const name = req.body.name;
+      const { name, limit } = req.body;
 
       // a token of its own would keep a panel viewer in after Home Assistant removed the user
       if (user.role !== 'master' && req.locals.jwt?.device_id?.startsWith(INGRESS_DEVICE_PREFIX)) {
@@ -609,7 +633,7 @@ export class AuthController {
         return reply.code(409).send({ statusCode: 409, message: 'A token with this name already exists' });
       }
 
-      const token = this.service.createApiToken({ userId: user._id, name, ip: req.ip });
+      const token = this.service.createApiToken({ userId: user._id, name, limit, ip: req.ip });
       await this.service.insert(token);
 
       const response: ApiTokenCreatedResponse = {
@@ -643,8 +667,7 @@ export class AuthController {
         return reply.code(404).send({ statusCode: 404, message: 'Token not found' });
       }
 
-      const isAdmin = requester.role === 'admin' || requester.role === 'master';
-      if (target.user_id !== requester._id && !isAdmin) {
+      if (target.user_id !== requester._id && !(req.locals.access.can('users:write') && managesAccount(req.locals.access, target.user_id))) {
         return reply.code(403).send({ statusCode: 403, message: 'Forbidden' });
       }
 
@@ -663,6 +686,7 @@ export class AuthController {
       id: token.id,
       name: token.name ?? '',
       token_hint: token.token_hint ?? tokenHint(token.access_token),
+      limit: token.limit,
       created_at: token.device.created_at,
       last_seen_at: token.device.last_seen_at,
     };
@@ -687,6 +711,10 @@ export class AuthController {
         if (b.is_current) return 1;
         return b.device.last_seen_at - a.device.last_seen_at;
       });
+  }
+
+  private previewedUser({ locals: { token } }: FastifyRequest<AuthLoginRequest>): DBUser | undefined {
+    return token?.preview ? this.userService.findById(token.preview) : undefined;
   }
 
   private async issueSession(user: DBUser, body: LoginUserInput, req: FastifyRequest): Promise<UserData> {
@@ -721,6 +749,7 @@ export class AuthController {
       firstLogin: user.firstLogin,
       language: user.preferences.language ?? 'auto',
       navLayout: user.preferences.navLayout ?? null,
+      access: accessOf(user).view(),
       access_token: token.access_token,
       refresh_token: token.refresh_token,
       token_type: 'Bearer',

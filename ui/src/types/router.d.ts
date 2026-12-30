@@ -1,9 +1,11 @@
 import type { InterfaceKey } from '@camera.ui/locales/interface';
+import type { AccessRight } from '@camera.ui/sdk';
 import type { _RouterClassic } from 'vue-router';
 
 interface RouteMetaAuth {
   requiresAuth: boolean;
-  role: 'master' | 'admin' | 'user' | 'none';
+  right: AccessRight | readonly AccessRight[] | 'none';
+  edit?: AccessRight;
   returnAfterLogin?: boolean;
 }
 

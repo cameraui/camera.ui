@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { stripVTControlCharacters } from 'node:util';
 
+import { CORE_STATUS_RIGHTS, emitTo } from '../api/websocket/audience.js';
 import { inject, provide, tryInject } from '../container.js';
 import { RUNTIME_STATUS } from '../services/config/types.js';
 import { isShuttingDown } from '../shutdown-state.js';
@@ -234,7 +235,8 @@ export class Go2Rtc {
       go2rtc: { name: 'go2rtc', status: status },
     };
 
-    tryInject('socketService')?.io.of('/status').emit('process-status', runtimeInfo);
+    const statusNsp = tryInject('socketService')?.io.of('/status');
+    if (statusNsp) emitTo(statusNsp, CORE_STATUS_RIGHTS, 'process-status', runtimeInfo);
   }
 
   private processLogger(line: string): void {

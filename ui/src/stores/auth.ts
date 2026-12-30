@@ -8,7 +8,7 @@ import router, { resolvePostLoginPage } from '@/router/index.js';
 
 import type { LoginCredentials, LoginUserData } from '@/connection/index.js';
 import type { PatchUserInput } from '@/schemas/users.schema.js';
-import type { NavLayoutSettings, UserLanguage } from '@shared/types';
+import type { AccessView, NavLayoutSettings, UserLanguage } from '@shared/types';
 
 export interface PersistedUser {
   _id: string;
@@ -17,6 +17,8 @@ export interface PersistedUser {
   firstLogin?: boolean;
   avatar?: string;
   navLayout?: NavLayoutSettings | null;
+  access?: AccessView;
+  previewOf?: string;
 }
 
 const log = useLogger('Auth');
@@ -56,6 +58,7 @@ export const useAuthStore = defineStore('auth', () => {
   const { mutateAsync: patchUserFn, isPending: patchUserPending } = usersQuery.patchUserQuery();
 
   const isLoggedIn = computed(() => user.value !== null && !connection.isNeedsAuth.value);
+  const access = computed(() => user.value?.access ?? accessOfRole(user.value?.role));
   const requires2FA = computed(() => pending2FA.value !== null);
   // a Home Assistant user without admin rights can not set a password in the panel
   const mustSetPassword = computed(() => Boolean(user.value?.firstLogin) && !(isHaIngress() && user.value?.role !== 'master'));
@@ -73,6 +76,8 @@ export const useAuthStore = defineStore('auth', () => {
       firstLogin: data.firstLogin,
       avatar: data.avatar,
       navLayout: data.navLayout ?? null,
+      access: data.access,
+      previewOf: data.previewOf,
     };
 
     if (data.language) {
@@ -195,6 +200,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   return {
     user,
+    access,
     isLoggedIn,
     mustSetPassword,
     requires2FA,

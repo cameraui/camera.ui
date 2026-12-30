@@ -2,7 +2,7 @@
   <div class="flex flex-col gap-4 w-full">
     <div v-if="hasTile" class="flex flex-col field-gap">
       <label class="cui-label">{{ $t('sensors.edit.control') }}</label>
-      <CuiSensorTile v-if="liveSensor" :sensor="liveSensor" size="large" :disabled="!canControl" />
+      <CuiSensorTile v-if="liveSensor" :sensor="liveSensor" size="large" />
       <Message v-else severity="secondary" variant="simple" size="small" class="cui-input-hint">
         {{ $t('sensors.edit.control_offline') }}
       </Message>
@@ -67,6 +67,7 @@
       <div class="flex flex-wrap gap-2">
         <Button severity="secondary" class="cui-button-medium" :label="$t('sensors.notification.settings')" @click="leaveTo('/settings/notifications#sensors')" />
         <Button
+          v-if="can('automations:write')"
           severity="secondary"
           class="cui-button-medium"
           :label="$t('sensors.notification.create_automation')"
@@ -113,7 +114,6 @@ const { sensors: allSensors } = useAllSensors({ sensorIds: () => [props.sensor.i
 
 const dialogRef = inject<Ref<DynamicDialogInstance>>('dialogRef')!;
 
-const canControl = canControlSensors();
 const lockedCameras = computed(() => props.cameraOptions.filter((camera) => props.sensor.assignedCameraIds.includes(camera.value)));
 const hasTile = computed(() => hasSensorTile(props.sensor.type));
 const liveSensor = computed(() => allSensors.value.find((sensor) => sensor.id === props.sensor.id));

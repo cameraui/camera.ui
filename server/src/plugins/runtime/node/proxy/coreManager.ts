@@ -17,6 +17,7 @@ import type {
   PluginInterfaces,
   UnitSystem,
 } from '@camera.ui/sdk';
+import type { GrantedRights } from '../../../../access/access.js';
 import type { AssistantAskRequest } from '../../../../assistant/types.js';
 import type { CoreManagerInterface, CoreManagerListenerMessagePayload } from '../../../../rpc/interfaces/core.js';
 import type { CoreManagerNamespaces, PluginNamespaces } from '../../../../rpc/namespaces.js';
@@ -131,6 +132,10 @@ export class CoreManagerProxy implements CoreManager {
 
   public async getInstanceId(): Promise<string> {
     return await this.#coreManagerProxy.getInstanceId();
+  }
+
+  public async getCallerAccess(userId: string, access: string): Promise<GrantedRights | undefined> {
+    return (await this.#coreManagerProxy.getCallerAccess(userId, access))?.rights;
   }
 
   public async getLanguage(): Promise<string> {

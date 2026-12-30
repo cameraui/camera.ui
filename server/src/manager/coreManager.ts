@@ -1,5 +1,6 @@
 import { RPCMethod } from '@camera.ui/rpc';
 
+import { stampedAccess } from '../access/caller.js';
 import { FloorPlanService } from '../api/services/floorplan.service.js';
 import { PluginsService } from '../api/services/plugins.service.js';
 import { RemoteService } from '../api/services/remote.service.js';
@@ -11,6 +12,7 @@ import { instanceLanguage, instanceUnitSystem } from '../i18n/index.js';
 import { NamespaceManager } from '../rpc/namespaces.js';
 
 import type { AssistantAccess, AssistantAskResult, PluginInterface, UnitSystem } from '@camera.ui/sdk';
+import type { GrantedRights } from '../access/access.js';
 import type { AssistantAskRequest, AssistantPost } from '../assistant/types.js';
 import type { ProxyServer } from '../rpc/index.js';
 import type {
@@ -141,6 +143,12 @@ export class CoreManager implements CoreManagerInterface {
   @RPCMethod
   public async getInstanceId(): Promise<string> {
     return inject('dbs').settingsDB.get('settings')?.instanceId ?? '';
+  }
+
+  @RPCMethod
+  public async getCallerAccess(userId: string, access: string): Promise<{ rights: GrantedRights } | undefined> {
+    const known = stampedAccess(userId, access);
+    return known && { rights: known.rights() };
   }
 
   @RPCMethod

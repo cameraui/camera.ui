@@ -51,7 +51,9 @@
         >
           <CuiRouterLoading v-if="loadingSubview" class="w-full h-full relative overflow-x-hidden" />
           <RouterView v-else v-slot="{ Component }">
-            <component :is="Component" class="h-full" />
+            <CuiEditGate :editable="editable" class="h-full">
+              <component :is="Component" class="h-full" />
+            </CuiEditGate>
           </RouterView>
         </div>
       </div>
@@ -61,6 +63,7 @@
 
 <script setup lang="ts">
 import { slideTab } from '@/common/tabSlide.js';
+import { resolveSettingsPage } from '@/router/index.js';
 
 import type CuiSubNavbar from '@/components/CuiSubNavbar/CuiSubNavbar.vue';
 import type { SubNavbarState } from '@/components/CuiSubNavbar/types.js';
@@ -79,6 +82,10 @@ const subnavbarRef = useTemplateRef<InstanceType<typeof CuiSubNavbar>>('subnavba
 const containerRef = useTemplateRef('containerRef');
 
 const isListRoute = computed(() => router.currentRoute.value.path === '/settings');
+const editable = computed(() => {
+  const right = router.currentRoute.value.meta.auth?.edit;
+  return !right || can(right);
+});
 const loadingSubview = computed(() => routerLoading.value && routeMeta.showRouterLoadingSub.value && Boolean(routeTo.value?.startsWith('/settings/')));
 
 useTabSwipe(containerRef, (swipeDirection) => {
@@ -105,8 +112,7 @@ function toggleNavbar() {
 
 watch(phoneChrome, (isMobile) => {
   if (!isMobile && isListRoute.value) {
-    const view = useUiStore().uiSettings.interface.selectedSettingsView;
-    router.replace(`/settings/${settingsViews.includes(view) ? view : 'account'}`);
+    router.replace(resolveSettingsPage());
   }
 });
 </script>

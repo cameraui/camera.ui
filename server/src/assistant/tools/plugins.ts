@@ -63,7 +63,7 @@ export function createPluginTools(registry: AssistantToolRegistry): CoreTool[] {
       'the methods analyze_image, analyze_audio and analyze_video can run on it, and the tools it adds.',
     inputSchema: zod.object({}),
   }).server<ToolContext['context']>((_input, ctx) => {
-    const tools = registry.describe(ctx.context.role);
+    const tools = registry.describe(ctx.context.access);
     return installed().map((plugin) => ({
       plugin: plugin.displayName,
       package: plugin.pluginName,
@@ -165,7 +165,7 @@ export function createPluginTools(registry: AssistantToolRegistry): CoreTool[] {
       const frames = input.frames ?? 1;
       for (let i = 0; i < frames; i += 1) {
         if (i > 0) await new Promise((resolve) => setTimeout(resolve, FRAME_GAP_MS));
-        const snapshot = await takeSnapshot(input.camera);
+        const snapshot = await takeSnapshot(input.camera, ctx.context.access);
         if ('error' in snapshot) return snapshot;
         images.push({ data: snapshot.data, caption: frames > 1 ? `${snapshot.name} frame ${i + 1}` : snapshot.name });
       }

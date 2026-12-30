@@ -6,6 +6,8 @@
       <CuiTopbarBack fallback="/menu" />
     </CuiTopbarSlot>
 
+    <CuiEditGate :editable="edits" />
+
     <div class="flex gap-2 mb-4">
       <IconField class="flex-1">
         <InputIcon>
@@ -62,14 +64,14 @@
         />
       </div>
 
-      <CuiEmptyState v-else key="empty" :title="$t('servers.page.empty')" :hint="$t('servers.page.empty_hint')">
+      <CuiEmptyState v-else key="empty" :title="$t('servers.page.empty')" :hint="edits ? $t('servers.page.empty_hint') : undefined">
         <template #icon>
           <i-bxs:server />
         </template>
       </CuiEmptyState>
     </Transition>
 
-    <CuiFloatingButtonGroup :force-visible="selectionMode">
+    <CuiFloatingButtonGroup v-if="edits" :force-visible="selectionMode">
       <CuiFabMenu
         v-if="selectionMode || allInstances.length"
         v-model:open="selectionMode"
@@ -140,6 +142,7 @@ const toast = useCuiToast();
 
 const instanceStore = useInstanceStore();
 
+const edits = computed(() => can('instances:write'));
 const instancesWithCredentials = computed(() => instanceStore.serverInstances.filter((si) => !!si.credentials));
 
 const { data: instancesData, isPending: instancesPending } = instancesQuery.listQuery();
@@ -231,7 +234,7 @@ const entryMenu = useEntryMenu(gridRef, {
 
 function instanceMenuItems(entry: HTMLElement): MenuItem[] {
   const instance = allInstances.value.find((item) => item.id === entry.dataset.instanceId);
-  if (!instance) return [];
+  if (!instance || !edits.value) return [];
   return [
     {
       label: t('servers.two_factor.enter_code'),

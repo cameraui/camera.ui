@@ -2,6 +2,7 @@ import { Severity } from '@camera.ui/sdk';
 import { Cron } from 'croner';
 import { randomUUID } from 'node:crypto';
 
+import { accessOf } from '../access/grants.js';
 import { UsersService } from '../api/services/users.service.js';
 import { inject } from '../container.js';
 import { pushRefusal } from '../manager/pushRefusal.js';
@@ -191,6 +192,7 @@ export class AssistantScheduler {
       const current = this.dbs.assistantSchedulesDB.get(schedule._id) ?? schedule;
       const user = new UsersService().findById(current.userId);
       if (!user) throw new Error('The owner of this schedule no longer exists');
+      if (!accessOf(user).can('assistant:write')) throw new Error('The owner of this schedule may no longer use the assistant');
 
       const profile = current.profileId ? this.manager.profiles.get(user._id, current.profileId) : undefined;
       const result = await this.manager.runPrompt(user, current.prompt, {
@@ -220,7 +222,7 @@ export class AssistantScheduler {
     const user = new UsersService().findById(schedule.userId);
     if (!user) return;
 
-    const targets = await manager.ownActiveDeviceIds(user._id, user.role);
+    const targets = await manager.ownActiveDeviceIds(user._id);
     if (!targets.length) throw new Error('The user has no active notification devices');
 
     const results = await manager.notify({

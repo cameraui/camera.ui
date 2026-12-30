@@ -66,7 +66,14 @@ function shareMenuItems(entry: HTMLElement): MenuItem[] {
   if (!id) return [];
   return [
     { key: 'copy', label: t('cameras.share.copy_link'), icon: CopyIcon, onClick: () => copyLink(id) },
-    { key: 'revoke', label: t('common.action.revoke'), icon: DeleteIcon, buttonProps: { severity: 'danger' }, onClick: () => onRevoke(id) },
+    {
+      key: 'revoke',
+      label: t('common.action.revoke'),
+      icon: DeleteIcon,
+      buttonProps: { severity: 'danger' },
+      hide: !can('shares:write', props.cameraId),
+      onClick: () => onRevoke(id),
+    },
   ];
 }
 

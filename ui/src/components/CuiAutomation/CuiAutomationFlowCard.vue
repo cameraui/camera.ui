@@ -21,10 +21,10 @@
         </div>
 
         <template v-if="!selectionMode">
-          <span class="cui-entry-tools -my-2">
+          <span v-if="can('automations:read')" class="cui-entry-tools -my-2">
             <CuiEntryMore @click="$emit('more', $event)" />
           </span>
-          <ToggleSwitch :model-value="flow.enabled" class="shrink-0" @click.stop @update:model-value="$emit('toggle', $event)" />
+          <ToggleSwitch v-if="can('automations:write')" :model-value="flow.enabled" class="shrink-0" @click.stop @update:model-value="$emit('toggle', $event)" />
         </template>
       </div>
     </template>

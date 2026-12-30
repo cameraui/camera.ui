@@ -80,11 +80,12 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
   );
 
   const items = computed<MenuItem[]>(() => {
+    const manages = can('plugins:write');
     const menuItems: MenuItem[] = [
       {
         label: t('common.action.update'),
         icon: UpdateIcon,
-        hide: !pluginUpdate.value?.updateAvailable,
+        hide: !manages || !pluginUpdate.value?.updateAvailable,
         buttonProps: {
           disabled: isLoading.value,
           severity: 'primary',
@@ -107,12 +108,13 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
       {
         label: t('navigation.page.console'),
         icon: ConsoleIcon,
+        hide: !can('logs:read'),
         onClick: () => openDialog('console'),
       },
       {
         label: t('plugins.card.select_version'),
         icon: VersionsIcon,
-        hide: plugin.value.private,
+        hide: !manages || plugin.value.private,
         buttonProps: {
           disabled: isLoading.value,
         },
@@ -123,7 +125,7 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
       {
         label: isPluginStopped.value ? t('plugins.card.start') : t('common.action.stop'),
         icon: isPluginStopped.value ? PlayIcon : StopIcon,
-        hide: plugin.value.disabled,
+        hide: !manages || plugin.value.disabled,
         buttonProps: {
           disabled: isLoading.value,
         },
@@ -138,7 +140,7 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
       {
         label: t('common.action.restart'),
         icon: RestartIcon,
-        hide: isPluginStopped.value,
+        hide: !manages || isPluginStopped.value,
         buttonProps: {
           disabled: isLoading.value,
         },
@@ -149,12 +151,13 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
       {
         label: t('common.action.select'),
         icon: SelectIcon,
-        hide: !onSelect,
+        hide: !manages || !onSelect,
         onClick: () => onSelect?.(),
       },
       {
         label: t('common.action.uninstall'),
         icon: TrashIcon,
+        hide: !manages,
         iconProps: {
           class: 'text-red-500',
         },

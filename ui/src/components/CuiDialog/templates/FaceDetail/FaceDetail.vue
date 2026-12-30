@@ -53,7 +53,7 @@
           <i-mdi:circle-half-full v-else-if="mark.kind === 'partly_visible'" width="100%" height="100%" />
           <i-mdi:content-copy v-else width="100%" height="100%" />
         </button>
-        <Button severity="danger" rounded class="!absolute top-1 right-1 cui-icon-sm text-white" @click="onRemoveImage(idx)">
+        <Button v-if="can('faces:write')" severity="danger" rounded class="!absolute top-1 right-1 cui-icon-sm text-white" @click="onRemoveImage(idx)">
           <template #icon>
             <i-mdi:close width="100%" height="100%" />
           </template>

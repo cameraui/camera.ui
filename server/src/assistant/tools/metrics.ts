@@ -6,7 +6,7 @@ import { toolError } from './shared.js';
 
 import type { MetricsNamespace } from '../../api/websocket/nsp/metrics.js';
 import type { ProcessInfo } from '../../api/websocket/types.js';
-import type { CoreTool, ToolContext } from './shared.js';
+import type { CoreTool, CoreToolMetadata, ToolContext } from './shared.js';
 
 function compact(info: ProcessInfo | undefined | null) {
   if (!info) return undefined;
@@ -18,7 +18,7 @@ const getMetrics = toolDefinition({
   lazy: true,
   description: 'Current load: CPU and memory of host, server, streaming engine, plugins and workers, plus inference timings. How busy is it, is something slow.',
   inputSchema: zod.object({}),
-  metadata: { adminOnly: true },
+  metadata: { right: 'metrics:read' } satisfies CoreToolMetadata,
 }).server<ToolContext['context']>(async () => {
   const metrics = inject('socketService').namespaces.get('/metrics') as MetricsNamespace | undefined;
   const snapshot = await metrics?.snapshot();

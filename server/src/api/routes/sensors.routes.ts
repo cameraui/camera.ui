@@ -1,7 +1,7 @@
 import * as zod from 'zod';
 
 import { SensorsController } from '../controllers/sensors.controller.js';
-import { onlyAdminCanDoThisAction } from '../middlewares/authPermission.middleware.js';
+import { needs } from '../middlewares/access.middleware.js';
 import { validJWTNeeded } from '../middlewares/authValidation.middleware.js';
 import {
   bulkDeleteSensorsSchema,
@@ -46,7 +46,7 @@ export const SensorsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('sensors:write')],
     handler: controller.createVirtual.bind(controller),
     schema: {
       tags: ['Sensors'],
@@ -58,7 +58,7 @@ export const SensorsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:id',
     method: 'PATCH',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('sensors:write', 'settings:write')],
     handler: controller.update.bind(controller),
     schema: {
       tags: ['Sensors'],
@@ -71,7 +71,7 @@ export const SensorsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('sensors:write', 'settings:write')],
     handler: controller.deleteBulk.bind(controller),
     schema: {
       tags: ['Sensors'],
@@ -83,7 +83,7 @@ export const SensorsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:id',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('sensors:write', 'settings:write')],
     handler: controller.delete.bind(controller),
     schema: {
       tags: ['Sensors'],
@@ -95,7 +95,7 @@ export const SensorsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/devices',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('sensors:write', 'settings:write')],
     handler: controller.createDevice.bind(controller),
     schema: {
       tags: ['Sensors'],
@@ -107,7 +107,7 @@ export const SensorsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/devices/:id',
     method: 'PATCH',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('sensors:write', 'settings:write')],
     handler: controller.updateDevice.bind(controller),
     schema: {
       tags: ['Sensors'],
@@ -120,7 +120,7 @@ export const SensorsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/devices/:id',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('sensors:write', 'settings:write')],
     handler: controller.deleteDevice.bind(controller),
     schema: {
       tags: ['Sensors'],
@@ -145,7 +145,7 @@ export const SensorsRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:id/command',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('controls:write', 'locks:write', 'ptz:write')],
     handler: controller.command.bind(controller),
     schema: {
       tags: ['Sensors'],

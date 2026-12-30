@@ -131,10 +131,9 @@ const nvrController = useNvrPlayback(
   { sourceRole: playbackSourceRole },
 );
 
-const isAdmin = computed(() => hasPermission(undefined, 'admin'));
 const recordingLocks = useRecordingLocks(
   computed(() => camera.value._id),
-  isAdmin,
+  computed(() => can('recordings:read', camera.value._id)),
 );
 const { openRecordingLocks } = useRecordingLocksDialog(recordingLocks, jumpToLock);
 
@@ -211,14 +210,16 @@ function resolveGoTo(): string | undefined {
 }
 
 watch(
-  [hasCurrentEvent, isLive, isDownloading, nvrAvailable, isAdmin],
-  ([hasEvent, live]) => {
+  [hasCurrentEvent, isLive, isDownloading, nvrAvailable, () => can('analysis:read', camera.value._id), () => can('export:write', camera.value._id)],
+  ([hasEvent, live, , , mayAnalyse, mayExport]) => {
     if (!dialogRefProps.headerActions) return;
     const eventActionable = !live && hasEvent && nvrAvailable.value;
     dialogRefProps.headerActions.value = [
       { icon: SparklesIcon, tooltip: t('live.player.ai_descriptions'), toggle: true, onClick: () => {} },
-      ...(isAdmin.value ? [{ icon: TraceIcon, tooltip: t('event_trace.view.open'), onClick: openTrace, disabled: !eventActionable }] : []),
-      { icon: DownloadIcon, tooltip: t('recordings.page.download'), onClick: handleDownload, loading: isDownloading.value, disabled: !eventActionable },
+      ...(mayAnalyse ? [{ icon: TraceIcon, tooltip: t('event_trace.view.open'), onClick: openTrace, disabled: !eventActionable }] : []),
+      ...(mayExport
+        ? [{ icon: DownloadIcon, tooltip: t('recordings.page.download'), onClick: handleDownload, loading: isDownloading.value, disabled: !eventActionable }]
+        : []),
     ];
   },
   { immediate: true },

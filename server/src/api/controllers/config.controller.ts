@@ -20,9 +20,9 @@ export class ConfigController {
     this.settingsService = new SettingsService();
   }
 
-  public showSettings(_req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): FastifyReply {
+  public showSettings(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): FastifyReply {
     try {
-      return reply.code(200).send(this.settingsService.read());
+      return reply.code(200).send(this.settingsService.read(req.locals.access));
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
     }
@@ -34,8 +34,15 @@ export class ConfigController {
       return reply.code(400).send({ statusCode: 400, message: invalid.message, field: invalid.instancePath.slice(1).replaceAll('/', '.') });
     }
 
+    const { access } = req.locals;
+    const missing = this.settingsService.missingRight(access, req.body);
+    if (missing) {
+      req.locals.right = missing;
+      return reply.code(403).send({ statusCode: 403, message: 'Forbidden' });
+    }
+
     try {
-      return reply.code(200).send(await this.settingsService.update(req.body));
+      return reply.code(200).send(await this.settingsService.update(req.body, access));
     } catch (error: any) {
       if (error instanceof SettingsError) {
         return reply.code(400).send({ statusCode: 400, message: error.message, field: error.field });

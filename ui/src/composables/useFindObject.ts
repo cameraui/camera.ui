@@ -33,7 +33,7 @@ export function useFindObject(options: UseFindObjectOptions = {}): FindObjectSta
   const baseViews: TimelineSegment[] = ['timeline', 'detections'];
   const findViews: TimelineSegment[] = [...baseViews, 'find'];
 
-  const available = computed(() => similar.isAvailable.value && hasPermission(undefined, 'admin'));
+  const available = computed(() => similar.isAvailable.value && can('analysis:read'));
   const views = computed(() => (available.value && toValue(options.searchable ?? true) ? findViews : baseViews));
   const armed = computed(() => available.value && segment.value === 'find' && toValue(options.shown ?? true));
   const pickable = computed(() => available.value && toValue(options.pickable ?? true));

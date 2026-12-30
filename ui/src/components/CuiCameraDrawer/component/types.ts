@@ -1,6 +1,6 @@
 import type { ReactiveCameraDevice } from '@camera.ui/browser';
 import type { InterfaceKey } from '@camera.ui/locales/interface';
-import type { StreamingRole } from '@camera.ui/sdk';
+import type { AccessRight, StreamingRole } from '@camera.ui/sdk';
 import type { CameraInputSettings } from '@camera.ui/sdk/internal';
 import type { DBCamera } from '@shared/types';
 
@@ -57,6 +57,8 @@ export interface CameraOptionsSegment {
   name: string;
   labelKey: InterfaceKey;
   icon: string;
+  right?: AccessRight;
+  edit?: AccessRight;
 }
 
 export interface OverviewRow {

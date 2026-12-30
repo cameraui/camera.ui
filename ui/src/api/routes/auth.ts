@@ -15,6 +15,7 @@ import type {
   MethodKeys,
   OAuthConsentRequest,
   PaginationQuery,
+  ScopedRights,
   SessionInfo,
   SessionResponse,
   TwoFactorBackupCodesResponse,
@@ -75,8 +76,16 @@ export async function listApiTokensFn(signal?: AbortSignal): Promise<ApiTokenInf
   return response.data ?? [];
 }
 
-export async function createApiTokenFn({ name }: { name: string }): Promise<ApiTokenCreatedResponse> {
-  const response: AxiosResponse<ApiTokenCreatedResponse> = await api.post('/auth/tokens', { name });
+export async function startPreviewFn({ username }: { username: string }): Promise<void> {
+  await api.put('/auth/preview', { username });
+}
+
+export async function endPreviewFn(): Promise<void> {
+  await api.delete('/auth/preview');
+}
+
+export async function createApiTokenFn({ name, limit }: { name: string; limit?: ScopedRights }): Promise<ApiTokenCreatedResponse> {
+  const response: AxiosResponse<ApiTokenCreatedResponse> = await api.post('/auth/tokens', { name, limit });
   return response.data;
 }
 
@@ -223,12 +232,15 @@ export class AuthQuery {
   }
 
   public listAllSessionsQuery(pagination: PaginationQuery | Ref<PaginationQuery> | ComputedRef<PaginationQuery>) {
-    return useQueryEnhanced({
-      queryKey: ['auth', 'sessions', 'all', pagination],
-      queryFn: ({ signal }) => listAllSessionsFn({ parameter: unref(pagination), signal }),
-      placeholderData: (previousData: any) => previousData,
-      enabled: () => this.queryActivator.value.some((query) => query.name === 'listAllSessionsQuery' && query.enabled),
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['auth', 'sessions', 'all', pagination],
+        queryFn: ({ signal }) => listAllSessionsFn({ parameter: unref(pagination), signal }),
+        placeholderData: (previousData: any) => previousData,
+        enabled: () => this.queryActivator.value.some((query) => query.name === 'listAllSessionsQuery' && query.enabled),
+      },
+      'users:read',
+    );
   }
 
   public loginQuery() {
@@ -274,6 +286,22 @@ export class AuthQuery {
     });
   }
 
+  public startPreviewQuery() {
+    return useMutation({
+      mutationFn: startPreviewFn,
+      onSuccess: () => useAuthStore().refreshUser(),
+      onError: (error) => this.toast.add({ severity: 'error', detail: error, life: 5000 }),
+    });
+  }
+
+  public endPreviewQuery() {
+    return useMutation({
+      mutationFn: endPreviewFn,
+      onSuccess: () => useAuthStore().refreshUser(),
+      onError: (error) => this.toast.add({ severity: 'error', detail: error, life: 5000 }),
+    });
+  }
+
   public createApiTokenQuery() {
     return useMutation({
       mutationFn: createApiTokenFn,
@@ -302,11 +330,14 @@ export class AuthQuery {
   }
 
   public listAllConnectedAppsQuery() {
-    return useQueryEnhanced({
-      queryKey: ['auth', 'connectedApps', 'all'],
-      queryFn: ({ signal }) => listAllConnectedAppsFn(signal),
-      enabled: () => this.queryActivator.value.some((query) => query.name === 'listAllConnectedAppsQuery' && query.enabled),
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['auth', 'connectedApps', 'all'],
+        queryFn: ({ signal }) => listAllConnectedAppsFn(signal),
+        enabled: () => this.queryActivator.value.some((query) => query.name === 'listAllConnectedAppsQuery' && query.enabled),
+      },
+      'users:read',
+    );
   }
 
   public removeConnectedAppQuery() {

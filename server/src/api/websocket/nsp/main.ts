@@ -1,8 +1,10 @@
 import { inject } from '../../../container.js';
 import { createSourceName } from '../../../utils/camera.js';
+import { emitShown, socketAccess } from '../audience.js';
 import { onClientEvent } from '../client-events.js';
 
 import type { Namespace, Server, Socket } from 'socket.io';
+import type { Access } from '../../../access/access.js';
 import type { CameraUiAPI } from '../../../api.js';
 import type { SourceBitrates } from '../../../go2rtc/source-bitrates.js';
 import type { Go2RtcState } from '../../../go2rtc/state.js';
@@ -78,20 +80,26 @@ export class MainNamespace {
     return status;
   }
 
+  public accessChanged(socket: Socket): void {
+    socket.emit('access-changed');
+    if (socket.rooms.has(FULL_ROOM) || socket.rooms.has(DELTA_ROOM)) this.sendStreamStatus(socket, false);
+  }
+
   private sendStreamStatus(socket: Socket, deltas: boolean): void {
     const streams = this.cameraStreams();
     this.broadcast(streams);
 
     const room = deltas || socket.rooms.has(DELTA_ROOM) ? DELTA_ROOM : FULL_ROOM;
-    const maps = streamMaps(streams);
 
     if (!this.roomSize(room)) {
-      if (room === FULL_ROOM) this.lastFull = JSON.stringify(maps);
+      if (room === FULL_ROOM) this.lastFull = JSON.stringify(streamMaps(streams));
       else this.lastDeltas = new Map([...streams].map(([cameraId, camera]) => [cameraId, deltaKey(camera)]));
     }
     if (room === DELTA_ROOM) socket.leave(FULL_ROOM);
     socket.join(room);
 
+    const access = socketAccess(socket);
+    const maps = streamMaps(new Map([...streams].filter(([cameraId]) => access.sees(cameraId))));
     socket.emit('stream-status', maps.status);
     socket.emit('stream-connections', maps.connections);
     socket.emit('stream-codecs', maps.codecs);
@@ -124,11 +132,10 @@ export class MainNamespace {
     if (key === this.lastFull) return;
     this.lastFull = key;
 
-    const room = this.nsp.to(FULL_ROOM);
-    room.emit('stream-status', maps.status);
-    room.emit('stream-connections', maps.connections);
-    room.emit('stream-codecs', maps.codecs);
-    room.emit('stream-bitrates', maps.bitrates);
+    emitShown(this.nsp, 'stream-status', maps.status, visibleCameras, FULL_ROOM);
+    emitShown(this.nsp, 'stream-connections', maps.connections, visibleCameras, FULL_ROOM);
+    emitShown(this.nsp, 'stream-codecs', maps.codecs, visibleCameras, FULL_ROOM);
+    emitShown(this.nsp, 'stream-bitrates', maps.bitrates, visibleCameras, FULL_ROOM);
   }
 
   private broadcastDeltas(streams: Map<string, CameraStreams>): void {
@@ -151,7 +158,16 @@ export class MainNamespace {
     }
 
     if (Object.keys(delta).length > 0) {
-      this.nsp.to(DELTA_ROOM).emit('stream-status-delta', delta);
+      emitShown(
+        this.nsp,
+        'stream-status-delta',
+        delta,
+        (all, access) => {
+          const shown = visibleCameras(all, access);
+          return Object.keys(shown).length > 0 ? shown : undefined;
+        },
+        DELTA_ROOM,
+      );
     }
   }
 
@@ -180,6 +196,10 @@ export class MainNamespace {
   private roomSize(room: string): number {
     return this.nsp.adapter.rooms.get(room)?.size ?? 0;
   }
+}
+
+function visibleCameras<T>(byCamera: Record<string, T>, access: Access): Record<string, T> {
+  return Object.fromEntries(Object.entries(byCamera).filter(([cameraId]) => access.sees(cameraId)));
 }
 
 function streamMaps(streams: Map<string, CameraStreams>): StreamMaps {

@@ -6,10 +6,13 @@ import { inject, tryInject } from '../../../container.js';
 import { readLogAround, readLogChunk, readLogTail, stampTime } from '../../../services/logger/logReader.js';
 import { paint } from '../../../utils/colors.js';
 import { setTerminalCols } from '../../utils/install-logger.js';
+import { hasOneOf, socketAccess } from '../audience.js';
 import { onClientEvent } from '../client-events.js';
 
 import type { LogEntry } from '@camera.ui/common/logger';
+import type { AccessRight } from '@camera.ui/sdk';
 import type { Namespace, Server, Socket } from 'socket.io';
+import type { Access } from '../../../access/access.js';
 import type { CameraUiAPI } from '../../../api.js';
 import type { Database } from '../../database/index.js';
 import type { CameraUi } from '../../../master.js';
@@ -20,6 +23,7 @@ import type { SocketNsp } from '../types.js';
 
 const MAIN_TARGET = 'main';
 const REPLAY_BYTES = 50_000;
+const INSTALL_LOG_RIGHTS: AccessRight[] = ['logs:read', 'plugins:write', 'updates:write'];
 
 interface LogQuery {
   source?: string;
@@ -76,9 +80,9 @@ export class LogsNamespace {
       onClientEvent(socket, 'get-camera-log', (cameraName: string, options?: { sinceLastStart?: boolean }) => this.getCameraLog(socket, cameraName, options));
       onClientEvent(socket, 'get-plugin-log', (pluginName: string, options?: { sinceLastStart?: boolean }) => this.getPluginLog(socket, pluginName, options));
       onClientEvent(socket, 'log:open', (query: LogQuery, ack?: (reply: LogChunkReply) => void) => this.openLog(socket, query, ack));
-      onClientEvent(socket, 'log:chunk', (query: LogQuery, ack?: (reply: LogChunkReply) => void) => this.readChunk(query, ack));
+      onClientEvent(socket, 'log:chunk', (query: LogQuery, ack?: (reply: LogChunkReply) => void) => this.readChunk(socket, query, ack));
       onClientEvent(socket, 'term-size', (payload: { target?: string; cols?: number }) => {
-        if (payload?.target && typeof payload.cols === 'number') {
+        if (payload?.target && typeof payload.cols === 'number' && hasOneOf(socketAccess(socket), INSTALL_LOG_RIGHTS)) {
           setTerminalCols(payload.target, payload.cols);
         }
       });
@@ -91,13 +95,14 @@ export class LogsNamespace {
 
   public getAllLogs(socket: Socket) {
     const emitTo = 'stdout';
+    if (!readsLog(socketAccess(socket), MAIN_TARGET)) return;
     this.streamLog(socket, this.configService.LOG_FILE, emitTo, MAIN_TARGET);
   }
 
   public getSystemLog(socket: Socket, sourceId: string, options?: { sinceLastStart?: boolean }) {
     const emitTo = `stdout/system/${sourceId}`;
 
-    if (!LogsNamespace.SYSTEM_SOURCES.has(sourceId)) {
+    if (!LogsNamespace.SYSTEM_SOURCES.has(sourceId) || !readsLog(socketAccess(socket), `system:${sourceId}`)) {
       socket.emit(emitTo, paint('red', `Unknown log source "${sourceId}".\r\n`));
       return;
     }
@@ -111,7 +116,7 @@ export class LogsNamespace {
     const unsubscribes = this.unsubscribeCount(socket, emitTo);
     const cameraController = await this.lookupAfterStartup(socket, emitTo, () => this.api.getCamera(cameraName));
 
-    if (!cameraController) {
+    if (!cameraController || !readsLog(socketAccess(socket), `camera:${cameraController.id}`)) {
       socket.emit(emitTo, paint('red', `Camera "${cameraName}" not found.\r\n`));
       return;
     }
@@ -124,7 +129,7 @@ export class LogsNamespace {
     const unsubscribes = this.unsubscribeCount(socket, emitTo);
     const plugin = await this.lookupAfterStartup(socket, emitTo, () => this.pluginManager.plugins.get(pluginName));
 
-    if (!plugin) {
+    if (!plugin || !readsLog(socketAccess(socket), `plugin:${plugin.id}`)) {
       socket.emit(emitTo, paint('red', `Plugin "${pluginName}" not found.\r\n`));
       return;
     }
@@ -132,10 +137,19 @@ export class LogsNamespace {
     this.streamLog(socket, plugin.logPath, emitTo, `plugin:${plugin.id}`, plugin.displayName, options, unsubscribes);
   }
 
+  public accessChanged(socket: Socket): void {
+    const access = socketAccess(socket);
+    for (const [target, subscribers] of this.subscribers) {
+      if (readsLog(access, target)) continue;
+      subscribers.delete(socket.id);
+      if (subscribers.size === 0) this.subscribers.delete(target);
+    }
+  }
+
   private async openLog(socket: Socket, query: LogQuery, ack?: (reply: LogChunkReply) => void) {
     if (typeof ack !== 'function') return;
 
-    const source = this.resolveSource(query?.source);
+    const source = this.resolveSource(socket, query?.source);
     if (!source) {
       ack({ error: 'not_found' });
       return;
@@ -146,14 +160,19 @@ export class LogsNamespace {
     ack(await this.chunkReply(source, query));
   }
 
-  private async readChunk(query: LogQuery, ack?: (reply: LogChunkReply) => void) {
+  private async readChunk(socket: Socket, query: LogQuery, ack?: (reply: LogChunkReply) => void) {
     if (typeof ack !== 'function') return;
 
-    const source = this.resolveSource(query?.source);
+    const source = this.resolveSource(socket, query?.source);
     ack(source ? await this.chunkReply(source, query) : { error: 'not_found' });
   }
 
-  private resolveSource(source?: string): LogSourceFile | undefined {
+  private resolveSource(socket: Socket, source?: string): LogSourceFile | undefined {
+    const file = this.sourceFile(source);
+    return file && readsLog(socketAccess(socket), file.target) ? file : undefined;
+  }
+
+  private sourceFile(source?: string): LogSourceFile | undefined {
     if (source === 'all') {
       return { path: this.configService.LOG_FILE, target: MAIN_TARGET };
     }
@@ -268,6 +287,9 @@ export class LogsNamespace {
   }
 
   private subscribe(socket: Socket, target: string, channel: string, filter?: string | number) {
+    // rights can end while the file was read
+    if (!readsLog(socketAccess(socket), target)) return;
+
     let subscribers = this.subscribers.get(target);
     if (!subscribers) {
       subscribers = new Map();
@@ -374,4 +396,9 @@ export class LogsNamespace {
 
     return targets;
   }
+}
+
+function readsLog(access: Access, target: string): boolean {
+  if (target.startsWith('camera:')) return access.can('settings:read', target.slice('camera:'.length));
+  return access.can('logs:read') || (target.startsWith('plugin:') && access.can('plugins:write'));
 }

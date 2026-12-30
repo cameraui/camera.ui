@@ -4,6 +4,7 @@ import { inject } from '../../container.js';
 import { PluginsService } from './plugins.service.js';
 import { UsersService } from './users.service.js';
 
+import type { Access } from '../../access/access.js';
 import type { AssistantManager } from '../../assistant/manager.js';
 import type { AssistantInfo, AssistantModelsResult, AssistantStatus, AssistantTestResult, AssistantThreadSummary, AssistantUsageRow } from '../../assistant/types.js';
 import type { Database } from '../database/index.js';
@@ -15,7 +16,6 @@ import type {
   DBAssistantSchedule,
   DBAssistantThread,
   DBAssistantUsageMonth,
-  DBRoles,
 } from '../database/types.js';
 import type {
   CreateAssistantProfileInput,
@@ -35,13 +35,13 @@ export class AssistantService {
     this.dbs = inject('dbs');
   }
 
-  public async info(role?: DBRoles): Promise<AssistantInfo> {
+  public async info(access?: Access): Promise<AssistantInfo> {
     await this.manager.refreshModelProviders();
-    return this.manager.info(role);
+    return this.manager.info(access);
   }
 
-  public status(role?: DBRoles): AssistantStatus {
-    return this.manager.status(role);
+  public status(access?: Access): AssistantStatus {
+    return this.manager.status(access);
   }
 
   public async patch(patch: PatchAssistantInput): Promise<AssistantInfo> {

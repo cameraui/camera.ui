@@ -12,7 +12,7 @@ import { approvalSchema, toolError } from './shared.js';
 
 import type { CreateAutomationInput } from '../../api/schemas/automations.schema.js';
 import type { FlowEdgeInput, FlowNodeInput } from '../automation-catalog.js';
-import type { CoreTool, ToolContext } from './shared.js';
+import type { CoreTool, CoreToolMetadata, ToolContext } from './shared.js';
 
 const nodeSchema = zod.object({
   id: zod.string().min(1).max(64).describe('Short unique id, e.g. "t1", "a1"'),
@@ -75,7 +75,7 @@ const automationCatalog = toolDefinition({
   lazy: true,
   description: 'Node types, cameras, writable sensors and template variables for building an automation. Call it before create_automation.',
   inputSchema: zod.object({}),
-  metadata: { adminOnly: true },
+  metadata: { right: 'automations:write' } satisfies CoreToolMetadata,
 }).server<ToolContext['context']>(() => automationCatalogData());
 
 const createInput = zod.object({
@@ -91,7 +91,7 @@ const createAutomation = toolDefinition({
   description: 'Create an automation from nodes and edges built with automation_catalog. Requires user confirmation.',
   needsApproval: true,
   inputSchema: approvalSchema(createInput),
-  metadata: { adminOnly: true },
+  metadata: { right: 'automations:write' } satisfies CoreToolMetadata,
 }).server<ToolContext['context']>(async (args) => {
   const parsed = createInput.safeParse(args);
   if (!parsed.success) return toolError(`Invalid arguments: ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join(', ')}`);
@@ -126,7 +126,7 @@ const updateAutomation = toolDefinition({
   description: 'Rename, enable, disable or rebuild an automation. Nodes and edges replace the whole flow. Requires user confirmation.',
   needsApproval: true,
   inputSchema: approvalSchema(updateInput),
-  metadata: { adminOnly: true },
+  metadata: { right: 'automations:write' } satisfies CoreToolMetadata,
 }).server<ToolContext['context']>(async (args) => {
   const parsed = updateInput.safeParse(args);
   if (!parsed.success) return toolError(`Invalid arguments: ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join(', ')}`);
@@ -157,7 +157,7 @@ const runAutomation = toolDefinition({
   description: 'Run an automation now, ignoring its trigger. Requires user confirmation.',
   needsApproval: true,
   inputSchema: approvalSchema(zod.object({ automation: zod.string().describe('Automation id or name') })),
-  metadata: { adminOnly: true },
+  metadata: { right: 'automations_run:write' } satisfies CoreToolMetadata,
 }).server<ToolContext['context']>(async (args) => {
   const raw = (args as { automation?: unknown }).automation;
   const automationName = typeof raw === 'string' ? raw.trim() : '';

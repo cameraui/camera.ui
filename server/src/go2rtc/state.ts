@@ -259,8 +259,8 @@ export class Go2RtcState extends EventEmitter<Go2RtcStateEvents> {
       }
       case 'cui/authorize': {
         const { id, user, pass, stream } = message.value;
-        const tag = tryInject('rtspAccess')?.authorize(user, pass, stream) ?? '';
-        ws.send(JSON.stringify({ type: 'cui/authorized', value: { id, tag } }));
+        const reader = tryInject('rtspAccess')?.authorize(user, pass, stream);
+        ws.send(JSON.stringify({ type: 'cui/authorized', value: { id, tag: reader?.tag ?? '', listen_only: reader?.listenOnly ?? true } }));
         break;
       }
     }

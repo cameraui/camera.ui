@@ -1,5 +1,5 @@
 import { MqttController } from '../controllers/mqtt.controller.js';
-import { onlyAdminCanDoThisAction } from '../middlewares/authPermission.middleware.js';
+import { needs } from '../middlewares/access.middleware.js';
 import { validJWTNeeded } from '../middlewares/authValidation.middleware.js';
 import { patchMqttSchema, testMqttSchema } from '../schemas/mqtt.schema.js';
 
@@ -12,7 +12,7 @@ export const MqttRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
   app.route({
     url: '/',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('mqtt:read')],
     handler: mqttController.getMqttInfo.bind(mqttController),
     schema: {
       tags: ['MQTT'],
@@ -23,7 +23,7 @@ export const MqttRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'PATCH',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('mqtt:write')],
     handler: mqttController.patchMqttInfo.bind(mqttController),
     schema: {
       tags: ['MQTT'],
@@ -35,7 +35,7 @@ export const MqttRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
   app.route({
     url: '/status',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('mqtt:read')],
     handler: mqttController.getMqttStatus.bind(mqttController),
     schema: {
       tags: ['MQTT'],
@@ -46,7 +46,7 @@ export const MqttRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
   app.route({
     url: '/topics',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('mqtt:read')],
     handler: mqttController.getMqttTopics.bind(mqttController),
     schema: {
       tags: ['MQTT'],
@@ -57,7 +57,7 @@ export const MqttRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/test',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('mqtt:write')],
     handler: mqttController.testMqttConnection.bind(mqttController),
     schema: {
       tags: ['MQTT'],

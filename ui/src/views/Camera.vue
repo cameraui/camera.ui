@@ -92,13 +92,13 @@
             </div>
             <Tabs v-else v-model:value="cameraTab" lazy class="h-full flex flex-col">
               <TabList class="shrink-0">
-                <Tab value="0" class="pt-0 text-sm">{{ $t('common.noun.recordings') }}</Tab>
+                <Tab v-if="can('events:read', cameraId)" value="0" class="pt-0 text-sm">{{ $t('common.noun.recordings') }}</Tab>
                 <Tab value="1" class="pt-0 text-sm">{{ $t('common.noun.cameras') }}</Tab>
-                <Tab v-if="hasPermission(undefined, 'admin')" value="2" class="pt-0 text-sm">{{ $t('cameras.share.title') }}</Tab>
+                <Tab v-if="can('shares:read', cameraId)" value="2" class="pt-0 text-sm">{{ $t('cameras.share.title') }}</Tab>
               </TabList>
 
               <TabPanels class="camera-tab-panels px-0 pb-0 flex-1 min-h-0">
-                <TabPanel value="0" class="!overflow-hidden">
+                <TabPanel v-if="can('events:read', cameraId)" value="0" class="!overflow-hidden">
                   <CuiCameraRecordings
                     v-if="cameraId"
                     :key="cameraId"
@@ -111,7 +111,7 @@
                 <TabPanel value="1">
                   <CuiCameraTable :active-camera="cameraName" />
                 </TabPanel>
-                <TabPanel v-if="hasPermission(undefined, 'admin')" value="2">
+                <TabPanel v-if="can('shares:read', cameraId)" value="2">
                   <CuiCameraShares v-if="cameraId" :camera-id="cameraId" :camera-name="cameraName" />
                 </TabPanel>
               </TabPanels>
@@ -150,18 +150,18 @@
     <CuiBottomSheet v-if="recordingsInSheet && isContentReady" v-model="showMobileSheet" height="70vh" max-height="85vh">
       <Tabs :key="cameraName" v-model:value="cameraTab" lazy class="h-full flex flex-col">
         <TabList class="shrink-0 w-full mt-5">
-          <Tab value="0" class="pt-0 text-sm flex-1">{{ $t('common.noun.recordings') }}</Tab>
+          <Tab v-if="can('events:read', cameraId)" value="0" class="pt-0 text-sm flex-1">{{ $t('common.noun.recordings') }}</Tab>
           <Tab value="1" class="pt-0 text-sm flex-1">{{ $t('common.noun.cameras') }}</Tab>
-          <Tab v-if="hasPermission(undefined, 'admin')" value="2" class="pt-0 text-sm flex-1">{{ $t('cameras.share.title') }}</Tab>
+          <Tab v-if="can('shares:read', cameraId)" value="2" class="pt-0 text-sm flex-1">{{ $t('cameras.share.title') }}</Tab>
         </TabList>
         <TabPanels class="mobile-sheet-panels px-0 pb-0 flex-1 min-h-0">
-          <TabPanel value="0" class="h-full !overflow-hidden">
+          <TabPanel v-if="can('events:read', cameraId)" value="0" class="h-full !overflow-hidden">
             <CuiCameraRecordings v-if="cameraId" :key="cameraId" :camera-id="cameraId" :camera-name="cameraName" :camera="camera" @scroll-to-event="onScrollToEvent" />
           </TabPanel>
           <TabPanel value="1" class="h-full overflow-auto">
             <CuiCameraTable :active-camera="cameraName" />
           </TabPanel>
-          <TabPanel v-if="hasPermission(undefined, 'admin')" value="2" class="h-full overflow-auto">
+          <TabPanel v-if="can('shares:read', cameraId)" value="2" class="h-full overflow-auto">
             <CuiCameraShares v-if="cameraId" :camera-id="cameraId" :camera-name="cameraName" />
           </TabPanel>
         </TabPanels>
@@ -194,10 +194,10 @@
         :hide-overlay="cameraCardIsFullscreen"
         :trim-mode="!!trimMode"
         :trim-variant="trimMode"
-        :export-available="true"
-        :lock-available="isAdmin && !cameraCardIsFullscreen"
-        :delete-available="isAdmin && !cameraCardIsFullscreen"
-        :locks="isAdmin ? recordingLocks.locks.value : undefined"
+        :export-available="can('export:write', cameraId)"
+        :lock-available="can('recordings:write', cameraId) && !cameraCardIsFullscreen"
+        :delete-available="can('delete:write', cameraId) && !cameraCardIsFullscreen"
+        :locks="recordingLocks.locks.value"
         :ignore-bottom-safe-area="!horizontalTimeline"
         :md-breakpoint="phoneBreakpoint || phoneLayout"
         :zone-filter-active="gridSearchActive"
@@ -214,7 +214,7 @@
         <template #bottom-right>
           <div class="flex gap-2 items-center empty:hidden" :class="horizontalTimeline ? 'flex-row-reverse' : 'flex-col-reverse'">
             <Button
-              v-if="phoneLayout && !trimMode"
+              v-if="phoneLayout && !trimMode && can('talk:write', cameraId)"
               v-tooltip.left="{ value: $t('live.player.two_way_audio') }"
               rounded
               severity="primary"
@@ -387,7 +387,7 @@ const consumedStartTs = ref<number>();
 const rangeDeleting = ref(false);
 const rangeLocking = ref(false);
 const trimMode = ref<TrimVariant>();
-const cameraTab = ref('0');
+const chosenTab = ref('0');
 
 let reopenTimeline = false;
 let splitFrom: { y: number; height: number } | undefined;
@@ -395,14 +395,19 @@ let routeSearch = cameraSearch();
 
 useTimelineEntryMenu(cuiTimelineRef);
 
-const isAdmin = computed(() => hasPermission(undefined, 'admin'));
-
 const cameraId = computed(() => camera.value?._id);
 
-const recordingLocks = useRecordingLocks(cameraId, isAdmin);
+const recordingLocks = useRecordingLocks(
+  cameraId,
+  computed(() => can('recordings:read', cameraId.value)),
+);
 const { openRecordingLocks } = useRecordingLocksDialog(recordingLocks, jumpToLock);
 const { lockRangeLabel } = useLockLabels();
 
+const cameraTab = computed({
+  get: () => (chosenTab.value === '0' && !can('events:read', cameraId.value) ? '1' : chosenTab.value),
+  set: (tab) => (chosenTab.value = tab),
+});
 const cameraCardIsFullscreen = computed(() => Boolean(cameraCardRef.value?.isFullscreen));
 const tabletop = computed(() => (cameraFold.value?.posture === 'tabletop' ? cameraFold.value : undefined));
 const book = computed(() => (cameraFold.value?.posture === 'book' ? cameraFold.value : undefined));
@@ -416,7 +421,7 @@ const timelineControlsInset = computed(() => {
   if (sideTimeline.value && edgeToEdge.value) return 'max(var(--safe-area-inset-bottom), calc(var(--cui-rail-bottom) - var(--cui-bottom-gap) - 0.5rem))';
   return undefined;
 });
-const assistantReady = computed(() => assistantStatus.value?.state === 'ready');
+const assistantReady = computed(() => can('assistant:write') && assistantStatus.value?.state === 'ready');
 const horizontalTimeline = computed(() => cardTimeline.value || cameraCardIsFullscreen.value);
 
 const find = useFindObject({

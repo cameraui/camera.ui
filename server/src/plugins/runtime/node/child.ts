@@ -156,7 +156,12 @@ export class PluginChild {
       }
 
       const namespaces = NamespaceManager.pluginNamespaces(pluginInfo.id);
-      this.closeProxy = await this.proxy.registerHandler(namespaces.pluginChildRpc, this.plugin, { withoutDecorators: true });
+      const gate = this.api._accessGate;
+      gate.declare(this.plugin.methodAccess);
+      this.closeProxy = await this.proxy.registerHandler(namespaces.pluginChildRpc, this.plugin, {
+        withoutDecorators: true,
+        authorize: (method, args, caller) => gate.authorize(method, args, caller),
+      });
 
       this.api.deviceManager.setPlugin(this.plugin);
       this.api.sensorManager.setPlugin(this.plugin);
@@ -293,7 +298,13 @@ export class PluginChild {
   }
 
   private async sendStarted(resumed: boolean): Promise<void> {
-    await this.sendMessage({ type: PLUGIN_STATUS.STARTED, instanceId: this.instanceId, runId: this.attachedRun, resumed: resumed || undefined });
+    await this.sendMessage({
+      type: PLUGIN_STATUS.STARTED,
+      instanceId: this.instanceId,
+      runId: this.attachedRun,
+      resumed: resumed || undefined,
+      methodAccess: this.api && Object.fromEntries(this.api._accessGate.methods),
+    });
   }
 
   private async sendError(error: string, code?: 'resume-mismatch'): Promise<void> {

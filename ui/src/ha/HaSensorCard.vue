@@ -4,7 +4,7 @@
       <i-mdi:information-outline class="h-5 w-5 shrink-0" />
       <span>{{ problem }}</span>
     </div>
-    <CuiSensorTile v-else-if="sensor" :key="sensor.id" :sensor :size :disabled />
+    <CuiSensorTile v-else-if="sensor" :key="sensor.id" :sensor :size />
   </div>
 </template>
 
@@ -33,8 +33,6 @@ const { width, height } = useElementSize(rootRef, undefined, { box: 'border-box'
 const sensorIds = computed(() => (props.config.sensor ? [props.config.sensor] : []));
 const { sensors, isLoading } = useAllSensors({ sensorIds });
 const sensor = computed(() => sensors.value.find((entry) => entry.id === props.config.sensor));
-
-const disabled = !canControlSensors();
 
 const size = computed<SensorTileSize>(() => {
   const chosen = props.config.size ?? 'auto';

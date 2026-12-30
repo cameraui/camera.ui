@@ -1,5 +1,5 @@
 import { RoomsController } from '../controllers/rooms.controller.js';
-import { onlyAdminCanDoThisAction } from '../middlewares/authPermission.middleware.js';
+import { needs } from '../middlewares/access.middleware.js';
 import { validJWTNeeded } from '../middlewares/authValidation.middleware.js';
 import { createRoomSchema, roomParamsSchema } from '../schemas/rooms.schema.js';
 
@@ -23,7 +23,7 @@ export const RoomsRoute: FastifyPluginAsync = async (app: FastifyInstance): Prom
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('rooms:write')],
     handler: roomsController.create.bind(roomsController),
     schema: {
       tags: ['Rooms'],
@@ -35,7 +35,7 @@ export const RoomsRoute: FastifyPluginAsync = async (app: FastifyInstance): Prom
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:roomid',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('rooms:write')],
     handler: roomsController.remove.bind(roomsController),
     schema: {
       tags: ['Rooms'],

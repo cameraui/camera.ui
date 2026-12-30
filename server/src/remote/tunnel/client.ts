@@ -5,6 +5,7 @@ import { createInterface } from 'node:readline';
 import { stripVTControlCharacters } from 'node:util';
 
 import { RemoteService } from '../../api/services/remote.service.js';
+import { CORE_STATUS_RIGHTS, emitTo } from '../../api/websocket/audience.js';
 import { inject, provide, tryInject } from '../../container.js';
 import { PROXY_TUNNEL_ENDPOINT } from '../../services/config/constants.js';
 import { RUNTIME_STATUS } from '../../services/config/types.js';
@@ -367,7 +368,8 @@ export class TunnelClient {
       tunnelClient: { name: 'tunnelClient', status: status },
     };
 
-    tryInject('socketService')?.io.of('/status').emit('process-status', runtimeInfo);
+    const statusNsp = tryInject('socketService')?.io.of('/status');
+    if (statusNsp) emitTo(statusNsp, CORE_STATUS_RIGHTS, 'process-status', runtimeInfo);
   }
 
   private processLogger(line: string): void {

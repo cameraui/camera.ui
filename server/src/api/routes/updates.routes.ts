@@ -1,5 +1,5 @@
 import { UpdatesController } from '../controllers/updates.controller.js';
-import { onlyAdminCanDoThisAction } from '../middlewares/authPermission.middleware.js';
+import { needs } from '../middlewares/access.middleware.js';
 import { validJWTNeeded } from '../middlewares/authValidation.middleware.js';
 import { runUpdatesSchema } from '../schemas/updates.schema.js';
 
@@ -12,7 +12,7 @@ export const UpdatesRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.route({
     url: '/status',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('updates:read')],
     handler: updatesController.status.bind(updatesController),
     schema: {
       tags: ['Updates'],
@@ -23,7 +23,7 @@ export const UpdatesRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/run',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('updates:write')],
     handler: updatesController.run.bind(updatesController),
     schema: {
       tags: ['Updates'],
@@ -36,7 +36,7 @@ export const UpdatesRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.route({
     url: '/cancel',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('updates:write')],
     handler: updatesController.cancel.bind(updatesController),
     schema: {
       tags: ['Updates'],
@@ -47,7 +47,7 @@ export const UpdatesRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.route({
     url: '/check',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('updates:read')],
     handler: updatesController.check.bind(updatesController),
     schema: {
       tags: ['Updates'],

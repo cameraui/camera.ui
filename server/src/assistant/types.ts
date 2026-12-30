@@ -1,5 +1,6 @@
-import type { AssistantModelSpec, AssistantModelStatus, AssistantToolReference, AssistantToolSpec } from '@camera.ui/sdk';
+import type { AccessRight, AssistantModelSpec, AssistantModelStatus, AssistantToolReference, AssistantToolSpec } from '@camera.ui/sdk';
 import type { Interrupt, JSONSchema, UIMessage } from '@tanstack/ai';
+import type { Access } from '../access/access.js';
 import type { DBAssistant, DBAssistantAttachment, DBAssistantModel, DBAssistantProvider, DBAssistantUsageMonth, DBRoles } from '../api/database/types.js';
 import type { AssistantUsageTotals } from './pricing.js';
 
@@ -8,6 +9,7 @@ export const ASSISTANT_PROVIDERS: DBAssistantProvider[] = ['ollama', 'openai-com
 export interface AssistantRunContext {
   userId: string;
   role: DBRoles;
+  access: Access;
   language: string;
   timezone: string;
   sendImages: boolean;
@@ -29,6 +31,8 @@ export interface AssistantPost {
   label?: string;
   image?: { data: string; mimeType: string };
   references?: AssistantToolReference[];
+  cameraIds?: string[];
+  adminOnly?: boolean;
 }
 
 export type AssistantUploadKind = 'image' | 'audio' | 'video';
@@ -140,6 +144,7 @@ export interface AssistantToolInfo {
   group: string;
   approval: boolean;
   adminOnly: boolean;
+  rights: AccessRight[];
   inputSchema?: JSONSchema;
 }
 

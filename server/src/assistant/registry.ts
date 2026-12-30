@@ -9,9 +9,10 @@ import { PluginModelClient, pluginProviderName } from './plugin-models.js';
 import { PluginToolClient } from './plugin-tools.js';
 import { leanInputSchema } from './tool-schema.js';
 import { coreTools } from './tools/index.js';
+import { allowsTool } from './tools/shared.js';
 
-import type { AssistantModelSpec, AssistantModelStatus, AssistantToolResult, AssistantToolSpec } from '@camera.ui/sdk';
-import type { DBRoles } from '../api/database/types.js';
+import type { AccessRight, AssistantModelSpec, AssistantModelStatus, AssistantToolResult, AssistantToolSpec } from '@camera.ui/sdk';
+import type { Access } from '../access/access.js';
 import type { InternalEventBus, InternalEventPayload } from '../internal-bus.js';
 import type { Plugin } from '../plugins/plugin.js';
 import type { LoggerService } from '../services/logger/index.js';
@@ -160,17 +161,16 @@ export class AssistantToolRegistry {
     return servers.map((server) => this.external.get(server.id)?.status() ?? { id: server.id, name: server.name, state: 'disabled', toolCount: 0 });
   }
 
-  public toolsFor(role: DBRoles): CoreTool[] {
-    const admin = role === 'admin' || role === 'master';
-    const all = this.all();
-    return admin ? all : all.filter((tool) => !(tool.metadata as { adminOnly?: boolean } | undefined)?.adminOnly);
+  public toolsFor(access: Access): CoreTool[] {
+    return this.all().filter((tool) => allowsTool(tool, access));
   }
 
-  public describe(role?: DBRoles): AssistantToolInfo[] {
-    const tools = role ? this.toolsFor(role) : this.all();
+  public describe(access?: Access): AssistantToolInfo[] {
+    const tools = access ? this.toolsFor(access) : this.all();
     return tools.map((tool) => {
       const meta = (tool.metadata ?? {}) as {
         adminOnly?: boolean;
+        right?: AccessRight | AccessRight[];
         pluginId?: string;
         pluginName?: string;
         externalId?: string;
@@ -190,14 +190,18 @@ export class AssistantToolRegistry {
         group: toolGroup(tool),
         approval,
         adminOnly: Boolean(meta.adminOnly),
+        rights: [meta.right ?? []].flat(),
         inputSchema: approval ? leanInputSchema(tool.inputSchema) : undefined,
       };
     });
   }
 
   public async callPluginTool(name: string, input: unknown, ctx: ToolContext): Promise<AssistantToolResult | undefined> {
-    for (const entry of this.plugins.values()) {
-      if (entry.specs.some((spec) => spec.name === name)) return this.client.call(entry.pluginId, name, input, ctx);
+    for (const { pluginId, specs, tools } of this.plugins.values()) {
+      const index = specs.findIndex((spec) => spec.name === name);
+      if (index === -1) continue;
+      if (!allowsTool(tools[index], ctx.context.access)) return { error: 'The user may not see this.' };
+      return this.client.call(pluginId, name, input, ctx);
     }
     return undefined;
   }

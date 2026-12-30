@@ -77,22 +77,28 @@ export class WorkersQuery {
   private toast = useCuiToast();
 
   public getConfigQuery() {
-    return useQueryEnhanced({
-      queryKey: ['workersConfig'],
-      queryFn: () => getWorkersConfig(),
-      refetchInterval: 15_000,
-      retry: false,
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['workersConfig'],
+        queryFn: () => getWorkersConfig(),
+        refetchInterval: 15_000,
+        retry: false,
+      },
+      'workers:read',
+    );
   }
 
   public getFrameLinksQuery(enabled: () => boolean) {
-    return useQueryEnhanced({
-      queryKey: ['workersFrameLinks'],
-      queryFn: () => getCrossHostFrameLinks(),
-      enabled,
-      refetchInterval: 10_000,
-      retry: false,
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['workersFrameLinks'],
+        queryFn: () => getCrossHostFrameLinks(),
+        enabled,
+        refetchInterval: 10_000,
+        retry: false,
+      },
+      'workers:read',
+    );
   }
 
   public patchConfigQuery() {

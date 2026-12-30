@@ -184,7 +184,7 @@ const pluginChoice = ref<SetupPlugin[]>([]);
 const pluginsSkipped = ref(false);
 
 const isLoading = computed(() => loginLoading.value);
-const isMaster = computed(() => hasPermission(undefined, 'master'));
+const isMaster = computed(isMasterAccount);
 const steps = computed<Step[]>(() => ['welcome', 'appearance', 'account', ...(setup.value?.available ? (['plugins'] as const) : []), 'finish']);
 const currentStep = computed(() => steps.value[currentCategoryIndex.value]);
 const chosenPlugins = computed(() => (setup.value?.available && !pluginsSkipped.value ? pluginChoice.value.map((plugin) => plugin.pluginName) : []));

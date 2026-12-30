@@ -39,7 +39,7 @@ export class AssistantController {
 
   public async getInfo(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      return reply.code(200).send(await this.service.info(req.locals.user?.role));
+      return reply.code(200).send(await this.service.info(req.locals.access));
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
     }
@@ -47,7 +47,7 @@ export class AssistantController {
 
   public async getStatus(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      return reply.code(200).send(this.service.status(req.locals.user?.role));
+      return reply.code(200).send(this.service.status(req.locals.access));
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
     }
@@ -106,6 +106,7 @@ export class AssistantController {
       response = await manager.run({
         body: { ...body, runId },
         user,
+        access: req.locals.access,
         authorization: firstHeader(req.headers.authorization),
         language: firstHeader(req.headers['x-cui-language']),
         timezone: firstHeader(req.headers['x-cui-timezone']),
@@ -144,7 +145,7 @@ export class AssistantController {
   public async search(req: FastifyRequest<AuthLoginRequest & AssistantSearchRequest>, reply: FastifyReply): Promise<FastifyReply> {
     const manager = inject('assistantManager');
     try {
-      return reply.code(200).send(await manager.search(req.locals.user!, req.body.text, { language: req.body.language, timezone: req.body.timezone }));
+      return reply.code(200).send(await manager.search(req.locals.user!, req.locals.access, req.body.text, { language: req.body.language, timezone: req.body.timezone }));
     } catch (error: any) {
       return reply.code(400).send({ statusCode: 400, message: error.message });
     }
@@ -159,6 +160,7 @@ export class AssistantController {
 
     await manager.runMcp(req, reply, {
       user: req.locals.user!,
+      access: req.locals.access,
       authorization: firstHeader(req.headers.authorization),
       language: firstHeader(req.headers['x-cui-language']),
       timezone: firstHeader(req.headers['x-cui-timezone']),
@@ -285,7 +287,7 @@ export class AssistantController {
       const user = req.locals.user!;
       const username = req.query.user;
       if (!username || username === user.username) return reply.code(200).send(this.service.listProfiles(user._id));
-      if (user.role !== 'admin' && user.role !== 'master') return reply.code(403).send({ statusCode: 403, message: 'Only admins can list the profiles of other users' });
+      if (!req.locals.access.can('automations:write')) return reply.code(403).send({ statusCode: 403, message: 'Forbidden: missing right automations:write' });
       const profiles = this.service.listProfilesOf(username);
       if (!profiles) return reply.code(404).send({ statusCode: 404, message: 'User not found' });
       return reply.code(200).send(profiles);

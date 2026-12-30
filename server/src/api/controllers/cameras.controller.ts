@@ -1,18 +1,22 @@
 import { orderBy } from '@camera.ui/common/utils';
 
+import { withoutSecrets } from '../../access/secrets.js';
+import { sourceRefusal } from '../../access/sources.js';
+import { movesCamera, readsSensor, seesRoom } from '../../access/visible.js';
 import { inject, tryInject } from '../../container.js';
 import { createLogDownload } from '../../services/logger/logReader.js';
 import { attachmentHeader } from '../../utils/attachment.js';
 import { createSourceName, isCommandSource } from '../../utils/camera.js';
-import { withoutSourceCredentials } from '../../utils/credentials.js';
-import { isAdminRequest } from '../middlewares/authPermission.middleware.js';
+import { sourceOrigin, withoutSourceCredentials } from '../../utils/credentials.js';
 import { CamerasService } from '../services/cameras.service.js';
 import { PluginsService } from '../services/plugins.service.js';
+import { RoomsService } from '../services/rooms.service.js';
 import { collectBulk } from '../utils/bulk.js';
 import { isInternalCall } from '../utils/internal-call.js';
+import { newCameraRefusal } from '../utils/new-camera.js';
 import { resolvePluginName } from '../utils/plugin.js';
 
-import type { AssignedPlugin, ProbeConfig, SchemaConfig } from '@camera.ui/sdk';
+import type { AccessRight, AssignedPlugin, ProbeConfig, SchemaConfig } from '@camera.ui/sdk';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { CameraUiAPI } from '../../api.js';
 import type { CameraController } from '../../camera/controller.js';
@@ -47,6 +51,13 @@ import type {
   StorageSubmitRequest,
 } from '../types/index.js';
 
+const PATCH_RIGHTS: Record<string, AccessRight> = {
+  privacy: 'privacy:write',
+  sources: 'sources:write',
+  room: 'rooms:write',
+  roomId: 'rooms:write',
+};
+
 export class CamerasController {
   private api: CameraUiAPI;
   private go2rtcApi: Go2RtcApi;
@@ -67,9 +78,9 @@ export class CamerasController {
     this.rtspAccess = inject('rtspAccess');
   }
 
-  public listRooms(_req: FastifyRequest, reply: FastifyReply): FastifyReply {
+  public listRooms(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): FastifyReply {
     try {
-      return reply.code(200).send(this.service.getRooms());
+      return reply.code(200).send(this.service.getRooms((roomId) => seesRoom(req.locals.access, roomId)));
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
     }
@@ -86,7 +97,7 @@ export class CamerasController {
         });
       }
 
-      return reply.code(200).send(showsSourceCredentials(req) ? camera : withoutSourceCredentials(camera));
+      return reply.code(200).send(shownCamera(req, camera));
     } catch (error: any) {
       return reply.code(500).send({
         statusCode: 500,
@@ -106,9 +117,9 @@ export class CamerasController {
         });
       }
 
-      const updated = await this.service.patchZoneConfig(req.params.cameraname, req.body);
+      const updated = await this.service.patchZoneConfig(camera.name, req.body);
 
-      return reply.code(200).send(updated);
+      return reply.code(200).send(updated && shownCamera(req, updated));
     } catch (error: any) {
       return reply.code(500).send({
         statusCode: 500,
@@ -188,7 +199,7 @@ export class CamerasController {
         pluginName: plugin.pluginName,
         displayName: plugin.displayName,
         contract: plugin.contract,
-        ...cameraSchemaConfig,
+        ...(req.locals.access.can('settings:write', camera._id) ? cameraSchemaConfig : withoutSecrets(cameraSchemaConfig)),
       };
 
       return reply.code(200).send(cameraExtension);
@@ -361,11 +372,9 @@ export class CamerasController {
       microphone: req.query.microphone,
     };
 
-    let probe: Go2RTCProbe;
-
     try {
-      probe = await this.service.probeCameraSource(camera, source, probeConfig, req.query.refresh);
-      return reply.code(200).send({ rtspUrl: source.urls.rtsp.base, onvifUrl: source.urls.rtsp.onvif, probe });
+      const probe = await this.service.probeCameraSource(camera, source, probeConfig, req.query.refresh);
+      return reply.code(200).send({ rtspUrl: source.urls.rtsp.base, onvifUrl: source.urls.rtsp.onvif, probe: shownProbe(req, camera, probe) });
     } catch {
       return reply.code(200).send({
         rtspUrl: source.urls.rtsp.base,
@@ -400,7 +409,7 @@ export class CamerasController {
       }
 
       const streamInfo = await this.service.streamSourceInfo(camera, source);
-      return reply.code(200).send(streamInfo);
+      return reply.code(200).send(streamInfo && shownProbe(req, camera, streamInfo));
     } catch (error: any) {
       return reply.code(error.response?.status ?? 500).send({
         statusCode: error.response?.status ?? 500,
@@ -414,7 +423,7 @@ export class CamerasController {
       const camera = this.service.findByName(req.params.cameraname) ?? this.service.findById(req.params.cameraname);
       const cameraController = this.api.getCamera(camera?._id ?? '');
 
-      if (!camera || !cameraController || (camera.disabled && !isAdminRequest(req))) {
+      if (!camera || !cameraController || (camera.disabled && !req.locals.access.can('settings:write', camera._id))) {
         return reply.code(404).send({
           statusCode: 404,
           message: 'Camera not exists',
@@ -482,6 +491,11 @@ export class CamerasController {
 
   public async insert(req: FastifyRequest<AuthLoginRequest & CamerasInsertRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
+      const refusal = newCameraRefusal(req.locals.access, req.body);
+      if (refusal) {
+        return reply.code(403).send({ statusCode: 403, message: refusal });
+      }
+
       const camera = this.service.findByConflictingName(req.body.name) ?? this.service.findById(req.body.name);
 
       if (camera) {
@@ -501,8 +515,9 @@ export class CamerasController {
       }
 
       const newCamera = await this.service.createCamera(req.body);
+      req.locals.cameraIds = [newCamera._id];
 
-      return reply.code(201).send(newCamera);
+      return reply.code(201).send(shownCamera(req, newCamera));
     } catch (error: any) {
       return reply.code(500).send({
         statusCode: 500,
@@ -514,6 +529,11 @@ export class CamerasController {
   public async preview(req: FastifyRequest<AuthLoginRequest & CamerasPreviewRequest>, reply: FastifyReply): Promise<FastifyReply> {
     const sourceName: string = Math.random().toString(36).substring(7);
     const streamSource = req.body.url;
+
+    const refusal = sourceRefusal(req.locals.access, [streamSource]);
+    if (refusal) {
+      return reply.code(403).send({ statusCode: 403, message: refusal });
+    }
 
     try {
       await this.go2rtcApi.streamsRoute.createStream({
@@ -554,10 +574,10 @@ export class CamerasController {
 
   public list(req: FastifyRequest<AuthLoginRequest & PaginationRequest>, reply: FastifyReply): FastifyReply | DBCamera[] {
     try {
-      const result = this.service.list();
+      const result = this.service.list().filter((camera) => req.locals.access.sees(camera._id));
       const ordered = orderBy(result, ['name'], ['asc']);
 
-      return showsSourceCredentials(req) ? ordered : ordered.map(withoutSourceCredentials);
+      return ordered.map((camera) => shownCamera(req, camera));
     } catch (error: any) {
       return reply.code(500).send({
         statusCode: 500,
@@ -585,7 +605,13 @@ export class CamerasController {
         });
       }
 
-      if (req.body.name && this.service.findByConflictingName(req.body.name, camera._id)) {
+      const refusal = patchRefusal(req, camera, req.body);
+      if (refusal) {
+        return reply.code(403).send({ statusCode: 403, message: refusal });
+      }
+
+      const named = req.body.name && (this.service.findByConflictingName(req.body.name, camera._id) ?? this.service.findById(req.body.name));
+      if (named && named._id !== camera._id) {
         return reply.code(409).send({
           statusCode: 409,
           message: `Camera name "${req.body.name}" is already in use`,
@@ -594,7 +620,7 @@ export class CamerasController {
 
       const newCamera = await this.service.patchCameraByName(camera.name, req.body);
 
-      return reply.code(200).send(newCamera);
+      return reply.code(200).send(newCamera && shownCamera(req, newCamera));
     } catch (error: any) {
       return reply.code(500).send({
         statusCode: 500,
@@ -660,7 +686,8 @@ export class CamerasController {
         });
       }
 
-      const newCamera = await this.service.setSensorInUse(camera.name, req.params.sensorId, req.body.inUse);
+      const sensor = inject('sensorRegistry').getRecord(req.params.sensorId);
+      const newCamera = sensor && readsSensor(req.locals.access, sensor) && (await this.service.setSensorInUse(camera.name, req.params.sensorId, req.body.inUse));
 
       if (!newCamera) {
         return reply.code(404).send({
@@ -669,7 +696,7 @@ export class CamerasController {
         });
       }
 
-      return reply.code(200).send(newCamera);
+      return reply.code(200).send(newCamera && shownCamera(req, newCamera));
     } catch (error: any) {
       return reply.code(400).send({
         statusCode: 400,
@@ -702,9 +729,9 @@ export class CamerasController {
         });
       }
 
-      const newCamera = await this.service.enableAssignmentByName(req.params.cameraname, pluginName, req.query.type);
+      const newCamera = await this.service.enableAssignmentByName(camera.name, pluginName, req.query.type);
 
-      return reply.code(200).send(newCamera);
+      return reply.code(200).send(newCamera && shownCamera(req, newCamera));
     } catch (error: any) {
       return reply.code(500).send({
         statusCode: 500,
@@ -737,9 +764,9 @@ export class CamerasController {
         });
       }
 
-      const newCamera = await this.service.disableAssignmentByName(req.params.cameraname, pluginName, req.query.type);
+      const newCamera = await this.service.disableAssignmentByName(camera.name, pluginName, req.query.type);
 
-      return reply.code(200).send(newCamera);
+      return reply.code(200).send(newCamera && shownCamera(req, newCamera));
     } catch (error: any) {
       return reply.code(500).send({
         statusCode: 500,
@@ -772,9 +799,9 @@ export class CamerasController {
         });
       }
 
-      const newCamera = await this.service.addPluginByName(req.params.cameraname, pluginName, req.query.type);
+      const newCamera = await this.service.addPluginByName(camera.name, pluginName, req.query.type);
 
-      return reply.code(200).send(newCamera);
+      return reply.code(200).send(newCamera && shownCamera(req, newCamera));
     } catch (error: any) {
       return reply.code(500).send({
         statusCode: 500,
@@ -804,9 +831,9 @@ export class CamerasController {
         });
       }
 
-      const newCamera = await this.service.activatePluginByName(req.params.cameraname, pluginName);
+      const newCamera = await this.service.activatePluginByName(camera.name, pluginName);
 
-      return reply.code(200).send(newCamera);
+      return reply.code(200).send(newCamera && shownCamera(req, newCamera));
     } catch (error: any) {
       return reply.code(500).send({
         statusCode: 500,
@@ -836,9 +863,9 @@ export class CamerasController {
         });
       }
 
-      const newCamera = await this.service.removePluginByName(req.params.cameraname, pluginName);
+      const newCamera = await this.service.removePluginByName(camera.name, pluginName);
 
-      return reply.code(200).send(newCamera);
+      return reply.code(200).send(newCamera && shownCamera(req, newCamera));
     } catch (error: any) {
       return reply.code(500).send({
         statusCode: 500,
@@ -871,9 +898,9 @@ export class CamerasController {
         });
       }
 
-      const newCamera = await this.service.removePluginByName(req.params.cameraname, pluginName);
+      const newCamera = await this.service.removePluginByName(camera.name, pluginName);
 
-      return reply.code(200).send(newCamera);
+      return reply.code(200).send(newCamera && shownCamera(req, newCamera));
     } catch (error: any) {
       return reply.code(500).send({
         statusCode: 500,
@@ -893,7 +920,7 @@ export class CamerasController {
         });
       }
 
-      await this.service.removeByName(req.params.cameraname);
+      await this.service.removeByName(camera.name);
 
       return reply.code(204).send();
     } catch (error: any) {
@@ -908,10 +935,15 @@ export class CamerasController {
     try {
       if (req.body?.cameranames) {
         const result = await collectBulk(req.body.cameranames, async (cameraname) => {
-          if (!this.service.findByName(cameraname) && !this.service.findById(cameraname)) throw new Error('Camera not exists');
-          await this.service.removeByName(cameraname);
+          const camera = this.visibleCamera(req, cameraname);
+          if (!req.locals.access.can('cameras:write', camera._id)) throw new Error('Forbidden');
+          await this.service.removeByName(camera.name);
         });
         return reply.code(200).send(result);
+      }
+
+      if (req.locals.access.cameras('cameras:write') !== 'all') {
+        return reply.code(403).send({ statusCode: 403, message: 'Forbidden' });
       }
 
       await this.service.removeAll();
@@ -928,8 +960,10 @@ export class CamerasController {
   public async patchBulk(req: FastifyRequest<AuthLoginRequest & CamerasBulkPatchRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
       const result = await collectBulk(req.body.cameranames, async (cameraname) => {
-        if (!this.service.findByName(cameraname) && !this.service.findById(cameraname)) throw new Error('Camera not exists');
-        await this.service.patchCameraByName(cameraname, req.body.cameraData);
+        const camera = this.visibleCamera(req, cameraname);
+        const refusal = patchRefusal(req, camera, req.body.cameraData);
+        if (refusal) throw new Error(refusal);
+        await this.service.patchCameraByName(camera.name, req.body.cameraData);
       });
       return reply.code(200).send(result);
     } catch (error: any) {
@@ -984,7 +1018,7 @@ export class CamerasController {
         pluginName: plugin.pluginName,
         displayName: plugin.displayName,
         contract: plugin.contract,
-        ...schemaConfig,
+        ...(req.locals.access.can('settings:write', camera._id) ? schemaConfig : withoutSecrets(schemaConfig)),
       };
 
       return reply.code(200).send(sensorExtension);
@@ -1131,6 +1165,13 @@ export class CamerasController {
     }
   }
 
+  private visibleCamera(req: FastifyRequest<AuthLoginRequest>, nameOrId: string): DBCamera {
+    const camera = this.service.findByName(nameOrId) ?? this.service.findById(nameOrId);
+    if (!camera || !req.locals.access.sees(camera._id)) throw new Error('Camera not exists');
+    (req.locals.cameraIds ??= []).push(camera._id);
+    return camera;
+  }
+
   private async sendPluginUrl(
     req: FastifyRequest<CamerasStreamRequest>,
     reply: FastifyReply,
@@ -1176,6 +1217,41 @@ export class CamerasController {
   }
 }
 
-function showsSourceCredentials(req: FastifyRequest<AuthLoginRequest>): boolean {
-  return isAdminRequest(req) && !isInternalCall(req);
+function showsSourceCredentials(req: FastifyRequest<AuthLoginRequest>, cameraId: string): boolean {
+  return req.locals.access.can('sources:write', cameraId) && !isInternalCall(req);
+}
+
+function shownCamera(req: FastifyRequest<AuthLoginRequest>, camera: DBCamera): DBCamera {
+  return showsSourceCredentials(req, camera._id) ? camera : withoutSourceCredentials(camera);
+}
+
+function shownProbe(req: FastifyRequest<AuthLoginRequest>, camera: DBCamera, probe: Go2RTCProbe): Go2RTCProbe {
+  if (showsSourceCredentials(req, camera._id)) return probe;
+  return {
+    ...probe,
+    producers: probe.producers.map(({ url, source, sdp: _sdp, ...producer }) => ({
+      ...producer,
+      ...(url && { url: sourceOrigin(url) }),
+      ...(source && { source: sourceOrigin(source) }),
+    })),
+  };
+}
+
+function patchRefusal(req: FastifyRequest<AuthLoginRequest>, camera: DBCamera, patch: CamerasPatchRequest['Body']): string | undefined {
+  const { access } = req.locals;
+  const rights = new Set(Object.keys(patch).map((field) => PATCH_RIGHTS[field] ?? 'settings:write'));
+  const missing = [...rights].find((right) => !access.can(right, camera._id));
+  if (missing) {
+    req.locals.right = missing;
+    return 'Forbidden';
+  }
+
+  const { room, roomId } = patch;
+  const target = room !== undefined || roomId !== undefined ? new RoomsService().find({ room, roomId }) : undefined;
+  if (target && target.id !== camera.roomId && !movesCamera(access, camera._id, target.id)) return 'Forbidden: nobody can give themselves more access';
+
+  const known = new Set(camera.sources.flatMap((source) => source.urls));
+  const { sources = [] } = patch as Partial<Pick<DBCamera, 'sources'>>;
+  const added = sources.flatMap((source) => source.urls ?? []).filter((url) => !known.has(url));
+  return sourceRefusal(access, added, camera._id);
 }

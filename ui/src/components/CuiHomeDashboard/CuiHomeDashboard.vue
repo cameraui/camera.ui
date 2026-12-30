@@ -33,11 +33,11 @@
           :shown-types="eventTypes.shown"
           :pending="!eventTypesReady"
         />
-        <CuiEmptyState v-if="noCameras" :title="t('cameras.page.empty')" :hint="t('cameras.page.empty_hint')">
+        <CuiEmptyState v-if="noCameras" :title="t('cameras.page.empty')" :hint="t(can('cameras:write') ? 'cameras.page.empty_hint' : 'access.message.ask_admin')">
           <template #icon>
             <i-bxs:cctv />
           </template>
-          <Button v-if="admin" class="cui-button-medium" :label="t('cameras.page.get_started')" @click="router.push('/cameras')">
+          <Button v-if="can('cameras:write')" class="cui-button-medium" :label="t('cameras.page.get_started')" @click="router.push('/cameras')">
             <template #icon>
               <i-tabler:plus class="w-4 h-4" />
             </template>
@@ -284,7 +284,6 @@ const { query: eventTypes, ready: eventTypesReady } = useRecentEventTypes(() => 
 
 const { data: nvrPlugin } = pluginsQuery.findPluginQuery(NVR_PLUGIN_NAME);
 
-const admin = hasPermission(undefined, 'admin');
 const NO_CONTENT: HomePageContent = { cameras: [], tiles: [], groupMembers: [], batteries: [] };
 const CAMERA_CARD: HomeCellSize = { w: 4, h: 3 };
 const pristine = new Map<string, string>();
@@ -455,7 +454,7 @@ const sections = computed<HomeLibrarySection[]>(() => {
           ...rooms.value.filter((entry) => lightCount(entry.id) && !hiddenRooms.value.includes(entry.id)).map((entry) => lightItem(entry.id, entry.name)),
         ]
       : [];
-  const offeredActions = allowedActions(HOME_ACTIONS, admin).filter((action) => action !== 'recording' || hasNvr.value);
+  const offeredActions = allowedActions(HOME_ACTIONS).filter((action) => action !== 'recording' || hasNvr.value);
   const ownTiles = tiles.value.filter((sensor) => belongsHere(sensor.roomId.value));
   const sceneSensors = ownTiles.filter((sensor) => sensor.type === SensorType.Scene);
   const deviceTiles = ownTiles
@@ -590,7 +589,7 @@ function entryOf(widget: DBHomeWidget): HomeEntry | undefined {
     case 'clock':
       return { widget, spec: HOME_SPECS.clock, kind: 'clock' };
     case 'action': {
-      const actions = allowedActions(widget.actions ?? [], admin);
+      const actions = allowedActions(widget.actions ?? []);
       if (!actions.length) return undefined;
       const scope = scopeOf(widget);
       const area = rooms.value.find((entry) => entry.id === scope);

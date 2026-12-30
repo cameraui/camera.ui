@@ -83,10 +83,10 @@ const SETTINGS_ROUTES = ['Updates', 'Settings'];
 const signOut = canSignOut();
 
 const ungroupedRoutes = computed<RouteRecordRaw[]>(() =>
-  routes.filter((r) => r.meta?.navbar?.position === 'bottom' && !r.meta.navbar.group && !SETTINGS_ROUTES.includes(r.name as string) && hasPermission(r)),
+  routes.filter((r) => r.meta?.navbar?.position === 'bottom' && !r.meta.navbar.group && !SETTINGS_ROUTES.includes(r.name as string) && canOpen(r)),
 );
 
-const settingsRoutes = computed<RouteRecordRaw[]>(() => routes.filter((r) => SETTINGS_ROUTES.includes(r.name as string) && hasPermission(r)));
+const settingsRoutes = computed<RouteRecordRaw[]>(() => routes.filter((r) => SETTINGS_ROUTES.includes(r.name as string) && canOpen(r)));
 
 const sections = computed(() =>
   NAV_GROUPS.map((key) => ({

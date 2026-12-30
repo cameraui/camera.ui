@@ -57,12 +57,12 @@
     <CuiEmptyState
       v-else-if="!hasSensors"
       :title="isScanning ? t('sensors.adopt.scanning') : t('sensors.page.empty')"
-      :hint="isScanning ? t('sensors.adopt.scanning_hint') : t('sensors.page.empty_hint')"
+      :hint="isScanning ? t('sensors.adopt.scanning_hint') : manages ? t('sensors.page.empty_hint') : undefined"
     >
       <template #icon>
         <i-material-symbols:home-iot-device-outline />
       </template>
-      <Button v-if="isAdmin" class="cui-button-medium" severity="secondary" :label="t('sensors.adopt.rescan')" :loading="isScanning" @click="handleRescan" />
+      <Button v-if="manages" class="cui-button-medium" severity="secondary" :label="t('sensors.adopt.rescan')" :loading="isScanning" @click="handleRescan" />
     </CuiEmptyState>
 
     <div v-else class="flex min-h-0 flex-col cui-selectable" :class="{ 'cui-selecting': selectionMode }">
@@ -174,7 +174,7 @@
               class="p-2 whitespace-nowrap text-center"
             >
               <template #body="{ data }">
-                <CuiLinkChip :label="data.pluginLabel" :to="isAdmin && !data.sensor.virtual ? `/plugins/${data.sensor.pluginName}` : undefined" />
+                <CuiLinkChip :label="data.pluginLabel" :to="can('plugins:read') && !data.sensor.virtual ? `/plugins/${data.sensor.pluginName}` : undefined" />
               </template>
             </Column>
             <Column
@@ -260,7 +260,7 @@
       </Card>
     </div>
 
-    <div v-if="isAdmin && !isLoading && hasSensors" class="flex min-h-0 flex-col mt-6 cui-selectable" :class="{ 'cui-selecting': discoveredSelectionMode }">
+    <div v-if="manages && !isLoading && hasSensors" class="flex min-h-0 flex-col mt-6 cui-selectable" :class="{ 'cui-selecting': discoveredSelectionMode }">
       <span class="card-title">{{ t('sensors.adopt.discovered_title') }}</span>
       <Card class="cui-card">
         <template #content>
@@ -373,7 +373,7 @@
       </Card>
     </div>
 
-    <CuiFloatingButtonGroup v-if="isAdmin" :force-visible="selecting">
+    <CuiFloatingButtonGroup v-if="manages || rows.some(canConfigureRow)" :force-visible="selecting">
       <CuiFabMenu
         v-if="selecting || rows.length || discoveredRows.length"
         :open="selecting"
@@ -425,6 +425,7 @@
         />
       </CuiFabMenu>
       <CuiFloatingButton
+        v-if="manages"
         :tooltip-props="{ value: t('sensors.virtual.create') }"
         :button-props="{ class: 'text-white' }"
         :icon="PlusIcon"
@@ -573,7 +574,7 @@ let stopSourceChanged: (() => void) | undefined;
 
 const isLoading = computed(() => sensorsData.value === undefined && isFetchingSensors.value);
 
-const isAdmin = computed(() => hasPermission(undefined, 'admin'));
+const manages = computed(() => can('sensors:write'));
 
 const sensors = computed(() => sensorsData.value ?? []);
 
@@ -632,7 +633,9 @@ const typeMenuItems = computed<MenuItem[]>(() => [
     .sort((a, b) => a.label.localeCompare(b.label)),
 ]);
 
-const cameraOptions = computed(() => (camerasData.value?.result ?? []).map((camera) => ({ label: camera.name, value: camera._id })));
+const cameraOptions = computed(() =>
+  (camerasData.value?.result ?? []).filter((camera) => can('settings:write', camera._id)).map((camera) => ({ label: camera.name, value: camera._id })),
+);
 
 const virtualDevices = computed(() => {
   const devices = new Map(
@@ -671,7 +674,7 @@ const isScanning = computed(() => sensorsSocket.isScanning.value);
 const showHidden = computed(() => sensorsSocket.showHidden.value);
 const hiddenCount = computed(() => sensorsSocket.hiddenCount.value);
 
-const hasSensors = computed(() => sensors.value.length > 0 || (isAdmin.value && (sensorsSocket.sortedSensors.value.length > 0 || hiddenCount.value > 0)));
+const hasSensors = computed(() => sensors.value.length > 0 || (manages.value && (sensorsSocket.sortedSensors.value.length > 0 || hiddenCount.value > 0)));
 
 const discoveredRows = computed<DiscoveredRow[]>((previous) => {
   const query = searchQuery.value.toLowerCase().trim();
@@ -720,7 +723,7 @@ const everythingSelected = computed(() => (allSelected.value || !rows.value.leng
 const deletableSelected = computed(() => selectedItems.value.flatMap(rowSensors).filter(canDelete));
 const groupableSelected = computed(() => {
   const members = selectedItems.value.flatMap(rowSensors);
-  return members.every((sensor) => sensor.virtual) ? members : [];
+  return members.every((sensor) => sensor.virtual && canConfigure(sensor)) ? members : [];
 });
 
 function rowKey(row: SensorRow): string {
@@ -1099,7 +1102,11 @@ function batteryLow(battery: ReactiveSensor): boolean {
 }
 
 function canDelete(sensor: TransformedSensor): boolean {
-  return sensor.virtual || !sensor.assignmentLocked || !isConnected(sensor);
+  return canConfigure(sensor) && (sensor.virtual || !sensor.assignmentLocked || !isConnected(sensor));
+}
+
+function canConfigureRow(row: SensorRow): boolean {
+  return rowSensors(row).every(canConfigure);
 }
 
 function canDeleteRow(row: SensorRow): boolean {
@@ -1118,7 +1125,7 @@ function selectRow(row: SensorRow) {
 }
 
 function handleRowClick(row: SensorRow, event?: Event) {
-  if (!selectionMode.value && isAdmin.value && isSelectClick(event)) {
+  if (!selectionMode.value && canConfigureRow(row) && isSelectClick(event)) {
     selectRow(row);
     return;
   }
@@ -1130,7 +1137,7 @@ function handleRowClick(row: SensorRow, event?: Event) {
     expandedRows.value = toggleKey(expandedRows.value, row.key);
     return;
   }
-  if (isAdmin.value) editRow(row);
+  if (canConfigureRow(row)) editRow(row);
 }
 
 function editRow(row: SensorRow) {
@@ -1170,17 +1177,18 @@ function sensorMenuItems(entry: HTMLElement): MenuItem[] {
 }
 
 function rowMenuItems(row: SensorRow): MenuItem[] {
+  const configurable = canConfigureRow(row);
   const deletable = canDeleteRow(row);
   return [
     { key: 'history', label: t('common.section.history'), icon: HistoryIcon, hide: row.members.length > 0, onClick: () => openHistoryDialog(row.sensor) },
-    { key: 'edit', label: t('common.action.edit'), icon: PencilIcon, hide: !isAdmin.value || isCameraGroup(row), onClick: () => editRow(row) },
+    { key: 'edit', label: t('common.action.edit'), icon: PencilIcon, hide: !configurable || isCameraGroup(row), onClick: () => editRow(row) },
     openPluginItem(row.sensor.virtual ? undefined : row.sensor.pluginName),
-    { key: 'select', label: t('common.action.select'), icon: CheckCircleIcon, hide: !isAdmin.value, onClick: () => selectRow(row) },
+    { key: 'select', label: t('common.action.select'), icon: CheckCircleIcon, hide: !configurable, onClick: () => selectRow(row) },
     {
       key: 'delete',
       label: deletable ? deleteTooltip(row) : t('sensors.delete.sensor'),
       icon: TrashIcon,
-      hide: !isAdmin.value,
+      hide: !configurable,
       disabled: !deletable,
       buttonProps: { severity: 'danger' },
       onClick: () => confirmDeleteRow(row),
@@ -1189,14 +1197,15 @@ function rowMenuItems(row: SensorRow): MenuItem[] {
 }
 
 function memberMenuItems(sensor: TransformedSensor): MenuItem[] {
+  const configurable = canConfigure(sensor);
   return [
     { key: 'history', label: t('common.section.history'), icon: HistoryIcon, onClick: () => openHistoryDialog(sensor) },
-    { key: 'edit', label: t('common.action.edit'), icon: PencilIcon, hide: !isAdmin.value, onClick: () => openSensorDialog(sensor) },
+    { key: 'edit', label: t('common.action.edit'), icon: PencilIcon, hide: !configurable, onClick: () => openSensorDialog(sensor) },
     {
       key: 'delete',
       label: t('sensors.delete.sensor'),
       icon: TrashIcon,
-      hide: !isAdmin.value,
+      hide: !configurable,
       disabled: !canDelete(sensor),
       buttonProps: { severity: 'danger' },
       onClick: () => confirmDelete(sensor),
@@ -1205,7 +1214,7 @@ function memberMenuItems(sensor: TransformedSensor): MenuItem[] {
 }
 
 function openPluginItem(pluginName: string | undefined): MenuItem {
-  return { key: 'plugin', label: t('navigation.menu.open_plugin'), icon: PluginIcon, hide: !pluginName || !isAdmin.value, to: `/plugins/${pluginName}` };
+  return { key: 'plugin', label: t('navigation.menu.open_plugin'), icon: PluginIcon, hide: !pluginName || !can('plugins:read'), to: `/plugins/${pluginName}` };
 }
 
 function discoveredMenuItems(row: DiscoveredRow): MenuItem[] {
@@ -1223,7 +1232,7 @@ function discoveredMenuItems(row: DiscoveredRow): MenuItem[] {
 }
 
 function handleMemberClick(sensor: TransformedSensor) {
-  if (isAdmin.value) openSensorDialog(sensor);
+  if (canConfigure(sensor)) openSensorDialog(sensor);
 }
 
 function openSensorDialog(sensor: TransformedSensor, device?: TransformedSensorDevice) {
@@ -1417,14 +1426,14 @@ function confirmDeleteDevice(device: TransformedSensorDevice, members: Transform
 }
 
 onMounted(() => {
-  if (!isAdmin.value) return;
+  if (!manages.value) return;
   sensorsSocket.connect();
   stopSourceChanged = sensorsSocket.onSourceChanged(applySourceChange);
 });
 
 onUnmounted(() => {
   stopSourceChanged?.();
-  if (isAdmin.value) sensorsSocket.unsubscribe();
+  if (manages.value) sensorsSocket.unsubscribe();
 });
 </script>
 

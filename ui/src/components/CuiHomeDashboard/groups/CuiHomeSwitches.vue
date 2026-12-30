@@ -31,7 +31,7 @@
   </CuiTileWidget>
 
   <CuiPopoverSheet ref="listRef" v-slot="{ sheet }" shrink>
-    <CuiHomeTileGrid v-if="sheet" :sensors="members" :disabled />
+    <CuiHomeTileGrid v-if="sheet" :sensors="members" />
     <div v-else class="home-switches__list">
       <CuiHomeSwitchChip v-for="member in members" :key="member.id" :sensor="member" :color :typed="!SWITCH_TYPES.has(member.type)" :disabled />
     </div>

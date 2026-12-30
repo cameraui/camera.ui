@@ -136,7 +136,7 @@ const sourceList = computed(() => {
   for (const plugin of plugins.value?.result ?? []) {
     list.push({ id: `plugin:${plugin.id}`, label: plugin.pluginName, group: t('common.noun.plugins') });
   }
-  for (const camera of cameras.value?.result ?? []) {
+  for (const camera of (cameras.value?.result ?? []).filter(({ _id }) => can('settings:read', _id))) {
     list.push({ id: `camera:${camera._id}`, label: camera.name, group: t('common.noun.cameras') });
   }
 
@@ -272,7 +272,12 @@ function zoomOut(): void {
   uiSettings.value.console.zoom--;
 }
 
-const items = ref<CuiSpeedDialItem[]>([
+const canClear = computed(() => {
+  const { kind, id } = sourceParts();
+  return kind === 'camera' ? can('settings:write', id) : can('logs:write');
+});
+
+const items = computed<CuiSpeedDialItem[]>(() => [
   {
     label: t('common.action.download'),
     icon: DownloadIcon,
@@ -301,26 +306,30 @@ const items = ref<CuiSpeedDialItem[]>([
       zoomIn();
     },
   },
-  {
-    label: t('common.action.delete'),
-    icon: TrashIcon,
-    buttonProps: {
-      severity: 'danger',
-    },
-    command: () => {
-      dialog.openTextDialog({
-        data: {
-          title: t('common.message.confirm'),
-          contentText: t('logs.page.clear_confirm'),
-          confirmText: t('common.action.clear'),
-          confirmButtonProps: {
+  ...(canClear.value
+    ? [
+        {
+          label: t('common.action.delete'),
+          icon: TrashIcon,
+          buttonProps: {
             severity: 'danger',
           },
+          command: () => {
+            dialog.openTextDialog({
+              data: {
+                title: t('common.message.confirm'),
+                contentText: t('logs.page.clear_confirm'),
+                confirmText: t('common.action.clear'),
+                confirmButtonProps: {
+                  severity: 'danger',
+                },
+              },
+              onConfirm: clearLog,
+            });
+          },
         },
-        onConfirm: clearLog,
-      });
-    },
-  },
+      ]
+    : []),
 ]);
 
 watch(() => route.query.source, openFromQuery);

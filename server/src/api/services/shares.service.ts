@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { createHash, randomBytes } from 'node:crypto';
 
+import { accessOfShare } from '../../access/grants.js';
 import { inject } from '../../container.js';
 import { CloudResponseError } from '../../remote/api/instance.js';
 import { SHARE_SERVICE_URL } from '../../services/config/constants.js';
@@ -143,7 +144,7 @@ export class SharesService {
 
   public getShare(token: string): DBShare | null {
     const share = this.dbs.sharesDB.get(token);
-    if (!share || share.revoked || new Date(share.expiresAt) < new Date()) return null;
+    if (!share || share.revoked || new Date(share.expiresAt) < new Date() || !accessOfShare(share)) return null;
     return share;
   }
 
@@ -254,7 +255,7 @@ export class SharesService {
     const tasks: Promise<unknown>[] = [];
 
     for (const { key, value } of this.dbs.sharesDB.getRange()) {
-      if (value.revoked || value.expiresAt <= nowIso) ended.add(key);
+      if (value.revoked || value.expiresAt <= nowIso || !accessOfShare(value)) ended.add(key);
     }
 
     if (ended.size) await this.authService.revokeUsers([...ended].map(shareUserId));

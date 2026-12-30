@@ -1,7 +1,10 @@
+import { dissolvesRoom, gainsSensor, movesCamera, visibleFloorPlan } from '../../access/visible.js';
 import { inject, tryInject } from '../../container.js';
+import { emitShown } from '../websocket/audience.js';
 import { CamerasService } from './cameras.service.js';
 import { RoomsService } from './rooms.service.js';
 
+import type { Access } from '../../access/access.js';
 import type { Database } from '../database/index.js';
 import type { DBFloorPlan, DBFloorPlanCamera, DBFloorPlanConnection, DBFloorPlanRoom, DBLevel, DBRoom } from '../database/types.js';
 import type { PutFloorPlanInput } from '../schemas/floorplan.schema.js';
@@ -31,6 +34,26 @@ export class FloorPlanService {
 
   public get(): DBFloorPlan {
     return this.dbs.floorPlanDB.get('floorplan') ?? EMPTY_PLAN;
+  }
+
+  public async rearranges(access: Access, input: PutFloorPlanInput): Promise<boolean> {
+    if (access.full) return true;
+
+    const fallback = await this.roomsService.fallback();
+    const drawn = new Set(input.rooms.map((room) => room.roomId));
+    const removed = this.get().rooms.filter((room) => !drawn.has(room.roomId));
+    if (!removed.every((room) => dissolvesRoom(access, room.roomId, fallback.id))) return false;
+
+    const { camerasDB } = this.dbs;
+    const cameras = input.cameras.filter(({ cameraId, roomId }) => camerasDB.get(cameraId) && camerasDB.get(cameraId)?.roomId !== roomId);
+    if (!cameras.every(({ cameraId, roomId }) => movesCamera(access, cameraId, roomId))) return false;
+
+    const registry = inject('sensorRegistry');
+    return input.sensors.every(({ sensorId, roomId }) => {
+      const record = registry.getRecord(sensorId);
+      if (!record || record.boundCameraId !== undefined || record.roomId === roomId) return true;
+      return access.can('sensors:write') && !gainsSensor(access, record, { roomId });
+    });
   }
 
   public async replace(input: PutFloorPlanInput, expectedVersion?: number): Promise<DBFloorPlan> {
@@ -211,6 +234,7 @@ export class FloorPlanService {
   }
 
   private emit(plan: DBFloorPlan): void {
-    tryInject('socketService')?.io.of('/camera.ui').emit('floorplan-changed', plan);
+    const main = tryInject('socketService')?.io.of('/camera.ui');
+    if (main) emitShown(main, 'floorplan-changed', plan, (current, access) => visibleFloorPlan(access, current));
   }
 }

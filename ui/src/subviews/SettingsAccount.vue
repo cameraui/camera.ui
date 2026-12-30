@@ -209,7 +209,10 @@
                       <div class="flex items-center gap-3" :data-row-id="data.id">
                         <KeyIcon class="cui-session-icon" />
                         <div class="flex flex-col min-w-0">
-                          <span class="text-sm font-semibold text-color truncate">{{ data.name }}</span>
+                          <span class="flex items-center gap-2">
+                            <span class="text-sm font-semibold text-color truncate">{{ data.name }}</span>
+                            <Tag v-if="data.limit" severity="secondary" :value="$t('access.token.limited')" class="text-[10px] shrink-0" />
+                          </span>
                           <span class="text-xs text-muted truncate font-mono">{{ data.token_hint }}</span>
                         </div>
                       </div>
@@ -371,7 +374,7 @@ import { userPasswordSchema } from '@/schemas/users.schema.js';
 
 import type { ChangePasswordProps } from '@/components/CuiDialog/templates/ChangePassword/types.js';
 import type { ChangeUsernameProps } from '@/components/CuiDialog/templates/ChangeUsername/types.js';
-import type { CreateApiTokenProps } from '@/components/CuiDialog/templates/CreateApiToken/types.js';
+import type { CreateApiTokenProps, NewApiToken } from '@/components/CuiDialog/templates/CreateApiToken/types.js';
 import type { SecretCreatedProps } from '@/components/CuiDialog/templates/SecretCreated/types.js';
 import type { TwoFactorBackupCodesProps } from '@/components/CuiDialog/templates/TwoFactorBackupCodes/types.js';
 import type { TwoFactorDisableProps } from '@/components/CuiDialog/templates/TwoFactorDisable/types.js';
@@ -534,10 +537,10 @@ function onCreateApiToken(): void {
         existingNames: (apiTokens.value ?? []).map((token) => token.name),
       },
     },
-    onConfirm: async (name: string | null) => {
-      if (!name) return;
+    onConfirm: async (token: NewApiToken | null) => {
+      if (!token) return;
       try {
-        const created = await createApiToken({ name });
+        const created = await createApiToken(token);
         openApiTokenCreatedDialog(created.token);
       } catch (error: any) {
         toast.add({ severity: 'error', detail: error, life: 3000 });

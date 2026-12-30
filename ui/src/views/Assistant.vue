@@ -97,12 +97,17 @@
           <CuiEmptyState
             v-else-if="state !== 'ready'"
             :title="$t(state === 'disabled' ? 'assistant.welcome.disabled' : 'assistant.welcome.not_configured')"
-            :hint="$t(isAdmin ? 'assistant.welcome.setup_hint' : 'assistant.welcome.setup_user_hint')"
+            :hint="$t(can('assistant_settings:write') ? 'assistant.welcome.setup_hint' : 'assistant.welcome.setup_user_hint')"
           >
             <template #icon>
               <i-mdi:robot-outline />
             </template>
-            <Button v-if="isAdmin" class="cui-button-medium" :label="$t('common.action.open_settings')" @click="$router.push('/settings/assistant')" />
+            <Button
+              v-if="can('assistant_settings:write')"
+              class="cui-button-medium"
+              :label="$t('common.action.open_settings')"
+              @click="$router.push('/settings/assistant')"
+            />
           </CuiEmptyState>
 
           <CuiAssistantConversation
@@ -148,9 +153,6 @@ const { openTextDialog } = useCuiDialog();
 const notificationsSocket = useSocket('/notifications');
 const assistantDrawer = useCuiAssistantDrawer();
 
-const authStore = useAuthStore();
-const { user } = storeToRefs(authStore);
-
 const { data: info, isLoading: infoLoading } = assistantQuery.getAssistantInfoQuery();
 const { data: threads, isLoading: threadsLoading } = assistantQuery.listThreadsQuery();
 const deleteThreadMutation = assistantQuery.deleteThreadMutation();
@@ -168,7 +170,6 @@ const layoutReady = ref(false);
 
 const state = computed(() => info.value?.status.state ?? 'disabled');
 const infoPending = computed(() => !info.value && infoLoading.value);
-const isAdmin = computed(() => user.value?.role === 'admin' || user.value?.role === 'master');
 const approvalTools = computed(() => (info.value?.tools ?? []).filter((tool) => tool.approval));
 
 const sidebarOpen = computed(() => sidebarState.value === 'opened');

@@ -19,9 +19,11 @@ export * from '../../server/src/api/schemas/training.schema.js';
 export * from '../../server/src/api/schemas/users.schema.js';
 export * from '../../server/src/api/schemas/validation.js';
 export * from '../../server/src/api/schemas/workers.schema.js';
+export type { AccessScope, AccessView, GrantedRights, ScopedRights } from '../../server/src/access/access.js';
+export type { AccessGrant, AccessOverrides } from '../../server/src/access/grants.js';
 export type { ScheduledBackupEntry } from '../../server/src/api/services/backupScheduler.service.js';
 export type { TransformedSensor, TransformedSensorDevice } from '../../server/src/api/services/sensors.service.js';
-export type { SettingsUpdate, SettingsView } from '../../server/src/api/services/settings.service.js';
+export type { SettingsUpdate, SettingsSections, SettingsView } from '../../server/src/api/services/settings.service.js';
 export type {
   UpdatesActivityItem,
   UpdatesBlockedReason,

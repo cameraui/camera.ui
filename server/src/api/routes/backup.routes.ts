@@ -1,5 +1,6 @@
 import { BackupController } from '../controllers/backup.controller.js';
-import { onlyAdminCanDoThisAction, onlySessionCanDoThisAction } from '../middlewares/authPermission.middleware.js';
+import { needs } from '../middlewares/access.middleware.js';
+import { onlySessionCanDoThisAction } from '../middlewares/authPermission.middleware.js';
 import { validJWTNeeded } from '../middlewares/authValidation.middleware.js';
 import { RESTORE_UPLOAD_CHUNK_SIZE } from '../../services/config/restore.js';
 import {
@@ -25,7 +26,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/download',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:write')],
     handler: backupController.download.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -37,7 +38,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/jobs',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:write')],
     handler: backupController.startJob.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -49,7 +50,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/jobs',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:read')],
     handler: backupController.getJob.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -60,7 +61,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/key',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction, onlySessionCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:write'), onlySessionCanDoThisAction],
     handler: backupController.getKey.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -71,7 +72,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/key/confirm',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction, onlySessionCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:write'), onlySessionCanDoThisAction],
     handler: backupController.confirmKey.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -82,7 +83,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/download/link',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:write')],
     handler: backupController.downloadLink.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -94,7 +95,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/restore',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction, onlySessionCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:write'), onlySessionCanDoThisAction],
     handler: backupController.restore.bind(backupController),
     config: {
       uploadToDisk: true,
@@ -109,7 +110,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/restore/uploads',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction, onlySessionCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:write'), onlySessionCanDoThisAction],
     handler: backupController.createRestoreUpload.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -121,7 +122,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/restore/uploads/:id',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction, onlySessionCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:write'), onlySessionCanDoThisAction],
     handler: backupController.restoreUploadStatus.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -133,7 +134,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/restore/uploads/:id',
     method: 'PATCH',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction, onlySessionCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:write'), onlySessionCanDoThisAction],
     handler: backupController.appendRestoreUpload.bind(backupController),
     bodyLimit: RESTORE_UPLOAD_CHUNK_SIZE + 1024 * 1024,
     schema: {
@@ -146,7 +147,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/restore/uploads/:id/complete',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction, onlySessionCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:write'), onlySessionCanDoThisAction],
     handler: backupController.completeRestoreUpload.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -159,7 +160,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/restore/uploads/:id',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction, onlySessionCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:write'), onlySessionCanDoThisAction],
     handler: backupController.removeRestoreUpload.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -171,7 +172,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/restore',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:read')],
     handler: backupController.getRestore.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -192,7 +193,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/restore/confirm',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction, onlySessionCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:write'), onlySessionCanDoThisAction],
     handler: backupController.confirmRestore.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -204,7 +205,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/restore',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:write')],
     handler: backupController.cancelRestore.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -215,7 +216,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/restore/undo',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction, onlySessionCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:write'), onlySessionCanDoThisAction],
     handler: backupController.undoRestore.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -226,7 +227,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/restore/plugins/retry',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:write')],
     handler: backupController.retryRestorePlugin.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -238,7 +239,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/restore/plugins/discard',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:write')],
     handler: backupController.discardRestorePlugin.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -250,7 +251,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/restore/move',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction, onlySessionCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:write'), onlySessionCanDoThisAction],
     handler: backupController.startMovePull.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -262,7 +263,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/restore/move',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:read')],
     handler: backupController.movePullStatus.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -273,7 +274,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/restore/move',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:write')],
     handler: backupController.cancelMovePull.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -284,7 +285,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/move',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction, onlySessionCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:write'), onlySessionCanDoThisAction],
     handler: backupController.createMove.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -296,7 +297,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/move',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:read')],
     handler: backupController.moveStatus.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -307,7 +308,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/move',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction, onlySessionCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:write'), onlySessionCanDoThisAction],
     handler: backupController.cancelMove.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -383,7 +384,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/scheduler',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:read')],
     handler: backupController.getScheduler.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -394,7 +395,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/scheduler',
     method: 'PATCH',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:write')],
     handler: backupController.patchScheduler.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -406,7 +407,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.route({
     url: '/scheduler/run',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:write')],
     handler: backupController.runScheduler.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -417,7 +418,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/scheduler/backups/:filename',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:write')],
     handler: backupController.downloadScheduledBackup.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -429,7 +430,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/scheduler/backups/:filename/link',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:write')],
     handler: backupController.scheduledBackupDownloadLink.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -441,7 +442,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/scheduler/backups/:filename/restore',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction, onlySessionCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:write'), onlySessionCanDoThisAction],
     handler: backupController.restoreScheduledBackup.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -454,7 +455,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/scheduler/backups/:filename',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('backup:write')],
     handler: backupController.deleteScheduledBackup.bind(backupController),
     schema: {
       tags: ['Backup'],

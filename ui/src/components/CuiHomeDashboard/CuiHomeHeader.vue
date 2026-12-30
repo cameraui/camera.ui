@@ -42,7 +42,7 @@
           </button>
         </div>
         <button
-          v-if="admin && !kiosk"
+          v-if="can('rooms:write') && !kiosk"
           v-tooltip.bottom="t('cameras.room.create')"
           type="button"
           class="home-header__icon"
@@ -86,8 +86,6 @@ const page = defineModel<string>('page', { required: true });
 const { t } = useI18n();
 const { enabled: kiosk } = useKioskMode();
 const { openCreateRoom } = useCreateRoom();
-
-const admin = hasPermission(undefined, 'admin');
 
 const HOLD_MS = 300;
 const SLOP_PX = 6;

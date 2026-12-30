@@ -10,9 +10,9 @@ export class MqttController {
     this.service = new MqttService();
   }
 
-  public async getMqttInfo(_req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
+  public async getMqttInfo(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      return reply.code(200).send(this.service.info());
+      return reply.code(200).send(this.service.info(req.locals.access));
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
     }
@@ -36,7 +36,7 @@ export class MqttController {
 
   public async patchMqttInfo(req: FastifyRequest<AuthLoginRequest & MqttPatchRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      const info = await this.service.patch(req.body);
+      const info = await this.service.patch(req.body, req.locals.access);
       return reply.code(200).send(info);
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });

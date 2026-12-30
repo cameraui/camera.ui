@@ -2,6 +2,8 @@ import { isLanClientAddress } from '@camera.ui/common/network';
 import jwt from 'jsonwebtoken';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
+import { Access } from '../../access/access.js';
+import { accessOf } from '../../access/grants.js';
 import { inject } from '../../container.js';
 import { DEFAULT_MASTER_PASSWORD } from '../../services/config/constants.js';
 import { addressList, listsAddress } from '../../utils/trusted-addresses.js';
@@ -116,7 +118,7 @@ export function currentPasswordRefusal(req: FastifyRequest<AuthLoginRequest>, cu
 
 export async function isPasswordAndUserMatch(req: FastifyRequest<AuthNewLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
   const configService = inject('configService');
-  req.locals = {};
+  req.locals = { access: Access.NONE };
 
   const user = verifyLogin(req.body.username, req.body.password, req.ip);
 
@@ -167,7 +169,7 @@ export async function validJWTNeeded(req: FastifyRequest<AuthLoginRequest>, repl
   const authService = new AuthService();
   const userService = new UsersService();
 
-  req.locals = {};
+  req.locals = { access: Access.NONE };
 
   const authHeader = req.headers.authorization ?? (req.query.token ? `Bearer ${req.query.token}` : undefined);
   if (!authHeader) {
@@ -193,7 +195,7 @@ export async function validJWTNeeded(req: FastifyRequest<AuthLoginRequest>, repl
       return reply.code(403).send({ statusCode: 403, message: 'User is not in database' });
     }
 
-    req.locals = { user, authKind: 'oauth' };
+    req.locals = { user, authKind: 'oauth', access: accessOf(user) };
     return {} as FastifyReply;
   }
 
@@ -208,7 +210,7 @@ export async function validJWTNeeded(req: FastifyRequest<AuthLoginRequest>, repl
       return reply.code(403).send({ statusCode: 403, message: 'User is not in database' });
     }
 
-    req.locals = { user, authKind: 'api', token: dbToken };
+    req.locals = { user, authKind: 'api', token: dbToken, access: accessOf(user, dbToken) };
     authService.bumpLastSeen(dbToken.id, req.ip);
 
     return {} as FastifyReply;
@@ -222,7 +224,7 @@ export async function validJWTNeeded(req: FastifyRequest<AuthLoginRequest>, repl
       return unauthorized(req, reply, 'Token revoked');
     }
 
-    req.locals = { user, authKind: 'push', token: dbToken };
+    req.locals = { user, authKind: 'push', token: dbToken, access: accessOf(user, dbToken) };
     return {} as FastifyReply;
   }
 
@@ -244,7 +246,7 @@ export async function validJWTNeeded(req: FastifyRequest<AuthLoginRequest>, repl
     return reply.code(403).send({ statusCode: 403, message: 'User is not in database' });
   }
 
-  req.locals = { user, jwt: decoded, authKind: 'session', token: dbToken };
+  req.locals = { user, jwt: decoded, authKind: 'session', token: dbToken, access: accessOf(user, dbToken) };
 
   if (mustSetPassword(user, dbToken)) {
     const routeUrl = req.routeOptions?.url;

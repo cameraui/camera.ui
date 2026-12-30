@@ -10,6 +10,9 @@ import { resolveProxyAuth } from '../../services/config/proxy-auth.js';
 import { RUNTIME_STATUS } from '../../services/config/types.js';
 import { onvifExportPort } from '../../utils/camera.js';
 
+import type { AccessRight } from '@camera.ui/sdk';
+import type { AccessArea } from '@camera.ui/sdk/internal';
+import type { Access } from '../../access/access.js';
 import type { ProxyAuthSettings } from '../../services/config/proxy-auth.js';
 import type { Go2RtcConfig, IConfig, LoggingLevel, LogLevel } from '../../services/config/types.js';
 import type { DeepPartial } from '../../types.js';
@@ -27,7 +30,7 @@ interface Listener {
   protocols: Protocol[];
 }
 
-export interface SettingsView {
+export interface SettingsSections {
   server: { port: number; insecurePort: number | null; host: string; mdns: boolean };
   logging: { level: LoggingLevel; streamingLevel: LogLevel };
   proxy: {
@@ -44,6 +47,10 @@ export interface SettingsView {
     webrtc: { port: number | null; candidates: string[] };
     srtpPort: number | null;
   };
+}
+
+// only the sections the user may see
+export interface SettingsView extends Partial<SettingsSections> {
   locked: Record<string, string>;
   restartPending: boolean;
 }
@@ -51,6 +58,9 @@ export interface SettingsView {
 export interface SettingsUpdate extends SettingsView {
   streamingRestarted: boolean;
 }
+
+// a section belongs to the page it is edited on
+const SECTION_AREAS = { server: 'system', logging: 'system', proxy: 'remote', streaming: 'streaming' } as const satisfies Record<keyof SettingsSections, AccessArea>;
 
 const LOCKABLE: Record<string, string> = {
   port: 'server.port',
@@ -92,7 +102,38 @@ export class SettingsError extends Error {
 export class SettingsService {
   private configService = inject('configService');
 
-  public read(): SettingsView {
+  public read(access: Access): SettingsView {
+    const sections = this.sections();
+    // whoever only looks gets no passwords
+    if (!access.can('streaming:write')) {
+      sections.streaming.rtsp.password = '';
+      sections.streaming.api.password = '';
+    }
+
+    const seen = Object.entries(sections).filter(([section]) => access.can(`${SECTION_AREAS[section as keyof SettingsSections]}:read`));
+    const locked = Object.entries(this.locked()).filter(([path]) => seen.some(([section]) => path.startsWith(`${section}.`)));
+    return { ...Object.fromEntries(seen), locked: Object.fromEntries(locked), restartPending: inject('server').restartPending };
+  }
+
+  public missingRight(access: Access, patch: SettingsPatchInput): AccessRight | undefined {
+    return Object.keys(patch)
+      .map((section) => `${SECTION_AREAS[section as keyof SettingsSections]}:write` as const)
+      .find((right) => !access.can(right));
+  }
+
+  public update(patch: SettingsPatchInput, access: Access): Promise<SettingsUpdate> {
+    return queue(() => this.apply(patch, access));
+  }
+
+  public saveGo2Rtc(patch: DeepPartial<Go2RtcConfig>): Promise<boolean> {
+    return queue(() => {
+      const previous = structuredClone(this.configService.go2rtcConfig);
+      this.configService.patchGo2RtcConfig(patch);
+      return this.applyStreaming(previous);
+    });
+  }
+
+  private sections(): SettingsSections {
     const { config, go2rtcConfig: go2rtc, proxyAuth } = this.configService;
 
     return {
@@ -124,24 +165,10 @@ export class SettingsService {
         webrtc: { port: portOf(go2rtc.webrtc.listen), candidates: go2rtc.webrtc.candidates ?? [] },
         srtpPort: portOf(go2rtc.srtp.listen),
       },
-      locked: this.locked(),
-      restartPending: inject('server').restartPending,
     };
   }
 
-  public update(patch: SettingsPatchInput): Promise<SettingsUpdate> {
-    return queue(() => this.apply(patch));
-  }
-
-  public saveGo2Rtc(patch: DeepPartial<Go2RtcConfig>): Promise<boolean> {
-    return queue(() => {
-      const previous = structuredClone(this.configService.go2rtcConfig);
-      this.configService.patchGo2RtcConfig(patch);
-      return this.applyStreaming(previous);
-    });
-  }
-
-  private async apply(patch: SettingsPatchInput): Promise<SettingsUpdate> {
+  private async apply(patch: SettingsPatchInput, access: Access): Promise<SettingsUpdate> {
     this.rejectLocked(patch);
 
     const config = structuredClone(this.configService.config);
@@ -176,7 +203,7 @@ export class SettingsService {
     const streamingRestarted = await this.applyStreaming(previous.go2rtc);
     await this.applyLive(previous.config, previous.proxyAuth);
 
-    return { ...this.read(), streamingRestarted };
+    return { ...this.read(access), streamingRestarted };
   }
 
   private async applyStreaming(previous: Go2RtcConfig): Promise<boolean> {

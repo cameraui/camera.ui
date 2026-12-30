@@ -6,10 +6,10 @@
           <i-mdi:arrow-left />
         </template>
       </Button>
-      <component :is="tiles.large" :sensor size="large" :disabled class="sensor-tile__in-place" />
+      <component :is="tiles.large" :sensor size="large" :disabled="locked" class="sensor-tile__in-place" />
       <slot />
     </div>
-    <component :is="tiles[size]" v-else :sensor :size :disabled @expand="expand">
+    <component :is="tiles[size]" v-else :sensor :size :disabled="locked" @expand="expand">
       <template v-if="$slots.corner" #corner>
         <slot name="corner" />
       </template>
@@ -42,6 +42,7 @@ const { t } = useI18n();
 const sheetRef = useTemplateRef<InstanceType<typeof CuiSensorTileSheet>>('sheetRef');
 
 const tiles = computed(() => SENSOR_TILES[props.sensor.type]);
+const locked = computed(() => props.disabled || !canControl(props.sensor));
 
 function expand(event: Event, target?: EventTarget | null) {
   if (props.expandInPlace) expanded.value = true;

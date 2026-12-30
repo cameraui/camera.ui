@@ -7,6 +7,7 @@ import type { SensorShortcutType } from '../database/types.js';
 
 import { uploadSchema } from '../utils/upload.js';
 import { isManagedDevice } from '../utils/managed-device.js';
+import { accessGrantSchema, MAX_GRANTS } from './access.schema.js';
 import { activityModeSchema, pointsSchema } from './cameras.schema.js';
 import { setupPluginNamesSchema } from './plugins.schema.js';
 import { validationError } from './validation.js';
@@ -379,6 +380,7 @@ export const createUserSchema = zod
     password: passwordSchema.optional(),
     passwordConfirm: zod.string().trim().optional(),
     role: zod.union([zod.literal('admin'), zod.literal('user')]),
+    access: accessGrantSchema.array().max(MAX_GRANTS).optional(),
     firstLogin: zod.boolean().default(true),
     preferences: userPreferences.default({
       language: 'auto',
@@ -421,6 +423,7 @@ export const patchUserSchema = zod
     passwordConfirm: zod.string().trim().optional(),
     currentPassword: zod.string().optional(),
     role: zod.union([zod.literal('admin'), zod.literal('user')]).optional(),
+    access: accessGrantSchema.array().max(MAX_GRANTS).optional(),
     upload: zod.optional(uploadSchema(MAX_IMAGE_FILE_SIZE, ACCEPTED_IMAGE_TYPES, 'Max file size is 5MB.', '.jpg, .jpeg, .png files are accepted.')),
     firstLogin: zod.boolean().optional(),
     setupPlugins: setupPluginNamesSchema.optional(),

@@ -44,25 +44,28 @@ export function useEventMenu() {
 
   function eventMenuItems(entry: EventMenuEntry): MenuItem[] {
     const { event, camera, face, onSelect } = entry;
-    const admin = hasPermission(undefined, 'admin');
+    const { cameraId } = event;
+    const deletable = can('delete:write', cameraId);
     const available = eventStore.isAvailable.value;
     const loading = isBusy(event.id);
     const items: MenuItem[] = [];
 
-    if (admin && face) {
+    if (face && can('events:write', cameraId) && can('faces:read')) {
       items.push({ key: 'reassign', label: t('recordings.face.correct'), icon: FaceEditIcon, loading, onClick: () => correctFace(entry, face) });
     }
-    if (admin && camera) {
+    if (camera && can('analysis:read', cameraId)) {
       const startAt = entry.segIndex === undefined ? undefined : event.segments?.[entry.segIndex]?.firstSeen;
       items.push({ key: 'trace', label: t('event_trace.view.open'), icon: TraceIcon, onClick: () => openEventTrace(event, camera, startAt) });
     }
-    items.push({ key: 'ask', label: t('assistant.chat.ask'), icon: AssistantIcon, onClick: () => ask(event, camera) });
+    if (can('assistant:write')) {
+      items.push({ key: 'ask', label: t('assistant.chat.ask'), icon: AssistantIcon, onClick: () => ask(event, camera) });
+    }
 
     const downloadable = available && Boolean(event.endTime) && event.hasRecording !== false;
-    if (downloadable) {
+    if (downloadable && can('export:write', cameraId)) {
       items.push({ key: 'download', label: t('recordings.page.download'), icon: DownloadIcon, loading, onClick: () => downloadEvent(event) });
     }
-    if (!admin || event.state !== 'ended') return items;
+    if (!deletable || event.state !== 'ended') return items;
 
     if (onSelect) {
       items.push({ key: 'select', label: t('common.action.select'), icon: CheckCircleIcon, onClick: onSelect });

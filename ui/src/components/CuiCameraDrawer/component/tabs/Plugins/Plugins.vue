@@ -207,7 +207,7 @@
 
           <SectionLabel :label="$t('cameras.plugin.object_assist')" :loading="objectAssistSensorConfigLoading" />
 
-          <CuiChipGroup v-model="selectedObjectAssistPlugin" :disabled="isExtensionsLoading" class="min-h-[30px]">
+          <CuiChipGroup v-model="selectedObjectAssistPlugin" :disabled="!editable || isExtensionsLoading" class="min-h-[30px]">
             <CuiChip
               v-for="extension in objectAssistPlugins"
               :key="extension.pluginName"
@@ -288,7 +288,7 @@
 </template>
 
 <script setup lang="ts">
-import { useCameraStorage, useSensors, useSensorStorage } from '@camera.ui/browser';
+import { useSensors } from '@camera.ui/browser';
 import { canCreateCameras, isHub, PluginInterface, SensorType } from '@camera.ui/sdk';
 import {
   chosenSensorId,
@@ -340,6 +340,7 @@ const toast = useCuiToast();
 const dialog = useCuiDialog();
 const { showSubmitResponse } = useSubmitResponse();
 const { t } = useI18n();
+const editable = useEditable();
 const { statusWithPlacement } = usePlacementLabel();
 const { camera, cameraDevice, loading } = toRefs(props);
 
@@ -447,19 +448,23 @@ const originSettingsPlugin = computed(() => {
   return (cameraExtensions.value ?? []).some((p) => p.pluginName === name) ? name : '';
 });
 
-const originStorage = useCameraStorage(cameraDevice, originSettingsPlugin);
+const originStorage = useCameraSettings(cameraDevice, originSettingsPlugin);
 const originConfigLoading = originStorage.isLoading;
 
 const originSettings = computed(() => (originSettingsPlugin.value && originConfigFor.value === originSettingsPlugin.value ? originStorage.config.value : undefined));
 
 const selectedSensorPluginId = computed(() => (selectedSensor.value && selectedSensor.value.pluginId !== VIRTUAL_SENSOR_OWNER_ID ? selectedSensor.value.pluginId : ''));
 
-const sensorStorage = useSensorStorage(selectedSensorId, selectedSensorPluginId);
+const sensorStorage = useSensorSettings(
+  cameraDevice,
+  selectedSensorId,
+  computed(() => ({ id: selectedSensorPluginId.value, name: pluginNameOf(selectedSensorPluginId.value) })),
+);
 const sensorConfigLoading = sensorStorage.isLoading;
 
 const sensorSettings = computed(() => (selectedSensorPluginId.value && sensorConfigFor.value === selectedSensorId.value ? sensorStorage.config.value : undefined));
 
-const extensionStorage = useCameraStorage(cameraDevice, selectedPlugin);
+const extensionStorage = useCameraSettings(cameraDevice, selectedPlugin);
 const extensionConfig = extensionStorage.config;
 const extensionConfigLoading = extensionStorage.isLoading;
 
@@ -549,7 +554,11 @@ const objectAssistSensor = computed<ReactiveSensor | undefined>(() => {
 const objectAssistSensorId = computed(() => objectAssistSensor.value?.id ?? '');
 const objectAssistSensorPluginId = computed(() => objectAssistSensor.value?.pluginId ?? '');
 
-const objectAssistSensorStorage = useSensorStorage(objectAssistSensorId, objectAssistSensorPluginId);
+const objectAssistSensorStorage = useSensorSettings(
+  cameraDevice,
+  objectAssistSensorId,
+  computed(() => ({ id: objectAssistSensorPluginId.value, name: pluginNameOf(objectAssistSensorPluginId.value) })),
+);
 const objectAssistSensorConfig = objectAssistSensorStorage.config;
 const objectAssistSensorConfigLoading = objectAssistSensorStorage.isLoading;
 
@@ -710,7 +719,7 @@ async function onSensorChip(value: string | number | object | undefined): Promis
   }
   // the group reports a click on the selected chip as undefined, that click checks or unchecks it
   const sensor = selectedSensor.value;
-  if (!sensor || loading.value || sensorUsePending.value) return;
+  if (!editable.value || !sensor || loading.value || sensorUsePending.value) return;
   try {
     await setSensorUse({ cameraname: camera.value.name, sensorId: sensor.id, inUse: !isInUse(sensor) });
   } catch (error) {

@@ -24,7 +24,7 @@ export function newestFirst(a: UngroupedItem, b: UngroupedItem): number {
 }
 
 export function selectableEvents(events: RecordedEvent[]): SelectableCard[] {
-  const ids = new Set(events.filter((event) => event.state === 'ended').map((event) => event.id));
+  const ids = new Set(events.filter((event) => event.state === 'ended' && can('delete:write', event.cameraId)).map((event) => event.id));
   return [...ids].map((id) => ({ key: id, eventIds: [id] }));
 }
 

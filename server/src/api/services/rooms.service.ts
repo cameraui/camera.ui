@@ -1,6 +1,10 @@
 import { randomUUID } from 'node:crypto';
 
+import { accessChanged } from '../../access/effective.js';
+import { forgetInScopes } from '../../access/scopes.js';
+import { visibleRooms } from '../../access/visible.js';
 import { inject, tryInject } from '../../container.js';
+import { emitShown } from '../websocket/audience.js';
 
 import type { Database } from '../database/index.js';
 import type { DBLevel, DBRoom, DBRoomCatalog } from '../database/types.js';
@@ -30,6 +34,10 @@ export class RoomsService {
   public byName(name: string): DBRoom | undefined {
     const wanted = name.trim().toLowerCase();
     return this.get().rooms.find((room) => room.name.toLowerCase() === wanted);
+  }
+
+  public find({ room, roomId }: { room?: string; roomId?: string | null }): DBRoom | undefined {
+    return this.byId(roomId) ?? (room ? this.byName(room) : undefined);
   }
 
   public labels(): Map<string, string> {
@@ -115,7 +123,9 @@ export class RoomsService {
   }
 
   private async write(mutate: (catalog: DBRoomCatalog) => void): Promise<DBRoomCatalog> {
+    let before: DBRoom[] = [];
     const catalog = await this.dbs.commit(this.dbs.roomsDB, 'rooms', (current) => {
+      before = [...(current?.rooms ?? [])];
       const next = current ?? { ...EMPTY_CATALOG, levels: [], rooms: [] };
 
       mutate(next);
@@ -127,7 +137,17 @@ export class RoomsService {
 
     if (!catalog) return this.get();
 
-    tryInject('socketService')?.io.of('/camera.ui').emit('rooms-changed', catalog);
+    const gone = before.filter(({ id }) => !catalog.rooms.some((room) => room.id === id));
+    if (gone.length) {
+      await forgetInScopes(
+        'rooms',
+        gone.map(({ id }) => id),
+      );
+      accessChanged();
+    }
+
+    const main = tryInject('socketService')?.io.of('/camera.ui');
+    if (main) emitShown(main, 'rooms-changed', catalog, (rooms, access) => visibleRooms(access, rooms));
 
     return catalog;
   }

@@ -31,6 +31,7 @@ from plugins.runtime.python.typings import PluginInfo
 
 if TYPE_CHECKING:
     from _camera_ui_tools.camera_ui_sdk import PluginCallOptions
+    from plugins.runtime.python.access_gate import GrantedRights
 
 
 def _proxy_call_options(options: PluginCallOptions | None) -> dict[str, Any]:
@@ -140,6 +141,10 @@ class CoreManagerProxy(CoreManager):
 
     async def getInstanceId(self) -> str:
         return await self.__core_manager_proxy.getInstanceId()
+
+    async def get_caller_access(self, user_id: str, access: str) -> GrantedRights | None:
+        answer = await self.__core_manager_proxy.getCallerAccess(user_id, access)
+        return answer["rights"] if answer else None
 
     async def getLanguage(self) -> str:
         return await self.__core_manager_proxy.getLanguage()

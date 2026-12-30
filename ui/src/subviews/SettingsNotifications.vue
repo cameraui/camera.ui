@@ -164,7 +164,7 @@
         </Card>
       </div>
 
-      <div v-if="showRest && isAdmin">
+      <div v-if="showRest && can('system_notifications:read')">
         <span class="card-title">{{ $t('notification_settings.system.title') }}</span>
         <Card class="cui-card">
           <template #content>
@@ -495,7 +495,6 @@ const toast = useCuiToast();
 const route = useRoute();
 const instanceStore = useInstanceStore();
 const { uiSettings } = storeToRefs(useUiStore());
-const isAdmin = hasPermission(undefined, 'admin');
 const isDirectServer = getDirectServer() !== null;
 const { registerForPush, forgetIfThisDevice, getSyncState, restoreMarker } = usePushRegistration();
 const { isElectronApp, electron } = useElectron();

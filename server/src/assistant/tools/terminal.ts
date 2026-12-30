@@ -25,7 +25,7 @@ const runCommand = toolDefinition({
     'No interactive programs. The user confirms the exact command.',
   needsApproval: true,
   inputSchema: approvalSchema(runCommandInput),
-  metadata: { adminOnly: true, group: 'terminal', chatOnly: true } satisfies CoreToolMetadata,
+  metadata: { right: 'terminal:write', group: 'terminal', chatOnly: true } satisfies CoreToolMetadata,
 }).server<ToolContext['context']>(async (args) => {
   const parsed = runCommandInput.safeParse(args);
   if (!parsed.success) return toolError(`Invalid arguments: ${parsed.error.issues.map((i) => i.message).join(', ')}`);

@@ -1,5 +1,5 @@
 <template>
-  <div v-if="install.status === 'failed'" class="flex items-center gap-1">
+  <div v-if="install.status === 'failed' && can('plugins:write')" class="flex items-center gap-1">
     <Button
       v-tooltip.top="{ value: $t('common.action.retry') }"
       severity="secondary"

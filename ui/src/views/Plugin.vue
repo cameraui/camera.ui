@@ -88,7 +88,10 @@
                   <TabPanel v-for="(segment, i) in segments" :key="i" v-slot="slotProps" :value="segment.name" as-child>
                     <div v-if="(slotProps as any).active" :class="(slotProps as any).class" v-bind="(slotProps as any).a11yAttrs">
                       <div v-if="segment.name === 'settings'" class="w-full h-full">
-                        <div v-if="isNvr" class="flex flex-col items-center justify-center w-full h-full text-muted text-sm gap-3 text-center">
+                        <div
+                          v-if="isNvr && can('recording_settings:read')"
+                          class="flex flex-col items-center justify-center w-full h-full text-muted text-sm gap-3 text-center"
+                        >
                           <span>{{ $t('plugins.page.nvr_settings_hint') }}</span>
                           <Button class="cui-button-medium whitespace-nowrap" :label="$t('plugins.page.nvr_settings_open')" @click="$router.push('/settings/recordings')">
                             <template #icon>
@@ -97,15 +100,16 @@
                           </Button>
                         </div>
 
-                        <CuiSchema
-                          v-else-if="pluginConfig?.schema?.length"
-                          :schema-form="{ schema: pluginConfig.schema, config: pluginConfig.config }"
-                          :loading="storage.isLoading.value"
-                          save-button-color="success"
-                          @on-action="onAction"
-                          @on-submit="onSubmit"
-                          @on-form-submit="onFormSubmit"
-                        />
+                        <CuiEditGate v-else-if="!isNvr && pluginConfig?.schema?.length" :editable="edits">
+                          <CuiSchema
+                            :schema-form="{ schema: pluginConfig.schema, config: pluginConfig.config }"
+                            :loading="storage.isLoading.value"
+                            save-button-color="success"
+                            @on-action="onAction"
+                            @on-submit="onSubmit"
+                            @on-form-submit="onFormSubmit"
+                          />
+                        </CuiEditGate>
 
                         <div v-else class="flex items-center justify-center w-full h-full text-muted text-sm">
                           <span>{{ $t('plugins.page.no_settings') }}</span>
@@ -135,14 +139,14 @@
                             :disabled="addPluginPending || removePluginPending || storage.isLoading.value"
                             :active="enabledCameras.includes(camera.name)"
                             class="h-14"
-                            @click="drawer.open({ cameraName: camera.name })"
+                            @click="openCamera(camera)"
                           >
                             <span>{{ camera.name }}</span>
 
                             <template v-if="!plugin || !isCameraCreatedByPlugin(camera, plugin.pluginName)" #append>
                               <ToggleSwitch
                                 :model-value="enabledCameras.includes(camera.name)"
-                                :disabled="addPluginPending || removePluginPending || storage.isLoading.value"
+                                :disabled="addPluginPending || removePluginPending || storage.isLoading.value || !can('settings:write', camera.id)"
                                 @update:model-value="() => toggleCamera(camera)"
                               />
                             </template>
@@ -178,7 +182,6 @@
 </template>
 
 <script setup lang="ts">
-import { usePluginStorage } from '@camera.ui/browser';
 import { isEqual } from '@camera.ui/common/utils';
 import { hasInterface, PluginInterface, PluginRole } from '@camera.ui/sdk';
 import { generateStorableConfig, PLUGIN_STATUS } from '@shared/types';
@@ -199,6 +202,7 @@ import PlateIcon from '~icons/solar/plate-bold';
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { PluginsQuery } from '@/api/routes/plugins.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
+import { cameraPath } from '@/common/entryMenu.js';
 
 import type { PluginSchemaProps } from '@/components/CuiDialog/templates/PluginSchema/types.js';
 import type { PluginConfig } from '@camera.ui/sdk';
@@ -219,6 +223,7 @@ const pluginsQuery = new PluginsQuery();
 const log = useLogger();
 const drawer = useCuiCameraDrawer();
 const route = useRoute();
+const router = useRouter();
 const toast = useCuiToast();
 const dialog = useCuiDialog();
 const { showSubmitResponse } = useSubmitResponse();
@@ -228,6 +233,7 @@ const { t } = useI18n();
 const pluginScope = ref(route.params.scope as string);
 const pluginName = ref(route.params.pluginname as string);
 
+const edits = computed(() => can('plugins:write'));
 const resolvedPluginName = computed(() => {
   if (pluginScope.value) {
     return `${pluginScope.value}/${pluginName.value}`;
@@ -245,7 +251,7 @@ const { data: readme, isBusy: readmeLoading } = pluginsQuery.getPluginReadmeQuer
 const { data: changelog, isBusy: changelogLoading } = pluginsQuery.getPluginChangelogQuery(resolvedPluginName);
 const { data: contract } = pluginsQuery.getPluginContractQuery(resolvedPluginName);
 
-const storage = usePluginStorage(resolvedPluginName);
+const storage = usePluginSettings(resolvedPluginName);
 const pluginConfig = storage.config;
 const pluginConfigLoading = storage.isLoading;
 
@@ -331,6 +337,11 @@ async function saveConfig(configData: PluginConfig): Promise<void> {
   if (isEqual(newConfig, generateStorableConfig(schema, pluginConfig.value?.config ?? {}))) return;
 
   await storage.setConfig(newConfig);
+}
+
+function openCamera({ id, name }: PluginContractCamera) {
+  if (canOpenSettings(id)) drawer.open({ cameraName: name });
+  else router.push(cameraPath(name));
 }
 
 async function toggleCamera(camera: PluginContractCamera) {
@@ -426,7 +437,7 @@ watch(
 );
 
 watch(
-  [contract, pluginConfig, pluginContract, showSettingsTab, isPluginRunning, assignable],
+  [contract, pluginConfig, pluginContract, showSettingsTab, isPluginRunning, assignable, edits],
   () => {
     const newSegments: SegmentItem[] = [];
 
@@ -436,57 +447,60 @@ watch(
       newSegments.push({ name: 'settings', icon: SettingsIcon, isInterface: false, tooltip: t('plugins.page.settings') });
     }
 
-    if (isPluginRunning.value && pluginContract.value && hasInterface(pluginContract.value, PluginInterface.MotionDetection)) {
+    // whoever only looks tests nothing
+    const testable = isPluginRunning.value && edits.value ? pluginContract.value : undefined;
+
+    if (testable && hasInterface(testable, PluginInterface.MotionDetection)) {
       interfaceExist = true;
       newSegments.push({ name: 'motion_detection', icon: MotionIcon, isInterface: true, tooltip: t('detection.tab.motion_detection') });
     }
 
-    if (isPluginRunning.value && pluginContract.value && hasInterface(pluginContract.value, PluginInterface.ObjectDetection)) {
+    if (testable && hasInterface(testable, PluginInterface.ObjectDetection)) {
       interfaceExist = true;
       newSegments.push({ name: 'object_detection', icon: ObjectIcon, isInterface: true, tooltip: t('detection.tab.object_detection') });
     }
 
-    if (isPluginRunning.value && pluginContract.value && hasInterface(pluginContract.value, PluginInterface.Segmentation)) {
+    if (testable && hasInterface(testable, PluginInterface.Segmentation)) {
       interfaceExist = true;
       newSegments.push({ name: 'segmentation', icon: SegmentationIcon, isInterface: true, tooltip: t('detection.tab.segmentation') });
     }
 
-    if (isPluginRunning.value && pluginContract.value && hasInterface(pluginContract.value, PluginInterface.AudioDetection)) {
+    if (testable && hasInterface(testable, PluginInterface.AudioDetection)) {
       interfaceExist = true;
       newSegments.push({ name: 'audio_detection', icon: AudioIcon, isInterface: true, tooltip: t('detection.tab.audio_detection') });
     }
 
-    if (isPluginRunning.value && pluginContract.value && hasInterface(pluginContract.value, PluginInterface.FaceDetection)) {
+    if (testable && hasInterface(testable, PluginInterface.FaceDetection)) {
       interfaceExist = true;
       newSegments.push({ name: 'face_detection', icon: FaceIcon, isInterface: true, tooltip: t('detection.tab.face_detection') });
     }
 
-    if (isPluginRunning.value && pluginContract.value && hasInterface(pluginContract.value, PluginInterface.FaceEmbedding)) {
+    if (testable && hasInterface(testable, PluginInterface.FaceEmbedding)) {
       interfaceExist = true;
       newSegments.push({ name: 'face_recognition', icon: FaceRecognitionIcon, isInterface: true, tooltip: t('detection.tab.face_recognition') });
     }
 
-    if (isPluginRunning.value && pluginContract.value && hasInterface(pluginContract.value, PluginInterface.PersonEmbedding)) {
+    if (testable && hasInterface(testable, PluginInterface.PersonEmbedding)) {
       interfaceExist = true;
       newSegments.push({ name: 'person_embedding', icon: PersonEmbeddingIcon, isInterface: true, tooltip: t('detection.tab.person_embedding') });
     }
 
-    if (isPluginRunning.value && pluginContract.value && hasInterface(pluginContract.value, PluginInterface.LicensePlateDetection)) {
+    if (testable && hasInterface(testable, PluginInterface.LicensePlateDetection)) {
       interfaceExist = true;
       newSegments.push({ name: 'license_plate_detection', icon: PlateIcon, isInterface: true, tooltip: t('detection.tab.license_plate_detection') });
     }
 
-    if (isPluginRunning.value && pluginContract.value && hasInterface(pluginContract.value, PluginInterface.ClassifierDetection)) {
+    if (testable && hasInterface(testable, PluginInterface.ClassifierDetection)) {
       interfaceExist = true;
       newSegments.push({ name: 'classifier_detection', icon: ClassifyIcon, isInterface: true, tooltip: t('detection.tab.classifier_detection') });
     }
 
-    if (isPluginRunning.value && pluginContract.value && hasInterface(pluginContract.value, PluginInterface.ClipDetection)) {
+    if (testable && hasInterface(testable, PluginInterface.ClipDetection)) {
       interfaceExist = true;
       newSegments.push({ name: 'clip_detection', icon: TextAaIcon, isInterface: true, tooltip: t('detection.tab.clip_detection') });
     }
 
-    if (isPluginRunning.value && pluginContract.value && hasInterface(pluginContract.value, PluginInterface.Notifier)) {
+    if (testable && hasInterface(testable, PluginInterface.Notifier)) {
       interfaceExist = true;
       newSegments.push({ name: 'notification', icon: BellIcon, isInterface: true, tooltip: t('common.noun.notifications') });
     }

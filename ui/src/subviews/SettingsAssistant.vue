@@ -402,7 +402,7 @@
         </Card>
       </div>
 
-      <div>
+      <div v-if="can('assistant:write')" data-cui-usable>
         <span class="card-title">{{ $t('assistant_settings.schedule.title') }}</span>
         <Card class="cui-card">
           <template #content>
@@ -519,7 +519,7 @@
         </Card>
       </div>
 
-      <div v-if="textAlerts">
+      <div v-if="textAlerts" data-cui-usable>
         <span class="card-title">{{ $t('assistant_settings.alert.title') }}</span>
         <Card class="cui-card">
           <template #content>
@@ -543,7 +543,7 @@
                     <div class="basis-full text-muted line-clamp-2">{{ alert.text }}</div>
                     <div v-if="!alert.enabled" class="basis-full text-xs text-muted">{{ $t('assistant_settings.alert.paused') }}</div>
                   </div>
-                  <CuiEntryMore @click="rowMenu.openFrom" />
+                  <CuiEntryMore v-if="can('alerts:write')" @click="rowMenu.openFrom" />
                 </div>
               </div>
 
@@ -676,6 +676,7 @@
                             <span class="font-medium text-color">{{ toolDisplayName(tool.name) }}</span>
                             <Tag v-if="toolAsks(tool)" severity="warn" :value="$t('assistant_settings.tool.asks_first')" class="text-[10px]" />
                             <Tag v-if="tool.adminOnly" severity="info" :value="$t('assistant_settings.tool.admin_only')" class="text-[10px]" />
+                            <Tag v-for="area in areasOf(tool)" :key="area" severity="secondary" :value="$t(`access.area.${area}`)" class="text-[10px]" />
                           </div>
                           <div class="text-muted">{{ toolDescription(tool.description) }}</div>
                         </div>
@@ -732,6 +733,7 @@ import type { AssistantModelFormProps } from '@/components/CuiDialog/templates/A
 import type { AssistantScheduleModelProps } from '@/components/CuiDialog/templates/AssistantScheduleModel/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { TextAlert } from '@camera.ui/nvr';
+import type { AccessArea } from '@camera.ui/sdk/internal';
 import type {
   AssistantInfo,
   AssistantMaskedSettings,
@@ -1126,6 +1128,10 @@ async function setModelEnabled(entry: AssistantModelView, enabled: boolean): Pro
   await saveModels(models.value.map((model) => (model._id === entry._id ? { ...modelInput(model), enabled } : modelInput(model))));
 }
 
+function areasOf({ rights = [] }: AssistantToolInfo): AccessArea[] {
+  return [...new Set(rights.map((right) => right.split(':')[0] as AccessArea))];
+}
+
 function rowMenuItems(row: HTMLElement): MenuItem[] {
   const { modelId, scheduleId, alertId } = row.dataset;
   const model = models.value.find((entry) => entry._id === modelId);
@@ -1184,6 +1190,7 @@ function textAlertCameras(alert: TextAlert): string {
 }
 
 function textAlertMenuItems(alert: TextAlert): MenuItem[] {
+  if (!can('alerts:write')) return [];
   return [
     alert.enabled
       ? { label: t('common.action.pause'), icon: PauseIcon, onClick: () => changeTextAlert(() => setTextAlertEnabled(alert.id, false)) }

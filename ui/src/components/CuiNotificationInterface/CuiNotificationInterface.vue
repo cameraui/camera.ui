@@ -160,7 +160,7 @@ async function loadDevices(): Promise<void> {
 
   devicesLoading.value = true;
   try {
-    const ownerFilter = hasPermission(undefined, 'admin') ? [] : [user.value._id];
+    const ownerFilter = hasFullAccess() ? [] : [user.value._id];
     devices.value = (await pluginProxy.value.getDevices?.(ownerFilter)) ?? [];
   } catch (error) {
     log.error('Failed to load notifier devices:', error);

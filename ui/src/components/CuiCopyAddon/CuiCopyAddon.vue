@@ -1,5 +1,5 @@
 <template>
-  <InputGroupAddon>
+  <InputGroupAddon data-cui-usable>
     <CuiActionButton
       :action-text="$t('common.message.copied')"
       :icon="CopyIcon"

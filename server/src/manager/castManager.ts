@@ -1,3 +1,4 @@
+import { accessOf } from '../access/grants.js';
 import { UsersService } from '../api/services/users.service.js';
 import { inject, tryInject } from '../container.js';
 
@@ -97,8 +98,7 @@ export class CastManager {
     const socketService = tryInject('socketService');
     if (!socketService) return;
     for (const user of this.usersService.list()) {
-      if (user.role !== 'admin' && user.role !== 'master') continue;
-      socketService.io.of('/notifications').to(`user:${user._id}`).emit('castTargets', payload);
+      if (accessOf(user).can('cast:write')) socketService.io.of('/notifications').to(`user:${user._id}`).emit('castTargets', payload);
     }
   }
 }

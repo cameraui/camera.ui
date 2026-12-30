@@ -1,13 +1,17 @@
 import { isEqual } from '@camera.ui/common/utils';
-import { callerIsViewer, RPCMethod } from '@camera.ui/rpc';
+import { RPCMethod } from '@camera.ui/rpc';
 import { canProvideSensorsToAnyCameras, hasInterface, MediaPlayerCapability, MediaPlayerProperty, PluginInterface, sensorMeta, SensorType } from '@camera.ui/sdk';
 import { WRITE_CALL_TIMEOUT_MS } from '@camera.ui/sdk/internal';
 import { randomUUID } from 'node:crypto';
 
+import { callerAccess, requireOfCaller } from '../access/caller.js';
+import { addedSensor, shownSensorEvent } from '../access/sensor-events.js';
+import { SENSOR_REGISTRY_FEED, SENSOR_VALUE_FEED } from '../access/subjects.js';
+import { configuresSensor, readsSensor, shownSensor, shownStates } from '../access/visible.js';
 import { CamerasService } from '../api/services/cameras.service.js';
 import { FloorPlanService } from '../api/services/floorplan.service.js';
 import { PluginsService } from '../api/services/plugins.service.js';
-import { inject, provide } from '../container.js';
+import { inject, provide, tryInject } from '../container.js';
 import { emitInternalEvent } from '../internal-bus.js';
 import { NamespaceManager } from '../rpc/namespaces.js';
 import { ServerSensor } from '../sensors/sensor.js';
@@ -33,10 +37,11 @@ import type { Logger } from '@camera.ui/common/logger';
 import type { Promisify, RPCClient } from '@camera.ui/rpc';
 import type { DeviceInfo, DiscoveredSensor, ModelSpec, PluginContract, PropertySpecOverride, SensorLike, SensorSourceState } from '@camera.ui/sdk';
 import type { SensorDeviceState, SensorJSON, SensorMembership, SensorSourcePatch, SensorUse } from '@camera.ui/sdk/internal';
+import type { PlacedSensor } from '../access/visible.js';
 import type { Database } from '../api/database/index.js';
 import type { DBSensor, DBSensorDevice, DBSensorHistoryEntry } from '../api/database/types.js';
 import type { CoordinatorSensorInfo, CoordinatorSensorRole, DetectionCoordinatorInterface } from '../rpc/interfaces/detection.js';
-import type { RegisterSensorOptions, SensorRefreshedState, SensorRegistration, StoredSensorData } from '../rpc/interfaces/sensor.js';
+import type { RegisterSensorOptions, SensorEventMessage, SensorRefreshedState, SensorRegistration, StoredSensorData } from '../rpc/interfaces/sensor.js';
 import type { SensorContext } from '../sensors/sensor.js';
 import type { VirtualSensorType } from '../sensors/types.js';
 
@@ -359,8 +364,7 @@ export class SensorRegistry {
     this.persistRecord(record._id, () => {});
     this.announceAdded(record);
 
-    const ns = NamespaceManager.sensorRegistryNamespaces();
-    this.safePublish(ns.sensorsSubject, { type: 'sensor:adopted', data: { sensor: this.toStoredData(record) } });
+    this.broadcast(record, { type: 'sensor:adopted', data: { sensor: this.toStoredData(record) } });
     this.settleDevices([record._id], deviceIds);
     this.logger.debug(`Sensor adopted: "${record.name}" (${record.type}) from plugin "${pluginId}"`);
     return record;
@@ -547,10 +551,11 @@ export class SensorRegistry {
     if (!record) throw new Error(`Sensor ${sensorId} not found`);
     if (record.roomId === roomId) return;
 
+    const before = { ...record };
     this.persistRecord(sensorId, (current) => {
       current.roomId = roomId;
     });
-    this.announceRoom(record);
+    this.announceRoom(record, before);
   }
 
   public onCameraRoomChanged(cameraId: string): void {
@@ -567,11 +572,7 @@ export class SensorRegistry {
     record.exposed = exposed;
     this.persistRecord(sensorId, () => {});
 
-    const ns = NamespaceManager.sensorRegistryNamespaces();
-    this.safePublish(ns.sensorsSubject, {
-      type: 'sensor:exposed:changed',
-      data: { sensorId: record._id, sensorType: record.type, exposed },
-    });
+    this.broadcast(record, { type: 'sensor:exposed:changed', data: { sensorId: record._id, sensorType: record.type, exposed } });
 
     emitInternalEvent('sensor:exposed:changed', {
       sensorId: record._id,
@@ -692,25 +693,20 @@ export class SensorRegistry {
 
   @RPCMethod
   public getSensorStates(): Record<string, SensorRefreshedState> {
-    const viewer = callerIsViewer();
-    const result: Record<string, SensorRefreshedState> = {};
-    for (const sensor of this.getAllSensors()) {
-      result[sensor.id] = viewer ? forViewer(sensor, sensor.getState()) : sensor.getState();
-    }
-    return result;
+    return shownStates(callerAccess(), this.getAllSensors());
   }
 
   @RPCMethod
   public getSensors(pluginId?: string): StoredSensorData[] {
-    const viewer = callerIsViewer();
+    const access = callerAccess();
     return this.getAllSensors({ connectedOnly: false })
-      .filter((s) => this.canPluginAccessSensor(s.data, pluginId))
-      .map((s) => (viewer ? forViewer(s.data, s.data) : s.data));
+      .filter((s) => this.canPluginAccessSensor(s.data, pluginId) && readsSensor(access, s.data))
+      .map((s) => shownSensor(access, s.data));
   }
 
   @RPCMethod
   public readsPrivateDetections(): boolean {
-    return !callerIsViewer();
+    return callerAccess().full;
   }
 
   @RPCMethod
@@ -734,8 +730,10 @@ export class SensorRegistry {
 
   @RPCMethod
   public setDisplayName(sensorId: string, displayName: string): void {
-    if (!this.records.has(sensorId)) throw new Error(`Sensor ${sensorId} not found`);
-    this.persistRecord(sensorId, (record) => (record.displayName = displayName));
+    const record = this.records.get(sensorId);
+    requireOfCaller((access) => access.full || (!!record && readsSensor(access, record) && configuresSensor(access, record)));
+    if (!record) throw new Error(`Sensor ${sensorId} not found`);
+    this.persistRecord(sensorId, (current) => (current.displayName = displayName));
     this.syncDeviceStates([sensorId]);
   }
 
@@ -1221,10 +1219,7 @@ export class SensorRegistry {
     const current = this.uses.get(record._id);
     const use = this.useOf(record);
     if (use === current) return;
-    this.safePublish(NamespaceManager.sensorRegistryNamespaces().sensorsSubject, {
-      type: 'sensor:use:changed',
-      data: { sensorId: record._id, pluginId: record.pluginInfo.id, use },
-    });
+    this.broadcast(record, { type: 'sensor:use:changed', data: { sensorId: record._id, pluginId: record.pluginInfo.id, use } });
   }
 
   private feedsCamera(record: DBSensor, cameraId: string): boolean {
@@ -1238,11 +1233,7 @@ export class SensorRegistry {
   }
 
   private announceSource(record: DBSensor, sourceState = this.sourceStateOf(record)): void {
-    const ns = NamespaceManager.sensorRegistryNamespaces();
-    this.safePublish(ns.sensorsSubject, {
-      type: 'sensor:source:changed',
-      data: { sensorId: record._id, sensorType: record.type, sourceState, address: record.address },
-    });
+    this.broadcast(record, { type: 'sensor:source:changed', data: { sensorId: record._id, sensorType: record.type, sourceState, address: record.address } });
     emitInternalEvent('sensor:source:changed', {
       sensorId: record._id,
       sensorType: String(record.type),
@@ -1270,12 +1261,8 @@ export class SensorRegistry {
   }
 
   private announceAdded(record: DBSensor): void {
-    const ns = NamespaceManager.sensorRegistryNamespaces();
     const data = this.toStoredData(record);
-    this.safePublish(ns.sensorsSubject, {
-      type: 'sensor:added',
-      data: { sensor: data, state: { type: data.type, properties: data.properties, capabilities: data.capabilities, propertySpecs: data.propertySpecs } },
-    });
+    this.broadcast(record, { type: 'sensor:added', data: addedSensor(data) });
 
     emitInternalEvent('sensor:added', {
       sensorId: record._id,
@@ -1287,8 +1274,7 @@ export class SensorRegistry {
   }
 
   private announceDeleted(record: DBSensor): void {
-    const ns = NamespaceManager.sensorRegistryNamespaces();
-    this.safePublish(ns.sensorsSubject, { type: 'sensor:deleted', data: { sensorId: record._id, sensorType: record.type } });
+    this.broadcast(record, { type: 'sensor:deleted', data: { sensorId: record._id, sensorType: record.type } });
 
     emitInternalEvent('sensor:deleted', {
       sensorId: record._id,
@@ -1299,8 +1285,7 @@ export class SensorRegistry {
   }
 
   private announceConnected(record: DBSensor, connected: boolean): void {
-    const ns = NamespaceManager.sensorRegistryNamespaces();
-    this.safePublish(ns.sensorsSubject, {
+    this.broadcast(record, {
       type: 'sensor:connected:changed',
       data: { sensorId: record._id, sensorType: record.type, connected, assignedCameraIds: [...record.assignedCameraIds] },
     });
@@ -1315,11 +1300,9 @@ export class SensorRegistry {
   }
 
   private announceAssignment(record: DBSensor, cameraId: string, assigned: boolean): void {
-    const ns = NamespaceManager.sensorRegistryNamespaces();
-    this.safePublish(ns.sensorsSubject, {
-      type: 'sensor:assignment:changed',
-      data: { sensorId: record._id, sensorType: record.type, cameraId, assigned },
-    });
+    const others = record.assignedCameraIds.filter((id) => id !== cameraId);
+    const before = { ...record, assignedCameraIds: assigned ? others : [...others, cameraId] };
+    this.broadcast(record, { type: 'sensor:assignment:changed', data: { sensorId: record._id, sensorType: record.type, cameraId, assigned } }, before);
 
     emitInternalEvent('sensor:assignment:changed', {
       sensorId: record._id,
@@ -1330,9 +1313,8 @@ export class SensorRegistry {
   }
 
   private announceDeviceState(record: DBSensor, state: SensorDeviceState, previous: SensorDeviceState): void {
-    const ns = NamespaceManager.sensorRegistryNamespaces();
     const assignedCameraIds = [...record.assignedCameraIds];
-    this.safePublish(ns.sensorsSubject, { type: 'sensor:device:changed', data: { sensorId: record._id, sensorType: record.type, deviceState: state } });
+    this.broadcast(record, { type: 'sensor:device:changed', data: { sensorId: record._id, sensorType: record.type, deviceState: state } });
     emitInternalEvent('sensor:device:changed', { sensorId: record._id, sensorType: String(record.type), assignedCameraIds, deviceState: state });
 
     // consumers that know no devices follow the full name
@@ -1343,8 +1325,7 @@ export class SensorRegistry {
 
   private announcePropertySpecs(record: DBSensor): void {
     const propertySpecs = resolvePropertySpecs(record.type, record.propertySpecs);
-    const ns = NamespaceManager.sensorRegistryNamespaces();
-    this.safePublish(ns.sensorsSubject, { type: 'sensor:specs:changed', data: { sensorId: record._id, sensorType: record.type, propertySpecs } });
+    this.broadcast(record, { type: 'sensor:specs:changed', data: { sensorId: record._id, sensorType: record.type, propertySpecs } });
     emitInternalEvent('sensor:specs:changed', { sensorId: record._id, sensorType: String(record.type), assignedCameraIds: [...record.assignedCameraIds], propertySpecs });
   }
 
@@ -1510,9 +1491,8 @@ export class SensorRegistry {
     }
   }
 
-  private announceRoom(record: DBSensor): void {
-    const ns = NamespaceManager.sensorRegistryNamespaces();
-    this.safePublish(ns.sensorsSubject, { type: 'sensor:room:changed', data: { sensorId: record._id, roomId: sensorRoomId(record) } });
+  private announceRoom(record: DBSensor, before?: PlacedSensor): void {
+    this.broadcast(record, { type: 'sensor:room:changed', data: { sensorId: record._id, roomId: sensorRoomId(record) } }, before);
     emitInternalEvent('sensor:room:changed', { sensorId: record._id, sensorType: String(record.type), assignedCameraIds: [...record.assignedCameraIds] });
   }
 
@@ -1538,13 +1518,38 @@ export class SensorRegistry {
     return this.pluginsService.getPluginById(pluginId)?.contract;
   }
 
+  private broadcast(record: DBSensor, event: SensorEventMessage, before?: PlacedSensor): void {
+    this.safePublish(NamespaceManager.sensorRegistryNamespaces().sensorsSubject, event);
+
+    const relays = tryInject('relayRegistry');
+    const listeners = relays?.listeners(SENSOR_REGISTRY_FEED) ?? [];
+    if (listeners.length) {
+      const sensor = this.toStoredData(record);
+      for (const { subject, access } of listeners) {
+        const shown = shownSensorEvent(access, event, sensor, before);
+        if (shown) this.safePublish(subject, shown);
+      }
+    }
+    if (before) relays?.recheckSubscriptions();
+  }
+
+  private publishValue(record: DBSensor | undefined, subject: string, event: { type: string; data: unknown }): void {
+    this.safePublish(subject, event);
+    if (!record) return;
+    for (const { subject: feed, access } of tryInject('relayRegistry')?.listeners(SENSOR_VALUE_FEED) ?? []) {
+      if (readsSensor(access, record)) this.safePublish(feed, event);
+    }
+  }
+
   private publishSensorEvent(sensorId: string, event: { type: string; data: unknown }): void {
     const ns = NamespaceManager.sensorEventNamespaces(sensorId);
     const property = event.type === 'property:changed' ? (event.data as { property: string }).property : undefined;
     const tickRate = property !== undefined && TICK_RATE_PROPERTIES.has(property);
     if (tickRate && this.watchesPrivateCamera(sensorId)) return;
-    const record = property !== undefined && isDetectionProperty(property) ? this.records.get(sensorId) : undefined;
-    this.safePublish(record && privateSince(record) !== undefined ? ns.sensorPrivateSubject : ns.sensorSubject, event);
+    const record = this.records.get(sensorId);
+    const isPrivate = record && property !== undefined && isDetectionProperty(property) && privateSince(record) !== undefined;
+    if (isPrivate) this.safePublish(ns.sensorPrivateSubject, event);
+    else this.publishValue(record, ns.sensorSubject, event);
     if (tickRate) return;
     this.safePublish(ns.sensorStateSubject, event);
   }
@@ -1557,14 +1562,13 @@ export class SensorRegistry {
 
       const ns = NamespaceManager.sensorEventNamespaces(record._id);
       const shown = forViewer(record, state).properties;
-      const publish = (subject: string, properties: Record<string, unknown>): void => {
-        for (const [property, value] of Object.entries(properties)) {
-          if (!isDetectionProperty(property)) continue;
-          this.safePublish(subject, { type: 'property:changed', data: { sensorId: record._id, sensorType: record.type, property, value, timestamp: Date.now() } });
-        }
-      };
-      publish(ns.sensorSubject, shown);
-      if (shown !== state.properties) publish(ns.sensorPrivateSubject, state.properties);
+      const events = (properties: Record<string, unknown>) =>
+        Object.entries(properties)
+          .filter(([property]) => isDetectionProperty(property))
+          .map(([property, value]) => ({ type: 'property:changed', data: { sensorId: record._id, sensorType: record.type, property, value, timestamp: Date.now() } }));
+      for (const event of events(shown)) this.publishValue(record, ns.sensorSubject, event);
+      if (shown === state.properties) continue;
+      for (const event of events(state.properties)) this.safePublish(ns.sensorPrivateSubject, event);
     }
   }
 

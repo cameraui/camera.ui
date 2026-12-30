@@ -63,7 +63,7 @@
 
         <Tag v-if="item.usedInWave" severity="success" :value="$t('training.submission.in_training')" class="shrink-0" />
 
-        <CuiEntryMore class="shrink-0" :disabled="pendingId === item.id" @click="entryMenu.openFrom" />
+        <CuiEntryMore v-if="can('training:write')" class="shrink-0" :disabled="pendingId === item.id" @click="entryMenu.openFrom" />
       </div>
 
       <div v-if="loadingMore" class="flex justify-center py-2">
@@ -189,6 +189,7 @@ async function loadMore(): Promise<void> {
 }
 
 function submissionMenuItems(entry: HTMLElement): MenuItem[] {
+  if (!can('training:write')) return [];
   const item = items.value.find((submission) => submission.id === entry.dataset.submissionId);
   if (!item) return [];
   return [

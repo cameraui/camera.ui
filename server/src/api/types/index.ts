@@ -2,10 +2,13 @@ import { numberFromEnv } from '../utils/utils.js';
 
 import type { UsableNetworkAddress } from '@camera.ui/common/network';
 import type { AssignedPlugin, CameraZones, PluginAssignments, PluginContract, ProbeConfig, SchemaConfig, SensorType } from '@camera.ui/sdk';
+import type { AccessRights } from '@camera.ui/sdk/internal';
 import type { Readable } from 'node:stream';
+import type { AccessView, ScopedRights } from '../../access/access.js';
 import type { ApplicationResponse, DeviceSourceType } from '../../go2rtc/types.js';
 import type { PLUGIN_STATUS } from '../../plugins/types.js';
 import type { AuthConfig } from '../../rpc/interfaces/config.js';
+import type { SensorTile } from '../../sensors/tiles.js';
 import type { DBCamera, DBCamviewLayout, DBNotificationSettings, DBRemote, DBRoles, DBServer, DBUser, StoredNotification } from '../database/types.js';
 import type {
   AssistantChatCancelInput,
@@ -30,11 +33,11 @@ import type {
   Disable2FAInput,
   Enable2FAInput,
   OAuthTokenInput,
+  PushTokenInput,
   RefreshTokenInput,
   RegenerateBackupCodesInput,
   Setup2FAInput,
   Verify2FAInput,
-  PushTokenInput,
 } from '../schemas/auth.schema.js';
 import type {
   BulkDeleteAutomationsInput,
@@ -119,7 +122,6 @@ import type {
   UsernameParamsInput,
 } from '../schemas/users.schema.js';
 import type { RegisterDeviceInput } from '../services/notifications.service.js';
-import type { SensorTile } from '../../sensors/tiles.js';
 
 export type { BenchmarkHost, BenchmarkSystem, ObjectBenchmarkResult, ObjectBenchmarkRun } from '../../camera/decoder/types.js';
 
@@ -157,6 +159,9 @@ export interface DBToken {
   stream_scope?: string;
   type?: DBTokenType;
   scope?: DBTokenScope;
+  limit?: ScopedRights;
+  // the user whose access the session shows for now
+  preview?: string;
   session_id?: string;
   name?: string;
   previous_access_token?: string;
@@ -208,6 +213,7 @@ export interface ApiTokenInfo {
   id: string;
   name: string;
   token_hint: string;
+  limit?: ScopedRights;
   created_at: number;
   last_seen_at: number;
 }
@@ -247,6 +253,9 @@ export interface UserData {
   firstLogin: boolean;
   language: UserLanguage;
   navLayout?: NavLayoutSettings | null;
+  // missing from a server before 2.7
+  access?: AccessView;
+  previewOf?: string;
   access_token: string;
   refresh_token: string;
   token_type: string;
@@ -409,6 +418,7 @@ export interface FrameWorkerResponse {
 }
 
 export interface PluginContractCamera {
+  id: string;
   name: string;
   plugins: AssignedPlugin[];
   assignments: PluginAssignments;
@@ -452,8 +462,16 @@ export interface AuthParamsRequest {
   Params: { id: string; username?: string };
 }
 
+export interface RoleView {
+  id: string;
+  name: string;
+  rights: AccessRights;
+  builtin: boolean;
+  users: number;
+}
+
 export interface ApiTokenCreateRequest {
-  Body: { name: string };
+  Body: { name: string; limit?: ScopedRights };
 }
 
 export interface PushTokenRequest {
@@ -1388,6 +1406,7 @@ export interface CameraUiPlugin {
   globalInstall?: boolean;
   disabled?: boolean;
   restartRequired?: boolean;
+  namesRights?: boolean;
   links?: {
     npm?: string;
     homepage?: string;

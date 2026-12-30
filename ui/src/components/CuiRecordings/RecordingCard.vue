@@ -34,7 +34,7 @@
             {{ semanticDisplay.label }}
           </span>
           <button
-            v-if="isAdmin && !selectionMode"
+            v-if="can('events:write', event.cameraId) && !selectionMode"
             :title="isFavorite ? $t('recordings.page.remove_favorite') : $t('recordings.page.add_favorite')"
             type="button"
             class="card-icon-button w-5 h-5 shrink-0"
@@ -45,7 +45,7 @@
             <i-tabler:star v-else class="w-3 h-3 text-white" />
           </button>
           <button
-            v-if="!selectionMode"
+            v-if="!selectionMode && menuItems.length"
             :title="$t('recordings.page.more_actions')"
             type="button"
             class="card-icon-button w-5 h-5 shrink-0"
@@ -193,23 +193,24 @@ const previewBlocked = ref(false);
 
 const entryMenu = useEntryMenu(rootRef, {
   enabled: () => !props.selectionMode,
-  items: () =>
-    eventMenuItems({
-      event: props.event,
-      camera: props.camera,
-      segIndex: shownSegIndex.value,
-      face: face.value,
-      faceCrop: activeImage.value?.url,
-      onFaceCorrected: cropShown.value ? followFace : undefined,
-      onSelect: props.selectable ? () => emit('startSelection') : undefined,
-    }),
+  items: () => menuItems.value,
   preview: menuPreview,
 });
 const isPreviewActive = ref(false);
 const favoriteOverride = ref<boolean | null>(null);
 const footerWidth = ref(0);
 
-const isAdmin = computed(() => hasPermission(undefined, 'admin'));
+const menuItems = computed(() =>
+  eventMenuItems({
+    event: props.event,
+    camera: props.camera,
+    segIndex: shownSegIndex.value,
+    face: face.value,
+    faceCrop: activeImage.value?.url,
+    onFaceCorrected: cropShown.value ? followFace : undefined,
+    onSelect: props.selectable ? () => emit('startSelection') : undefined,
+  }),
+);
 const busy = computed(() => isBusy(props.event.id));
 const isFavorite = computed(() => favoriteOverride.value ?? props.event.favorite ?? false);
 
@@ -279,7 +280,7 @@ const previewIndicator = computed(() => {
   return '';
 });
 
-const canSelect = computed(() => props.selectable && isAdmin.value && props.event.state === 'ended');
+const canSelect = computed(() => props.selectable && can('delete:write', props.event.cameraId) && props.event.state === 'ended');
 
 function fitCount(total: number, space: number, itemPx: number): number {
   if (total === 0 || space < itemPx) return 0;

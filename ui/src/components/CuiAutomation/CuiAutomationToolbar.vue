@@ -18,7 +18,7 @@
     </template>
 
     <template #right>
-      <ToggleSwitch :model-value="flow.enabled" class="shrink-0 mr-1" @update:model-value="$emit('toggle-enabled')" />
+      <ToggleSwitch v-if="editable" :model-value="flow.enabled" class="shrink-0 mr-1" @update:model-value="$emit('toggle-enabled')" />
 
       <CuiTopNavbarItem v-if="showHistory" v-tooltip.bottom="{ value: t('common.section.history') }" @click="$emit('show-history')">
         <template #icon>
@@ -26,7 +26,7 @@
         </template>
       </CuiTopNavbarItem>
 
-      <CuiTopNavbarItem :menu-open="menuRef?.isOpen" @click="(event) => menuRef?.toggleMenu(event)">
+      <CuiTopNavbarItem v-if="editable" :menu-open="menuRef?.isOpen" @click="(event) => menuRef?.toggleMenu(event)">
         <template #icon>
           <i-carbon:settings width="100%" height="100%" />
         </template>

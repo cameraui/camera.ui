@@ -133,8 +133,7 @@ async function setNativeBadge(count: number): Promise<void> {
 }
 
 async function fetchCastTargets(): Promise<void> {
-  const role = useAuthStore().user?.role;
-  if (role !== 'admin' && role !== 'master') return;
+  if (!can('cast:write')) return;
   try {
     state.castTargets = await listCastTargetsFn();
   } catch {

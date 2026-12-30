@@ -1,8 +1,9 @@
 import { convertSchemaToJsonSchema } from '@tanstack/ai';
 
-import type { AssistantToolReference } from '@camera.ui/sdk';
+import type { AccessRight, AssistantToolReference, CameraRight } from '@camera.ui/sdk';
 import type { AnyServerTool, ContentPart, JSONSchema, ToolExecutionContext } from '@tanstack/ai';
 import type * as zod from 'zod';
+import type { Access } from '../../access/access.js';
 import type { AssistantRunContext } from '../types.js';
 
 export const ASSISTANT_IMAGE_EVENT = 'assistant.image';
@@ -10,6 +11,8 @@ export const ASSISTANT_REFERENCE_EVENT = 'assistant.reference';
 export const ASSISTANT_CARD_EVENT = 'assistant.card';
 export const ASSISTANT_SETTING_EVENT = 'assistant.setting';
 export const ASSISTANT_NOTICE_EVENT = 'assistant.notice';
+
+const WATCHING: CameraRight[] = ['live:read', 'events:read', 'recordings:read'];
 
 export const DOWNLOAD_PATH = /^\/api\/download\/[0-9a-f-]+$/i;
 
@@ -19,8 +22,22 @@ export type ToolContext = ToolExecutionContext<AssistantRunContext>;
 
 export interface CoreToolMetadata {
   adminOnly?: boolean;
+  right?: AccessRight | AccessRight[];
+  everyCamera?: boolean;
   group?: string;
   chatOnly?: boolean;
+}
+
+export function allowsTool(tool: CoreTool, access: Access): boolean {
+  const { adminOnly, right, everyCamera } = (tool.metadata ?? {}) as CoreToolMetadata;
+  if (access.full) return true;
+  if (right) return [right].flat().some((one) => access.canSomewhere(one));
+  if (everyCamera) return WATCHING.every((one) => access.cameras(one) === 'all');
+  return !adminOnly;
+}
+
+export function needsApproval(tool: CoreTool): boolean {
+  return Boolean(tool.needsApproval ?? (tool.metadata as { approval?: boolean } | undefined)?.approval);
 }
 
 export function approvalSchema(schema: zod.ZodType): JSONSchema {

@@ -39,11 +39,14 @@ export class MqttQuery {
   }
 
   public getMqttInfoQuery() {
-    return useQueryEnhanced({
-      queryKey: ['mqtt'],
-      queryFn: ({ signal }) => getMqttInfo({ signal }),
-      staleTime: 1000,
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['mqtt'],
+        queryFn: ({ signal }) => getMqttInfo({ signal }),
+        staleTime: 1000,
+      },
+      'mqtt:read',
+    );
   }
 
   public patchMqttInfoMutation() {
@@ -57,11 +60,14 @@ export class MqttQuery {
   }
 
   public getMqttTopicsQuery() {
-    return useQueryEnhanced({
-      queryKey: ['mqtt', 'topics'],
-      queryFn: ({ signal }) => getMqttTopics({ signal }),
-      staleTime: 10_000,
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['mqtt', 'topics'],
+        queryFn: ({ signal }) => getMqttTopics({ signal }),
+        staleTime: 10_000,
+      },
+      'mqtt:read',
+    );
   }
 
   public testMqttConnectionMutation() {

@@ -25,9 +25,9 @@ export class FrameWorkersController {
     this.workerManager = inject('workerManager');
   }
 
-  public list(_req: FastifyRequest<AuthLoginRequest & PaginationRequest>, reply: FastifyReply): FastifyReply | FrameWorker[] {
+  public list(req: FastifyRequest<AuthLoginRequest & PaginationRequest>, reply: FastifyReply): FastifyReply | FrameWorker[] {
     try {
-      const cameraControllers = this.api.getCameras();
+      const cameraControllers = this.api.getCameras().filter((cameraController) => req.locals.access.sees(cameraController.id));
       const frameWorkers = cameraControllers.map((cameraController) => {
         const frameWorker = cameraController.frameWorker;
 

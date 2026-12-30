@@ -1,4 +1,4 @@
-import type { Camera, PluginInfo } from '@camera.ui/sdk';
+import type { Camera, MethodAccess, PluginInfo } from '@camera.ui/sdk';
 
 export const PLUGIN_IDENTIFIER_PATTERN = /^((@[\w-.]*)\/)?(camera-ui-[\w-]*)$/;
 
@@ -36,6 +36,7 @@ export interface ProcessResponse {
   runId?: string;
   resumed?: boolean;
   code?: 'resume-mismatch';
+  methodAccess?: Record<string, MethodAccess>;
 }
 
 export enum PLUGIN_STATUS {

@@ -24,7 +24,7 @@
         <div class="flex items-center gap-1.5">
           <p class="text-xs font-semibold text-white truncate min-w-0 flex-1">{{ title }}</p>
           <button
-            v-if="isAdmin && !clickDisabled && !selectionMode"
+            v-if="canOnAll('events:write', cameraIds) && !clickDisabled && !selectionMode"
             :title="isFavorite ? $t('recordings.page.remove_favorite') : $t('recordings.page.add_favorite')"
             type="button"
             class="card-icon-button w-5 h-5 shrink-0"
@@ -35,7 +35,7 @@
             <i-tabler:star v-else class="w-3 h-3 text-white" />
           </button>
           <button
-            v-if="!clickDisabled && !selectionMode"
+            v-if="!clickDisabled && !selectionMode && menuItems.length"
             :title="$t('recordings.page.more_actions')"
             type="button"
             class="card-icon-button w-5 h-5 shrink-0"
@@ -90,6 +90,7 @@ import { EventHoverPreviewKey, thumbnailToUrl, useEventStore } from '@camera.ui/
 import { isSelectClick } from '@/common/entryMenu.js';
 import { formatCardTimeRange, formatTimeRange, formatTimeWithSeconds } from '@/common/format.js';
 import { cameraAspectRatio, extractErrorMessage } from '@/common/utils.js';
+import { episodeCameraIds } from '@/utils/episodeCameras.js';
 
 import type { EntryMenuPreview } from '@/components/CuiEntryMenu/types.js';
 import type { PreviewPart, RecordedEpisode } from '@camera.ui/nvr';
@@ -129,20 +130,22 @@ const previewBlocked = ref(false);
 
 const entryMenu = useEntryMenu(cardRef, {
   enabled: () => !props.clickDisabled && !props.selectionMode,
-  items: () =>
-    episodeMenuItems({
-      episode: props.episode,
-      cameraById: props.cameraById,
-      onSelect: props.selectable ? () => emit('startSelection') : undefined,
-    }),
+  items: () => menuItems.value,
   preview: menuPreview,
 });
 
 let dialogInstance: DynamicDialogInstance | undefined;
 let loadTriggered = false;
 
-const isAdmin = computed(() => hasPermission(undefined, 'admin'));
-const canSelect = computed(() => isAdmin.value && props.selectable);
+const cameraIds = computed(() => episodeCameraIds(props.episode.members));
+const menuItems = computed(() =>
+  episodeMenuItems({
+    episode: props.episode,
+    cameraById: props.cameraById,
+    onSelect: props.selectable ? () => emit('startSelection') : undefined,
+  }),
+);
+const canSelect = computed(() => props.selectable && canOnAll('delete:write', cameraIds.value));
 const busy = computed(() => isBusy(props.episode.id));
 const isFavorite = computed(() => favoriteOverride.value ?? props.episode.favorite ?? false);
 

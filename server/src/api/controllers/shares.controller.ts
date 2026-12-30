@@ -40,6 +40,10 @@ export class SharesController {
       if (!cameraId || !sourceId || !ttlHours) {
         return reply.code(400).send({ statusCode: 400, message: 'cameraId, sourceId and ttlHours are required' });
       }
+      if (!req.locals.access.can('shares:write', cameraId)) {
+        return reply.code(403).send({ statusCode: 403, message: 'Forbidden' });
+      }
+      req.locals.cameraIds = [cameraId];
       if (ttlHours < 1 || ttlHours > MAX_SHARE_TTL_HOURS) {
         return reply.code(400).send({ statusCode: 400, message: `ttlHours must be between 1 and ${MAX_SHARE_TTL_HOURS}` });
       }
@@ -64,7 +68,7 @@ export class SharesController {
 
   public list(req: FastifyRequest<AuthLoginRequest & ListShareRequest>, reply: FastifyReply): FastifyReply {
     try {
-      const shares = this.service.list(req.query.camera);
+      const shares = this.service.list(req.query.camera).filter((share) => req.locals.access.can('shares:read', share.cameraId));
       return reply.code(200).send(shares);
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
@@ -73,6 +77,11 @@ export class SharesController {
 
   public async revoke(req: FastifyRequest<AuthLoginRequest & ShareParamsRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
+      const share = this.service.getShare(req.params.token);
+      if (share && !req.locals.access.can('shares:write', share.cameraId)) {
+        return reply.code(404).send({ statusCode: 404, message: 'Share not found' });
+      }
+      if (share) req.locals.cameraIds = [share.cameraId];
       const success = await this.service.revoke(req.params.token);
       if (!success) {
         return reply.code(404).send({ statusCode: 404, message: 'Share not found' });

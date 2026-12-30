@@ -1,12 +1,13 @@
 import { isEqual } from '@camera.ui/common/utils';
 
+import { shownStates } from '../../access/visible.js';
 import { inject } from '../../container.js';
 import { NamespaceManager } from '../../rpc/namespaces.js';
-import { forViewer } from '../../sensors/privacy.js';
 import { DETECTION_SENSOR_TYPES } from '../../sensors/types.js';
 
 import type { Promisify, RPCClient } from '@camera.ui/rpc';
 import type { SensorLike, SensorType } from '@camera.ui/sdk';
+import type { Access } from '../../access/access.js';
 import type { SensorLifecyclePayload } from '../../internal-bus.js';
 import type { DetectionCoordinatorInterface } from '../../rpc/interfaces/detection.js';
 import type { SensorRefreshedState, SensorWriteMessage } from '../../rpc/interfaces/sensor.js';
@@ -107,12 +108,8 @@ export class SensorController {
     return this.getAllSensors().filter((s) => s.type === sensorType);
   }
 
-  public getStatesForCamera(viewer: boolean): Record<string, SensorRefreshedState> {
-    const result: Record<string, SensorRefreshedState> = {};
-    for (const sensor of this.getAllSensors()) {
-      result[sensor.id] = viewer ? forViewer(sensor, sensor.getState()) : sensor.getState();
-    }
-    return result;
+  public getStatesForCamera(access: Access): Record<string, SensorRefreshedState> {
+    return shownStates(access, this.getAllSensors());
   }
 
   public getPluginSensorRpc(pluginId: string, sensorId: string): Promisify<SensorLike> {

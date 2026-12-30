@@ -163,12 +163,15 @@ export class RemoteQuery {
   }
 
   public getRemoteInfoQuery() {
-    return useQueryEnhanced({
-      queryKey: ['remote'],
-      queryFn: ({ signal }) => getRemoteInfo({ signal }),
-      enabled: () => this.queryActivator.value.some((query) => query.name === 'getRemoteInfoQuery' && query.enabled),
-      staleTime: 1000,
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['remote'],
+        queryFn: ({ signal }) => getRemoteInfo({ signal }),
+        enabled: () => this.queryActivator.value.some((query) => query.name === 'getRemoteInfoQuery' && query.enabled),
+        staleTime: 1000,
+      },
+      'remote:read',
+    );
   }
 
   public patchRemoteInfoQuery() {
@@ -182,12 +185,15 @@ export class RemoteQuery {
   }
 
   public getRegistrationStatusQuery() {
-    return useQueryEnhanced({
-      queryKey: ['remote', 'status'],
-      queryFn: ({ signal }) => getRegistrationStatus({ signal }),
-      enabled: () => this.queryActivator.value.some((query) => query.name === 'getRegistrationStatusQuery' && query.enabled),
-      staleTime: 1000,
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['remote', 'status'],
+        queryFn: ({ signal }) => getRegistrationStatus({ signal }),
+        enabled: () => this.queryActivator.value.some((query) => query.name === 'getRegistrationStatusQuery' && query.enabled),
+        staleTime: 1000,
+      },
+      'remote:read',
+    );
   }
 
   public unregisterServerQuery() {
@@ -202,13 +208,16 @@ export class RemoteQuery {
   }
 
   public getTunnelStatusQuery(registered: () => boolean = () => true) {
-    return useQueryEnhanced({
-      queryKey: ['remote', 'tunnel'],
-      queryFn: ({ signal }) => getTunnelStatus({ signal }),
-      enabled: () => registered() && this.queryActivator.value.some((query) => query.name === 'getTunnelStatusQuery' && query.enabled),
-      refetchInterval: 30000,
-      staleTime: 10000,
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['remote', 'tunnel'],
+        queryFn: ({ signal }) => getTunnelStatus({ signal }),
+        enabled: () => registered() && this.queryActivator.value.some((query) => query.name === 'getTunnelStatusQuery' && query.enabled),
+        refetchInterval: 30000,
+        staleTime: 10000,
+      },
+      'remote:read',
+    );
   }
 
   public updateServerNameQuery() {
@@ -222,12 +231,15 @@ export class RemoteQuery {
   }
 
   public getConnectionInfoQuery() {
-    return useQueryEnhanced({
-      queryKey: ['remote', 'connection-info'],
-      queryFn: ({ signal }) => getConnectionInfo({ signal }),
-      enabled: () => this.queryActivator.value.some((query) => query.name === 'getConnectionInfoQuery' && query.enabled),
-      refetchInterval: 10000,
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['remote', 'connection-info'],
+        queryFn: ({ signal }) => getConnectionInfo({ signal }),
+        enabled: () => this.queryActivator.value.some((query) => query.name === 'getConnectionInfoQuery' && query.enabled),
+        refetchInterval: 10000,
+      },
+      'remote:read',
+    );
   }
 
   public testRemoteModeMutation() {
@@ -237,18 +249,21 @@ export class RemoteQuery {
   }
 
   public getCloudflareManagedStatusQuery() {
-    return useQueryEnhanced({
-      queryKey: ['remote', 'cloudflare', 'managed'],
-      queryFn: ({ signal }) => getCloudflareManagedStatus({ signal }),
-      enabled: () => this.queryActivator.value.some((query) => query.name === 'getCloudflareManagedStatusQuery' && query.enabled),
-      refetchInterval: (q) => {
-        const state = q.state.data?.state;
-        if (state === 'awaiting_login' || state === 'creating_tunnel' || state === 'setting_dns') return 2_000;
-        return false;
+    return useQueryEnhanced(
+      {
+        queryKey: ['remote', 'cloudflare', 'managed'],
+        queryFn: ({ signal }) => getCloudflareManagedStatus({ signal }),
+        enabled: () => this.queryActivator.value.some((query) => query.name === 'getCloudflareManagedStatusQuery' && query.enabled),
+        refetchInterval: (q) => {
+          const state = q.state.data?.state;
+          if (state === 'awaiting_login' || state === 'creating_tunnel' || state === 'setting_dns') return 2_000;
+          return false;
+        },
+        refetchOnWindowFocus: true,
+        staleTime: 1_000,
       },
-      refetchOnWindowFocus: true,
-      staleTime: 1_000,
-    });
+      'remote:read',
+    );
   }
 
   public cloudflareManagedConnectMutation() {
@@ -290,11 +305,14 @@ export class RemoteQuery {
   }
 
   public getWebrtcQuery() {
-    return useQueryEnhanced({
-      queryKey: ['remote', 'webrtc'],
-      queryFn: ({ signal }) => getWebrtc({ signal }),
-      enabled: () => this.queryActivator.value.some((query) => query.name === 'getWebrtcQuery' && query.enabled),
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['remote', 'webrtc'],
+        queryFn: ({ signal }) => getWebrtc({ signal }),
+        enabled: () => this.queryActivator.value.some((query) => query.name === 'getWebrtcQuery' && query.enabled),
+      },
+      'streaming:read',
+    );
   }
 
   public putWebrtcMutation() {
@@ -308,14 +326,17 @@ export class RemoteQuery {
   }
 
   public getRelayQuery(active: () => boolean = () => true) {
-    return useQueryEnhanced({
-      queryKey: ['remote', 'relay'],
-      queryFn: ({ signal }) => getRelay({ signal }),
-      enabled: () => active() && this.queryActivator.value.some((query) => query.name === 'getRelayQuery' && query.enabled),
-      refetchInterval(query) {
-        return query.state.data?.status === 'checking' ? 1500 : false;
+    return useQueryEnhanced(
+      {
+        queryKey: ['remote', 'relay'],
+        queryFn: ({ signal }) => getRelay({ signal }),
+        enabled: () => active() && this.queryActivator.value.some((query) => query.name === 'getRelayQuery' && query.enabled),
+        refetchInterval(query) {
+          return query.state.data?.status === 'checking' ? 1500 : false;
+        },
       },
-    });
+      'streaming:read',
+    );
   }
 
   public putRelayMutation() {

@@ -21,12 +21,24 @@ declare global {
   const STAGE_MAX_ZOOM: typeof import('../composables/useStageZoom').STAGE_MAX_ZOOM
   const WebPushBlockedError: typeof import('../composables/useWebPush').WebPushBlockedError
   const acceptHMRUpdate: typeof import('pinia').acceptHMRUpdate
+  const accessOfRole: typeof import('../composables/access').accessOfRole
   const adoptUpdateIfPending: typeof import('../composables/useAppUpdate').adoptUpdateIfPending
   const asyncComputed: typeof import('@vueuse/core').asyncComputed
   const autoResetRef: typeof import('@vueuse/core').autoResetRef
   const axios: typeof import('axios').default
   const bringDialogToFront: typeof import('../composables/useCuiDialog').bringDialogToFront
+  const can: typeof import('../composables/access').can
+  const canConfigure: typeof import('../composables/access').canConfigure
+  const canControl: typeof import('../composables/access').canControl
+  const canControlAll: typeof import('../composables/access').canControlAll
   const canControlSensors: typeof import('../composables/hasPermission').canControlSensors
+  const canInRoom: typeof import('../composables/access').canInRoom
+  const canOnAll: typeof import('../composables/access').canOnAll
+  const canOneOf: typeof import('../composables/access').canOneOf
+  const canOpen: typeof import('../composables/access').canOpen
+  const canOpenSettings: typeof import('../composables/access').canOpenSettings
+  const canUseNvr: typeof import('../composables/nvrRights').canUseNvr
+  const changesPluginSettings: typeof import('../composables/settingsStorage').changesPluginSettings
   const checkAppUpdate: typeof import('../composables/useAppUpdate').checkAppUpdate
   const checkBiometryAvailable: typeof import('../composables/useBiometricCredentials').checkBiometryAvailable
   const clearCredentials: typeof import('../composables/useBiometricCredentials').clearCredentials
@@ -76,6 +88,7 @@ declare global {
   const getMessaging: typeof import('../composables/firebase-messaging-stub').getMessaging
   const getToken: typeof import('../composables/firebase-messaging-stub').getToken
   const h: typeof import('vue').h
+  const hasFullAccess: typeof import('../composables/access').hasFullAccess
   const hasPermission: typeof import('../composables/hasPermission').hasPermission
   const hasStoredCredentials: typeof import('../composables/useBiometricCredentials').hasStoredCredentials
   const holdWebPushForeground: typeof import('../composables/useWebPush').holdWebPushForeground
@@ -86,6 +99,7 @@ declare global {
   const isAppLockEnabled: typeof import('../composables/useAppLock').isAppLockEnabled
   const isDefined: typeof import('@vueuse/core').isDefined
   const isInstallProgressShown: typeof import('../composables/useInstallProgressDialog').isInstallProgressShown
+  const isMasterAccount: typeof import('../composables/access').isMasterAccount
   const isProxy: typeof import('vue').isProxy
   const isReactive: typeof import('vue').isReactive
   const isReadonly: typeof import('vue').isReadonly
@@ -105,6 +119,7 @@ declare global {
   const markRaw: typeof import('vue').markRaw
   const markRead: typeof import('../composables/sockets/useNotificationsSocket').markRead
   const nextTick: typeof import('vue').nextTick
+  const nvrUpdatePending: typeof import('../composables/nvrRights').nvrUpdatePending
   const onActivated: typeof import('vue').onActivated
   const onBeforeMount: typeof import('vue').onBeforeMount
   const onBeforeRouteLeave: typeof import('vue-router').onBeforeRouteLeave
@@ -205,6 +220,7 @@ declare global {
   const unrefElement: typeof import('@vueuse/core').unrefElement
   const unregister: typeof import('../composables/firebase-messaging-stub').unregister
   const until: typeof import('@vueuse/core').until
+  const useAccessSync: typeof import('../composables/useAccessSync').useAccessSync
   const useActiveElement: typeof import('@vueuse/core').useActiveElement
   const useAnimate: typeof import('@vueuse/core').useAnimate
   const useAppLock: typeof import('../composables/useAppLock').useAppLock
@@ -246,6 +262,7 @@ declare global {
   const useCameraById: typeof import('@camera.ui/browser').useCameraById
   const useCameraConsoleDialog: typeof import('../composables/useCameraConsoleDialog').useCameraConsoleDialog
   const useCameraRotation: typeof import('../composables/useCameraRotation').useCameraRotation
+  const useCameraSettings: typeof import('../composables/settingsStorage').useCameraSettings
   const useCameraStream: typeof import('@camera.ui/browser').useCameraStream
   const useCameraUi: typeof import('@camera.ui/browser').useCameraUi
   const useCamerasSocket: typeof import('../composables/sockets/useCamerasSocket').useCamerasSocket
@@ -302,6 +319,7 @@ declare global {
   const useDraggable: typeof import('@vueuse/core').useDraggable
   const useDropZone: typeof import('@vueuse/core').useDropZone
   const useEdgeSidebar: typeof import('../composables/useEdgeSidebar').useEdgeSidebar
+  const useEditable: typeof import('../composables/useEditable').useEditable
   const useElectron: typeof import('../composables/useElectron').useElectron
   const useElectronDeepLinks: typeof import('../composables/useElectronDeepLinks').useElectronDeepLinks
   const useElectronDownloads: typeof import('../composables/useElectronDownloads').useElectronDownloads
@@ -403,6 +421,7 @@ declare global {
   const usePlacementSocket: typeof import('../composables/sockets/usePlacementSocket').usePlacementSocket
   const usePlugin: typeof import('@camera.ui/browser').usePlugin
   const usePluginInstalls: typeof import('../composables/sockets/usePluginsSocket').usePluginInstalls
+  const usePluginSettings: typeof import('../composables/settingsStorage').usePluginSettings
   const usePluginStatuses: typeof import('../composables/sockets/usePluginsSocket').usePluginStatuses
   const usePluginUpdates: typeof import('../composables/usePluginUpdates').usePluginUpdates
   const usePluginsSocket: typeof import('../composables/sockets/usePluginsSocket').usePluginsSocket
@@ -449,6 +468,7 @@ declare global {
   const useScrollEdges: typeof import('../composables/useScrollEdges').useScrollEdges
   const useScrollHide: typeof import('../composables/useScrollHide').useScrollHide
   const useScrollLock: typeof import('@vueuse/core').useScrollLock
+  const useSensorSettings: typeof import('../composables/settingsStorage').useSensorSettings
   const useSensorsSocket: typeof import('../composables/sockets/useSensorsSocket').useSensorsSocket
   const useServerCompatibility: typeof import('../composables/useServerCompatibility').useServerCompatibility
   const useServerHost: typeof import('../composables/useServerHost').useServerHost
@@ -543,6 +563,7 @@ declare global {
   const watchEffect: typeof import('vue').watchEffect
   const watchIgnorable: typeof import('@vueuse/core').watchIgnorable
   const watchImmediate: typeof import('@vueuse/core').watchImmediate
+  const watchNvrVersion: typeof import('../composables/nvrRights').watchNvrVersion
   const watchOnce: typeof import('@vueuse/core').watchOnce
   const watchPausable: typeof import('@vueuse/core').watchPausable
   const watchPostEffect: typeof import('vue').watchPostEffect
@@ -760,12 +781,23 @@ declare module 'vue' {
     readonly STAGE_MAX_ZOOM: UnwrapRef<typeof import('../composables/useStageZoom')['STAGE_MAX_ZOOM']>
     readonly WebPushBlockedError: UnwrapRef<typeof import('../composables/useWebPush')['WebPushBlockedError']>
     readonly acceptHMRUpdate: UnwrapRef<typeof import('pinia')['acceptHMRUpdate']>
+    readonly accessOfRole: UnwrapRef<typeof import('../composables/access')['accessOfRole']>
     readonly adoptUpdateIfPending: UnwrapRef<typeof import('../composables/useAppUpdate')['adoptUpdateIfPending']>
     readonly asyncComputed: UnwrapRef<typeof import('@vueuse/core')['asyncComputed']>
     readonly autoResetRef: UnwrapRef<typeof import('@vueuse/core')['autoResetRef']>
     readonly axios: UnwrapRef<typeof import('axios')['default']>
     readonly bringDialogToFront: UnwrapRef<typeof import('../composables/useCuiDialog')['bringDialogToFront']>
-    readonly canControlSensors: UnwrapRef<typeof import('../composables/hasPermission')['canControlSensors']>
+    readonly can: UnwrapRef<typeof import('../composables/access')['can']>
+    readonly canConfigure: UnwrapRef<typeof import('../composables/access')['canConfigure']>
+    readonly canControl: UnwrapRef<typeof import('../composables/access')['canControl']>
+    readonly canControlAll: UnwrapRef<typeof import('../composables/access')['canControlAll']>
+    readonly canInRoom: UnwrapRef<typeof import('../composables/access')['canInRoom']>
+    readonly canOnAll: UnwrapRef<typeof import('../composables/access')['canOnAll']>
+    readonly canOneOf: UnwrapRef<typeof import('../composables/access')['canOneOf']>
+    readonly canOpen: UnwrapRef<typeof import('../composables/access')['canOpen']>
+    readonly canOpenSettings: UnwrapRef<typeof import('../composables/access')['canOpenSettings']>
+    readonly canUseNvr: UnwrapRef<typeof import('../composables/nvrRights')['canUseNvr']>
+    readonly changesPluginSettings: UnwrapRef<typeof import('../composables/settingsStorage')['changesPluginSettings']>
     readonly checkAppUpdate: UnwrapRef<typeof import('../composables/useAppUpdate')['checkAppUpdate']>
     readonly checkBiometryAvailable: UnwrapRef<typeof import('../composables/useBiometricCredentials')['checkBiometryAvailable']>
     readonly clearCredentials: UnwrapRef<typeof import('../composables/useBiometricCredentials')['clearCredentials']>
@@ -814,7 +846,7 @@ declare module 'vue' {
     readonly getMessaging: UnwrapRef<typeof import('../composables/firebase-messaging-stub')['getMessaging']>
     readonly getToken: UnwrapRef<typeof import('../composables/firebase-messaging-stub')['getToken']>
     readonly h: UnwrapRef<typeof import('vue')['h']>
-    readonly hasPermission: UnwrapRef<typeof import('../composables/hasPermission')['hasPermission']>
+    readonly hasFullAccess: UnwrapRef<typeof import('../composables/access')['hasFullAccess']>
     readonly hasStoredCredentials: UnwrapRef<typeof import('../composables/useBiometricCredentials')['hasStoredCredentials']>
     readonly holdWebPushForeground: UnwrapRef<typeof import('../composables/useWebPush')['holdWebPushForeground']>
     readonly ignorableWatch: UnwrapRef<typeof import('@vueuse/core')['ignorableWatch']>
@@ -823,6 +855,7 @@ declare module 'vue' {
     readonly isAppLockEnabled: UnwrapRef<typeof import('../composables/useAppLock')['isAppLockEnabled']>
     readonly isDefined: UnwrapRef<typeof import('@vueuse/core')['isDefined']>
     readonly isInstallProgressShown: UnwrapRef<typeof import('../composables/useInstallProgressDialog')['isInstallProgressShown']>
+    readonly isMasterAccount: UnwrapRef<typeof import('../composables/access')['isMasterAccount']>
     readonly isProxy: UnwrapRef<typeof import('vue')['isProxy']>
     readonly isReactive: UnwrapRef<typeof import('vue')['isReactive']>
     readonly isReadonly: UnwrapRef<typeof import('vue')['isReadonly']>
@@ -840,6 +873,7 @@ declare module 'vue' {
     readonly mapWritableState: UnwrapRef<typeof import('pinia')['mapWritableState']>
     readonly markRaw: UnwrapRef<typeof import('vue')['markRaw']>
     readonly nextTick: UnwrapRef<typeof import('vue')['nextTick']>
+    readonly nvrUpdatePending: UnwrapRef<typeof import('../composables/nvrRights')['nvrUpdatePending']>
     readonly onActivated: UnwrapRef<typeof import('vue')['onActivated']>
     readonly onBeforeMount: UnwrapRef<typeof import('vue')['onBeforeMount']>
     readonly onBeforeRouteLeave: UnwrapRef<typeof import('vue-router')['onBeforeRouteLeave']>
@@ -938,6 +972,7 @@ declare module 'vue' {
     readonly unrefElement: UnwrapRef<typeof import('@vueuse/core')['unrefElement']>
     readonly unregister: UnwrapRef<typeof import('../composables/firebase-messaging-stub')['unregister']>
     readonly until: UnwrapRef<typeof import('@vueuse/core')['until']>
+    readonly useAccessSync: UnwrapRef<typeof import('../composables/useAccessSync')['useAccessSync']>
     readonly useActiveElement: UnwrapRef<typeof import('@vueuse/core')['useActiveElement']>
     readonly useAnimate: UnwrapRef<typeof import('@vueuse/core')['useAnimate']>
     readonly useAppLock: UnwrapRef<typeof import('../composables/useAppLock')['useAppLock']>
@@ -979,6 +1014,7 @@ declare module 'vue' {
     readonly useCameraById: UnwrapRef<typeof import('@camera.ui/browser')['useCameraById']>
     readonly useCameraConsoleDialog: UnwrapRef<typeof import('../composables/useCameraConsoleDialog')['useCameraConsoleDialog']>
     readonly useCameraRotation: UnwrapRef<typeof import('../composables/useCameraRotation')['useCameraRotation']>
+    readonly useCameraSettings: UnwrapRef<typeof import('../composables/settingsStorage')['useCameraSettings']>
     readonly useCameraStream: UnwrapRef<typeof import('@camera.ui/browser')['useCameraStream']>
     readonly useCameraUi: UnwrapRef<typeof import('@camera.ui/browser')['useCameraUi']>
     readonly useCamerasSocket: UnwrapRef<typeof import('../composables/sockets/useCamerasSocket')['useCamerasSocket']>
@@ -1035,6 +1071,7 @@ declare module 'vue' {
     readonly useDraggable: UnwrapRef<typeof import('@vueuse/core')['useDraggable']>
     readonly useDropZone: UnwrapRef<typeof import('@vueuse/core')['useDropZone']>
     readonly useEdgeSidebar: UnwrapRef<typeof import('../composables/useEdgeSidebar')['useEdgeSidebar']>
+    readonly useEditable: UnwrapRef<typeof import('../composables/useEditable')['useEditable']>
     readonly useElectron: UnwrapRef<typeof import('../composables/useElectron')['useElectron']>
     readonly useElectronDeepLinks: UnwrapRef<typeof import('../composables/useElectronDeepLinks')['useElectronDeepLinks']>
     readonly useElectronDownloads: UnwrapRef<typeof import('../composables/useElectronDownloads')['useElectronDownloads']>
@@ -1136,6 +1173,7 @@ declare module 'vue' {
     readonly usePlacementSocket: UnwrapRef<typeof import('../composables/sockets/usePlacementSocket')['usePlacementSocket']>
     readonly usePlugin: UnwrapRef<typeof import('@camera.ui/browser')['usePlugin']>
     readonly usePluginInstalls: UnwrapRef<typeof import('../composables/sockets/usePluginsSocket')['usePluginInstalls']>
+    readonly usePluginSettings: UnwrapRef<typeof import('../composables/settingsStorage')['usePluginSettings']>
     readonly usePluginStatuses: UnwrapRef<typeof import('../composables/sockets/usePluginsSocket')['usePluginStatuses']>
     readonly usePluginUpdates: UnwrapRef<typeof import('../composables/usePluginUpdates')['usePluginUpdates']>
     readonly usePluginsSocket: UnwrapRef<typeof import('../composables/sockets/usePluginsSocket')['usePluginsSocket']>
@@ -1182,6 +1220,7 @@ declare module 'vue' {
     readonly useScrollEdges: UnwrapRef<typeof import('../composables/useScrollEdges')['useScrollEdges']>
     readonly useScrollHide: UnwrapRef<typeof import('../composables/useScrollHide')['useScrollHide']>
     readonly useScrollLock: UnwrapRef<typeof import('@vueuse/core')['useScrollLock']>
+    readonly useSensorSettings: UnwrapRef<typeof import('../composables/settingsStorage')['useSensorSettings']>
     readonly useSensorsSocket: UnwrapRef<typeof import('../composables/sockets/useSensorsSocket')['useSensorsSocket']>
     readonly useServerCompatibility: UnwrapRef<typeof import('../composables/useServerCompatibility')['useServerCompatibility']>
     readonly useServerHost: UnwrapRef<typeof import('../composables/useServerHost')['useServerHost']>
@@ -1276,6 +1315,7 @@ declare module 'vue' {
     readonly watchEffect: UnwrapRef<typeof import('vue')['watchEffect']>
     readonly watchIgnorable: UnwrapRef<typeof import('@vueuse/core')['watchIgnorable']>
     readonly watchImmediate: UnwrapRef<typeof import('@vueuse/core')['watchImmediate']>
+    readonly watchNvrVersion: UnwrapRef<typeof import('../composables/nvrRights')['watchNvrVersion']>
     readonly watchOnce: UnwrapRef<typeof import('@vueuse/core')['watchOnce']>
     readonly watchPausable: UnwrapRef<typeof import('@vueuse/core')['watchPausable']>
     readonly watchPostEffect: UnwrapRef<typeof import('vue')['watchPostEffect']>

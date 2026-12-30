@@ -431,6 +431,7 @@ export interface CuiAutomationToolbarProps {
   flow: AutomationFlow;
   editing?: boolean;
   showHistory?: boolean;
+  editable?: boolean;
   deletable?: boolean;
   leftOffset?: number;
 }

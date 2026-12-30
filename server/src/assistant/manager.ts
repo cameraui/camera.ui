@@ -20,10 +20,11 @@ import { randomUUID } from 'node:crypto';
 import { hostname } from 'node:os';
 import * as zod from 'zod';
 
+import { accessOf, accessOfUser } from '../access/grants.js';
+import { readsPost } from '../access/notifications.js';
 import { CamerasService } from '../api/services/cameras.service.js';
 import { PluginsService } from '../api/services/plugins.service.js';
 import { RoomsService } from '../api/services/rooms.service.js';
-import { UsersService } from '../api/services/users.service.js';
 import { decryptPassword, encryptPassword } from '../api/utils/encryption.js';
 import { inject, provide } from '../container.js';
 import { instanceLanguage } from '../i18n/index.js';
@@ -62,6 +63,7 @@ import type { AssistantAccess, AssistantAskResult, AssistantModelSpec } from '@c
 import type { ChatMiddleware, ChatMiddlewareConfig, FetchWrapper, Interrupt, ModelMessage, RunErrorEvent, StreamChunk, StreamDurability, UIMessage } from '@tanstack/ai';
 import type { MemoryAdapter, MemoryTurn } from '@tanstack/ai-memory';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import type { Access } from '../access/access.js';
 import type { Database } from '../api/database/index.js';
 import type {
   DBAssistant,
@@ -74,7 +76,6 @@ import type {
   DBAssistantProfile,
   DBAssistantProvider,
   DBAssistantScheduleDelivery,
-  DBRoles,
   DBUser,
 } from '../api/database/types.js';
 import type { ConfigService } from '../services/config/index.js';
@@ -106,6 +107,7 @@ import type {
 export interface AssistantRunRequest {
   body: unknown;
   user: DBUser;
+  access: Access;
   authorization?: string;
   language?: string;
   timezone?: string;
@@ -127,6 +129,7 @@ const WEB_TOOL_INFO: AssistantToolInfo = {
   group: WEB_GROUP,
   approval: false,
   adminOnly: false,
+  rights: [],
 };
 const TOOL_CACHE_TTL_MS = 45_000;
 
@@ -271,10 +274,10 @@ export class AssistantManager {
     };
   }
 
-  public resolveModel(user: Pick<DBUser, '_id' | 'role'>, pick: { modelId?: string; profileId?: string } = {}): DBAssistantModel | undefined {
+  public resolveModel(userId: string, access: Access, pick: { modelId?: string; profileId?: string } = {}): DBAssistantModel | undefined {
     const settings = this.settings();
-    const models = modelsFor(settings.models, user.role).filter((entry) => entry.enabled);
-    const profile = pick.profileId ? this.profiles.get(user._id, pick.profileId) : undefined;
+    const models = modelsFor(settings.models, access).filter((entry) => entry.enabled);
+    const profile = pick.profileId ? this.profiles.get(userId, pick.profileId) : undefined;
     return (
       models.find((entry) => entry._id === pick.modelId) ??
       models.find((entry) => entry._id === profile?.modelId) ??
@@ -287,9 +290,9 @@ export class AssistantManager {
     return defaultEntry(this.settings());
   }
 
-  public status(role?: DBRoles): AssistantStatus {
+  public status(access?: Access): AssistantStatus {
     const settings = this.settings();
-    const entry = defaultEntry({ models: modelsFor(settings.models, role), defaultModelId: settings.defaultModelId });
+    const entry = defaultEntry({ models: modelsFor(settings.models, access), defaultModelId: settings.defaultModelId });
     const configured = entry !== undefined && entryConfigured(entry);
     return {
       state: !settings.enabled ? 'disabled' : configured ? 'ready' : 'unconfigured',
@@ -306,20 +309,20 @@ export class AssistantManager {
     await this.registry.refreshModels();
   }
 
-  public info(role?: DBRoles): AssistantInfo {
+  public info(access?: Access): AssistantInfo {
     const { apiKey: _apiKey, provider: _provider, baseURL: _baseURL, model: _model, sendImages: _sendImages, mcpServers, models, ...settings } = this.settings();
-    const servers = serversFor(mcpServers, role).map(({ token, ...server }) => ({ ...server, tokenSet: token !== null }));
-    const views = modelsFor(models, role).map(({ apiKey, ...entry }) => ({ ...entry, apiKeySet: apiKey !== null }));
+    const servers = serversFor(mcpServers, access).map(({ token, ...server }) => ({ ...server, tokenSet: token !== null }));
+    const views = modelsFor(models, access).map(({ apiKey, ...entry }) => ({ ...entry, apiKeySet: apiKey !== null }));
     return {
       settings: { ...settings, mcpServers: servers, models: views },
-      status: this.status(role),
+      status: this.status(access),
       plugins: new PluginsService()
         .listPlugins()
         .filter((plugin) => hasInterface(plugin.contract, PluginInterface.AssistantTools))
         .map((plugin) => ({ id: plugin.id, name: plugin.displayName, pluginName: plugin.pluginName })),
       modelProviders: this.registry.modelProviders,
       tools: [
-        ...this.registry.describe(role).filter((tool) => settings.terminalEnabled || tool.group !== TERMINAL_GROUP),
+        ...this.registry.describe(access).filter((tool) => settings.terminalEnabled || tool.group !== TERMINAL_GROUP),
         ...(settings.webSearchEnabled ? [WEB_TOOL_INFO] : []),
       ],
       external: this.registry.externalStatus(servers),
@@ -331,6 +334,8 @@ export class AssistantManager {
   }
 
   public async post(post: AssistantPost): Promise<void> {
+    if (!readsPost(accessOfUser(post.userId), post)) return;
+
     const now = Date.now();
     const key = `post-${now.toString(36)}`;
     const messages = [
@@ -374,7 +379,7 @@ export class AssistantManager {
     }
     if (input.push) {
       const manager = inject('proxy').notificationManager;
-      const targets = await manager.ownActiveDeviceIds(user._id, user.role);
+      const targets = await manager.ownActiveDeviceIds(user._id);
       if (!targets.length) throw new Error('The user has no active notification devices');
       const results = await manager.notify({
         notification: {
@@ -640,16 +645,17 @@ export class AssistantManager {
   public async run(request: AssistantRunRequest): Promise<Response> {
     const settings = this.settings();
     if (!settings.enabled) throw new Error('The assistant is disabled');
-    if (this.status(request.user.role).state !== 'ready') throw new Error('The assistant is not configured');
+    if (this.status(request.access).state !== 'ready') throw new Error('The assistant is not configured');
 
     const params = await chatParamsFromRequestBody(request.body);
     const forwarded = (params as { forwardedProps?: Record<string, unknown> }).forwardedProps ?? {};
-    const entry = this.resolveModel(request.user, { modelId: pickString(forwarded.modelId), profileId: pickString(forwarded.profileId) })!;
+    const entry = this.resolveModel(request.user._id, request.access, { modelId: pickString(forwarded.modelId), profileId: pickString(forwarded.profileId) })!;
     await this.ensureModel(entry);
     const model = this.modelSettings(settings, entry);
     const ctx: AssistantRunContext = {
       userId: request.user._id,
       role: request.user.role,
+      access: request.access,
       language: request.language ?? settings.language ?? instanceLanguage(),
       timezone: pickString(forwarded.timezone) ?? request.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
       sendImages: model.sendImages,
@@ -676,9 +682,9 @@ export class AssistantManager {
     const adapter = this.chatAdapter(model, entry, ctx.language);
     const disabledGroups = new Set(Array.isArray(forwarded.disabledGroups) ? forwarded.disabledGroups.filter((group) => typeof group === 'string') : []);
     if (!settings.terminalEnabled) disabledGroups.add(TERMINAL_GROUP);
-    const available = entry.capabilities?.toolCalling === false ? [] : this.registry.toolsFor(ctx.role).filter((tool) => !disabledGroups.has(toolGroup(tool)));
+    const available = entry.capabilities?.toolCalling === false ? [] : this.registry.toolsFor(ctx.access).filter((tool) => !disabledGroups.has(toolGroup(tool)));
     const web = webSearchFor(settings, entry, disabledGroups);
-    const sections = promptSections(ctx, this.promptFacts(request.user, web.state));
+    const sections = promptSections(ctx, this.promptFacts(request.user, ctx.access, web.state));
     const plan = this.plan(settings, entry, sections, available);
     const stats = newStats();
     const picks = !resume.length && this.routesTools(entry) ? await this.route(model, entry, params.messages, available, plan, stats) : null;
@@ -775,11 +781,16 @@ export class AssistantManager {
     return toServerSentEventsResponse(observed, { abortController, ...(request.durability ? { durability: { adapter: request.durability } } : {}) });
   }
 
-  public async runMcp(request: FastifyRequest, reply: FastifyReply, opts: { user: DBUser; authorization?: string; language?: string; timezone?: string }): Promise<void> {
+  public async runMcp(
+    request: FastifyRequest,
+    reply: FastifyReply,
+    opts: { user: DBUser; access: Access; authorization?: string; language?: string; timezone?: string },
+  ): Promise<void> {
     const settings = this.settings();
     const ctx: AssistantRunContext = {
       userId: opts.user._id,
       role: opts.user.role,
+      access: opts.access,
       language: opts.language ?? settings.language ?? instanceLanguage(),
       timezone: opts.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
       sendImages: true,
@@ -802,14 +813,16 @@ export class AssistantManager {
     },
   ): Promise<{ text: string; image?: ToolImage; attachments: Record<string, DBAssistantAttachment> }> {
     const settings = this.settings();
-    if (!settings.enabled || this.status(user.role).state !== 'ready') throw new Error('The assistant is not ready');
-    const entry = this.resolveModel(user, { modelId: opts.modelId, profileId: opts.profile?._id })!;
+    const access = accessOf(user);
+    if (!settings.enabled || this.status(access).state !== 'ready') throw new Error('The assistant is not ready');
+    const entry = this.resolveModel(user._id, access, { modelId: opts.modelId, profileId: opts.profile?._id })!;
     await this.ensureModel(entry);
     const model = this.modelSettings(settings, entry);
 
     const ctx: AssistantRunContext = {
       userId: user._id,
       role: user.role,
+      access,
       language: opts.language ?? settings.language ?? instanceLanguage(),
       timezone: opts.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
       sendImages: model.sendImages,
@@ -819,9 +832,11 @@ export class AssistantManager {
     const available =
       entry.capabilities?.toolCalling === false
         ? []
-        : this.registry.toolsFor(ctx.role).filter((tool) => !tool.needsApproval && !isBrowserTool(tool) && !isChatOnlyTool(tool) && !disabledGroups.has(toolGroup(tool)));
+        : this.registry
+            .toolsFor(ctx.access)
+            .filter((tool) => !tool.needsApproval && !isBrowserTool(tool) && !isChatOnlyTool(tool) && !disabledGroups.has(toolGroup(tool)));
     const web = webSearchFor(settings, entry, disabledGroups);
-    const sections = promptSections(ctx, this.promptFacts(user, web.state));
+    const sections = promptSections(ctx, this.promptFacts(user, access, web.state));
     const plan = this.plan(settings, entry, sections, available);
     const tools = [...applyPlan(available, plan), ...web.tools];
     const systemPrompts = [
@@ -886,18 +901,22 @@ export class AssistantManager {
     return { text: text.trim(), image, attachments };
   }
 
-  public async search(user: DBUser, text: string, opts: { language?: string; timezone?: string }): Promise<AssistantSearchResult> {
+  public async search(user: DBUser, access: Access, text: string, opts: { language?: string; timezone?: string }): Promise<AssistantSearchResult> {
     const settings = this.settings();
-    if (!settings.enabled || this.status(user.role).state !== 'ready') throw new Error('The assistant is not ready');
-    const entry = this.resolveModel(user)!;
+    if (!settings.enabled || this.status(access).state !== 'ready') throw new Error('The assistant is not ready');
+    const entry = this.resolveModel(user._id, access)!;
     await this.ensureModel(entry);
     const model = this.modelSettings(settings, entry);
 
     const rooms = new RoomsService();
-    const cameras = new CamerasService().list().map((camera) => ({ id: camera._id, name: camera.name, room: rooms.label(camera.roomId) ?? camera.room ?? undefined }));
+    const cameras = new CamerasService()
+      .list()
+      .filter((camera) => access.sees(camera._id))
+      .map((camera) => ({ id: camera._id, name: camera.name, room: rooms.label(camera.roomId) ?? camera.room ?? undefined }));
     const ctx: AssistantRunContext = {
       userId: user._id,
       role: user.role,
+      access,
       language: opts.language ?? settings.language ?? instanceLanguage(),
       timezone: opts.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
       sendImages: false,
@@ -924,10 +943,10 @@ export class AssistantManager {
     }
   }
 
-  public async draftAutomation(user: DBUser, text: string, opts: { language?: string }): Promise<AutomationDraft> {
+  public async draftAutomation(user: DBUser, access: Access, text: string, opts: { language?: string }): Promise<AutomationDraft> {
     const settings = this.settings();
-    if (!settings.enabled || this.status(user.role).state !== 'ready') throw new Error('The assistant is not ready');
-    const entry = this.resolveModel(user)!;
+    if (!settings.enabled || this.status(access).state !== 'ready') throw new Error('The assistant is not ready');
+    const entry = this.resolveModel(user._id, access)!;
     await this.ensureModel(entry);
     const model = this.modelSettings(settings, entry);
 
@@ -935,6 +954,7 @@ export class AssistantManager {
     const ctx: AssistantRunContext = {
       userId: user._id,
       role: user.role,
+      access,
       language,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       sendImages: false,
@@ -1053,7 +1073,7 @@ export class AssistantManager {
   }
 
   private async extractFacts(userId: string, turn: MemoryTurn, existing: string[]): Promise<MemoryChange> {
-    const entry = this.resolveModel({ _id: userId, role: new UsersService().findById(userId)?.role ?? 'user' });
+    const entry = this.resolveModel(userId, accessOfUser(userId));
     await this.ensureModel(entry);
     if (!entry) return { add: [], remove: [] };
     const model = this.modelSettings(this.settings(), entry);
@@ -1155,14 +1175,17 @@ export class AssistantManager {
     }
   }
 
-  private promptFacts(user: DBUser, webSearch: WebSearchState) {
+  private promptFacts(user: DBUser, access: Access, webSearch: WebSearchState) {
     const api = inject('api');
     const rooms = new RoomsService();
-    const cameras = new CamerasService().list().map((camera) => ({
-      name: camera.name,
-      room: rooms.label(camera.roomId) ?? camera.room ?? undefined,
-      online: api.getCamera(camera._id)?.connected ?? false,
-    }));
+    const cameras = new CamerasService()
+      .list()
+      .filter((camera) => access.sees(camera._id))
+      .map((camera) => ({
+        name: camera.name,
+        room: rooms.label(camera.roomId) ?? camera.room ?? undefined,
+        online: api.getCamera(camera._id)?.connected ?? false,
+      }));
     const plugins = new PluginsService()
       .listPlugins()
       .filter((p) => p.worker.isRunning())
@@ -1175,7 +1198,7 @@ export class AssistantManager {
       plugins,
       pluginToolCount: this.registry.pluginToolCount,
       external: this.registry
-        .externalStatus(serversFor(this.settings().mcpServers, user.role))
+        .externalStatus(serversFor(this.settings().mcpServers, access))
         .filter((server) => server.state === 'connected' && server.toolCount > 0)
         .map((server) => server.name),
       extra: this.settings().systemPromptExtra,
@@ -1539,12 +1562,16 @@ function toolResultTokens(contextBudget: number): number {
   return Math.max(MIN_TOOL_RESULT_TOKENS, Math.floor(contextBudget / TOOL_RESULT_SHARE));
 }
 
-function modelsFor(models: DBAssistantModel[], role?: DBRoles): DBAssistantModel[] {
-  return role === 'user' ? models.filter((entry) => entry.userAccess !== false) : models;
+function modelsFor(models: DBAssistantModel[], access?: Access): DBAssistantModel[] {
+  return managesAssistant(access) ? models : models.filter((entry) => entry.userAccess !== false);
 }
 
-function serversFor(servers: DBAssistantMcpServer[], role?: DBRoles): DBAssistantMcpServer[] {
-  return role === 'user' ? servers.filter((server) => server.userAccess) : servers;
+function serversFor(servers: DBAssistantMcpServer[], access?: Access): DBAssistantMcpServer[] {
+  return managesAssistant(access) ? servers : servers.filter((server) => server.userAccess);
+}
+
+function managesAssistant(access?: Access): boolean {
+  return !access || access.can('assistant_settings:read');
 }
 
 function isClientToolInterrupt(payload: unknown): boolean {

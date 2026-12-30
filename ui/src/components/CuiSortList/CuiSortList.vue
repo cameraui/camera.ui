@@ -2,7 +2,13 @@
   <div ref="listRef" class="cui-sort-list">
     <TransitionGroup tag="ul" name="cui-sort-list" class="flex flex-col gap-1">
       <li v-for="item in items" :key="item.id" :data-row="item.id" class="cui-sort-list__row" :class="{ 'cui-sort-list__row--lifted': item.id === sorting }">
-        <span class="cui-sort-list__grip" :aria-label="t('common.action.move', { name: item.name })" @pointerdown="grab($event, item.id)" @touchstart.stop>
+        <span
+          v-if="editable"
+          class="cui-sort-list__grip"
+          :aria-label="t('common.action.move', { name: item.name })"
+          @pointerdown="grab($event, item.id)"
+          @touchstart.stop
+        >
           <i-mdi:drag />
         </span>
         <span class="cui-sort-list__text" :class="{ 'opacity-50': item.dimmed }">
@@ -24,6 +30,7 @@ const props = defineProps<CuiSortListProps>();
 const emit = defineEmits<CuiSortListEmits>();
 
 const { t } = useI18n();
+const editable = useEditable();
 
 const listRef = useTemplateRef<HTMLDivElement>('listRef');
 const sorting = ref<string>();

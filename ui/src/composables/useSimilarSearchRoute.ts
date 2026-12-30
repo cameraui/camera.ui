@@ -5,7 +5,7 @@ export function useSimilarSearchRoute() {
   const route = useRoute();
 
   const requests = computed<SimilarSearchRequest[]>(() => {
-    if (!route.query.similar || !hasPermission(undefined, 'admin')) return [];
+    if (!route.query.similar || !can('analysis:read')) return [];
     const state = window.history.state as { similar?: SimilarSearchRequest | SimilarSearchRequest[] } | null;
     return [state?.similar ?? []].flat().filter((request) => request.query);
   });
@@ -33,7 +33,7 @@ export function useSimilarSearchRoute() {
   }
 
   function cameraSearch(): SimilarSearchRequest | undefined {
-    if (!hasPermission(undefined, 'admin')) return undefined;
+    if (!can('analysis:read')) return undefined;
     const state = window.history.state as { similar?: SimilarSearchRequest } | null;
     return state?.similar?.query ? state.similar : undefined;
   }

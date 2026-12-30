@@ -1,4 +1,5 @@
 import type { AssistantAccess, AssistantAskResult, PluginInfo, PluginInterface, UnitSystem } from '@camera.ui/sdk';
+import type { GrantedRights } from '../../access/access.js';
 import type { DBFloorPlan, DBRoomCatalog, TrainingBoxSource, TrainingSelection } from '../../api/database/types.js';
 import type { AssistantAskRequest, AssistantPost } from '../../assistant/types.js';
 
@@ -42,6 +43,7 @@ export interface CoreManagerInterface {
   getCloudServerId(): Promise<string>;
   getRestoreGeneration(): Promise<string>;
   getInstanceId(): Promise<string>;
+  getCallerAccess(userId: string, access: string): Promise<{ rights: GrantedRights } | undefined>;
   getLanguage(): Promise<string>;
   getUnitSystem(): Promise<UnitSystem>;
   getPlugin(pluginName: string): Promise<HostPluginInfo | undefined>;

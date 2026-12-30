@@ -170,10 +170,13 @@ export class ServerQuery {
   }
 
   public getServerInfoQuery() {
-    return useQueryEnhanced({
-      queryKey: ['server'],
-      queryFn: getServerInfo,
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['server'],
+        queryFn: getServerInfo,
+      },
+      'system:read',
+    );
   }
 
   public patchSystemInfoQuery() {
@@ -202,10 +205,13 @@ export class ServerQuery {
   }
 
   public getServerLocationQuery() {
-    return useQueryEnhanced({
-      queryKey: ['serverLocation'],
-      queryFn: ({ signal }) => getServerLocation({ signal }),
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['serverLocation'],
+        queryFn: ({ signal }) => getServerLocation({ signal }),
+      },
+      'system:read',
+    );
   }
 
   public updateServerQuery() {
@@ -218,11 +224,14 @@ export class ServerQuery {
   }
 
   public downloadLogQuery(source?: Ref<string> | ComputedRef<string> | string) {
-    return useQueryEnhanced({
-      queryKey: ['logs', 'server', source ?? 'all'],
-      queryFn: ({ signal }) => downloadLogFn({ signal, source: unref(source) }),
-      enabled: () => this.queryActivator.value.some((query) => query.name === 'downloadLogQuery' && query.enabled),
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['logs', 'server', source ?? 'all'],
+        queryFn: ({ signal }) => downloadLogFn({ signal, source: unref(source) }),
+        enabled: () => this.queryActivator.value.some((query) => query.name === 'downloadLogQuery' && query.enabled),
+      },
+      'logs:read',
+    );
   }
 
   public downloadCertQuery() {
@@ -242,27 +251,36 @@ export class ServerQuery {
   }
 
   public checkVersionQuery() {
-    return useQueryEnhanced({
-      queryKey: ['version'],
-      queryFn: ({ signal }) => checkVersion({ signal }),
-      enabled: () => this.queryActivator.value.some((query) => query.name === 'checkVersionQuery' && query.enabled),
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['version'],
+        queryFn: ({ signal }) => checkVersion({ signal }),
+        enabled: () => this.queryActivator.value.some((query) => query.name === 'checkVersionQuery' && query.enabled),
+      },
+      'updates:read',
+    );
   }
 
   public getServerChangelogQuery(version: string | Ref<string> | ComputedRef<string>) {
-    return useQueryEnhanced({
-      queryKey: ['version', 'changelog', version],
-      queryFn: ({ signal }) => getServerChangelogFn({ version: unref(version), signal }),
-      enabled: () => this.queryActivator.value.some((query) => query.name === 'getServerChangelogQuery' && query.enabled),
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['version', 'changelog', version],
+        queryFn: ({ signal }) => getServerChangelogFn({ version: unref(version), signal }),
+        enabled: () => this.queryActivator.value.some((query) => query.name === 'getServerChangelogQuery' && query.enabled),
+      },
+      'updates:read',
+    );
   }
 
   public getGo2RtcInfoQuery() {
-    return useQueryEnhanced({
-      queryKey: ['go2rtc'],
-      queryFn: ({ signal }) => go2rtcInfo({ signal }),
-      enabled: () => this.queryActivator.value.some((query) => query.name === 'getGo2RtcInfoQuery' && query.enabled),
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['go2rtc'],
+        queryFn: ({ signal }) => go2rtcInfo({ signal }),
+        enabled: () => this.queryActivator.value.some((query) => query.name === 'getGo2RtcInfoQuery' && query.enabled),
+      },
+      'streaming:write',
+    );
   }
 
   public restartGo2RtcQuery() {

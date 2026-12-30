@@ -176,22 +176,30 @@ export class AssistantQuery {
   }
 
   public getAssistantInfoQuery() {
-    return useQueryEnhanced({
-      queryKey: ['assistant'],
-      queryFn: ({ signal }) => getAssistantInfo({ signal }),
-      staleTime: 1000,
-      refetchInterval(query) {
-        if (query.state.data?.modelProviders.some((provider) => provider.status?.ready === false)) return MODEL_STATUS_POLL_MS;
+    return useQueryEnhanced(
+      {
+        queryKey: ['assistant'],
+        queryFn: ({ signal }) => getAssistantInfo({ signal }),
+        staleTime: 1000,
+        refetchInterval(query) {
+          if (query.state.data?.modelProviders.some((provider) => provider.status?.ready === false)) return MODEL_STATUS_POLL_MS;
+        },
       },
-    });
+      'assistant:write',
+      'assistant_settings:read',
+    );
   }
 
   public getAssistantStatusQuery() {
-    return useQueryEnhanced({
-      queryKey: ['assistant', 'status'],
-      queryFn: ({ signal }) => getAssistantStatus({ signal }),
-      staleTime: 60_000,
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['assistant', 'status'],
+        queryFn: ({ signal }) => getAssistantStatus({ signal }),
+        staleTime: 60_000,
+      },
+      'assistant:write',
+      'assistant_settings:read',
+    );
   }
 
   public patchAssistantInfoMutation() {
@@ -211,19 +219,25 @@ export class AssistantQuery {
   }
 
   public unavailableModelsQuery() {
-    return useQueryEnhanced({
-      queryKey: ['assistant', 'models', 'unavailable'],
-      queryFn: ({ signal }) => listUnavailableAssistantModels({ signal }),
-      staleTime: 60_000,
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['assistant', 'models', 'unavailable'],
+        queryFn: ({ signal }) => listUnavailableAssistantModels({ signal }),
+        staleTime: 60_000,
+      },
+      'assistant_settings:read',
+    );
   }
 
   public listThreadsQuery() {
-    return useQueryEnhanced({
-      queryKey: ['assistant', 'threads'],
-      queryFn: ({ signal }) => listAssistantThreads({ signal }),
-      staleTime: 1000,
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['assistant', 'threads'],
+        queryFn: ({ signal }) => listAssistantThreads({ signal }),
+        staleTime: 1000,
+      },
+      'assistant:write',
+    );
   }
 
   public patchThreadMutation() {
@@ -245,11 +259,14 @@ export class AssistantQuery {
   }
 
   public usageAllQuery() {
-    return useQueryEnhanced({
-      queryKey: ['assistant', 'usage', 'all'],
-      queryFn: ({ signal }) => getAssistantUsageAll({ signal }),
-      staleTime: 30_000,
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['assistant', 'usage', 'all'],
+        queryFn: ({ signal }) => getAssistantUsageAll({ signal }),
+        staleTime: 30_000,
+      },
+      'assistant_settings:read',
+    );
   }
 
   public clearUsageMutation() {
@@ -262,11 +279,14 @@ export class AssistantQuery {
   }
 
   public memoryQuery() {
-    return useQueryEnhanced({
-      queryKey: ['assistant', 'memory'],
-      queryFn: ({ signal }) => listAssistantMemory({ signal }),
-      staleTime: 5000,
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['assistant', 'memory'],
+        queryFn: ({ signal }) => listAssistantMemory({ signal }),
+        staleTime: 5000,
+      },
+      'assistant:write',
+    );
   }
 
   public deleteMemoryFactMutation() {
@@ -288,20 +308,26 @@ export class AssistantQuery {
   }
 
   public listProfilesQuery() {
-    return useQueryEnhanced({
-      queryKey: ['assistant', 'profiles'],
-      queryFn: ({ signal }) => listAssistantProfiles({ signal }),
-      staleTime: 5000,
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['assistant', 'profiles'],
+        queryFn: ({ signal }) => listAssistantProfiles({ signal }),
+        staleTime: 5000,
+      },
+      'assistant:write',
+    );
   }
 
   public listProfilesOfQuery(user: Ref<string | undefined> | ComputedRef<string | undefined>) {
-    return useQueryEnhanced({
-      queryKey: ['assistant', 'profiles', 'of', user],
-      queryFn: ({ signal }) => listAssistantProfiles({ signal, user: unref(user) }),
-      enabled: () => Boolean(unref(user)),
-      staleTime: 5000,
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['assistant', 'profiles', 'of', user],
+        queryFn: ({ signal }) => listAssistantProfiles({ signal, user: unref(user) }),
+        enabled: () => Boolean(unref(user)),
+        staleTime: 5000,
+      },
+      'assistant:write',
+    );
   }
 
   public createProfileMutation() {
@@ -334,11 +360,14 @@ export class AssistantQuery {
   }
 
   public listSchedulesQuery() {
-    return useQueryEnhanced({
-      queryKey: ['assistant', 'schedules'],
-      queryFn: ({ signal }) => listAssistantSchedules({ signal }),
-      staleTime: 1000,
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['assistant', 'schedules'],
+        queryFn: ({ signal }) => listAssistantSchedules({ signal }),
+        staleTime: 1000,
+      },
+      'assistant:write',
+    );
   }
 
   public createScheduleMutation() {

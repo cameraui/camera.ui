@@ -1,6 +1,6 @@
 <template>
   <div class="home-tile-grid">
-    <CuiSensorTile v-for="sensor in sensors" :key="sensor.id" :sensor size="small" :disabled />
+    <CuiSensorTile v-for="sensor in sensors" :key="sensor.id" :sensor size="small" />
   </div>
 </template>
 

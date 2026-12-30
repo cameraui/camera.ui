@@ -22,6 +22,10 @@ export class CastController {
   public async cast(req: FastifyRequest<AuthLoginRequest & { Body: CastInput }>, reply: FastifyReply): Promise<FastifyReply> {
     try {
       const { deviceId, cameraId, startMs } = req.body;
+      if (!req.locals.access.can(startMs === undefined ? 'live:read' : 'recordings:read', cameraId)) {
+        return reply.code(403).send({ statusCode: 403, message: 'Forbidden' });
+      }
+      req.locals.cameraIds = [cameraId];
       if (this.service.liveBlocked({ cameraId, startMs })) {
         return reply.code(403).send({ statusCode: 403, message: 'Camera is in privacy mode' });
       }

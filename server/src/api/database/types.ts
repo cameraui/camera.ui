@@ -1,6 +1,7 @@
 import type { BaseCamera, CameraActivityMode, Point, PropertySpecOverride, SENSOR_META, SensorSourceState, SensorType, Severity, UnitSystem } from '@camera.ui/sdk';
-import type { CameraInputSettings } from '@camera.ui/sdk/internal';
+import type { AccessRights, CameraInputSettings } from '@camera.ui/sdk/internal';
 import type { Types } from '@eneris/push-receiver/dist/client.js';
+import type { AccessGrant } from '../../access/grants.js';
 import type { NotificationSource } from '../../manager/types.js';
 import type { WorkerUpdate } from '../../workers/lifecycle/update.js';
 import type { NotificationBellSettings } from '../schemas/notifications.schema.js';
@@ -43,9 +44,16 @@ export interface DBUser {
   username: string;
   password: string;
   role: DBRoles;
+  access: AccessGrant[];
   firstLogin: boolean;
   preferences: DBUserPreferences;
   twoFactor?: DBUserTwoFactor;
+}
+
+export interface DBRole {
+  readonly _id: string;
+  name: string;
+  rights: AccessRights;
 }
 
 export interface DBBackupSchedulerLastRun {

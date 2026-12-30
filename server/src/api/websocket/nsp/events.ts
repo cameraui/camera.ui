@@ -1,10 +1,14 @@
+import { readsDetections, readsSensor } from '../../../access/visible.js';
 import { NO_ACTIVITY } from '../../../camera/decoder/types.js';
 import { inject } from '../../../container.js';
+import { isDetectionProperty, privateSince } from '../../../sensors/privacy.js';
 import { resolveSensorSemantics } from '../../../sensors/semantics.js';
+import { LIMITED_ROOM, limitedSockets, socketAccess } from '../audience.js';
 import { onClientEvent } from '../client-events.js';
 
 import type { DetectionEvent, DetectionEventType, SensorDevice, SensorPropertySpec, SensorSemantics, SensorSourceState } from '@camera.ui/sdk';
 import type { Namespace, Server, Socket } from 'socket.io';
+import type { Access } from '../../../access/access.js';
 import type { CameraUiAPI } from '../../../api.js';
 import type { CameraController } from '../../../camera/controller.js';
 import type {
@@ -74,7 +78,6 @@ interface SubscribeReply {
 }
 
 const FORWARDED_TYPES: ReadonlySet<DetectionEventType> = new Set(['start', 'update', 'end', 'segment-start', 'segment-end']);
-const VIEWER_ROOM = 'viewers';
 
 export function extractDetectionData(event: DetectionEvent): { labels: string[]; attributes: DetectionAttributePayload[] } {
   const labels: string[] = [];
@@ -104,8 +107,6 @@ export class EventsNamespace {
 
     this.nsp = io.of(this.nspName);
     this.nsp.on('connection', (socket: Socket) => {
-      if (socket.data.userRole !== 'admin' && socket.data.userRole !== 'master') socket.join(VIEWER_ROOM);
-
       onClientEvent(socket, 'subscribe', (payload?: { cameraIds?: unknown }, callback?: (reply: SubscribeReply) => void) => {
         this.handleSubscribe(socket, payload, callback);
       });
@@ -247,23 +248,17 @@ export class EventsNamespace {
     });
 
     this.onBus(bus, 'sensor:assignment:changed', (payload) => {
-      const p = payload as SensorLifecyclePayload;
-      this.emitSensor({
-        type: 'meta',
-        sensorId: p.sensorId,
-        sensorType: p.sensorType,
-        assignedCameraIds: p.assignedCameraIds,
-      });
+      const { sensorId, sensorType, sensorName, assignedCameraIds } = payload as SensorLifecyclePayload;
+      this.emitSensor({ type: 'meta', sensorId, sensorType, assignedCameraIds });
+      // the sensor may have come into sight or left it
+      this.emitSensorToLimited({ type: 'added', sensorId, sensorType, assignedCameraIds, sensorName }, { type: 'removed', sensorId, sensorType, assignedCameraIds: [] });
     });
   }
 
-  public demote(userId: string): void {
-    for (const socket of this.nsp.sockets.values()) {
-      if (socket.data.userId !== userId || socket.rooms.has(VIEWER_ROOM)) continue;
-      socket.join(VIEWER_ROOM);
-      for (const controller of this.api.getCameras()) {
-        if (controller.privacy.enabled && this.watches(socket, controller.id)) this.sendPrivacy(socket, controller.id, true);
-      }
+  public accessChanged(socket: Socket, before: Access): void {
+    for (const controller of this.api.getCameras()) {
+      const shown = showsDetections(socketAccess(socket), controller);
+      if (shown !== showsDetections(before, controller) && this.watches(socket, controller.id)) this.sendDetections(socket, controller.id, shown);
     }
   }
 
@@ -282,7 +277,26 @@ export class EventsNamespace {
   private emitSensor(message: SensorMessage): void {
     if (this.nsp.sockets.size === 0) return;
     // one broadcast over all rooms, a socket in several of them gets it once
-    this.nsp.to(['all', ...message.assignedCameraIds.map((cameraId) => `camera:${cameraId}`)]).emit('sensor', message);
+    this.nsp
+      .to(['all', ...message.assignedCameraIds.map((cameraId) => `camera:${cameraId}`)])
+      .except(LIMITED_ROOM)
+      .emit('sensor', message);
+    this.emitSensorToLimited(message);
+  }
+
+  private emitSensorToLimited(message: SensorMessage, hidden?: SensorMessage): void {
+    const sockets = limitedSockets(this.nsp).filter((socket) => socket.rooms.has('all') || message.assignedCameraIds.some((cameraId) => this.watches(socket, cameraId)));
+    if (sockets.length === 0) return;
+
+    const record = inject('sensorRegistry').getRecord(message.sensorId);
+    if (record && message.property && isDetectionProperty(message.property) && privateSince(record) !== undefined) return;
+
+    for (const socket of sockets) {
+      const access = socketAccess(socket);
+      // a deleted sensor has no record left, its id alone tells nothing
+      const shown = message.type === 'removed' || (record && readsSensor(access, record)) ? message : hidden;
+      if (shown) socket.emit('sensor', { ...shown, assignedCameraIds: shown.assignedCameraIds.filter((cameraId) => access.sees(cameraId)) });
+    }
   }
 
   private onBus(bus: InternalEventBus, event: InternalEvent, handler: (payload: InternalEventPayload) => void): void {
@@ -290,20 +304,23 @@ export class EventsNamespace {
   }
 
   private handleSubscribe(socket: Socket, payload?: { cameraIds?: unknown }, callback?: (reply: SubscribeReply) => void): void {
+    const access = socketAccess(socket);
     const cameraIds = payload?.cameraIds ?? 'all';
     let subscribed: string[] | 'all' = 'all';
 
     if (cameraIds === 'all') {
       socket.join('all');
     } else {
-      subscribed = Array.isArray(cameraIds) ? cameraIds.filter((id): id is string => typeof id === 'string' && !!this.api.getCamera(id)) : [];
+      subscribed = Array.isArray(cameraIds) ? cameraIds.filter((id): id is string => typeof id === 'string' && !!this.api.getCamera(id) && access.sees(id)) : [];
       for (const id of subscribed) {
         socket.join(`camera:${id}`);
       }
     }
 
-    const viewer = socket.rooms.has(VIEWER_ROOM);
-    const covers = (cameraId: string) => (subscribed === 'all' || subscribed.includes(cameraId)) && !(viewer && this.api.getCamera(cameraId)?.privacy.enabled);
+    const covers = (cameraId: string) => {
+      const controller = this.api.getCamera(cameraId);
+      return (subscribed === 'all' || subscribed.includes(cameraId)) && !!controller && showsDetections(access, controller);
+    };
     const active = [...this.activeDetections].filter(([id]) => covers(id));
     const activity = Object.fromEntries([...this.activities].filter(([id]) => covers(id)));
     callback?.({ subscribed, active: active.map(([id]) => id), activity });
@@ -350,8 +367,8 @@ export class EventsNamespace {
     const privacy = controller.cameraSubject.subscribe((camera) => {
       if (camera.privacy.enabled === wasPrivate) return;
       wasPrivate = camera.privacy.enabled;
-      for (const socket of this.nsp.sockets.values()) {
-        if (socket.rooms.has(VIEWER_ROOM) && this.watches(socket, controller.id)) this.sendPrivacy(socket, controller.id, wasPrivate);
+      for (const socket of limitedSockets(this.nsp)) {
+        if (this.watches(socket, controller.id) && readsDetections(socketAccess(socket), controller.id)) this.sendDetections(socket, controller.id, !wasPrivate);
       }
     });
 
@@ -362,11 +379,11 @@ export class EventsNamespace {
     });
   }
 
-  private sendPrivacy(socket: Socket, cameraId: string, enabled: boolean): void {
+  private sendDetections(socket: Socket, cameraId: string, shown: boolean): void {
     const held = this.activeDetections.get(cameraId);
-    if (held) socket.emit('detection', enabled ? { type: 'end', event: { ...held.message.event, state: 'ended' } } : this.replayMessage(held));
+    if (held) socket.emit('detection', shown ? this.replayMessage(held) : { type: 'end', event: { ...held.message.event, state: 'ended' } });
     const activity = this.activities.get(cameraId);
-    if (activity) socket.emit('activity', { cameraId, ...(enabled ? NO_ACTIVITY : activity) });
+    if (activity) socket.emit('activity', { cameraId, ...(shown ? activity : NO_ACTIVITY) });
   }
 
   private watches(socket: Socket, cameraId: string): boolean {
@@ -383,8 +400,14 @@ export class EventsNamespace {
   }
 
   private emitToCamera(controller: CameraController, event: 'detection' | 'activity', message: DetectionEventMessage | ActivityPayload): void {
-    const rooms = this.nsp.to('all').to(`camera:${controller.id}`);
-    (controller.privacy.enabled ? rooms.except(VIEWER_ROOM) : rooms).emit(event, message);
+    this.nsp
+      .to(['all', `camera:${controller.id}`])
+      .except(LIMITED_ROOM)
+      .emit(event, message);
+
+    for (const socket of limitedSockets(this.nsp)) {
+      if (this.watches(socket, controller.id) && showsDetections(socketAccess(socket), controller)) socket.emit(event, message);
+    }
   }
 
   private holdDetection(cameraId: string, message: DetectionEventMessage): void {
@@ -408,4 +431,8 @@ export class EventsNamespace {
     if (attributes.size) replay.attributes = [...attributes.values()];
     return replay;
   }
+}
+
+function showsDetections(access: Access, controller: CameraController): boolean {
+  return access.full || (!controller.privacy.enabled && readsDetections(access, controller.id));
 }

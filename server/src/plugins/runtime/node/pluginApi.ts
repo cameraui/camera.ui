@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events';
 
+import { AccessGate } from './accessGate.js';
 import { CoreManagerProxy } from './proxy/coreManager.js';
 import { DeviceManagerProxy } from './proxy/deviceManager.js';
 import { DownloadManagerProxy } from './proxy/downloadManager.js';
@@ -9,7 +10,7 @@ import { StorageController } from './storageController.js';
 
 import type { Logger } from '@camera.ui/common';
 import type { RPCClient } from '@camera.ui/rpc';
-import type { PluginAPI as PluginAPIInterface, PluginInfo } from '@camera.ui/sdk';
+import type { CallerAccess, PluginAPI as PluginAPIInterface, PluginInfo } from '@camera.ui/sdk';
 import type { PluginConfigDb } from './configDb.js';
 
 export class PluginAPI extends EventEmitter implements PluginAPIInterface {
@@ -20,6 +21,7 @@ export class PluginAPI extends EventEmitter implements PluginAPIInterface {
   readonly notificationManager: NotificationManagerProxy;
 
   readonly _storageController: StorageController;
+  readonly _accessGate: AccessGate;
 
   constructor(
     public readonly proxy: RPCClient,
@@ -36,5 +38,10 @@ export class PluginAPI extends EventEmitter implements PluginAPIInterface {
     this.deviceManager = new DeviceManagerProxy(this.proxy, this._storageController, this.sensorManager, this.plugin, this.logger);
     this.downloadManager = new DownloadManagerProxy(this.proxy, this.plugin);
     this.notificationManager = new NotificationManagerProxy(this.proxy, this.plugin);
+    this._accessGate = new AccessGate((userId, access) => this.coreManager.getCallerAccess(userId, access), this.logger);
+  }
+
+  public callerAccess(): CallerAccess {
+    return this._accessGate.callerAccess();
   }
 }

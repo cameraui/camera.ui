@@ -10,7 +10,7 @@
     <CuiHomePager class="home-group__body" :items="sensors" :row-height="MEMBER_HEIGHT" :min-width="MEMBER_WIDTH" :item-key="(sensor) => sensor.id">
       <template #default="{ item }">
         <div class="home-group__member">
-          <CuiSensorTile :sensor="item" size="small" :disabled />
+          <CuiSensorTile :sensor="item" size="small" />
           <Button
             v-if="own && editing"
             rounded

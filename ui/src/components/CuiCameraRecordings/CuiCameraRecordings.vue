@@ -40,7 +40,7 @@
 
     <CuiFloatingButtonGroup v-if="!eventsUnavailable" contained :force-visible="selectionMode" :scroll-y="gridScrollY" :list="gridRef?.element">
       <EventSelectMenu
-        v-if="isAdmin"
+        v-if="can('delete:write', cameraId)"
         v-model:open="selectionMode"
         hide-trigger
         :count="selectedIds.size"
@@ -175,7 +175,6 @@ const displayEvents = computed(() => {
 
 const displayItems = computed(() => buildUngroupedItems(displayEvents.value));
 
-const isAdmin = computed(() => hasPermission(undefined, 'admin'));
 const selectableCards = computed(() => selectableEvents(displayEvents.value));
 
 const { selectionMode, selectedIds, allSelected, bulkBusy, toggleSelectAll, toggleSelection, startSelection, deleteSelected } = useEventSelection(selectableCards);

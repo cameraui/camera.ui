@@ -1,5 +1,5 @@
 import { InstancesController } from '../controllers/instances.controller.js';
-import { onlyAdminCanDoThisAction } from '../middlewares/authPermission.middleware.js';
+import { needs } from '../middlewares/access.middleware.js';
 import { validJWTNeeded } from '../middlewares/authValidation.middleware.js';
 import { bulkDeleteInstancesSchema, createInstanceSchema, instanceLoginSchema, instanceParamsSchema, updateInstanceSchema } from '../schemas/instances.schema.js';
 
@@ -12,7 +12,7 @@ export const InstancesRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.route({
     url: '/',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('instances:read')],
     handler: controller.getAll.bind(controller),
     schema: {
       tags: ['Instances'],
@@ -23,7 +23,7 @@ export const InstancesRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('instances:write')],
     handler: controller.create.bind(controller),
     schema: {
       tags: ['Instances'],
@@ -57,7 +57,7 @@ export const InstancesRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:id',
     method: 'PUT',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('instances:write')],
     handler: controller.update.bind(controller),
     schema: {
       tags: ['Instances'],
@@ -70,7 +70,7 @@ export const InstancesRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:id/favorite',
     method: 'PATCH',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('instances:write')],
     handler: controller.toggleFavorite.bind(controller),
     schema: {
       tags: ['Instances'],
@@ -82,7 +82,7 @@ export const InstancesRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:id',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('instances:write')],
     handler: controller.remove.bind(controller),
     schema: {
       tags: ['Instances'],
@@ -94,7 +94,7 @@ export const InstancesRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('instances:write')],
     handler: controller.removeBulk.bind(controller),
     schema: {
       tags: ['Instances'],
@@ -106,7 +106,7 @@ export const InstancesRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:id/login',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('instances:write')],
     handler: controller.loginToRemote.bind(controller),
     schema: {
       tags: ['Instances'],
@@ -119,7 +119,7 @@ export const InstancesRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:id/status',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('instances:read')],
     handler: controller.getRemoteStatus.bind(controller),
     schema: {
       tags: ['Instances'],

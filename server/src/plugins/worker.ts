@@ -2,6 +2,7 @@ import { sleep } from '@camera.ui/common/utils';
 import { Severity } from '@camera.ui/sdk';
 
 import { CamerasService } from '../api/services/cameras.service.js';
+import { emitTo, PLUGIN_STATUS_RIGHTS } from '../api/websocket/audience.js';
 import { inject, tryInject } from '../container.js';
 import { t } from '../i18n/index.js';
 import { emitInternalEvent } from '../internal-bus.js';
@@ -17,7 +18,7 @@ import { PluginConfigStore } from './config-store.js';
 import { RuntimeFactory } from './runtime/index.js';
 
 import type { PrivateChannel, Promisify } from '@camera.ui/rpc';
-import type { BasePlugin, Camera, DeviceStorage, PluginInterfaces } from '@camera.ui/sdk';
+import type { BasePlugin, Camera, DeviceStorage, MethodAccess, PluginInterfaces } from '@camera.ui/sdk';
 import type { CameraUiAPI } from '../api.js';
 import type { SocketService } from '../api/websocket/index.js';
 import type { WorkerRuntime } from '../api/websocket/types.js';
@@ -35,6 +36,8 @@ const LOCAL_START_STEPS = {
 const CRASH_RESTART_MS = 5000;
 
 export class PluginWorker {
+  public methodAccess?: Record<string, MethodAccess>;
+
   private api: CameraUiAPI;
   private socketService: SocketService;
   private proxyServer: ProxyServer;
@@ -606,7 +609,7 @@ export class PluginWorker {
     const runtimeInfo: WorkerRuntime = {
       [this.plugin.pluginName]: { name: this.plugin.pluginName, status, placement },
     };
-    this.socketService.io.of('/status').emit('plugin-process-status', runtimeInfo);
+    emitTo(this.socketService.io.of('/status'), PLUGIN_STATUS_RIGHTS, 'plugin-process-status', runtimeInfo);
     this.socketService.io.of('/plugins').emit(`plugin-status-${this.plugin.pluginName}`, runtimeInfo[this.plugin.pluginName]);
   }
 
@@ -620,6 +623,7 @@ export class PluginWorker {
         break;
       case PLUGIN_STATUS.STARTED:
         if (this.placement.phase !== 'local') {
+          if (message.instanceId === this.placement.info.instanceId) this.methodAccess = message.methodAccess;
           const runId = tryInject('workerManager')?.runId;
           this.placement.started(message.instanceId, { resumed: message.resumed, current: message.runId && runId ? message.runId === runId : undefined });
           break;
@@ -629,6 +633,7 @@ export class PluginWorker {
           break;
         }
         this.runtime.logger.log(`Plugin started: ${this.plugin.displayName} (${this.plugin.pluginName}@${this.plugin.info.installedVersion})`);
+        this.methodAccess = message.methodAccess;
         this.setStatus(PLUGIN_STATUS.STARTED);
         this.settleLocal?.resolve();
         this.settleLocal = undefined;

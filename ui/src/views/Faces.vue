@@ -10,7 +10,9 @@
       <CuiTopbarBack fallback="/menu" />
     </CuiTopbarSlot>
 
-    <CuiTopbarSlot v-if="faceStore.knownFaces.value.length" position="right">
+    <CuiEditGate :editable="edits" />
+
+    <CuiTopbarSlot v-if="edits && faceStore.knownFaces.value.length" position="right">
       <Button
         v-tooltip.bottom="$t('faces.index.rescan')"
         severity="secondary"
@@ -158,7 +160,7 @@
                             {{ $t('faces.mark.to_check_count', { count: marks.count }) }}
                           </span>
                         </span>
-                        <span v-if="!selectionMode" class="ml-auto mr-2 cui-entry-tools" @click.stop>
+                        <span v-if="edits && !selectionMode" class="ml-auto mr-2 cui-entry-tools" @click.stop>
                           <CuiEntryMore @click="entryMenu.openFrom" />
                         </span>
                       </span>
@@ -239,7 +241,7 @@
                           </span>
                           <span class="text-muted text-sm font-normal">{{ $t('faces.assign.ungrouped_hint') }}</span>
                         </span>
-                        <span v-if="!selectionMode" class="ml-auto mr-2 cui-entry-tools" @click.stop>
+                        <span v-if="edits && !selectionMode" class="ml-auto mr-2 cui-entry-tools" @click.stop>
                           <CuiEntryMore @click="entryMenu.openFrom" />
                         </span>
                       </span>
@@ -325,7 +327,7 @@
     </template>
 
     <CuiFloatingButtonGroup
-      v-if="isAdmin && faceStore.knownFaces.value.length"
+      v-if="edits && faceStore.knownFaces.value.length"
       side="left"
       :offset="`calc(${reindexAnchorLeft}px + 0.75rem)`"
       :force-visible="reindexStatus?.running"
@@ -352,7 +354,7 @@
       </Button>
     </CuiFloatingButtonGroup>
 
-    <CuiFloatingButtonGroup :force-visible="selectionMode">
+    <CuiFloatingButtonGroup v-if="edits" :force-visible="selectionMode">
       <CuiFabMenu
         v-if="selectionMode || allUnknownFaces.length"
         v-model:open="selectionMode"
@@ -493,7 +495,7 @@ const { selectionMode, selectedIds, selectedItems, allSelected, bulkBusy, exitSe
   (face) => face.id,
 );
 
-const isAdmin = computed(() => hasPermission(undefined, 'admin'));
+const edits = computed(() => can('faces:write'));
 
 const selectedClusteredIds = computed(() => {
   const clusteredFaceIds = new Set(clustered.value.clusters.flatMap((cluster) => cluster.faces.map((face) => face.id)));
@@ -540,9 +542,17 @@ function faceMenuItems(entry: HTMLElement): MenuItem[] {
     if (!known) return [];
     return [
       { key: 'open', label: t('common.action.open'), icon: OpenIcon, onClick: () => openKnownFaceDetail(known) },
-      { key: 'delete', label: t('faces.person.delete'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => confirmDeletePerson(known) },
+      {
+        key: 'delete',
+        label: t('faces.person.delete'),
+        icon: TrashIcon,
+        hide: !edits.value,
+        buttonProps: { severity: 'danger' },
+        onClick: () => confirmDeletePerson(known),
+      },
     ];
   }
+  if (!edits.value) return [];
   const ignored = faceStore.ignoredFaces.value.find((face) => face.id === id);
   if (ignored) {
     return [
@@ -588,6 +598,7 @@ function confirmDeletePerson(face: FaceProfile) {
 }
 
 function clusterMenuItems(entry: HTMLElement): MenuItem[] {
+  if (!edits.value) return [];
   const id = entry.dataset.clusterId;
   if (id === UNGROUPED) {
     return [
@@ -670,6 +681,7 @@ async function openKnownFaceDetail(face: FaceProfile) {
           }
         },
       },
+      hideConfirmButton: !edits.value,
       confirmText: t('faces.person.delete'),
       confirmButtonProps: { severity: 'danger' },
     },

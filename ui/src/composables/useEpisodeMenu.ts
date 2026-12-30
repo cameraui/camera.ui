@@ -6,6 +6,7 @@ import DownloadIcon from '~icons/tabler/download';
 import TraceIcon from '~icons/tabler/list-search';
 
 import { formatDateTime } from '@/common/format.js';
+import { episodeCameraIds } from '@/utils/episodeCameras.js';
 
 import type { RecordedEpisode } from '@camera.ui/nvr';
 import type { DBCamera } from '@shared/types';
@@ -28,22 +29,25 @@ export function useEpisodeMenu() {
   onScopeDispose(() => eventStore.dispose());
 
   function episodeMenuItems({ episode, cameraById, onSelect }: EpisodeMenuEntry): MenuItem[] {
-    const admin = hasPermission(undefined, 'admin');
+    const cameraIds = episodeCameraIds(episode.members);
+    const deletable = canOnAll('delete:write', cameraIds);
     const available = eventStore.isAvailable.value;
     const loading = isBusy(episode.id);
     const items: MenuItem[] = [];
 
-    if (admin) {
+    if (canOnAll('analysis:read', cameraIds)) {
       items.push({ key: 'trace', label: t('event_trace.episode.open'), icon: TraceIcon, onClick: () => openEpisodeTrace(episode, cameraById) });
     }
-    items.push({ key: 'ask', label: t('assistant.chat.ask'), icon: AssistantIcon, onClick: () => ask(episode) });
-    if (available) {
+    if (can('assistant:write')) {
+      items.push({ key: 'ask', label: t('assistant.chat.ask'), icon: AssistantIcon, onClick: () => ask(episode) });
+    }
+    if (available && canOnAll('export:write', cameraIds)) {
       items.push({ key: 'download', label: t('recordings.page.download'), icon: DownloadIcon, loading, onClick: () => downloadEpisode(episode) });
     }
-    if (admin && onSelect) {
+    if (deletable && onSelect) {
       items.push({ key: 'select', label: t('common.action.select'), icon: CheckCircleIcon, onClick: onSelect });
     }
-    if (admin && available) {
+    if (deletable && available) {
       items.push({
         key: 'delete_episode',
         label: t('recordings.delete.episode'),

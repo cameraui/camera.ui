@@ -1,4 +1,5 @@
 import type { ReactiveSensor } from '@camera.ui/browser';
+import type { CameraRight } from '@camera.ui/sdk';
 import type {
   DBAutomation,
   DBCamera,
@@ -231,7 +232,6 @@ export interface CuiHomeGroupDesignProps {
 
 export interface CuiHomeTileGridProps {
   sensors: ReactiveSensor[];
-  disabled: boolean;
 }
 
 export interface CuiHomeLightsProps extends CuiHomeGroupDesignProps {
@@ -323,7 +323,7 @@ export interface HomeActionLook {
   goIcon: Component;
   backIcon: Component;
   color: string;
-  admin: boolean;
+  right?: CameraRight;
   hold: boolean;
 }
 
@@ -458,7 +458,6 @@ export interface CuiHomeGroupProps {
   sensors: ReactiveSensor[];
   own: boolean;
   editing: boolean;
-  disabled: boolean;
 }
 
 export interface CuiHomeGroupEmits {

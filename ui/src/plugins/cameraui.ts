@@ -22,10 +22,10 @@ export function registerEcosystemPlugins(app: App, connection: Connection): void
   const authStore = useAuthStore();
 
   watch(
-    [() => connection.target.value?.endpoint.url, () => connection.signal.value.kind, () => authStore.isLoggedIn && !authStore.mustSetPassword],
-    ([url, kind, signedIn]) => {
+    [() => connection.target.value?.endpoint.url, () => connection.signal.value.kind, () => authStore.isLoggedIn && !authStore.mustSetPassword && can('live:read')],
+    ([url, kind, watches]) => {
       if (!url) iceServers.value = undefined;
-      else if (kind === 'online' && signedIn) refreshIceServers();
+      else if (kind === 'online' && watches) refreshIceServers();
     },
     { immediate: true },
   );
@@ -49,6 +49,7 @@ export function registerEcosystemPlugins(app: App, connection: Connection): void
       workerRegistry,
       onScrubTick: hapticTick,
       onJump: hapticImpact,
+      can: (right, cameraId) => canUseNvr(right, cameraId),
     }),
   );
 }

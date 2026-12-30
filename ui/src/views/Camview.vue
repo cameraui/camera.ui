@@ -197,7 +197,7 @@
             :style="timelineStyle"
             :trim-mode="exportMode"
             trim-variant="export"
-            :export-available="Boolean(exportCameraId)"
+            :export-available="Boolean(exportCameraId && can('export:write', exportCameraId))"
             :locks="recordingLocks.locks.value"
             @lock-select="openRecordingLocks"
             @toggle-export-mode="exportMode = !exportMode"
@@ -730,8 +730,6 @@ const timelineCameraIds = computed(() => {
   return id && viewCameraIds.value.includes(id) ? [id] : viewCameraIds.value;
 });
 
-const isAdmin = computed(() => hasPermission(undefined, 'admin'));
-
 const exportCameraId = computed(() => (timelineCameraIds.value.length === 1 ? timelineCameraIds.value[0] : undefined));
 
 // a group plays back only the camera it shows
@@ -748,7 +746,10 @@ const cameraNameMap = computed(() => {
 
 const playbackRole = computed(() => (playerControls.value.sourceRole === 'high-resolution' ? 'auto' : (playerControls.value.sourceRole ?? 'low-resolution')));
 const { master } = useMultiNvrPlayback(viewCameraIds, { sourceRole: playbackRole, scrubRole: 'low', activeIds: playbackCameraIds });
-const recordingLocks = useRecordingLocks(exportCameraId, isAdmin);
+const recordingLocks = useRecordingLocks(
+  exportCameraId,
+  computed(() => can('recordings:read', exportCameraId.value)),
+);
 const { openRecordingLocks } = useRecordingLocksDialog(recordingLocks, jumpToLock);
 const playbackActive = computed(() => master.mode.value !== 'idle');
 

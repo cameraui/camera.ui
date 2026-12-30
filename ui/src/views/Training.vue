@@ -12,6 +12,8 @@
       <span class="font-semibold text-xl truncate">{{ $t('navigation.page.training') }}</span>
     </CuiTopbarSlot>
 
+    <CuiEditGate :editable="edits" />
+
     <div class="flex gap-2 mb-4">
       <InputGroup class="flex-1">
         <IconField class="flex-1">
@@ -49,6 +51,7 @@
       </Button>
 
       <Button
+        v-if="edits"
         v-tooltip.left="{ value: $t('training.collect.title') }"
         severity="secondary"
         outlined
@@ -167,7 +170,7 @@
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
                   <Tag :severity="statusSeverity(candidate.status)" :value="$t(`training.status.${candidate.status}`)" />
-                  <CuiEntryMore v-if="!selectionMode && !isLocked(candidate)" class="-mr-2" @click="entryMenu.openFrom" />
+                  <CuiEntryMore v-if="edits && !selectionMode && !isLocked(candidate)" class="-mr-2" @click="entryMenu.openFrom" />
                 </div>
               </div>
             </template>
@@ -178,7 +181,7 @@
       </template>
     </div>
 
-    <CuiFloatingButtonGroup v-if="filtered.length || selectionMode" :force-visible="selectionMode" :scroll-y="scrollY" :list="scrollRef">
+    <CuiFloatingButtonGroup v-if="edits && (filtered.length || selectionMode)" :force-visible="selectionMode" :scroll-y="scrollY" :list="scrollRef">
       <CuiFabMenu
         v-model:open="selectionMode"
         :count="selectedIds.size"
@@ -284,6 +287,7 @@ const scrollRef = useTemplateRef<HTMLElement>('scrollRef');
 const { y: scrollY } = useScroll(scrollRef);
 const { registerScrollToTop } = useCuiTopbarSlots();
 
+const edits = computed(() => can('training:write'));
 const gridStyle = computed(() => ({ gridTemplateColumns: `repeat(auto-fill, minmax(${smBreakpoint.value ? '220px' : '260px'}, 1fr))` }));
 
 const cameraMenuItems = computed<MenuItem[]>(() => {
@@ -412,7 +416,7 @@ const entryMenu = useEntryMenu(scrollRef, {
 
 function candidateMenuItems(entry: HTMLElement): MenuItem[] {
   const candidate = filtered.value.find((c) => c.id === entry.dataset.candidateId);
-  if (!candidate || isLocked(candidate)) return [];
+  if (!edits.value || !candidate || isLocked(candidate)) return [];
   return [
     {
       key: 'submit',
@@ -438,7 +442,7 @@ function selectCandidate(candidate: DBTrainingCandidate): void {
 }
 
 function onCardClick(candidate: DBTrainingCandidate, event: MouseEvent): void {
-  if (isLocked(candidate)) return;
+  if (!edits.value || isLocked(candidate)) return;
   if (!selectionMode.value && isSelectClick(event)) {
     selectCandidate(candidate);
     return;

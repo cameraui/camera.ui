@@ -1,4 +1,5 @@
 import { tryInject } from '../../../container.js';
+import { emitShown } from '../audience.js';
 import { onClientEvent } from '../client-events.js';
 
 import type { Namespace, Server, Socket } from 'socket.io';
@@ -24,7 +25,7 @@ export class TrainingNamespace {
 
   public emitCandidatesChanged(cameraId?: string, removed?: string[]): void {
     const payload: TrainingCandidatesChanged = { cameraId, removed };
-    this.nsp.emit('candidates-changed', payload);
+    emitShown(this.nsp, 'candidates-changed', payload, (change, access) => (!cameraId || access.can('events:read', cameraId) ? change : undefined));
   }
 
   public emitSubmitProgress(progress: TrainingSubmitProgress): void {

@@ -1,11 +1,11 @@
-import { CALLER_CONN_HEADER, CALLER_ROLE_HEADER } from '@camera.ui/rpc';
+import { CALLER_ACCESS_HEADER, CALLER_CONN_HEADER, CALLER_ROLE_HEADER, CALLER_USER_HEADER } from '@camera.ui/rpc';
 
 const CRLF = Buffer.from('\r\n');
 const MAX_CONTROL_LINE = 16384;
 const MAX_HEADERS = 65536;
 const HEADER_VERSION = 'NATS/1.0';
 const VIEWER_FIELD = `${CALLER_ROLE_HEADER}: viewer`;
-const STAMPED_NAMES = [CALLER_ROLE_HEADER.toLowerCase(), CALLER_CONN_HEADER.toLowerCase()];
+const STAMPED_NAMES = [CALLER_ROLE_HEADER, CALLER_CONN_HEADER, CALLER_USER_HEADER, CALLER_ACCESS_HEADER].map((name) => name.toLowerCase());
 const HEADER_FIELD = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+:[ -~]*$/;
 
 interface PendingHeaders {
@@ -17,34 +17,38 @@ interface PendingHeaders {
 export interface NatsSubFirewallHooks {
   forward: (chunk: Buffer) => void;
   close: (reason: string) => void;
+  publishedAs: (subject: string) => string | undefined;
+  subscribedAs: (subject: string) => string | undefined;
+  unsubscribed: (subject: string) => void;
+  refused: (subject: string, reply?: string) => void;
   rewriteConnect?: (connect: Record<string, unknown>) => Record<string, unknown>;
 }
 
 export class NatsSubFirewall {
-  private static readonly RESTRICTED_ROOTS = ['rpc', '_rpc', '_INBOX', 'stream', 'notifications'];
+  private static readonly RESTRICTED_ROOTS = ['rpc', '_rpc', '_INBOX', 'notifications'];
   private static readonly SESSION_ROOTS = ['rpc.cb.', '_rpc.cb.', '_rpc.iterator.'];
 
   private buffer: Buffer = Buffer.alloc(0);
   private payloadRemaining = 0;
+  private refusedRemaining = 0;
   private pendingHeaders?: PendingHeaders;
   private closed = false;
+  private recheckDue = false;
+  private stamp: string[] = [];
+  private stampedHeaders: Buffer = headerBlock([], []);
   private readonly allowedPrefixes: string[];
   private readonly replyPrefixes: string[];
-  private readonly stamp: string[];
-  private readonly stampedHeaders: Buffer;
+  private readonly subscriptions = new Map<string, string>();
 
   constructor(
-    connId: string,
+    private readonly connId: string,
+    private readonly userId: string,
+    accessId: string,
     private readonly hooks: NatsSubFirewallHooks,
-    userId?: string,
   ) {
-    this.allowedPrefixes = [`rpc.reply.${connId}`, `rpc.cb.${connId}`, `_rpc.cb.${connId}`, `_rpc.iterator.${connId}`, `_INBOX.${connId}`];
     this.replyPrefixes = [`rpc.reply.${connId}`, `_INBOX.${connId}`];
-    this.stamp = [VIEWER_FIELD, `${CALLER_CONN_HEADER}: ${connId}`];
-    this.stampedHeaders = headerBlock([], this.stamp);
-    if (userId) {
-      this.allowedPrefixes.push(`notifications.user.${userId}`);
-    }
+    this.allowedPrefixes = [...this.replyPrefixes, `rpc.cb.${connId}`, `_rpc.cb.${connId}`, `_rpc.iterator.${connId}`, `notifications.user.${userId}`];
+    this.stampAccess(accessId);
   }
 
   public push(chunk: Buffer): void {
@@ -54,6 +58,27 @@ export class NatsSubFirewall {
 
     this.buffer = this.buffer.length === 0 ? chunk : Buffer.concat([this.buffer, chunk]);
     this.drain();
+  }
+
+  public stampAccess(accessId: string): void {
+    this.stamp = [VIEWER_FIELD, `${CALLER_CONN_HEADER}: ${this.connId}`, `${CALLER_USER_HEADER}: ${this.userId}`, `${CALLER_ACCESS_HEADER}: ${accessId}`];
+    this.stampedHeaders = headerBlock([], this.stamp);
+  }
+
+  public recheckSubscriptions(): void {
+    this.recheckDue = true;
+    this.dropSubscriptions();
+  }
+
+  private dropSubscriptions(): void {
+    // a line in the middle of a payload would become part of it
+    if (!this.recheckDue || this.closed || this.payloadRemaining > 0) return;
+    this.recheckDue = false;
+    for (const [sid, subject] of this.subscriptions) {
+      if (this.hooks.subscribedAs(subject) !== undefined) continue;
+      this.forget(sid);
+      this.hooks.forward(Buffer.from(`UNSUB ${sid}\r\n`));
+    }
   }
 
   private fail(reason: string): void {
@@ -78,6 +103,14 @@ export class NatsSubFirewall {
         this.hooks.forward(this.buffer.subarray(0, take));
         this.buffer = this.buffer.subarray(take);
         this.payloadRemaining -= take;
+        this.dropSubscriptions();
+        continue;
+      }
+
+      if (this.refusedRemaining > 0) {
+        const take = Math.min(this.refusedRemaining, this.buffer.length);
+        this.buffer = this.buffer.subarray(take);
+        this.refusedRemaining -= take;
         continue;
       }
 
@@ -120,6 +153,8 @@ export class NatsSubFirewall {
         this.handlePub(verb, rest);
         return;
       case 'UNSUB':
+        this.handleUnsub(rest, lineBuffer);
+        return;
       case 'PING':
       case 'PONG':
         this.hooks.forward(lineBuffer);
@@ -148,13 +183,37 @@ export class NatsSubFirewall {
 
   private handleSub(rest: string, lineBuffer: Buffer): void {
     // SUB <subject> [queue-group] <sid>
-    const subject = rest.split(/\s+/)[0] ?? '';
+    const [subject = '', ...options] = rest.split(/\s+/);
     if (!this.isSubjectAllowed(subject)) {
       this.fail(`subscribe not permitted: ${subject}`);
       return;
     }
+    if (underPrefix(subject, this.allowedPrefixes)) {
+      this.hooks.forward(lineBuffer);
+      return;
+    }
 
+    const target = this.hooks.subscribedAs(subject);
+    if (target === undefined) {
+      this.hooks.refused(subject);
+      return;
+    }
+    this.subscriptions.set(options.at(-1) ?? '', subject);
+    this.hooks.forward(Buffer.from(`SUB ${[target, ...options].join(' ')}\r\n`));
+  }
+
+  private handleUnsub(rest: string, lineBuffer: Buffer): void {
+    // UNSUB <sid> [max messages]
+    const [sid = '', max] = rest.split(/\s+/);
+    if (max === undefined) this.forget(sid);
     this.hooks.forward(lineBuffer);
+  }
+
+  private forget(sid: string): void {
+    const subject = this.subscriptions.get(sid);
+    if (subject === undefined) return;
+    this.subscriptions.delete(sid);
+    if (![...this.subscriptions.values()].includes(subject)) this.hooks.unsubscribed(subject);
   }
 
   private handlePub(verb: string, rest: string): void {
@@ -167,7 +226,8 @@ export class NatsSubFirewall {
     }
 
     const [subject, reply] = tokens;
-    if (NatsSubFirewall.SESSION_ROOTS.some((root) => subject.startsWith(root)) && !underPrefix(subject, this.allowedPrefixes)) {
+    const ofSession = NatsSubFirewall.SESSION_ROOTS.some((root) => subject.startsWith(root));
+    if (ofSession && !underPrefix(subject, this.allowedPrefixes)) {
       this.fail(`publish not permitted: ${subject}`);
       return;
     }
@@ -176,7 +236,14 @@ export class NatsSubFirewall {
       return;
     }
 
-    const target = tokens.join(' ');
+    const goesTo = ofSession ? subject : this.hooks.publishedAs(subject);
+    if (goesTo === undefined) {
+      this.refusedRemaining = sizes.at(-1)! + CRLF.length;
+      this.hooks.refused(subject, reply);
+      return;
+    }
+
+    const target = reply === undefined ? goesTo : `${goesTo} ${reply}`;
     if (verb === 'PUB') {
       const [size] = sizes;
       this.hooks.forward(Buffer.from(`HPUB ${target} ${this.stampedHeaders.length} ${this.stampedHeaders.length + size}\r\n`));
@@ -212,6 +279,11 @@ export class NatsSubFirewall {
     const firstToken = subject.split('.', 1)[0];
     if (firstToken === '' || firstToken === '*' || firstToken === '>' || firstToken.startsWith('$')) {
       return false;
+    }
+
+    // stream.<call>.<connection>.<number>
+    if (firstToken === 'stream') {
+      return subject.split('.').at(-2) === this.connId;
     }
 
     if (!NatsSubFirewall.RESTRICTED_ROOTS.includes(firstToken)) {

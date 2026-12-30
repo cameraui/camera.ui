@@ -1,6 +1,8 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import * as zod from 'zod';
 
+import { defaultGrants } from '../../access/grants.js';
+import { accessGrantSchema } from '../schemas/access.schema.js';
 import { assistantModelPriceSchema, assistantProviderSchema } from '../schemas/assistant.schema.js';
 import { activityModeSchema, pointsSchema } from '../schemas/cameras.schema.js';
 import {
@@ -52,6 +54,7 @@ export const dbUserSchema = zod.object({
   username: zod.string(),
   password: zod.string(),
   role: dbRolesSchema,
+  access: accessGrantSchema.array().default(defaultGrants),
   firstLogin: zod.boolean().default(false),
   preferences: zod
     .object({

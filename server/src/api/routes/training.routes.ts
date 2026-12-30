@@ -1,5 +1,5 @@
 import { TrainingController } from '../controllers/training.controller.js';
-import { onlyAdminCanDoThisAction } from '../middlewares/authPermission.middleware.js';
+import { needs } from '../middlewares/access.middleware.js';
 import { validJWTNeeded } from '../middlewares/authValidation.middleware.js';
 import {
   trainingCandidateListQuerySchema,
@@ -20,7 +20,7 @@ export const TrainingRoute: FastifyPluginAsync = async (app: FastifyInstance): P
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/candidates',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('training:read')],
     handler: controller.list.bind(controller),
     schema: {
       tags: ['Training'],
@@ -32,7 +32,7 @@ export const TrainingRoute: FastifyPluginAsync = async (app: FastifyInstance): P
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/candidates/:id/image',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('training:read')],
     handler: controller.image.bind(controller),
     schema: {
       tags: ['Training'],
@@ -44,7 +44,7 @@ export const TrainingRoute: FastifyPluginAsync = async (app: FastifyInstance): P
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/candidates/:id',
     method: 'PATCH',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('training:write')],
     handler: controller.update.bind(controller),
     schema: {
       tags: ['Training'],
@@ -57,7 +57,7 @@ export const TrainingRoute: FastifyPluginAsync = async (app: FastifyInstance): P
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/candidates/:id',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('training:write')],
     handler: controller.remove.bind(controller),
     schema: {
       tags: ['Training'],
@@ -69,7 +69,7 @@ export const TrainingRoute: FastifyPluginAsync = async (app: FastifyInstance): P
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/candidates/submit',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('training:write')],
     handler: controller.submit.bind(controller),
     schema: {
       tags: ['Training'],
@@ -81,7 +81,7 @@ export const TrainingRoute: FastifyPluginAsync = async (app: FastifyInstance): P
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/submissions',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('training:read')],
     handler: controller.submissions.bind(controller),
     schema: {
       tags: ['Training'],
@@ -93,7 +93,7 @@ export const TrainingRoute: FastifyPluginAsync = async (app: FastifyInstance): P
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/submissions/:id',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('training:write')],
     handler: controller.removeSubmission.bind(controller),
     schema: {
       tags: ['Training'],
@@ -105,7 +105,7 @@ export const TrainingRoute: FastifyPluginAsync = async (app: FastifyInstance): P
   app.route({
     url: '/settings',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('training:read')],
     handler: controller.settings.bind(controller),
     schema: {
       tags: ['Training'],
@@ -116,7 +116,7 @@ export const TrainingRoute: FastifyPluginAsync = async (app: FastifyInstance): P
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/settings',
     method: 'PATCH',
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('training:write')],
     handler: controller.updateSettings.bind(controller),
     schema: {
       tags: ['Training'],

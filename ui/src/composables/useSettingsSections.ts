@@ -10,7 +10,7 @@ export function useSettingsSections() {
   }
 
   return computed(() => {
-    const pages = routes.find((route) => route.name === 'Settings')!.children!.filter((route) => route.meta?.settingsBar && hasPermission(route));
+    const pages = routes.find((route) => route.name === 'Settings')!.children!.filter((route) => route.meta?.settingsBar && canOpen(route));
     return (['personal', 'system'] as const)
       .map((key) => ({
         key,

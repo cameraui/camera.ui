@@ -15,7 +15,7 @@ import type { HttpTransport, HttpTransportOptions } from '@camera.ui/transport/t
 import type { NatsTransport, NatsTransportOptions } from '@camera.ui/transport/transports/nats';
 import type { SocketioTransport, SocketioTransportOptions } from '@camera.ui/transport/transports/socketio';
 import type { WsTransport, WsTransportOptions } from '@camera.ui/transport/transports/ws';
-import type { NavLayoutSettings } from '@shared/types';
+import type { AccessView, NavLayoutSettings } from '@shared/types';
 import type { ComputedRef, Ref, ShallowRef } from 'vue';
 import type { ConnectionAttemptLog } from './attempts.js';
 
@@ -127,6 +127,8 @@ export interface LoginUserData {
   readonly avatar?: string;
   readonly language?: string;
   readonly navLayout?: NavLayoutSettings | null;
+  readonly access?: AccessView;
+  readonly previewOf?: string;
   readonly [key: string]: unknown;
 }
 

@@ -135,28 +135,38 @@ export class AutomationsQuery {
   ]);
 
   public getAutomationsQuery() {
-    return useQueryEnhanced({
-      queryKey: ['automationsList'],
-      queryFn: ({ signal }) => getAutomationsFn({ signal }),
-      placeholderData: (previousData: any) => previousData,
-      enabled: () => this.queryActivator.value.some((q) => q.name === 'getAutomationsQuery' && q.enabled),
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['automationsList'],
+        queryFn: ({ signal }) => getAutomationsFn({ signal }),
+        placeholderData: (previousData: any) => previousData,
+        enabled: () => this.queryActivator.value.some((q) => q.name === 'getAutomationsQuery' && q.enabled),
+      },
+      'automations:read',
+      'automations_run:write',
+    );
   }
 
   public getAutomationQuery(id: string | Ref<string>) {
-    return useQueryEnhanced({
-      queryKey: ['automation', id],
-      queryFn: ({ signal }) => getAutomationFn({ id: unref(id), signal }),
-      enabled: () => !!unref(id) && unref(id) !== 'new' && this.queryActivator.value.some((q) => q.name === 'getAutomationQuery' && q.enabled),
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['automation', id],
+        queryFn: ({ signal }) => getAutomationFn({ id: unref(id), signal }),
+        enabled: () => !!unref(id) && unref(id) !== 'new' && this.queryActivator.value.some((q) => q.name === 'getAutomationQuery' && q.enabled),
+      },
+      'automations:read',
+    );
   }
 
   public getAutomationRunsQuery(id: string | Ref<string>) {
-    return useQueryEnhanced({
-      queryKey: ['automationRuns', id],
-      queryFn: ({ signal }) => getAutomationRunsFn({ id: unref(id), signal }),
-      enabled: () => !!unref(id),
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['automationRuns', id],
+        queryFn: ({ signal }) => getAutomationRunsFn({ id: unref(id), signal }),
+        enabled: () => !!unref(id),
+      },
+      'automations:read',
+    );
   }
 
   public createAutomationQuery() {
@@ -217,10 +227,13 @@ export class AutomationsQuery {
   }
 
   public getAutomationVariablesQuery() {
-    return useQueryEnhanced({
-      queryKey: ['automationVariables'],
-      queryFn: ({ signal }) => getAutomationVariablesFn({ signal }),
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['automationVariables'],
+        queryFn: ({ signal }) => getAutomationVariablesFn({ signal }),
+      },
+      'automations:read',
+    );
   }
 
   public clearAutomationVariableQuery() {
@@ -237,26 +250,35 @@ export class AutomationsQuery {
   }
 
   public getPluginMethodsQuery() {
-    return useQueryEnhanced({
-      queryKey: ['automationPluginMethods'],
-      queryFn: ({ signal }) => getPluginMethodsFn({ signal }),
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['automationPluginMethods'],
+        queryFn: ({ signal }) => getPluginMethodsFn({ signal }),
+      },
+      'automations:read',
+    );
   }
 
   public getAutomationStoreQuery(refresh?: Ref<boolean>) {
-    return useQueryEnhanced({
-      queryKey: ['automationStore'],
-      queryFn: ({ signal }) => getAutomationStoreFn({ refresh: unref(refresh), signal }),
-      placeholderData: (previousData: any) => previousData,
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['automationStore'],
+        queryFn: ({ signal }) => getAutomationStoreFn({ refresh: unref(refresh), signal }),
+        placeholderData: (previousData: any) => previousData,
+      },
+      'automations:read',
+    );
   }
 
   public getAutomationStoreItemQuery(id: string | Ref<string>) {
-    return useQueryEnhanced({
-      queryKey: ['automationStoreItem', id],
-      queryFn: ({ signal }) => getAutomationStoreItemFn({ id: unref(id), signal }),
-      enabled: () => !!unref(id),
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['automationStoreItem', id],
+        queryFn: ({ signal }) => getAutomationStoreItemFn({ id: unref(id), signal }),
+        enabled: () => !!unref(id),
+      },
+      'automations:read',
+    );
   }
 
   public importBlueprintQuery() {

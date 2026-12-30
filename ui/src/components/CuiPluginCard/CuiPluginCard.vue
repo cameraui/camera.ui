@@ -34,7 +34,14 @@
               <span class="text-xs text-muted truncate max-w-full">{{ plugin.pluginName }}</span>
             </RouterLink>
 
-            <ToggleSwitch :model-value="state" class="ml-auto flex-shrink-0" pt:handle:class="bg-white" :disabled="isLoading" @change="togglePlugin" />
+            <ToggleSwitch
+              v-if="can('plugins:write')"
+              :model-value="state"
+              class="ml-auto flex-shrink-0"
+              pt:handle:class="bg-white"
+              :disabled="isLoading"
+              @change="togglePlugin"
+            />
           </div>
 
           <p v-tooltip.bottom="{ value: plugin.description }" class="text-sm text-muted my-4 line-clamp-2">
@@ -53,7 +60,7 @@
           <Tag v-if="plugin.local" v-tooltip.top="{ value: $t('plugins.card.local_hint') }" severity="secondary" :value="$t('plugins.card.local')" class="text-xs" />
 
           <Button
-            v-if="plugin.restartRequired"
+            v-if="plugin.restartRequired && can('plugins:write')"
             v-tooltip.top="{ value: $t('plugins.card.restart_required') }"
             severity="warn"
             text
@@ -68,7 +75,7 @@
           </Button>
 
           <Button
-            v-if="pluginUpdate?.updateAvailable || updating"
+            v-if="can('plugins:write') && (pluginUpdate?.updateAvailable || updating)"
             v-tooltip.top="{
               value: updating
                 ? $t(queued ? 'plugins.card.update_queued' : 'plugins.card.update_running')
@@ -95,16 +102,24 @@
             }"
           ></Badge>
 
-          <Button v-tooltip.top="{ value: $t('navigation.page.console') }" severity="secondary" text rounded class="cui-icon-md" @click="openDialog('console')">
+          <Button
+            v-if="can('logs:read')"
+            v-tooltip.top="{ value: $t('navigation.page.console') }"
+            severity="secondary"
+            text
+            rounded
+            class="cui-icon-md"
+            @click="openDialog('console')"
+          >
             <template #icon>
               <i-icon-park-outline:terminal width="100%" height="100%" />
             </template>
           </Button>
 
-          <CuiPluginOAuthButton v-if="isOAuthCapable" :plugin-name="plugin.pluginName" :route-to="isNvr ? '/settings/recordings' : undefined" />
+          <CuiPluginOAuthButton v-if="isOAuthCapable && can('plugins:write')" :plugin-name="plugin.pluginName" :route-to="isNvr ? '/settings/recordings' : undefined" />
 
           <Button
-            v-if="isNvr"
+            v-if="isNvr && can('recording_settings:read')"
             v-tooltip.top="{ value: $t('plugins.card.nvr_settings') }"
             severity="secondary"
             text

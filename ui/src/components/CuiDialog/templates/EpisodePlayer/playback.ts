@@ -1,3 +1,5 @@
+import { refusedNotice } from '@/components/CuiMediaNotice/refused.js';
+
 import type { PlaybackNotice } from '@/components/CuiMediaNotice/types.js';
 import type { NvrPlayback } from '@camera.ui/nvr';
 import type { PlayStep, TimelineBlock } from './types.js';
@@ -8,6 +10,7 @@ const CONTIGUOUS_MS = 1000;
 export function noticeKey(ctrl: NvrPlayback): PlaybackNotice | undefined {
   if (ctrl.mode.value === 'idle') return undefined;
   if (ctrl.licenseRequired.value) return 'license';
+  if (ctrl.forbidden.value) return refusedNotice();
   if (ctrl.unsupported.value) return 'codec_recording';
   if (ctrl.playbackError.value) return 'failed';
   if (ctrl.noData.value) return 'no_recording';

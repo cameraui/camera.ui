@@ -1,5 +1,5 @@
 import { NotificationsController } from '../controllers/notifications.controller.js';
-import { onlyAdminCanDoThisAction } from '../middlewares/authPermission.middleware.js';
+import { needs } from '../middlewares/access.middleware.js';
 import { validJWTNeeded } from '../middlewares/authValidation.middleware.js';
 import {
   deviceParamsSchema,
@@ -161,7 +161,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
     url: '/tiles/:id',
     method: 'POST',
     config: { pushToken: true },
-    onRequest: [validJWTNeeded, onlyAdminCanDoThisAction],
+    onRequest: [validJWTNeeded, needs('controls:write', 'locks:write', 'ptz:write')],
     handler: controller.tileCommand.bind(controller),
     schema: {
       tags: ['Notifications'],

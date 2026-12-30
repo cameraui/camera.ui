@@ -12,6 +12,8 @@
       <CuiTopbarBack fallback="/menu" />
     </CuiTopbarSlot>
 
+    <CuiEditGate :editable="edits" />
+
     <div class="flex gap-2 mb-4">
       <IconField class="flex-1">
         <InputIcon>
@@ -20,7 +22,7 @@
         <InputText v-model="searchQuery" :placeholder="t('plugins.page.search')" class="w-full" />
       </IconField>
 
-      <template v-if="hasPermission(undefined, 'admin')">
+      <template v-if="edits">
         <Button
           v-tooltip.left="{ value: t('plugins.install.from_file') }"
           severity="secondary"
@@ -62,7 +64,7 @@
         </template>
       </Button>
 
-      <template v-if="hasPermission(undefined, 'admin')">
+      <template v-if="edits">
         <Button
           v-tooltip.left="{ value: t('plugins.page.settings') }"
           severity="secondary"
@@ -100,9 +102,9 @@
       </div>
 
       <CuiEmptyState
-        v-else-if="!entries.length || !hasPermission(undefined, 'admin')"
+        v-else-if="!entries.length || !can('plugins:read')"
         :title="$t('plugins.page.empty')"
-        :hint="searchQuery.trim() ? $t('plugins.page.no_matches_hint') : $t('plugins.page.empty_hint')"
+        :hint="searchQuery.trim() ? $t('plugins.page.no_matches_hint') : edits ? $t('plugins.page.empty_hint') : undefined"
       >
         <template #icon>
           <i-tabler:puzzle-filled />
@@ -205,7 +207,7 @@
 
     <CuiFloatingButtonGroup :force-visible="selectionMode">
       <CuiFabMenu
-        v-if="hasPermission(undefined, 'admin') && (selectionMode || filteredPlugins.length)"
+        v-if="edits && (selectionMode || filteredPlugins.length)"
         v-model:open="selectionMode"
         :count="selectedIds.size"
         :label="t('plugins.page.select')"
@@ -254,7 +256,7 @@
         />
       </CuiFabMenu>
       <CuiFloatingButton
-        v-if="hasPermission(undefined, 'admin')"
+        v-if="edits"
         :tooltip-props="{ value: $t('plugins.page.search_store') }"
         :button-props="{ class: 'text-white' }"
         :icon="PlusIcon"
@@ -328,6 +330,8 @@ const { selectionMode, selectedIds, selectedItems, allSelected, bulkBusy, exitSe
   () => filteredPlugins.value,
   (plugin) => plugin.pluginName,
 );
+
+const edits = computed(() => can('plugins:write'));
 
 const updatesRunActive = computed(() => updatesSocket.status.value?.runActive === true);
 
@@ -404,7 +408,7 @@ function matchesSearch(entry: PluginEntry): boolean {
 
 function onTableClick(event: MouseEvent) {
   const link = (event.target as HTMLElement).closest<HTMLElement>('a[data-plugin]');
-  if (!link || !(selectionMode.value || isSelectClick(event))) return;
+  if (!link || !(selectionMode.value || (edits.value && isSelectClick(event)))) return;
   event.preventDefault();
   event.stopPropagation();
   onRowClick(link.dataset.plugin!, event);

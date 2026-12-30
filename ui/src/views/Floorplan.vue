@@ -117,7 +117,7 @@
       />
     </CuiBottomSheet>
 
-    <CuiFloatingButtonGroup v-if="isAdmin && !loading" :offset="fabRight" :force-visible="editing" :style="{ zIndex: 15 }">
+    <CuiFloatingButtonGroup v-if="can('rooms:write') && !loading" :offset="fabRight" :force-visible="editing" :style="{ zIndex: 15 }">
       <CuiEditBar :open="editing" :saving discardable @done="finishEdit" @discard="cancelEdit">
         <CuiFloatingButton
           tonal
@@ -159,7 +159,7 @@
 
     <Popover ref="sensorPopoverRef" :pt="TILE_HOVER_PT" @hide="onSensorPopoverHide">
       <div v-if="hoveredLive" @pointerenter="keepSensorPopover" @pointerleave="hideSensorPopover">
-        <CuiSensorTile :key="hoveredLive.id" v-model:expanded="sensorPinned" :sensor="hoveredLive" size="small" expand-in-place :disabled="!canControl" />
+        <CuiSensorTile :key="hoveredLive.id" v-model:expanded="sensorPinned" :sensor="hoveredLive" size="small" expand-in-place />
       </div>
     </Popover>
 
@@ -320,11 +320,8 @@ let previewTimer: ReturnType<typeof setTimeout> | undefined;
 let sensorHideTimer: ReturnType<typeof setTimeout> | undefined;
 let basePlan: DBFloorPlan | null = null;
 
-const isAdmin = hasPermission(undefined, 'admin');
-const canControl = canControlSensors();
-
 const navbarOffset = computed(() => props.navbarWidth + props.navbarLeft);
-const editable = computed(() => isAdmin && editing.value);
+const editable = computed(() => can('rooms:write') && editing.value);
 
 const canUndo = computed(() => undoStack.value.length > 0);
 const canRedo = computed(() => redoStack.value.length > 0);

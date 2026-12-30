@@ -253,9 +253,13 @@ class PluginChild:
             if hasattr(self.plugin, "storage_schema") and self.plugin.storage_schema:
                 plugin_storage.defineSchemas(self.plugin.storage_schema)
 
+            self.api.access_gate.declare(getattr(self.plugin, "method_access", {}))
             namespaces = NamespaceManager.plugin_namespaces(plugin_info["id"])
             self.close_proxy = await self.proxy.register_handler(
-                namespaces.plugin_child_rpc, self.plugin, without_decorators=True
+                namespaces.plugin_child_rpc,
+                self.plugin,
+                without_decorators=True,
+                authorize=self.api.access_gate.authorize,
             )
 
             # a worker's own connection stays up when its link to the master drops
@@ -394,6 +398,8 @@ class PluginChild:
         }
         if resumed:
             message["resumed"] = True
+        if self.api is not None:
+            message["methodAccess"] = self.api.access_gate.methods
         await self.send_message(message)
 
     async def _send_error(self, error: str, code: Literal["resume-mismatch"] | None = None) -> None:

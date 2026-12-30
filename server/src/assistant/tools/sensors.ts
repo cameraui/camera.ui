@@ -2,24 +2,27 @@ import { fromUnitSystem, MediaPlayerState, PresenceProperty, SensorDomain, Senso
 import { toolDefinition } from '@tanstack/ai';
 import * as zod from 'zod';
 
+import { readsSensor, shownSensor, switchesSensor } from '../../access/visible.js';
 import { CamerasService } from '../../api/services/cameras.service.js';
 import { SensorsService } from '../../api/services/sensors.service.js';
 import { instanceUnitSystem } from '../../i18n/index.js';
-import { forViewer } from '../../sensors/privacy.js';
 import { SENSOR_TYPE_CONFIG, sensorPropertySpec } from '../../sensors/types.js';
 import { resolveCameraName } from './cameras.js';
 import { approvalSchema, toolError } from './shared.js';
 
 import type { SensorSemantics } from '@camera.ui/sdk';
+import type { Access } from '../../access/access.js';
 import type { TransformedSensor } from '../../api/services/sensors.service.js';
-import type { CoreTool, ToolContext } from './shared.js';
+import type { CoreTool, CoreToolMetadata, ToolContext } from './shared.js';
 
-function findSensor(sensors: SensorsService, idOrName: string): TransformedSensor | undefined {
-  const byId = sensors.getById(idOrName);
-  if (byId) return byId;
+export function findSensor(sensors: SensorsService, idOrName: string, access: Access): TransformedSensor | undefined {
   const needle = idOrName.trim().toLowerCase();
-  const all = sensors.list();
-  return all.find((s) => (s.displayName || s.name).toLowerCase() === needle) ?? all.find((s) => (s.displayName || s.name).toLowerCase().includes(needle));
+  const all = sensors.list().filter((sensor) => readsSensor(access, sensor));
+  return (
+    all.find((s) => s.id === idOrName) ??
+    all.find((s) => (s.displayName || s.name).toLowerCase() === needle) ??
+    all.find((s) => (s.displayName || s.name).toLowerCase().includes(needle))
+  );
 }
 
 function stateOf(sensor: TransformedSensor): string | number | undefined {
@@ -96,12 +99,13 @@ const listSensors = toolDefinition({
     camera: zod.string().optional().describe('Only the sensors of this one camera, omit it to get all sensors in one call'),
   }),
 }).server<ToolContext['context']>(({ camera }, ctx) => {
-  const resolved = camera ? resolveCameraName(camera) : undefined;
+  const { access } = ctx.context;
+  const resolved = camera ? resolveCameraName(camera, access) : undefined;
   if (camera && !resolved) return toolError(`No camera named "${camera}". Call list_cameras for the available names.`);
 
   const names = new Map(new CamerasService().list().map((entry) => [entry._id, entry.name]));
-  const admin = ctx.context.role === 'admin' || ctx.context.role === 'master';
-  const sensors = new SensorsService().list(resolved?.id).map((sensor) => (admin ? sensor : forViewer(sensor, sensor)));
+  const readable = new SensorsService().list(resolved?.id).filter((sensor) => readsSensor(access, sensor));
+  const sensors = readable.map((sensor) => shownSensor(access, sensor));
   const devices = sensors
     .filter((sensor) => !SENSOR_TYPE_CONFIG[sensor.type]?.isDetectionType)
     .map((sensor) => ({
@@ -154,14 +158,15 @@ const setSensorProperty = toolDefinition({
   description: 'Switch a sensor: turn a light, siren or switch on or off, set a value. Requires user confirmation.',
   needsApproval: true,
   inputSchema: approvalSchema(setSensorPropertyInput),
-  metadata: { adminOnly: true },
-}).server<ToolContext['context']>(async (args) => {
+  metadata: { right: ['controls:write', 'locks:write', 'ptz:write'] } satisfies CoreToolMetadata,
+}).server<ToolContext['context']>(async (args, ctx) => {
   const parsed = setSensorPropertyInput.safeParse(args);
   if (!parsed.success) return toolError(`Invalid arguments: ${parsed.error.issues.map((i) => i.message).join(', ')}`);
   const { sensor, property, value } = parsed.data;
   const sensors = new SensorsService();
-  const found = findSensor(sensors, sensor);
+  const found = findSensor(sensors, sensor, ctx.context.access);
   if (!found) return toolError(`No sensor "${sensor}".`);
+  if (!switchesSensor(ctx.context.access, found)) return toolError(`The user may not switch "${found.displayName || found.name}".`);
 
   const target = property ?? found.semantics?.commandProperty;
   if (!target) return toolError(`Sensor "${found.displayName || found.name}" has no command property, pass one explicitly.`);

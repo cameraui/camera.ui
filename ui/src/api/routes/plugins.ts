@@ -442,11 +442,15 @@ export class PluginsQuery {
   }
 
   public getPluginConfigQuery(pluginName: string | Ref<string> | ComputedRef<string>) {
-    return useQueryEnhanced({
-      queryKey: ['plugins', pluginName, 'config'],
-      queryFn: ({ signal }) => getPluginConfigFn({ pluginName: unref(pluginName), signal }),
-      enabled: () => this.queryActivator.value.some((query) => query.name === 'getPluginConfigQuery' && query.enabled),
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['plugins', pluginName, 'config'],
+        queryFn: ({ signal }) => getPluginConfigFn({ pluginName: unref(pluginName), signal }),
+        enabled: () => !!unref(pluginName) && this.queryActivator.value.some((query) => query.name === 'getPluginConfigQuery' && query.enabled),
+      },
+      'plugins:read',
+      'recording_settings:read',
+    );
   }
 
   public getPluginContractQuery(pluginName: string | Ref<string> | ComputedRef<string>) {
@@ -587,11 +591,14 @@ export class PluginsQuery {
   }
 
   public downloadLogQuery(pluginName: string | Ref<string> | ComputedRef<string>) {
-    return useQueryEnhanced({
-      queryKey: ['logs', pluginName],
-      queryFn: ({ signal }) => downloadLogFn({ pluginName: unref(pluginName), signal }),
-      enabled: () => this.queryActivator.value.some((query) => query.name === 'downloadLogQuery' && query.enabled),
-    });
+    return useQueryEnhanced(
+      {
+        queryKey: ['logs', pluginName],
+        queryFn: ({ signal }) => downloadLogFn({ pluginName: unref(pluginName), signal }),
+        enabled: () => this.queryActivator.value.some((query) => query.name === 'downloadLogQuery' && query.enabled),
+      },
+      'logs:read',
+    );
   }
 
   public clearLogQuery() {

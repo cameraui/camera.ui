@@ -3,7 +3,7 @@
     <div class="home-notes__list">
       <section v-for="note in notes" :key="note.kind" class="contents">
         <span class="home-notes__label">{{ t(`home.note_kind.${note.kind}`) }}</span>
-        <CuiSensorTile v-for="sensor in note.sensors" :key="sensor.id" :sensor size="small" :disabled />
+        <CuiSensorTile v-for="sensor in note.sensors" :key="sensor.id" :sensor size="small" />
       </section>
     </div>
   </CuiTilePanel>
@@ -21,8 +21,6 @@ import type { CuiHomeNotesProps } from './types.js';
 const props = defineProps<CuiHomeNotesProps>();
 
 const { t } = useI18n();
-
-const disabled = !canControlSensors();
 
 const title = computed(() => (props.room ? `${t('home.note.title')} · ${props.room}` : t('home.note.title')));
 const notes = computed(() => homeNotes(props.tiles, props.batteries));

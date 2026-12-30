@@ -70,7 +70,7 @@
     <div v-if="detectionSensors.length" class="overview-section">
       <h3 class="overview-section-title">{{ $t('camera_settings.section.detection') }}</h3>
       <div class="flex flex-col gap-2">
-        <CuiSensorTile v-for="sensor in detectionSensors" :key="sensor.id" :sensor size="small" :disabled="!canControl">
+        <CuiSensorTile v-for="sensor in detectionSensors" :key="sensor.id" :sensor size="small">
           <template v-if="isSource(sensor)" #corner>
             <Tag v-tooltip.top="$t('cameras.sensor.event_source_hint')" severity="secondary" :value="$t('cameras.sensor.event_source')" class="text-[10px]" />
           </template>
@@ -81,7 +81,7 @@
     <div v-for="section in sensorSections" :key="section.type" class="overview-section">
       <h3 class="overview-section-title">{{ $t(`sensor_types.type.${section.type}`) }}</h3>
       <div class="flex flex-col gap-2">
-        <CuiSensorTile v-for="sensor in section.sensors" :key="sensor.id" :sensor size="small" :disabled="!canControl" />
+        <CuiSensorTile v-for="sensor in section.sensors" :key="sensor.id" :sensor size="small" />
       </div>
     </div>
 
@@ -124,8 +124,6 @@ const { camera, cameraDevice, latestSnapshotSrc } = toRefs(props);
 const { sensors: allSensors } = useSensors(cameraDevice);
 
 const now = useNow({ scheduler: (tick) => useIntervalFn(tick, 30_000) });
-
-const canControl = canControlSensors();
 
 const live = ref(false);
 

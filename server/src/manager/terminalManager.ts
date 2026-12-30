@@ -6,6 +6,7 @@ import xtermHeadless from '@xterm/headless';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 
+import { requireOfCaller } from '../access/caller.js';
 import { inject } from '../container.js';
 import { NamespaceManager } from '../rpc/namespaces.js';
 
@@ -116,7 +117,9 @@ export class TerminalManager implements TerminalManagerInterface {
   }
 
   public async register(): Promise<void> {
-    this.closeProxy = await this.proxyServer.proxy.registerHandler(this.namespaces.terminalManagerRpc, this);
+    this.closeProxy = await this.proxyServer.proxy.registerHandler(this.namespaces.terminalManagerRpc, this, {
+      authorize: () => requireOfCaller((access) => access.can('terminal:write')),
+    });
 
     this.cleanupInterval = setInterval(() => {
       this.cleanupInactiveSessions();

@@ -1,6 +1,8 @@
 import { orderBy } from '@camera.ui/common/utils';
 import { writeFile } from 'node:fs/promises';
 
+import { managesUser, unknownInGrants } from '../../access/authority.js';
+import { defaultGrants } from '../../access/grants.js';
 import { inject } from '../../container.js';
 import { INGRESS_USERNAME } from '../../services/config/constants.js';
 import { currentPasswordRefusal, storedPassword } from '../middlewares/authValidation.middleware.js';
@@ -56,11 +58,14 @@ export class UsersController {
         });
       }
 
-      const startPassword = req.body.password === undefined ? generateStartPassword() : undefined;
-      if (startPassword) req.body.firstLogin = true;
+      const { passwordConfirm, access = defaultGrants(), ...record } = req.body;
+      const refusal = grantRefusal(req, { role: record.role, access });
+      if (refusal) return reply.code(refusal.statusCode).send(refusal);
 
-      const { passwordConfirm, ...record } = req.body;
-      const newUser = await this.service.createUser({ ...record, password: storedPassword(startPassword ?? req.body.password!) });
+      const startPassword = req.body.password === undefined ? generateStartPassword() : undefined;
+      if (startPassword) record.firstLogin = true;
+
+      const newUser = await this.service.createUser({ ...record, access, password: storedPassword(startPassword ?? req.body.password!) });
 
       return reply.code(201).send(startPassword ? { ...userView(newUser), startPassword } : userView(newUser));
     } catch (error: any) {
@@ -91,9 +96,11 @@ export class UsersController {
     }
   }
 
-  public list(_req: FastifyRequest<AuthLoginRequest & PaginationRequest>, reply: FastifyReply): FastifyReply | UserView[] {
+  public list(req: FastifyRequest<AuthLoginRequest & PaginationRequest>, reply: FastifyReply): FastifyReply | UserView[] {
     try {
-      return orderBy(this.service.list().map(userView), ['username'], ['asc']);
+      const { access, user: own } = req.locals;
+      const users = this.service.list().filter((user) => user._id === own!._id || managesUser(access, user));
+      return orderBy(users.map(userView), ['username'], ['asc']);
     } catch (error: any) {
       return reply.code(500).send({
         statusCode: 500,
@@ -123,19 +130,25 @@ export class UsersController {
         });
       }
 
-      const callerIsAdmin = req.locals.user!.role === 'admin' || req.locals.user!.role === 'master';
-      if (req.body.role !== undefined && req.body.role !== user.role && !callerIsAdmin) {
+      const newRole = req.body.role !== undefined && req.body.role !== user.role;
+      if (newRole && !req.locals.access.full) {
         return reply.code(403).send({
           statusCode: 403,
           message: 'Forbidden: only admins can change roles',
         });
       }
 
-      if (req.locals.authKind !== 'session' && (req.body.password !== undefined || req.body.username !== undefined || req.body.role !== undefined)) {
+      const credentials = req.body.password !== undefined || req.body.username !== undefined;
+      if (req.locals.authKind !== 'session' && (credentials || req.body.role !== undefined || req.body.access !== undefined)) {
         return reply.code(403).send({
           statusCode: 403,
           message: 'Changing credentials or roles requires a logged-in session',
         });
+      }
+
+      if (req.body.access) {
+        const refusal = grantRefusal(req, { role: user.role, access: req.body.access }, user._id);
+        if (refusal) return reply.code(refusal.statusCode).send(refusal);
       }
 
       // a password of its own would keep a panel viewer in after Home Assistant removed the user
@@ -280,8 +293,12 @@ export class UsersController {
     }
   }
 
-  public async removeAll(_req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
+  public async removeAll(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
+      if (!req.locals.access.full) {
+        return reply.code(403).send({ statusCode: 403, message: 'Forbidden' });
+      }
+
       await this.service.removeAll();
 
       return reply.code(204).send();
@@ -309,7 +326,7 @@ export class UsersController {
 
       const camera = this.camerasService.findByName(req.params.cameraname);
 
-      if (!camera) {
+      if (!camera || !req.locals.access.sees(camera._id)) {
         return reply.code(404).send({
           statusCode: 404,
           message: 'Camera not exists',
@@ -343,7 +360,7 @@ export class UsersController {
 
       const camera = this.camerasService.findByName(req.params.cameraname);
 
-      if (!camera) {
+      if (!camera || !req.locals.access.sees(camera._id)) {
         return reply.code(404).send({
           statusCode: 404,
           message: 'Camera not exists',
@@ -407,7 +424,7 @@ export class UsersController {
 
       const camera = this.camerasService.findByName(req.params.cameraname);
 
-      if (!camera) {
+      if (!camera || !req.locals.access.sees(camera._id)) {
         return reply.code(404).send({
           statusCode: 404,
           message: 'Camera not exists',
@@ -442,7 +459,7 @@ export class UsersController {
 
       const camera = this.camerasService.findByName(req.params.cameraname);
 
-      if (!camera) {
+      if (!camera || !req.locals.access.sees(camera._id)) {
         return reply.code(404).send({
           statusCode: 404,
           message: 'Camera not exists',
@@ -476,7 +493,7 @@ export class UsersController {
 
       const camera = this.camerasService.findByName(req.params.cameraname);
 
-      if (!camera) {
+      if (!camera || !req.locals.access.sees(camera._id)) {
         return reply.code(404).send({
           statusCode: 404,
           message: 'Camera not exists',
@@ -510,7 +527,7 @@ export class UsersController {
 
       const camera = this.camerasService.findByName(req.params.cameraname);
 
-      if (!camera) {
+      if (!camera || !req.locals.access.sees(camera._id)) {
         return reply.code(404).send({
           statusCode: 404,
           message: 'Camera not exists',
@@ -769,8 +786,22 @@ export class UsersController {
   }
 }
 
-type UserView = Pick<DBUser, '_id' | 'avatar' | 'username' | 'role' | 'firstLogin' | 'preferences'>;
+type UserView = Pick<DBUser, '_id' | 'avatar' | 'username' | 'role' | 'access' | 'firstLogin' | 'preferences'>;
 
-function userView({ _id, avatar, username, role, firstLogin, preferences }: DBUser): UserView {
-  return { _id, avatar, username, role, firstLogin, preferences };
+function userView({ _id, avatar, username, role, access, firstLogin, preferences }: DBUser): UserView {
+  return { _id, avatar, username, role, access, firstLogin, preferences };
+}
+
+function grantRefusal(
+  req: FastifyRequest<AuthLoginRequest>,
+  granted: Pick<DBUser, 'role' | 'access'>,
+  userId?: string,
+): { statusCode: number; message: string } | undefined {
+  const { access, user } = req.locals;
+  const own = userId === user!._id;
+  if (!access.can('users:write') || (own && !access.full)) return { statusCode: 403, message: 'Forbidden' };
+  if (!managesUser(access, granted)) return { statusCode: 403, message: 'Forbidden: nobody can grant more than their own access' };
+
+  const unknown = unknownInGrants(granted.access);
+  return unknown ? { statusCode: 400, message: unknown } : undefined;
 }

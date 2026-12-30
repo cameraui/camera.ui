@@ -1,4 +1,5 @@
 import { sleep } from '@camera.ui/common/utils';
+import { CAMERA_RIGHTS } from '@camera.ui/sdk';
 import { startViewTransition } from 'vue-view-transitions';
 import CctvIcon from '~icons/bx/cctv';
 import InstancesIcon from '~icons/bx/server';
@@ -128,7 +129,7 @@ export const routes: RouteRecordRaw[] = [
       name: 'notfound',
       auth: {
         requiresAuth: false,
-        role: 'none',
+        right: 'none',
       },
     },
   },
@@ -141,7 +142,7 @@ export const routes: RouteRecordRaw[] = [
       name: 'login',
       auth: {
         requiresAuth: false,
-        role: 'none',
+        right: 'none',
       },
       ui: {
         containerSettings: {
@@ -158,7 +159,7 @@ export const routes: RouteRecordRaw[] = [
       name: 'authorize',
       auth: {
         requiresAuth: true,
-        role: 'user',
+        right: 'none',
         returnAfterLogin: true,
       },
       ui: {
@@ -176,7 +177,7 @@ export const routes: RouteRecordRaw[] = [
       name: 'firststeps',
       auth: {
         requiresAuth: true,
-        role: 'user',
+        right: 'none',
       },
     },
   },
@@ -189,7 +190,7 @@ export const routes: RouteRecordRaw[] = [
       titleKey: 'navigation.page.home',
       auth: {
         requiresAuth: true,
-        role: 'user',
+        right: 'none',
       },
       ui: {
         containerSettings: {
@@ -226,7 +227,7 @@ export const routes: RouteRecordRaw[] = [
       titleKey: 'common.noun.cameras',
       auth: {
         requiresAuth: true,
-        role: 'user',
+        right: CAMERA_RIGHTS,
       },
       ui: {
         containerSettings: {
@@ -263,7 +264,7 @@ export const routes: RouteRecordRaw[] = [
       titleKey: 'common.noun.assistant',
       auth: {
         requiresAuth: true,
-        role: 'user',
+        right: 'assistant:write',
       },
       ui: {
         containerSettings: {
@@ -301,7 +302,7 @@ export const routes: RouteRecordRaw[] = [
       titleKey: 'common.noun.sensors',
       auth: {
         requiresAuth: true,
-        role: 'admin',
+        right: 'sensors:read',
       },
       ui: {
         containerSettings: {
@@ -338,7 +339,7 @@ export const routes: RouteRecordRaw[] = [
       titleKey: 'common.noun.camera',
       auth: {
         requiresAuth: true,
-        role: 'user',
+        right: CAMERA_RIGHTS,
       },
       ui: {
         containerSettings: {
@@ -361,7 +362,7 @@ export const routes: RouteRecordRaw[] = [
       titleKey: 'navigation.page.camview',
       auth: {
         requiresAuth: true,
-        role: 'user',
+        right: ['live:read', 'recordings:read'],
       },
       ui: {
         containerSettings: {
@@ -397,7 +398,7 @@ export const routes: RouteRecordRaw[] = [
       name: 'eventpopup',
       auth: {
         requiresAuth: true,
-        role: 'user',
+        right: ['live:read', 'events:read'],
       },
       ui: {
         standalone: true,
@@ -414,7 +415,7 @@ export const routes: RouteRecordRaw[] = [
       titleKey: 'common.noun.recordings',
       auth: {
         requiresAuth: true,
-        role: 'user',
+        right: 'events:read',
       },
       ui: {
         containerSettings: {
@@ -452,7 +453,7 @@ export const routes: RouteRecordRaw[] = [
       titleKey: 'navigation.page.floorplan',
       auth: {
         requiresAuth: true,
-        role: 'user',
+        right: [...CAMERA_RIGHTS, 'rooms:write'],
       },
       ui: {
         containerSettings: {
@@ -492,7 +493,7 @@ export const routes: RouteRecordRaw[] = [
       titleKey: 'navigation.page.about',
       auth: {
         requiresAuth: true,
-        role: 'user',
+        right: 'none',
       },
       ui: {
         containerSettings: {
@@ -515,7 +516,7 @@ export const routes: RouteRecordRaw[] = [
       titleKey: 'common.noun.notifications',
       auth: {
         requiresAuth: true,
-        role: 'user',
+        right: 'none',
       },
       ui: {
         containerSettings: {
@@ -541,7 +542,8 @@ export const routes: RouteRecordRaw[] = [
       titleKey: 'common.noun.faces',
       auth: {
         requiresAuth: true,
-        role: 'admin',
+        right: 'faces:read',
+        edit: 'faces:write',
       },
       ui: {
         containerSettings: {
@@ -579,7 +581,8 @@ export const routes: RouteRecordRaw[] = [
       titleKey: 'navigation.page.training',
       auth: {
         requiresAuth: true,
-        role: 'admin',
+        right: 'training:read',
+        edit: 'training:write',
       },
       ui: {
         containerSettings: {
@@ -619,7 +622,8 @@ export const routes: RouteRecordRaw[] = [
       titleKey: 'common.noun.plugins',
       auth: {
         requiresAuth: true,
-        role: 'admin',
+        right: 'plugins:read',
+        edit: 'plugins:write',
       },
       ui: {
         containerSettings: {
@@ -656,7 +660,8 @@ export const routes: RouteRecordRaw[] = [
       titleKey: 'common.noun.plugin',
       auth: {
         requiresAuth: true,
-        role: 'admin',
+        right: 'plugins:read',
+        edit: 'plugins:write',
       },
       ui: {
         containerSettings: {
@@ -678,7 +683,8 @@ export const routes: RouteRecordRaw[] = [
       titleKey: 'common.noun.plugin',
       auth: {
         requiresAuth: true,
-        role: 'admin',
+        right: 'plugins:read',
+        edit: 'plugins:write',
       },
       ui: {
         containerSettings: {
@@ -700,7 +706,7 @@ export const routes: RouteRecordRaw[] = [
       titleKey: 'navigation.page.metrics',
       auth: {
         requiresAuth: true,
-        role: 'admin',
+        right: 'metrics:read',
       },
       ui: {
         containerSettings: {
@@ -741,7 +747,8 @@ export const routes: RouteRecordRaw[] = [
       titleKey: 'navigation.page.updates',
       auth: {
         requiresAuth: true,
-        role: 'admin',
+        right: 'updates:read',
+        edit: 'updates:write',
       },
       ui: {
         containerSettings: {
@@ -777,7 +784,7 @@ export const routes: RouteRecordRaw[] = [
       titleKey: 'navigation.page.logs',
       auth: {
         requiresAuth: true,
-        role: 'admin',
+        right: 'logs:read',
       },
       ui: {
         background: '#000000',
@@ -815,7 +822,7 @@ export const routes: RouteRecordRaw[] = [
       titleKey: 'navigation.page.console',
       auth: {
         requiresAuth: true,
-        role: 'user',
+        right: 'none',
       },
       ui: {
         background: '#000000',
@@ -854,7 +861,7 @@ export const routes: RouteRecordRaw[] = [
       disabledInElectron: true,
       auth: {
         requiresAuth: true,
-        role: 'admin',
+        right: 'terminal:write',
       },
       ui: {
         background: '#000000',
@@ -892,7 +899,8 @@ export const routes: RouteRecordRaw[] = [
       titleKey: 'common.noun.automations',
       auth: {
         requiresAuth: true,
-        role: 'admin',
+        right: ['automations:read', 'automations_run:write'],
+        edit: 'automations:write',
       },
       ui: {
         containerSettings: {
@@ -929,7 +937,8 @@ export const routes: RouteRecordRaw[] = [
       titleKey: 'common.noun.automation',
       auth: {
         requiresAuth: true,
-        role: 'admin',
+        right: 'automations:read',
+        edit: 'automations:write',
       },
       ui: {
         containerSettings: {
@@ -952,7 +961,8 @@ export const routes: RouteRecordRaw[] = [
       titleKey: 'navigation.page.instances',
       auth: {
         requiresAuth: true,
-        role: 'admin',
+        right: 'instances:read',
+        edit: 'instances:write',
       },
       ui: {
         containerSettings: {
@@ -989,7 +999,8 @@ export const routes: RouteRecordRaw[] = [
       titleKey: 'navigation.page.workers',
       auth: {
         requiresAuth: true,
-        role: 'admin',
+        right: 'workers:read',
+        edit: 'workers:write',
       },
       ui: {
         containerSettings: {
@@ -1026,7 +1037,7 @@ export const routes: RouteRecordRaw[] = [
       titleKey: 'navigation.page.menu',
       auth: {
         requiresAuth: true,
-        role: 'user',
+        right: 'none',
       },
       ui: {
         containerSettings: {
@@ -1056,7 +1067,7 @@ export const routes: RouteRecordRaw[] = [
       path: '/settings/account',
       auth: {
         requiresAuth: true,
-        role: 'user',
+        right: 'none',
       },
       navbar: {
         position: 'bottom',
@@ -1082,7 +1093,7 @@ export const routes: RouteRecordRaw[] = [
           titleKey: 'common.section.settings',
           auth: {
             requiresAuth: true,
-            role: 'user',
+            right: 'none',
           },
           ui: {
             showNavbar: true,
@@ -1102,7 +1113,7 @@ export const routes: RouteRecordRaw[] = [
           descriptionKey: 'navigation.page_description.account',
           auth: {
             requiresAuth: true,
-            role: 'user',
+            right: 'none',
           },
           ui: {
             showNavbar: true,
@@ -1129,7 +1140,7 @@ export const routes: RouteRecordRaw[] = [
           descriptionKey: 'navigation.page_description.appearance',
           auth: {
             requiresAuth: true,
-            role: 'user',
+            right: 'none',
           },
           ui: {
             showNavbar: true,
@@ -1156,7 +1167,8 @@ export const routes: RouteRecordRaw[] = [
           descriptionKey: 'navigation.page_description.users',
           auth: {
             requiresAuth: true,
-            role: 'admin',
+            right: 'users:read',
+            edit: 'users:write',
           },
           ui: {
             showNavbar: true,
@@ -1183,7 +1195,7 @@ export const routes: RouteRecordRaw[] = [
           descriptionKey: 'navigation.page_description.notifications',
           auth: {
             requiresAuth: true,
-            role: 'user',
+            right: 'none',
           },
           ui: {
             showNavbar: true,
@@ -1210,7 +1222,7 @@ export const routes: RouteRecordRaw[] = [
           descriptionKey: 'navigation.page_description.permissions',
           auth: {
             requiresAuth: true,
-            role: 'user',
+            right: 'none',
           },
           ui: {
             showNavbar: true,
@@ -1237,7 +1249,8 @@ export const routes: RouteRecordRaw[] = [
           descriptionKey: 'navigation.page_description.recordings',
           auth: {
             requiresAuth: true,
-            role: 'admin',
+            right: 'recording_settings:read',
+            edit: 'recording_settings:write',
           },
           ui: {
             showNavbar: true,
@@ -1264,7 +1277,8 @@ export const routes: RouteRecordRaw[] = [
           descriptionKey: 'navigation.page_description.remote_access',
           auth: {
             requiresAuth: true,
-            role: 'admin',
+            right: 'remote:read',
+            edit: 'remote:write',
           },
           ui: {
             showNavbar: true,
@@ -1291,7 +1305,8 @@ export const routes: RouteRecordRaw[] = [
           descriptionKey: 'navigation.page_description.streaming',
           auth: {
             requiresAuth: true,
-            role: 'admin',
+            right: 'streaming:read',
+            edit: 'streaming:write',
           },
           ui: {
             showNavbar: true,
@@ -1318,7 +1333,8 @@ export const routes: RouteRecordRaw[] = [
           descriptionKey: 'navigation.page_description.mqtt',
           auth: {
             requiresAuth: true,
-            role: 'admin',
+            right: 'mqtt:read',
+            edit: 'mqtt:write',
           },
           ui: {
             showNavbar: true,
@@ -1345,7 +1361,8 @@ export const routes: RouteRecordRaw[] = [
           descriptionKey: 'navigation.page_description.assistant',
           auth: {
             requiresAuth: true,
-            role: 'admin',
+            right: 'assistant_settings:read',
+            edit: 'assistant_settings:write',
           },
           ui: {
             showNavbar: true,
@@ -1372,7 +1389,8 @@ export const routes: RouteRecordRaw[] = [
           descriptionKey: 'navigation.page_description.backup',
           auth: {
             requiresAuth: true,
-            role: 'admin',
+            right: 'backup:read',
+            edit: 'backup:write',
           },
           ui: {
             showNavbar: true,
@@ -1399,7 +1417,8 @@ export const routes: RouteRecordRaw[] = [
           descriptionKey: 'navigation.page_description.system',
           auth: {
             requiresAuth: true,
-            role: 'admin',
+            right: 'system:read',
+            edit: 'system:write',
           },
           ui: {
             showNavbar: true,
@@ -1419,6 +1438,8 @@ export const routes: RouteRecordRaw[] = [
     ],
   },
 ];
+
+const settingsPages = routes.find(({ name }) => name === 'Settings')!.children!;
 
 const landingPages = [
   '/home',
@@ -1448,9 +1469,19 @@ export function landingPageRoutes(): RouteRecordRaw[] {
   const isElectron = serverRunsInElectron();
   return landingPages.flatMap((path) => {
     const route = routes.find((r) => r.path === path);
-    if (!route || !hasPermission(route) || (route.meta?.disabledInElectron && isElectron)) return [];
+    if (!route || !canOpen(route) || (route.meta?.disabledInElectron && isElectron)) return [];
     return [route];
   });
+}
+
+export function settingsLandingPages(): RouteRecordRaw[] {
+  return settingsViews.map((view) => settingsPages.find(({ meta }) => meta!.name === view)!).filter(canOpen);
+}
+
+export function resolveSettingsPage(): string {
+  const view = useUiStore().uiSettings.interface.selectedSettingsView;
+  const page = settingsLandingPages().find(({ meta }) => meta!.name === view);
+  return `/settings/${page?.path ?? 'account'}`;
 }
 
 export function resolveLandingPage(): string {
@@ -1645,20 +1676,12 @@ router.beforeEach(async (to, from) => {
 
     if (authStore.mustSetPassword && to.path !== '/first-steps') {
       return '/first-steps';
-    } else if (
-      (!authStore.mustSetPassword && to.path === '/first-steps') ||
-      (to.meta.auth?.requiresAuth &&
-        to.meta.auth.role &&
-        authStore.user.role !== to.meta.auth.role &&
-        authStore.user.role !== 'admin' &&
-        authStore.user.role !== 'master')
-    ) {
+    } else if ((!authStore.mustSetPassword && to.path === '/first-steps') || !canOpen(to)) {
       return resolveLandingPage();
     } else if (pageName === 'login') {
       return resolveLandingPage();
     } else if (to.path === '/settings' && window.innerWidth >= 640 && !useFoldable().duo.value) {
-      const view = useUiStore().uiSettings.interface.selectedSettingsView;
-      return `/settings/${settingsViews.includes(view) ? view : 'account'}`;
+      return resolveSettingsPage();
     }
   } else if (pageName !== 'login') {
     if (to.meta.auth?.returnAfterLogin) rememberReturnPath(to.fullPath);

@@ -1,9 +1,9 @@
+import { sensorAccess } from '@camera.ui/sdk/internal';
 import { createReadStream } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 
-import { DeviceForbiddenError, isAdminRole } from '../../manager/notificationManager.js';
+import { DeviceForbiddenError } from '../../manager/notificationManager.js';
 import { DeviceInputError } from '../../manager/webPushNotifier.js';
-import { isAdminRequest } from '../middlewares/authPermission.middleware.js';
 import { NotificationTilesService } from '../services/notification-tiles.service.js';
 import { NotificationsService } from '../services/notifications.service.js';
 
@@ -70,7 +70,7 @@ export class NotificationsController {
   public async tiles(req: FastifyRequest<AuthLoginRequest & NotificationsTilesRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
       const { cameraIds, language } = req.query;
-      return reply.code(200).send(this.tilesService.list(cameraIds, isAdminRequest(req), language));
+      return reply.code(200).send(this.tilesService.list(cameraIds, req.locals.access, language));
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
     }
@@ -78,7 +78,7 @@ export class NotificationsController {
 
   public async tileChoices(req: FastifyRequest<AuthLoginRequest & NotificationsTileChoicesRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      const choices = this.tilesService.choices(req.query.cameraId);
+      const choices = this.tilesService.choices(req.query.cameraId, req.locals.access);
       if (!choices) return reply.code(404).send({ statusCode: 404, message: 'Camera not found' });
       return reply.code(200).send(choices);
     } catch (error: any) {
@@ -88,12 +88,17 @@ export class NotificationsController {
 
   public async tileCommand(req: FastifyRequest<AuthLoginRequest & NotificationsTileCommandRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      const result = await this.tilesService.command(req.params.id, req.body);
+      const sensor = this.tilesService.sensor(req.params.id, req.locals.access);
+      req.locals.right = sensor && sensorAccess(sensor.type).write;
+      req.locals.cameraIds = sensor?.assignedCameraIds;
+      const result = sensor ? await this.tilesService.command(sensor, req.body, req.locals.access) : 'not-found';
       if (typeof result === 'object') return reply.code(400).send({ statusCode: 400, message: result.rejected });
 
       switch (result) {
         case 'not-found':
           return reply.code(404).send({ statusCode: 404, message: 'Sensor not found' });
+        case 'forbidden':
+          return reply.code(403).send({ statusCode: 403, message: 'Forbidden' });
         case 'read-only':
           return reply.code(400).send({ statusCode: 400, message: 'Sensor can not be switched this way' });
         case 'disconnected':
@@ -118,8 +123,8 @@ export class NotificationsController {
   public async unmute(req: FastifyRequest<AuthLoginRequest & NotificationsUnmuteRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
       const { scope, cameraIds } = req.query;
-      const { _id: userId, role } = req.locals.user!;
-      if (scope && scope !== 'user' && !isAdminRole(role)) {
+      const { _id: userId } = req.locals.user!;
+      if (scope && scope !== 'user' && !req.locals.access.full) {
         return reply.code(403).send({ statusCode: 403, message: 'Only an admin can end a mute that applies to others' });
       }
       const settings = scope ? await this.service.liftMute(userId, scope) : await this.service.unmute(userId, cameraIds);
@@ -140,7 +145,7 @@ export class NotificationsController {
   public async listDevices(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
       const userId = req.locals.user!._id;
-      const devices = await this.service.listDevices(userId, req.locals.user!.role);
+      const devices = await this.service.listDevices(userId, req.locals.access);
       return reply.code(200).send(devices);
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
@@ -149,7 +154,7 @@ export class NotificationsController {
 
   public async listSources(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      const sources = this.service.listSources(req.locals.user!.role);
+      const sources = this.service.listSources(req.locals.access);
       return reply.code(200).send(sources);
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
@@ -309,7 +314,7 @@ export class NotificationsController {
 
   public async revokeDevice(req: FastifyRequest<AuthLoginRequest & NotificationsRevokeDeviceRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      await this.service.revokeDevice(req.params.id, req.locals.user!._id, req.locals.user!.role);
+      await this.service.revokeDevice(req.params.id, req.locals.user!._id, req.locals.access);
       return reply.code(204).send();
     } catch (error: any) {
       if (error instanceof DeviceForbiddenError) {
@@ -325,7 +330,7 @@ export class NotificationsController {
         return reply.code(400).send({ statusCode: 400, message: 'No editable fields supplied (name, active, muteActions)' });
       }
 
-      const updated = await this.service.updateDevice(req.params.id, req.body, req.locals.user!._id, req.locals.user!.role);
+      const updated = await this.service.updateDevice(req.params.id, req.body, req.locals.user!._id, req.locals.access);
       return reply.code(200).send(updated);
     } catch (error: any) {
       if (error instanceof DeviceForbiddenError) {

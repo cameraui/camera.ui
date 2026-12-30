@@ -11,7 +11,7 @@
     @open="emit('expand', $event)"
   >
     <template v-if="!disabled" #default="{ form }">
-      <CuiTileChoiceRow v-if="form === 'tall' && hasPresets" :options="presetOptions" :interactive="steerable" @select="goToPreset">
+      <CuiTileChoiceRow v-if="form === 'tall' && hasPresets" :options="presetOptions" :interactive @select="goToPreset">
         <CuiTileAction
           v-if="morePresets > 0"
           show-label
@@ -21,7 +21,7 @@
         />
       </CuiTileChoiceRow>
       <div class="ptz-widget__actions">
-        <CuiTileAction v-if="hasHome" :icon="HomeIcon" :label="t('live.ptz.go_home')" :interactive="steerable" @click="goToHome" />
+        <CuiTileAction v-if="hasHome" :icon="HomeIcon" :label="t('live.ptz.go_home')" :interactive @click="goToHome" />
         <CuiTileAction show-label :icon="SteerIcon" :label="t('sensor_controls.tile.controls')" :interactive="online" @click="emit('expand', $event)" />
       </div>
     </template>
@@ -56,7 +56,6 @@ const { hasHome, hasPresets, presets, goToHome, goToPreset } = usePtzSensor(() =
 
 const icon = computed(() => sensorIcon(props.sensor.type, props.sensor));
 const typeLabel = computed(() => t(`sensor_types.type.${props.sensor.type}`));
-const steerable = computed(() => interactive.value && hasPermission(undefined, 'admin'));
 const presetOptions = computed(() => presets.value.slice(0, PRESET_CHIPS).map((preset) => ({ value: preset, label: preset })));
 const morePresets = computed(() => presets.value.length - PRESET_CHIPS);
 </script>

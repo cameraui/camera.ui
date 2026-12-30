@@ -22,7 +22,9 @@
           </div>
         </button>
 
+        <span v-if="!can('recordings:write', lock.cameraId)" class="text-muted text-xs shrink-0">{{ lockUntilLabel(lock.expiresMs) }}</span>
         <Button
+          v-if="can('recordings:write', lock.cameraId)"
           v-tooltip.top="$t('recordings.lock.duration')"
           :label="lockUntilLabel(lock.expiresMs)"
           text
@@ -33,6 +35,7 @@
           @click="openDuration($event, lock)"
         />
         <Button
+          v-if="can('recordings:write', lock.cameraId)"
           v-tooltip.top="$t('recordings.lock.unlock')"
           text
           rounded

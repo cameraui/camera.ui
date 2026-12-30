@@ -15,6 +15,7 @@ export interface NotificationQuery {
   filter: NotificationFilter;
   source?: string;
   matches?: NotificationMatcher;
+  readable?: NotificationMatcher;
   bell?: NotificationMatcher;
 }
 
@@ -149,16 +150,16 @@ export class NotificationStore {
       items,
       cursor: more && last ? `${last.createdAt}:${last.id}` : undefined,
       counts: query.cursor ? undefined : this.counts(userId, query.matches),
-      unread: this.unreadCount(userId),
+      unread: this.unreadCount(userId, query.readable),
       bellUnread: this.unreadCount(userId, query.bell),
     };
   }
 
-  public legacy(userId: string): StoredNotification[] {
+  public legacy(userId: string, readable?: NotificationMatcher): StoredNotification[] {
     const items: StoredNotification[] = [];
     for (const entry of this.sorted) {
       if (items.length === LEGACY_LIMIT) break;
-      if (!entry.listOnly && entry.recipients.includes(userId)) items.push(this.view(entry, userId));
+      if (!entry.listOnly && entry.recipients.includes(userId) && (!readable || readable(entry))) items.push(this.view(entry, userId));
     }
     return items;
   }

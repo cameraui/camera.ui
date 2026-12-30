@@ -1,6 +1,8 @@
 import { isEqual, mergeWith } from '@camera.ui/common/utils';
 import { canCreateCameras, isHub, PluginRole, SensorType } from '@camera.ui/sdk';
 
+import { accessChanged } from '../../access/effective.js';
+import { forgetInScopes } from '../../access/scopes.js';
 import { forgetAllSourceStreams, forgetSourceStream, getSourceCodecInfo } from '../../camera/codecCache.js';
 import { settlePauses } from '../../camera/pauses.js';
 import { inject, tryInject } from '../../container.js';
@@ -100,6 +102,9 @@ export class CamerasService {
     if (this.findByConflictingName(cameraData.name)) {
       throw new Error(`Camera name "${cameraData.name}" is already in use`);
     }
+    if (this.findById(cameraData._id)) {
+      throw new Error('Camera already exists');
+    }
     await checkOnvifExportPort(cameraData, false);
 
     const plugin = this.pluginsService.getPluginById(cameraData.pluginInfo?.id ?? '');
@@ -132,6 +137,7 @@ export class CamerasService {
     await this.addCameraSourcesToConfig(cameraData._id, cameraData.name, cameraData.sources);
 
     await this.dbs.camerasDB.put(cameraData._id, cameraData);
+    accessChanged();
     await this.updateStreamExports();
 
     const transformedCamera = this.transformCamera(cameraData);
@@ -268,8 +274,11 @@ export class CamerasService {
     return this.listTransformedByAssignment(pluginName, assignmentTypes);
   }
 
-  public getRooms(): string[] {
-    return [...this.roomsService.labels().values()].sort((a, b) => a.localeCompare(b));
+  public getRooms(shown: (roomId: string) => boolean): string[] {
+    return [...this.roomsService.labels()]
+      .filter(([roomId]) => shown(roomId))
+      .map(([, label]) => label)
+      .sort((a, b) => a.localeCompare(b));
   }
 
   public findById(id: string): DBCamera | undefined {
@@ -389,7 +398,8 @@ export class CamerasService {
     }
 
     tryInject('relayRegistry')?.endLive(cameraOld, camera);
-    tryInject('rtspAccess')?.recheck();
+    if (cameraOld.roomId === camera.roomId) tryInject('rtspAccess')?.recheck();
+    else accessChanged();
 
     await this.updateStreamExports();
 
@@ -727,7 +737,12 @@ export class CamerasService {
     forgetAllSourceStreams();
     await this.usersService.resetAllPreferences();
     await this.floorPlanService.dropCameras(camerasToRemove.map((camera) => camera._id));
+    await forgetInScopes(
+      'cameras',
+      camerasToRemove.map((camera) => camera._id),
+    );
     await this.dbs.camerasDB.clearAsync();
+    accessChanged();
     await Promise.all(camerasToRemove.map((camera) => this.removeCameraSourcesFromConfig(camera.name, camera.sources)));
     await this.updateStreamExports();
     await Promise.all(camerasToRemove.map((camera) => this.api.removeCamera(this.transformCamera(camera), camera.assignments)));
@@ -822,13 +837,14 @@ export class CamerasService {
     });
     if (!camera) return;
 
+    accessChanged();
     this.api.updateCamera(this.transformCamera(camera));
   }
 
   public async resolveRoom(camera: { room?: string; roomId?: string | null }): Promise<void> {
     if (camera.roomId === undefined && camera.room === undefined) return;
 
-    const room = this.roomsService.byId(camera.roomId) ?? (camera.room ? await this.roomsService.resolveByName(camera.room) : await this.roomsService.fallback());
+    const room = this.roomsService.find(camera) ?? (camera.room ? await this.roomsService.resolveByName(camera.room) : await this.roomsService.fallback());
 
     camera.roomId = room.id;
     camera.room = this.roomsService.label(room.id) ?? room.name;
@@ -868,7 +884,9 @@ export class CamerasService {
 
     await this.usersService.removeCameraFromPreferences(camera._id);
     await this.floorPlanService.dropCameras([camera._id]);
+    await forgetInScopes('cameras', [camera._id]);
     await this.dbs.camerasDB.remove(camera._id);
+    accessChanged();
     await this.removeCameraSourcesFromConfig(camera.name, camera.sources);
     await this.updateStreamExports();
     await this.api.removeCamera(this.transformCamera(camera), camera.assignments);
