@@ -75,7 +75,7 @@
     <div class="flex min-w-0 flex-col gap-2.5">
       <template v-for="(entry, index) in rows" :key="index">
         <div v-if="entry.kind === 'text'" class="text-[15px] leading-relaxed text-color break-words">
-          <CuiMarkdownContent :content="entry.text" class="cui-assistant-markdown" />
+          <CuiMarkdownContent :content="entry.text" without-images class="cui-assistant-markdown" />
           <span v-if="working && index === rows.length - 1" class="cui-assistant-caret" />
         </div>
         <CuiAssistantToolCall

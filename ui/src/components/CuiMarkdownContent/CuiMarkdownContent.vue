@@ -56,11 +56,15 @@ md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
   return renderLinkOpen(tokens, idx, options, env, self);
 };
 
+const renderImage = md.renderer.rules.image!;
+md.renderer.rules.image = (tokens, idx, options, env, self) =>
+  env?.withoutImages ? md.utils.escapeHtml(tokens[idx].content) : renderImage(tokens, idx, options, env, self);
+
 const props = defineProps<CuiMarkdownContentProps>();
 
 const rootRef = useTemplateRef<HTMLElement>('root');
 
-const rendered = computed(() => md.render(props.content));
+const rendered = computed(() => md.render(props.content, { withoutImages: props.withoutImages }));
 
 function scrollToAnchor(event: MouseEvent) {
   const href = (event.target as Element).closest('a')?.getAttribute('href');

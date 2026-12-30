@@ -1,7 +1,7 @@
 <template>
   <div class="cui-assistant-thread-preview">
     <ProgressSpinner v-if="answer === undefined" class="w-[24px] h-[24px] m-auto" stroke-width="5" />
-    <CuiMarkdownContent v-else-if="answer" :content="answer" class="cui-assistant-markdown" />
+    <CuiMarkdownContent v-else-if="answer" :content="answer" without-images class="cui-assistant-markdown" />
   </div>
 </template>
 
