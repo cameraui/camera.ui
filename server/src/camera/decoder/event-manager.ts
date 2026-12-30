@@ -119,6 +119,7 @@ export interface ProcessedDetectionData {
   timestamp: number;
   segmentTimeout: number;
   expectedEndTime: number;
+  suppressStaticVehicles?: boolean;
   detectionZones?: NormalizedDetectionZone[];
   trace?: TraceTick;
 }
@@ -282,6 +283,7 @@ export class DetectionEventManager {
   private activeEvent: RecordedEvent | null = null;
   private activeSegment: RecordedSegment | null = null;
   private segmentTrackPaths = new Map<number, DetectionPath>();
+  private movingVehicleInZone = false;
   private segmentLabelZones = new Map<string, Set<string>>();
   private segmentOutsideLabels = new Set<string>();
   private segmentIndex = 0;
@@ -670,6 +672,7 @@ export class DetectionEventManager {
       attributes: [],
     };
     this.segmentTrackPaths = new Map();
+    this.movingVehicleInZone = false;
     this.segmentLabelZones = new Map();
     this.segmentOutsideLabels = new Set();
     this.enrichSegment(data, now);
@@ -831,6 +834,11 @@ export class DetectionEventManager {
           }
         }
         const moving = t.trackSpeed !== undefined ? isMovingTrack(t) : undefined;
+        // Require movement and zone membership on the same observation. A parked
+        // car inside a zone must not authorise a moving car outside that zone.
+        if (data.suppressStaticVehicles && moving && t.trackId !== undefined && obj.label.toLowerCase() === 'vehicle' && placedBox(obj.box)) {
+          this.movingVehicleInZone ||= boxMayAlert(obj.label, obj.box, data.detectionZones ?? []);
+        }
         const entry = labelCounts.get(obj.label);
         if (entry) {
           entry.count++;
@@ -926,6 +934,13 @@ export class DetectionEventManager {
           for (const name of hits ?? []) zonesSet.add(name);
         }
         this.activeSegment.zones = zonesSet.size > 0 ? [...zonesSet] : undefined;
+      }
+      if (data.suppressStaticVehicles) {
+        for (const detection of this.activeSegment.detections) {
+          if (detection.label.toLowerCase() !== 'vehicle' || detection.trackId === undefined || detection.moving === undefined) continue;
+          detection.alert =
+            this.movingVehicleInZone && mayAlert(detection.label, detection.box, this.segmentLabelZones.get(detection.label), alertZonesOf(data.detectionZones ?? []));
+        }
       }
       this.muteOutside();
     }
