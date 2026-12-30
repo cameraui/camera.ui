@@ -1,3 +1,4 @@
+import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { networkInterfaces } from 'node:os';
 
@@ -8,6 +9,7 @@ import type { Access } from './access.js';
 const NETWORK_SOURCE = /^(?:rtsps?|rtspx|rtmps?|https?|httpx|onvif):\/\/(?:[^/?#\s\\]*@)?([\d.]+|\[[\da-f:.]+\])(?::\d+)?(?:[/?#]|$)/i;
 const PLUGIN_SOURCE = /^cui:\/\/127\.0\.0\.1:\d+\/api\/cameras\/streams\/([^/?#]+)\//;
 const THIS_MACHINE = ['127.0.0.0/8', '0.0.0.0/8', '::1', '::'];
+const LINK_LOCAL = ['169.254.0.0/16', 'fe80::/10'];
 const SOURCE_OPTION = /^(?:(?:gop|noAudio|noVideo|noBackchannel|backchannel|timeout|handshake_timeout|media|keepalive|keyframe|header)(?:=.*)?|transport=(?:tcp|udp))?$/;
 
 // go2rtc trusts callers on the same machine and starts programs for some sources: either
@@ -35,7 +37,16 @@ function isOtherDevice(url: string): boolean {
   const host = NETWORK_SOURCE.exec(url)?.[1].replace(/^\[|\]$/g, '');
   if (!host) return false;
 
-  const own = Object.values(networkInterfaces()).flatMap((entries) => (entries ?? []).map(({ address }) => address.split('%')[0]));
-  const blocked = addressList([...THIS_MACHINE, ...own]);
-  return isIP(host) !== 0 && !listsAddress(blocked, host);
+  return isIP(host) !== 0 && !listsAddress(addressList(ownAddresses()), host);
+}
+
+export async function reachesServerItself(host: string): Promise<boolean> {
+  const own = addressList([...ownAddresses(), ...LINK_LOCAL]);
+  const addresses = isIP(host) ? [{ address: host }] : await lookup(host, { all: true }).catch(() => []);
+  return addresses.some(({ address }) => listsAddress(own, address));
+}
+
+function ownAddresses(): string[] {
+  const interfaces = Object.values(networkInterfaces()).flatMap((entries) => (entries ?? []).map(({ address }) => address.split('%')[0]));
+  return [...THIS_MACHINE, ...interfaces];
 }

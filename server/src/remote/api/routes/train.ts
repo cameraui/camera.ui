@@ -91,7 +91,7 @@ export class TrainRoute {
       throw new Error(`Image upload failed (${uploadRes.status})`);
     }
 
-    const completeRes = await this.fetchCloud()(`/api/v1/train/submissions/${created.id}/complete`, { method: 'POST' });
+    const completeRes = await this.fetchCloud()(`/api/v1/train/submissions/${encodeURIComponent(created.id)}/complete`, { method: 'POST' });
     await assertResponseOk(completeRes);
     return created.id;
   }
@@ -107,7 +107,7 @@ export class TrainRoute {
   }
 
   public async remove(id: string): Promise<void> {
-    const res = await this.fetchCloud()(`/api/v1/train/submissions/${id}`, { method: 'DELETE' });
+    const res = await this.fetchCloud()(`/api/v1/train/submissions/${encodeURIComponent(id)}`, { method: 'DELETE' });
     await assertResponseOk(res);
   }
 

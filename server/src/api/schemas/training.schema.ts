@@ -19,7 +19,10 @@ export const trainingCandidateParamsSchema = zod.object({
 });
 
 export const trainingSubmissionParamsSchema = zod.object({
-  id: zod.string().trim().min(1),
+  id: zod
+    .string()
+    .trim()
+    .regex(/^[\w-]{1,64}$/),
 });
 
 export const trainingSubmissionsQuerySchema = zod.object({

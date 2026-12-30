@@ -1,4 +1,4 @@
-import { CertificateConfirmationError, InstancesService, UntrustedCertificateError } from '../services/instances.service.js';
+import { CertificateConfirmationError, InstanceAddressError, InstancesService, UntrustedCertificateError } from '../services/instances.service.js';
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type {
@@ -28,24 +28,26 @@ export class InstancesController {
 
   public async create(req: FastifyRequest<AuthLoginRequest & CreateInstanceRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      const result = await this.service.create(req.body, req.locals.user!.username);
+      const result = await this.service.create(req.body, req.locals.user!.username, req.locals.access);
       return reply.code(201).send({ ...result.instance, requires2fa: result.requires2fa });
     } catch (error: any) {
       if (error instanceof CertificateConfirmationError) return askToConfirm(reply, error);
-      return reply.code(500).send({ statusCode: 500, message: error.message });
+      const statusCode = error instanceof InstanceAddressError ? 400 : 500;
+      return reply.code(statusCode).send({ statusCode, message: error.message });
     }
   }
 
   public async update(req: FastifyRequest<AuthLoginRequest & InstanceParamsRequest & UpdateInstanceRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      const result = await this.service.update(req.params.id, req.body);
+      const result = await this.service.update(req.params.id, req.body, req.locals.access);
       if (!result) {
         return reply.code(404).send({ statusCode: 404, message: 'Instance not found' });
       }
       return reply.code(200).send({ ...result.instance, requires2fa: result.requires2fa });
     } catch (error: any) {
       if (error instanceof CertificateConfirmationError) return askToConfirm(reply, error);
-      return reply.code(500).send({ statusCode: 500, message: error.message });
+      const statusCode = error instanceof InstanceAddressError ? 400 : 500;
+      return reply.code(statusCode).send({ statusCode, message: error.message });
     }
   }
 

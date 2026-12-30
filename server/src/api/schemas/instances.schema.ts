@@ -1,22 +1,27 @@
 import * as zod from 'zod';
 
+const instanceUrlSchema = zod
+  .url({ protocol: /^https?$/ })
+  .trim()
+  .max(2048);
+
 export const createInstanceSchema = zod.object({
   name: zod.string().trim().min(1).max(100),
-  url: zod.url().trim(),
+  url: instanceUrlSchema,
   credentials: zod.object({
-    username: zod.string().trim().min(1),
-    password: zod.string().min(1),
+    username: zod.string().trim().min(1).max(1000),
+    password: zod.string().min(1).max(1000),
   }),
   certificateFingerprint: zod.string().max(100).optional(),
 });
 
 export const updateInstanceSchema = zod.object({
   name: zod.string().trim().min(1).max(100).optional(),
-  url: zod.url().trim().optional(),
+  url: instanceUrlSchema.optional(),
   credentials: zod
     .object({
-      username: zod.string().trim().min(1),
-      password: zod.string().min(1),
+      username: zod.string().trim().min(1).max(1000),
+      password: zod.string().min(1).max(1000),
     })
     .nullable()
     .optional(),

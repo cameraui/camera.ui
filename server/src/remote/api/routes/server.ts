@@ -60,7 +60,7 @@ export class ServerRoute {
       credentialStore: this.credentialStore,
       requiredScopes: ['server:share'],
     });
-    const res = await fetchCloud(`/api/v1/shares/${tokenHash}`, { method: 'DELETE' });
+    const res = await fetchCloud(`/api/v1/shares/${encodeURIComponent(tokenHash)}`, { method: 'DELETE' });
     await assertResponseOk(res);
   }
 

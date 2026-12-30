@@ -3,6 +3,7 @@ import { cpus, loadavg, platform } from 'node:os';
 import { currentLoad, mem } from 'systeminformation';
 import { fetch as undiciFetch } from 'undici';
 
+import { reachesServerItself } from '../../access/sources.js';
 import { inject } from '../../container.js';
 import { ConfigService } from '../../services/config/index.js';
 import { decryptPassword, encryptPassword } from '../utils/encryption.js';
@@ -10,6 +11,7 @@ import { PinMismatchError, pinnedAgent, readPrivateIssuer, servedFingerprint } f
 import { RemoteService } from './remote.service.js';
 
 import type { Agent } from 'undici';
+import type { Access } from '../../access/access.js';
 import type { Database } from '../database/index.js';
 import type { DBInstance, DBInstanceCachedUser, DBInstancesConfig } from '../database/types.js';
 import type { CreateInstanceInput, UpdateInstanceInput } from '../schemas/instances.schema.js';
@@ -18,6 +20,13 @@ import type { UserData } from '../types/index.js';
 type RemoteTarget = Pick<DBInstance, 'url' | 'certificateFingerprint'>;
 
 type RemoteLoginOutcome = { userData: UserData } | { requires2fa: true; tempToken: string };
+
+export class InstanceAddressError extends Error {}
+
+function instanceUrl(entered: string): string {
+  const { origin, pathname } = new URL(entered);
+  return origin + pathname.replace(/\/+$/, '');
+}
 
 function pickCachedUser(userData: UserData): DBInstanceCachedUser {
   return {
@@ -68,10 +77,29 @@ export class CertificateConfirmationError extends Error {
   }
 }
 
+async function assertAddress(access: Access, url: string): Promise<void> {
+  if (access.full) return;
+  const host = new URL(url).hostname.replace(/^\[(.*)\]$/, '$1');
+  if (await reachesServerItself(host)) throw new InstanceAddressError('Enter the address of another server');
+}
+
+function remoteUser(data: unknown): UserData {
+  const user = data as UserData;
+  if (typeof user?.access_token !== 'string' || typeof user.refresh_token !== 'string') throw new Error(NOT_CAMERA_UI);
+  return user;
+}
+
+function remoteStatus(data: unknown): ServerStatus {
+  const status = data as ServerStatus;
+  if (typeof status?.version !== 'string' || typeof status.cameras?.total !== 'number') throw new Error(NOT_CAMERA_UI);
+  return status;
+}
+
 let _localStatusCache: { data: ServerStatus; ts: number } | null = null;
 const LOCAL_STATUS_TTL = 5_000;
 const CONNECT_TIMEOUT_MS = 5_000;
 const MAX_REDIRECTS = 3;
+const NOT_CAMERA_UI = 'The answer does not come from a camera.ui server';
 const UNTRUSTED_CERTIFICATE_ERRORS = new Set(['SELF_SIGNED_CERT_IN_CHAIN', 'DEPTH_ZERO_SELF_SIGNED_CERT']);
 const pinnedAgents = new Map<string, Agent>();
 
@@ -107,13 +135,15 @@ export class InstancesService {
     return this.maskInstance(instance);
   }
 
-  public async create(input: CreateInstanceInput, username: string): Promise<InstanceMutationResult> {
+  public async create(input: CreateInstanceInput, username: string, access: Access): Promise<InstanceMutationResult> {
+    const url = instanceUrl(input.url);
+    await assertAddress(access, url);
     const instances = this.getInstances();
 
     const instance: DBInstance = {
       id: randomUUID(),
       name: input.name,
-      url: input.url.replace(/\/+$/, ''),
+      url,
       favorite: true,
       addedAt: Date.now(),
       addedBy: username,
@@ -167,12 +197,16 @@ export class InstancesService {
     return { instance: this.maskInstance(instance), requires2fa };
   }
 
-  public async update(id: string, input: UpdateInstanceInput): Promise<InstanceMutationResult | undefined> {
+  public async update(id: string, input: UpdateInstanceInput, access: Access): Promise<InstanceMutationResult | undefined> {
     const instances = this.getInstances();
     const instance = instances.find((i) => i.id === id);
     if (!instance) return undefined;
 
-    const url = input.url?.replace(/\/+$/, '');
+    const url = input.url && instanceUrl(input.url);
+    if (url && url !== instance.url) {
+      await assertAddress(access, url);
+      if (!access.full && instance.credentials && input.credentials === undefined) throw new InstanceAddressError('Enter the login again for a new address');
+    }
     if (url !== undefined || input.credentials) await this.pinCertificate(instance, input.certificateFingerprint, url);
     if (input.name !== undefined) instance.name = input.name;
 
@@ -372,7 +406,7 @@ export class InstancesService {
       throw new Error(`Remote status failed (${res.status})`);
     }
 
-    return (await res.json()) as ServerStatus;
+    return remoteStatus(await res.json());
   }
 
   private get secret(): string {
@@ -497,8 +531,8 @@ export class InstancesService {
     });
 
     if (!res.ok) {
-      const body = await res.text().catch(() => '');
-      throw new Error(`Remote login failed (${res.status}): ${body}`);
+      const { message } = (await res.json().catch(() => ({}))) as { message?: unknown };
+      throw new Error(`Remote login failed (${res.status})${typeof message === 'string' ? `: ${message.slice(0, 200)}` : ''}`);
     }
 
     // 2FA accounts answer 200 with a pending challenge instead of tokens
@@ -507,7 +541,7 @@ export class InstancesService {
       return { requires2fa: true, tempToken: data.tempToken };
     }
 
-    return { userData: data as UserData };
+    return { userData: remoteUser(data) };
   }
 
   private async verifyRemote2FA(target: RemoteTarget, tempToken: string, code: string): Promise<UserData> {
@@ -519,11 +553,11 @@ export class InstancesService {
     });
 
     if (!res.ok) {
-      const body = (await res.json().catch(() => ({}))) as { message?: string };
-      throw new Error(body.message ?? `Remote 2FA verification failed (${res.status})`);
+      const { message } = (await res.json().catch(() => ({}))) as { message?: unknown };
+      throw new Error(typeof message === 'string' ? message.slice(0, 200) : `Remote 2FA verification failed (${res.status})`);
     }
 
-    return (await res.json()) as UserData;
+    return remoteUser(await res.json());
   }
 
   private async pinCertificate(instance: DBInstance, confirmed: string | undefined, url = instance.url): Promise<void> {
