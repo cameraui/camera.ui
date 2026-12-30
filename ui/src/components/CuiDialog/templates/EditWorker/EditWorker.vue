@@ -11,6 +11,7 @@
         v-model="serverAddresses"
         input-id="workerServerAddresses"
         :options="addressOptions"
+        :disabled="!can('workers_pair:write')"
         :max-selected-labels="2"
         :show-toggle-all="false"
         show-clear

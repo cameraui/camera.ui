@@ -16,42 +16,44 @@
           <span class="card-title">{{ $t('workers.settings.title') }}</span>
           <Card class="cui-card">
             <template #content>
-              <div class="flex flex-col gap-6">
-                <CuiToggleRow :label="$t('workers.settings.enable')" :hint="$t('workers.settings.enable_hint')">
-                  <ToggleSwitch :model-value="workersEnabled" :disabled="configSaving" @update:model-value="handleToggle" />
-                </CuiToggleRow>
+              <CuiEditGate right="workers_pair:write">
+                <div class="flex flex-col gap-6">
+                  <CuiToggleRow :label="$t('workers.settings.enable')" :hint="$t('workers.settings.enable_hint')">
+                    <ToggleSwitch :model-value="workersEnabled" :disabled="configSaving" @update:model-value="handleToggle" />
+                  </CuiToggleRow>
 
-                <template v-if="workersEnabled">
-                  <div class="flex flex-col field-gap">
-                    <label for="master-address" class="cui-label">{{ $t('workers.settings.master_address') }}</label>
-                    <Select
-                      v-model="addressDraft"
-                      input-id="master-address"
-                      :options="addressOptions"
-                      editable
-                      option-label="label"
-                      option-value="value"
-                      :placeholder="$t('workers.settings.master_address_placeholder')"
-                      class="w-full"
-                    />
-                    <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
-                      {{ $t('workers.settings.master_address_hint') }}
-                    </Message>
-                  </div>
+                  <template v-if="workersEnabled">
+                    <div class="flex flex-col field-gap">
+                      <label for="master-address" class="cui-label">{{ $t('workers.settings.master_address') }}</label>
+                      <Select
+                        v-model="addressDraft"
+                        input-id="master-address"
+                        :options="addressOptions"
+                        editable
+                        option-label="label"
+                        option-value="value"
+                        :placeholder="$t('workers.settings.master_address_placeholder')"
+                        class="w-full"
+                      />
+                      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">
+                        {{ $t('workers.settings.master_address_hint') }}
+                      </Message>
+                    </div>
 
-                  <div class="flex flex-col field-gap">
-                    <label for="leaf-port" class="cui-label">{{ $t('workers.settings.connection_port') }}</label>
-                    <InputNumber v-model="portDraft" input-id="leaf-port" :min="1024" :max="65535" :use-grouping="false" class="w-full" />
-                    <Message v-if="portChanged && (workersConfig?.pairedWorkers ?? 0) > 0" severity="warn" variant="simple" size="small" class="cui-input-hint">
-                      {{ $t('workers.settings.port_change_warning') }}
-                    </Message>
-                  </div>
+                    <div class="flex flex-col field-gap">
+                      <label for="leaf-port" class="cui-label">{{ $t('workers.settings.connection_port') }}</label>
+                      <InputNumber v-model="portDraft" input-id="leaf-port" :min="1024" :max="65535" :use-grouping="false" class="w-full" />
+                      <Message v-if="portChanged && (workersConfig?.pairedWorkers ?? 0) > 0" severity="warn" variant="simple" size="small" class="cui-input-hint">
+                        {{ $t('workers.settings.port_change_warning') }}
+                      </Message>
+                    </div>
 
-                  <div class="flex flex-row items-end justify-end">
-                    <Button class="cui-button-medium" :label="$t('common.action.save')" :loading="configSaving" :disabled="!configDirty" @click="handleSaveConfig" />
-                  </div>
-                </template>
-              </div>
+                    <div class="flex flex-row items-end justify-end">
+                      <Button class="cui-button-medium" :label="$t('common.action.save')" :loading="configSaving" :disabled="!configDirty" @click="handleSaveConfig" />
+                    </div>
+                  </template>
+                </div>
+              </CuiEditGate>
             </template>
           </Card>
         </div>
@@ -213,7 +215,7 @@
           </Card>
         </div>
 
-        <div v-if="workersEnabled && edits">
+        <div v-if="workersEnabled && pairs">
           <span class="card-title">{{ $t('workers.pairing.title') }}</span>
           <Card class="cui-card">
             <template #content>
@@ -400,6 +402,7 @@ let updateErrorsSeeded = false;
 const seenUpdateErrors = new Map<string, string>();
 
 const edits = computed(() => can('workers:write'));
+const pairs = computed(() => edits.value && can('workers_pair:write'));
 const cameras = computed(() => camerasData.value?.result ?? []);
 const plugins = computed(() => pluginsData.value?.result ?? []);
 const workersEnabled = computed(() => workersConfig.value?.enabled ?? false);
@@ -613,13 +616,17 @@ const workerHeaders = computed<TableHeader[]>(() => [
         tooltip: () => t('workers.page.restart'),
         action: (item: WorkerInfo) => handleRestartWorker(item.name, item.agentId),
       },
-      {
-        icon: RemoveIcon,
-        buttonProps: { severity: 'danger' },
-        loading: (item: WorkerInfo) => workersRemoving.value.includes(item.agentId),
-        tooltip: () => t('workers.delete.title'),
-        action: (item: WorkerInfo) => handleRemoveWorker(item),
-      },
+      ...(pairs.value
+        ? [
+            {
+              icon: RemoveIcon,
+              buttonProps: { severity: 'danger' as const },
+              loading: (item: WorkerInfo) => workersRemoving.value.includes(item.agentId),
+              tooltip: () => t('workers.delete.title'),
+              action: (item: WorkerInfo) => handleRemoveWorker(item),
+            },
+          ]
+        : []),
     ],
   },
 ]);

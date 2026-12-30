@@ -56,7 +56,7 @@ export const WorkersRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/config',
     method: 'PATCH',
-    onRequest: [validJWTNeeded, needs('workers:write')],
+    onRequest: [validJWTNeeded, needs('workers_pair:write')],
     handler: workersController.patchConfig.bind(workersController),
     schema: {
       tags: ['Workers'],
@@ -68,7 +68,7 @@ export const WorkersRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/pairings',
     method: 'POST',
-    onRequest: [validJWTNeeded, needs('workers:write')],
+    onRequest: [validJWTNeeded, needs('workers_pair:write')],
     handler: workersController.createPairing.bind(workersController),
     schema: {
       tags: ['Workers'],
@@ -91,7 +91,7 @@ export const WorkersRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:agentId',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, needs('workers:write')],
+    onRequest: [validJWTNeeded, needs('workers_pair:write')],
     handler: workersController.removeWorker.bind(workersController),
     schema: {
       tags: ['Workers'],
@@ -176,7 +176,7 @@ export const WorkersRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:agentId/update',
     method: 'POST',
-    onRequest: [validJWTNeeded, needs('workers:write')],
+    onRequest: [validJWTNeeded, needs('workers:write', 'updates:write')],
     handler: workersController.updateWorker.bind(workersController),
     schema: {
       tags: ['Workers'],

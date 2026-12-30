@@ -257,6 +257,10 @@ export class WorkersController {
   public async patchWorker(req: FastifyRequest<AuthLoginRequest & WorkerPatchRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
       const { name, serverAddresses } = req.body;
+      if (serverAddresses !== undefined && !req.locals.access.can('workers_pair:write')) {
+        req.locals.right = 'workers_pair:write';
+        return reply.code(403).send({ statusCode: 403, message: 'Forbidden: missing right workers_pair:write' });
+      }
       if (name !== undefined) {
         await this.workerManager.renameWorker(req.params.agentId, name);
       }
@@ -283,7 +287,12 @@ export class WorkersController {
   public async updateWorker(req: FastifyRequest<AuthLoginRequest & WorkerUpdateRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
       updatesService().assertManualAllowed('worker');
-      const version = req.body?.version ?? updatesService().pending().targetServerVersion;
+      const { targetServerVersion } = updatesService().pending();
+      const version = req.body?.version ?? targetServerVersion;
+      if (version !== targetServerVersion && !req.locals.access.can('config:write')) {
+        req.locals.right = 'config:write';
+        return reply.code(403).send({ statusCode: 403, message: 'Forbidden: only the version of the server' });
+      }
       await this.workerManager.updateWorker(req.params.agentId, version);
 
       const worker = this.workerManager.getWorkers().find((entry) => entry.agentId === req.params.agentId);
