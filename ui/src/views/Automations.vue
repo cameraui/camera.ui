@@ -99,7 +99,7 @@
 
     <CuiFloatingButtonGroup :force-visible="selectionMode">
       <CuiFabMenu
-        v-if="selectionMode || (edits && flows.length)"
+        v-if="selectionMode || editableFlows.length"
         v-model:open="selectionMode"
         :count="selectedIds.size"
         :label="t('automations.page.select')"
@@ -205,8 +205,10 @@ const filteredFlows = computed(() => {
   return flows.value.filter((f) => f.name.toLowerCase().includes(query));
 });
 
+const editableFlows = computed(() => (edits.value ? filteredFlows.value.filter((flow) => !flow.lockedBy) : []));
+
 const { selectionMode, selectedIds, selectedItems, allSelected, bulkBusy, exitSelectionMode, toggleSelectAll, toggleSelection } = useCardSelection(
-  filteredFlows,
+  editableFlows,
   (flow) => flow._id,
 );
 
@@ -221,19 +223,24 @@ const entryMenu = useEntryMenu(gridRef, {
 function flowMenuItems(entry: HTMLElement): MenuItem[] {
   const id = entry.dataset.flowId;
   if (!id) return [];
+  const editable = isEditable(id);
   return [
-    { key: 'edit', label: t('common.action.edit'), icon: EditIcon, hide: !edits.value, onClick: () => openFlow(id) },
+    { key: 'edit', label: t('common.action.edit'), icon: EditIcon, hide: !editable, onClick: () => openFlow(id) },
     { key: 'history', label: t('common.section.history'), icon: HistoryIcon, hide: !reads.value, onClick: () => openRunHistory(id) },
-    { key: 'select', label: t('common.action.select'), icon: CheckCircleIcon, hide: !edits.value, onClick: () => selectFlow(id) },
+    { key: 'select', label: t('common.action.select'), icon: CheckCircleIcon, hide: !editable, onClick: () => selectFlow(id) },
     {
       key: 'delete',
       label: t('automations.delete.action'),
       icon: TrashIcon,
-      hide: !edits.value,
+      hide: !editable,
       buttonProps: { severity: 'danger' },
       onClick: () => confirmDelete([id]),
     },
   ];
+}
+
+function isEditable(flowId: string): boolean {
+  return editableFlows.value.some((flow) => flow._id === flowId);
 }
 
 function selectFlow(flowId: string) {
@@ -242,12 +249,12 @@ function selectFlow(flowId: string) {
 }
 
 function onCardClick(flowId: string, event: MouseEvent) {
-  if (!selectionMode.value && edits.value && isSelectClick(event)) {
+  if (!selectionMode.value && isEditable(flowId) && isSelectClick(event)) {
     selectFlow(flowId);
     return;
   }
   if (selectionMode.value) {
-    toggleSelection(flowId);
+    if (isEditable(flowId)) toggleSelection(flowId);
   } else if (reads.value) {
     openFlow(flowId);
   }

@@ -1,6 +1,8 @@
 import { toolDefinition } from '@tanstack/ai';
 import * as zod from 'zod';
 
+import { AutomationAccessError } from '../../access/automations.js';
+import { readsSensor } from '../../access/visible.js';
 import { AutomationsService } from '../../api/services/automations.service.js';
 import { CamerasService } from '../../api/services/cameras.service.js';
 import { RoomsService } from '../../api/services/rooms.service.js';
@@ -10,6 +12,7 @@ import { sensorPropertySpec } from '../../sensors/types.js';
 import { AUTOMATION_CATALOG, AUTOMATION_VARIABLES, buildFlow, completeDetectionNodes, completeSensorNodes, sensorValues } from '../automation-catalog.js';
 import { approvalSchema, toolError } from './shared.js';
 
+import type { Access } from '../../access/access.js';
 import type { CreateAutomationInput } from '../../api/schemas/automations.schema.js';
 import type { FlowEdgeInput, FlowNodeInput } from '../automation-catalog.js';
 import type { CoreTool, CoreToolMetadata, ToolContext } from './shared.js';
@@ -26,6 +29,11 @@ const edgeSchema = zod.object({
   sourceHandle: zod.string().optional().describe('"true" or "false" when the source is a condition'),
 });
 
+function refused(error: Error): { error: string } {
+  if (error instanceof AutomationAccessError) return toolError(error.message);
+  throw error;
+}
+
 export function checkedFlow(nodes: FlowNodeInput[], edges: FlowEdgeInput[]): ReturnType<typeof buildFlow> {
   const sensors = new SensorsService();
   const api = inject('api');
@@ -35,12 +43,12 @@ export function checkedFlow(nodes: FlowNodeInput[], edges: FlowEdgeInput[]): Ret
   return 'errors' in completed ? completed : buildFlow(completed.nodes, edges);
 }
 
-export function automationCatalogData(): Record<string, unknown> {
+export function automationCatalogData(access: Access): Record<string, unknown> {
   const rooms = new RoomsService();
   const cameras = new CamerasService().list().map((camera) => ({ id: camera._id, name: camera.name, room: rooms.label(camera.roomId) ?? camera.room ?? undefined }));
   const sensors = new SensorsService()
     .list()
-    .filter((sensor) => sensor.connected)
+    .filter((sensor) => sensor.connected && readsSensor(access, sensor))
     .map((sensor) => ({
       id: sensor.id,
       name: sensor.displayName || sensor.name,
@@ -76,7 +84,7 @@ const automationCatalog = toolDefinition({
   description: 'Node types, cameras, writable sensors and template variables for building an automation. Call it before create_automation.',
   inputSchema: zod.object({}),
   metadata: { right: 'automations:write' } satisfies CoreToolMetadata,
-}).server<ToolContext['context']>(() => automationCatalogData());
+}).server<ToolContext['context']>((_args, ctx) => automationCatalogData(ctx.context.access));
 
 const createInput = zod.object({
   name: zod.string().min(1).max(200).describe('Short descriptive name'),
@@ -92,14 +100,14 @@ const createAutomation = toolDefinition({
   needsApproval: true,
   inputSchema: approvalSchema(createInput),
   metadata: { right: 'automations:write' } satisfies CoreToolMetadata,
-}).server<ToolContext['context']>(async (args) => {
+}).server<ToolContext['context']>(async (args, ctx) => {
   const parsed = createInput.safeParse(args);
   if (!parsed.success) return toolError(`Invalid arguments: ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join(', ')}`);
 
   const built = checkedFlow(parsed.data.nodes, parsed.data.edges);
   if ('errors' in built) return toolError(built.errors.join(' '));
 
-  const automation = await new AutomationsService().create({
+  const input = {
     name: parsed.data.name,
     enabled: parsed.data.enabled ?? true,
     nodes: built.flow.nodes as CreateAutomationInput['nodes'],
@@ -107,7 +115,9 @@ const createAutomation = toolDefinition({
     suppressDuplicates: false,
     singleExecution: false,
     restartOnTrigger: false,
-  });
+  };
+  const automation = await new AutomationsService().create(input, ctx.context).catch(refused);
+  if ('error' in automation) return automation;
 
   return { ok: true, id: automation._id, name: automation.name, enabled: automation.enabled, link: `/automations/${automation._id}` };
 });
@@ -127,7 +137,7 @@ const updateAutomation = toolDefinition({
   needsApproval: true,
   inputSchema: approvalSchema(updateInput),
   metadata: { right: 'automations:write' } satisfies CoreToolMetadata,
-}).server<ToolContext['context']>(async (args) => {
+}).server<ToolContext['context']>(async (args, ctx) => {
   const parsed = updateInput.safeParse(args);
   if (!parsed.success) return toolError(`Invalid arguments: ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join(', ')}`);
 
@@ -146,7 +156,8 @@ const updateAutomation = toolDefinition({
     patch.edges = built.flow.edges;
   }
 
-  const updated = await service.update(existing._id, patch);
+  const updated = await service.update(existing._id, patch, ctx.context).catch(refused);
+  if (updated && 'error' in updated) return updated;
   if (!updated) return toolError('The automation vanished while updating it.');
   return { ok: true, id: updated._id, name: updated.name, enabled: updated.enabled, link: `/automations/${updated._id}` };
 });

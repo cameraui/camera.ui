@@ -86,7 +86,7 @@ const props = defineProps<AutomationInputPickerProps>();
 const emit = defineEmits<AutomationInputPickerEmits>();
 
 const { cameraOptions, useSensorOptions } = useCameraOptions();
-const { userOptions } = useUserOptions();
+const { userOptions } = useUserOptions(hasFullAccess);
 
 const { data: pluginsData } = pluginsQuery.getPluginsQuery({ page: 1, pageSize: -1 });
 

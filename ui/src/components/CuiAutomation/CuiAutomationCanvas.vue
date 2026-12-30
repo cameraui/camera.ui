@@ -65,7 +65,7 @@ import ConditionNode from './nodes/ConditionNode.vue';
 import SwitchNode from './nodes/SwitchNode.vue';
 import TriggerNode from './nodes/TriggerNode.vue';
 import { useFlowHistory } from './useFlowHistory.js';
-import { inheritFieldsFromSource, initNodeData } from './utils.js';
+import { inheritFieldsFromSource, initNodeData, ownDefaults } from './utils.js';
 
 import type { PaletteDragPoint } from '@/composables/usePaletteDrag.js';
 import type { Connection, NodeChange, NodeMouseEvent, XYPosition } from '@vue-flow/core';
@@ -289,7 +289,7 @@ function addNode(nodeType: AutomationNodeType, position: XYPosition): Automation
     id: randomLetter(12),
     type: nodeType,
     position,
-    data: initNodeData({ ...definition.defaults }),
+    data: initNodeData({ ...definition.defaults, ...ownDefaults(definition.type) } as AutomationNodeData),
   };
 
   nodes.value = [...nodes.value, node];

@@ -1,11 +1,13 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 
+import { assertEditsAutomation } from '../../access/automations.js';
 import { dropFromCameraList, referencesCamera, withCameraList } from '../../automations/detectionCameras.js';
 import { normalizeSwitchCaseHandles } from '../../automations/switchHandles.js';
 import { inject } from '../../container.js';
 import { maskSecrets } from '../../manager/pluginLogBursts.js';
 import { sourceOrigin } from '../../utils/credentials.js';
 
+import type { AutomationEditor } from '../../access/automations.js';
 import type { AutomationRun } from '../../automations/trace.js';
 import type { LoggerService } from '../../services/logger/index.js';
 import type { Database } from '../database/index.js';
@@ -34,7 +36,9 @@ export class AutomationsService {
     return this.dbs.automationsDB.get(id);
   }
 
-  public async create(input: CreateAutomationInput): Promise<DBAutomation> {
+  public async create(input: CreateAutomationInput, editor: AutomationEditor): Promise<DBAutomation> {
+    assertEditsAutomation(editor, input.nodes);
+
     const automation: DBAutomation = {
       _id: randomBytes(12).toString('hex'),
       name: input.name,
@@ -56,9 +60,10 @@ export class AutomationsService {
     return automation;
   }
 
-  public async update(id: string, input: PatchAutomationInput): Promise<DBAutomation | undefined> {
+  public async update(id: string, input: PatchAutomationInput, editor: AutomationEditor): Promise<DBAutomation | undefined> {
     const automation = await this.dbs.commit(this.dbs.automationsDB, id, (current) => {
       if (!current) return undefined;
+      assertEditsAutomation(editor, current.nodes, input.nodes);
 
       if (input.name !== undefined) current.name = input.name;
       if (input.enabled !== undefined) current.enabled = input.enabled;
@@ -80,9 +85,10 @@ export class AutomationsService {
     return automation;
   }
 
-  public async delete(id: string): Promise<boolean> {
+  public async delete(id: string, editor: AutomationEditor): Promise<boolean> {
     const automation = this.getById(id);
     if (!automation) return false;
+    assertEditsAutomation(editor, automation.nodes);
 
     await this.dbs.automationsDB.remove(id);
     await this.clearRunState(id);
@@ -178,7 +184,7 @@ export class AutomationsService {
     return affected.filter((flow): flow is DBAutomation => flow !== undefined);
   }
 
-  public async importBlueprint(input: ImportBlueprintInput): Promise<DBAutomation> {
+  public async importBlueprint(input: ImportBlueprintInput, editor: AutomationEditor): Promise<DBAutomation> {
     const idMap = new Map<string, string>();
     const nodes = input.nodes.map((node) => {
       const newId = randomBytes(6).toString('hex');
@@ -199,15 +205,18 @@ export class AutomationsService {
       normalizeSwitchCaseHandles(flow);
     }
 
-    return this.create({
-      name: input.name,
-      enabled: false,
-      nodes: flow.nodes,
-      edges: flow.edges,
-      suppressDuplicates: input.suppressDuplicates,
-      singleExecution: input.singleExecution,
-      restartOnTrigger: input.restartOnTrigger,
-    });
+    return this.create(
+      {
+        name: input.name,
+        enabled: false,
+        nodes: flow.nodes,
+        edges: flow.edges,
+        suppressDuplicates: input.suppressDuplicates,
+        singleExecution: input.singleExecution,
+        restartOnTrigger: input.restartOnTrigger,
+      },
+      editor,
+    );
   }
 
   public exportBlueprint(

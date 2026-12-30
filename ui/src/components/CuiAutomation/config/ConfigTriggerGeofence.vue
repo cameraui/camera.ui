@@ -139,7 +139,7 @@ const emit = defineEmits<ConfigNodeUpdateEmits>();
 
 const { t } = useI18n();
 const toast = useCuiToast();
-const { userOptions } = useUserOptions();
+const { userOptions } = useUserOptions(() => can('users:write'));
 const { getCurrentPosition } = useDeviceLocation();
 
 const RADIUS_RANGES = {

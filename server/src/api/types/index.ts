@@ -5,11 +5,12 @@ import type { AssignedPlugin, CameraZones, PluginAssignments, PluginContract, Pr
 import type { AccessRights } from '@camera.ui/sdk/internal';
 import type { Readable } from 'node:stream';
 import type { AccessView, ScopedRights } from '../../access/access.js';
+import type { StepRefusal } from '../../access/automations.js';
 import type { ApplicationResponse, DeviceSourceType } from '../../go2rtc/types.js';
 import type { PLUGIN_STATUS } from '../../plugins/types.js';
 import type { AuthConfig } from '../../rpc/interfaces/config.js';
 import type { SensorTile } from '../../sensors/tiles.js';
-import type { DBCamera, DBCamviewLayout, DBNotificationSettings, DBRemote, DBRoles, DBServer, DBUser, StoredNotification } from '../database/types.js';
+import type { DBAutomation, DBCamera, DBCamviewLayout, DBNotificationSettings, DBRemote, DBRoles, DBServer, DBUser, StoredNotification } from '../database/types.js';
 import type {
   AssistantChatCancelInput,
   AssistantChatResumeInput,
@@ -1622,6 +1623,10 @@ export interface WorkerConfigPatchRequest {
 
 export interface WorkerRemoveRequest {
   Params: { agentId: string };
+}
+
+export interface ShownAutomation extends DBAutomation {
+  lockedBy?: StepRefusal;
 }
 
 export interface AutomationsParamsRequest {

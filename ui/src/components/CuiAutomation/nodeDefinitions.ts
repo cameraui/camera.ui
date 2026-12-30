@@ -39,6 +39,7 @@ export const NODE_DEFINITIONS: NodeDefinition[] = [
     descriptionKey: 'automation_triggers.detection.description',
     icon: FlashIcon,
     color: '#22c55e',
+    rights: ['events:read', 'live:read'],
     defaults: {
       type: 'trigger-detection',
       cameraIds: [],
@@ -76,6 +77,7 @@ export const NODE_DEFINITIONS: NodeDefinition[] = [
     descriptionKey: 'automation_triggers.webhook.description',
     icon: WebhookIcon,
     color: '#22c55e',
+    rights: ['automations_web:write'],
     defaults: { type: 'trigger-webhook', webhookId: '' },
   },
   {
@@ -85,6 +87,7 @@ export const NODE_DEFINITIONS: NodeDefinition[] = [
     descriptionKey: 'automation_triggers.mqtt.description',
     icon: MqttIcon,
     color: '#22c55e',
+    rights: ['mqtt:read'],
     defaults: { type: 'trigger-mqtt', topic: '', matchMode: 'any', payloadFilter: '', jsonPath: '', jsonValue: '' },
   },
   {
@@ -198,6 +201,7 @@ export const NODE_DEFINITIONS: NodeDefinition[] = [
     descriptionKey: 'automation_actions.snapshot.description',
     icon: CameraIcon,
     color: '#3b82f6',
+    rights: ['live:read'],
     defaults: { type: 'action-snapshot', cameraId: '', forceNew: true },
     supportsRepeat: true,
   },
@@ -226,6 +230,7 @@ export const NODE_DEFINITIONS: NodeDefinition[] = [
     descriptionKey: 'automation_actions.assistant.description',
     icon: AssistantIcon,
     color: '#3b82f6',
+    rights: ['assistant:write'],
     defaults: { type: 'action-assistant', user: '', prompt: '', image: '', deliver: 'push', title: '' },
   },
   {
@@ -244,6 +249,7 @@ export const NODE_DEFINITIONS: NodeDefinition[] = [
     descriptionKey: 'automation_actions.http.description',
     icon: HttpIcon,
     color: '#3b82f6',
+    rights: ['automations_web:write'],
     defaults: { type: 'action-http', url: '', method: 'POST', headers: {}, body: '' },
     supportsRepeat: true,
   },
@@ -254,6 +260,7 @@ export const NODE_DEFINITIONS: NodeDefinition[] = [
     descriptionKey: 'automation_actions.mqtt.description',
     icon: MqttIcon,
     color: '#3b82f6',
+    rights: ['mqtt:write'],
     defaults: { type: 'action-mqtt', topic: '', payload: '', retain: false },
     supportsRepeat: true,
   },
@@ -291,6 +298,7 @@ export const NODE_DEFINITIONS: NodeDefinition[] = [
     descriptionKey: 'automation_actions.plugin.description',
     icon: PluginIcon,
     color: '#3b82f6',
+    rights: ['analysis:read'],
     defaults: { type: 'action-plugin', pluginName: '', pluginInterface: '', method: '', params: {}, config: {} },
     supportsRepeat: true,
   },
@@ -301,6 +309,7 @@ export const NODE_DEFINITIONS: NodeDefinition[] = [
     descriptionKey: 'automation_actions.camera.description',
     icon: CameraControlIcon,
     color: '#3b82f6',
+    rights: ['settings:write', 'privacy:write'],
     defaults: { type: 'action-camera-control', cameraId: '', properties: [] },
   },
   {
@@ -310,6 +319,7 @@ export const NODE_DEFINITIONS: NodeDefinition[] = [
     descriptionKey: 'automation_actions.record.description',
     icon: RecordIcon,
     color: '#3b82f6',
+    rights: ['recordings:write'],
     defaults: { type: 'action-record', cameraId: '', minutes: { high: DEFAULT_RECORD_MINUTES }, lock: false, lockDays: DEFAULT_LOCK_DAYS },
   },
   {
@@ -337,5 +347,5 @@ export function getNodeDefinition(type: string): NodeDefinition | undefined {
 }
 
 export function getNodesByCategory(category: string): NodeDefinition[] {
-  return NODE_DEFINITIONS.filter((d) => d.category === category);
+  return NODE_DEFINITIONS.filter((d) => d.category === category && (!d.rights || canOneOf(d.rights)));
 }

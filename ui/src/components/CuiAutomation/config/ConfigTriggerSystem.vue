@@ -53,7 +53,14 @@ import { PluginsQuery } from '@/api/routes/plugins.js';
 import { SYSTEM_EVENT_KEYS } from '../types.js';
 import { useCameraOptions } from './useCameraOptions.js';
 
+import type { AccessRight } from '@camera.ui/sdk';
 import type { ConfigNodeUpdateEmits, ConfigTriggerSystemProps } from '../types.js';
+
+const EVENT_RIGHTS: Record<string, AccessRight> = {
+  'plugin:notification': 'system_notifications:read',
+  'sensor:added': 'sensors:read',
+  'sensor:deleted': 'sensors:read',
+};
 
 const pluginsQuery = new PluginsQuery();
 
@@ -77,11 +84,15 @@ const pluginOptions = computed(() => {
 
 const categories = computed(() => [
   { label: t('common.noun.system'), value: 'system' },
-  { label: t('common.noun.plugin'), value: 'plugin' },
+  ...(can('plugins:read') ? [{ label: t('common.noun.plugin'), value: 'plugin' }] : []),
   { label: t('common.noun.camera'), value: 'camera' },
 ]);
 
-const eventOptions = computed(() => Object.entries(SYSTEM_EVENT_KEYS[props.data.category] ?? {}).map(([value, key]) => ({ label: t(key), value })));
+const eventOptions = computed(() =>
+  Object.entries(SYSTEM_EVENT_KEYS[props.data.category] ?? {})
+    .filter(([value]) => !EVENT_RIGHTS[value] || can(EVENT_RIGHTS[value]))
+    .map(([value, key]) => ({ label: t(key), value })),
+);
 
 function onCategoryChange(value: unknown) {
   emit('update:data', { category: value, eventType: '', targetId: '' });

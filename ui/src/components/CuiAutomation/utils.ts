@@ -43,6 +43,13 @@ export function initNodeData(data: AutomationNodeData): AutomationNodeData {
   return data;
 }
 
+export function ownDefaults(type: string): Record<string, unknown> {
+  const { user } = useAuthStore();
+  if (type === 'action-assistant' && !hasFullAccess()) return { user: user?.username };
+  if (type === 'action-notification-control' && !can('users:write')) return { scope: 'user', userId: user?._id };
+  return {};
+}
+
 export interface NodeSummaryNames {
   t: (key: InterfaceKey, named?: Record<string, unknown>) => string;
   cameraName?: (id: string) => string | undefined;

@@ -11,6 +11,7 @@
         <div class="flex-1 min-w-0">
           <div class="flex items-center gap-1.5">
             <span class="font-medium text-sm truncate text-color">{{ flow.name }}</span>
+            <i-mdi:lock-outline v-if="locked" v-tooltip="locked" class="w-4 h-4 shrink-0 text-muted" />
             <i-mdi:alert-circle v-if="flow.requiresUpdate" v-tooltip="t('automations.page.requires_update')" class="w-4 h-4 shrink-0 text-orange-500" />
           </div>
           <div class="text-xs mt-0.5" :class="lastRunFailed ? 'text-red-500' : 'text-muted'">
@@ -24,7 +25,13 @@
           <span v-if="can('automations:read')" class="cui-entry-tools -my-2">
             <CuiEntryMore @click="$emit('more', $event)" />
           </span>
-          <ToggleSwitch v-if="can('automations:write')" :model-value="flow.enabled" class="shrink-0" @click.stop @update:model-value="$emit('toggle', $event)" />
+          <ToggleSwitch
+            v-if="can('automations:write') && !flow.lockedBy"
+            :model-value="flow.enabled"
+            class="shrink-0"
+            @click.stop
+            @update:model-value="$emit('toggle', $event)"
+          />
         </template>
       </div>
     </template>
@@ -32,6 +39,7 @@
 </template>
 
 <script setup lang="ts">
+import { lockReason } from '@/common/automationLock.js';
 import { formatDateTime } from '@/common/format.js';
 import { getNodeDefinition } from './nodeDefinitions.js';
 import { CATEGORY_COLORS } from './types.js';
@@ -55,6 +63,8 @@ const triggerDef = computed(() => {
 
 const triggerIcon = computed(() => triggerDef.value?.icon);
 const triggerColor = computed(() => triggerDef.value?.color ?? CATEGORY_COLORS.trigger);
+
+const locked = computed(() => props.flow.lockedBy && lockReason(props.flow.lockedBy));
 
 const lastRunFailed = computed(() => props.flow.lastRun?.status === 'error');
 

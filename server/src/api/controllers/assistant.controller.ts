@@ -298,7 +298,7 @@ export class AssistantController {
       const user = req.locals.user!;
       const username = req.query.user;
       if (!username || username === user.username) return reply.code(200).send(this.service.listProfiles(user._id));
-      if (!req.locals.access.can('automations:write')) return reply.code(403).send({ statusCode: 403, message: 'Forbidden: missing right automations:write' });
+      if (!req.locals.access.full) return reply.code(403).send({ statusCode: 403, message: 'Forbidden' });
       const profiles = this.service.listProfilesOf(username);
       if (!profiles) return reply.code(404).send({ statusCode: 404, message: 'User not found' });
       return reply.code(200).send(profiles);

@@ -5,7 +5,14 @@
     <Message v-if="missingInterfaces.length" severity="error" class="text-sm">
       <div class="flex flex-col gap-2">
         <span>{{ $t('automations.blueprint.missing_plugins', { plugins: formatList(missingInterfaces.map(interfaceName)) }) }}</span>
-        <Button severity="secondary" size="small" class="self-start" :label="$t('automations.blueprint.open_plugin_store')" @click="openPluginStore" />
+        <Button
+          v-if="can('plugins_install:write')"
+          severity="secondary"
+          size="small"
+          class="self-start"
+          :label="$t('automations.blueprint.open_plugin_store')"
+          @click="openPluginStore"
+        />
       </div>
     </Message>
 
@@ -24,8 +31,10 @@ import { AutomationsQuery } from '@/api/routes/automations.js';
 import { PluginsQuery } from '@/api/routes/plugins.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
 import { collectRequiredInterfaces, resolveBlueprint, resolveInputs } from '@/common/automationBlueprint.js';
+import { refusalOf } from '@/common/automationLock.js';
 import { formatList } from '@/common/format.js';
 import { interfaceName } from '@/common/interfaceName.js';
+import { extractErrorMessage } from '@/common/utils.js';
 import AutomationInputPicker from './AutomationInputPicker.vue';
 
 import type { BindingValue, SensorBinding, WizardInput } from '@/common/automationBlueprint.js';
@@ -41,6 +50,7 @@ const props = defineProps<AutomationImportProps>();
 
 const router = useRouter();
 const dialog = useCuiDialog();
+const toast = useCuiToast();
 const { t } = useI18n();
 const dialogRefProps = inject<DialogRefProps>('dialogRefProps')!;
 
@@ -99,8 +109,13 @@ async function onConfirm() {
   if (!canImport.value) return null;
 
   const resolved = resolveBlueprint(props.blueprint, inputs.value, { ...bindings });
-  const flow = await importBlueprint({ blueprint: resolved as unknown as Record<string, unknown> });
-  router.push(`/automations/${flow._id}`);
+  try {
+    const flow = await importBlueprint({ blueprint: resolved as unknown as Record<string, unknown> });
+    router.push(`/automations/${flow._id}`);
+  } catch (error) {
+    toast.add({ severity: 'error', detail: refusalOf(error) ?? extractErrorMessage(error), life: 5000 });
+    return null;
+  }
 }
 
 watch(

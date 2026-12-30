@@ -3,7 +3,8 @@ import { BASE_AUDIO_LABELS, OBJECT_DETECTION_LABELS } from '@camera.ui/sdk';
 import { audioLabelKey, eventKindKey } from '@/common/eventLabels.js';
 
 import type { InterfaceKey } from '@camera.ui/locales/interface';
-import type { AutomationDraft, DBAutomation } from '@shared/types';
+import type { AccessRight } from '@camera.ui/sdk';
+import type { AutomationDraft, ShownAutomation } from '@shared/types';
 import type { Edge, Node } from '@vue-flow/core';
 
 import type { PaletteDragPoint } from '@/composables/usePaletteDrag.js';
@@ -341,6 +342,7 @@ export interface AutomationFlow {
   singleExecution: boolean;
   restartOnTrigger?: boolean;
   requiresUpdate?: boolean;
+  lockedBy?: ShownAutomation['lockedBy'];
   lastRun?: {
     status: FlowRunStatus;
     timestamp: number;
@@ -387,6 +389,7 @@ export interface NodeDefinition {
   color: string;
   defaults: AutomationNodeData;
   supportsRepeat?: boolean;
+  rights?: AccessRight[];
 }
 
 export function getNodeCategory(type: AutomationNodeType): AutomationNodeCategory {
@@ -447,7 +450,7 @@ export interface CuiAutomationToolbarEmits {
 }
 
 export interface CuiAutomationFlowCardProps {
-  flow: DBAutomation;
+  flow: ShownAutomation;
   selectionMode?: boolean;
   selected?: boolean;
 }

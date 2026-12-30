@@ -69,6 +69,7 @@ const props = defineProps<ConfigActionNotificationControlProps>();
 const emit = defineEmits<ConfigNodeUpdateEmits>();
 
 const { t } = useI18n();
+const { user } = useAuthStore();
 const { cameraOptions } = useCameraOptions();
 const { data: users, isLoading: usersLoading } = usersQuery.getUsersQuery({ pageSize: 1000 });
 
@@ -80,9 +81,13 @@ const scopeOptions = [
   { label: t('automation_actions.mute.scope_global'), value: 'global' },
   { label: t('automation_actions.mute.scope_camera'), value: 'camera' },
   { label: t('automation_actions.mute.scope_user'), value: 'user' },
-];
+].filter(({ value }) => value === 'user' || can('users:write'));
 
-const userOptions = computed(() => (users.value?.result ?? []).map((u) => ({ value: u._id, label: u.username })));
+const userOptions = computed(() => {
+  if (!can('users:write') && user) return [{ value: user._id, label: user.username }];
+  return (users.value?.result ?? []).map((u) => ({ value: u._id, label: u.username }));
+});
+
 const scopeHint = computed(() => {
   if (props.data.scope === 'user') return t('automation_actions.mute.scope_user_hint');
   if (props.data.scope === 'camera') return t('automation_actions.mute.scope_camera_hint');

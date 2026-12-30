@@ -970,7 +970,7 @@ export class AssistantManager {
         const output = await chat({
           adapter: this.baseAdapter(model, entry, 'en'),
           threadId: randomUUID(),
-          systemPrompts: [draftPrompt(language === 'auto' ? 'en' : language)],
+          systemPrompts: [draftPrompt(language === 'auto' ? 'en' : language, access)],
           messages,
           outputSchema: DRAFT_SCHEMA,
           ...contextOf(model),

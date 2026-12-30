@@ -4,6 +4,7 @@ import { AUTOMATION_CATALOG } from './automation-catalog.js';
 import { languageName } from './prompt.js';
 import { automationCatalogData, checkedFlow } from './tools/automations.js';
 
+import type { Access } from '../access/access.js';
 import type { BuiltFlow } from './automation-catalog.js';
 
 export interface AutomationDraft extends BuiltFlow {
@@ -20,7 +21,7 @@ export type DraftOutput = zod.output<typeof DRAFT_SCHEMA>;
 
 const BRANCHING_TYPES = new Set(AUTOMATION_CATALOG.filter((node) => node.handles).map((node) => node.type));
 
-export function draftPrompt(language: string): string {
+export function draftPrompt(language: string, access: Access): string {
   // prettier-ignore
   return [
     'You turn a wish in words into a camera.ui automation: nodes and edges built only from the catalog below. Answer only with the draft object.',
@@ -35,7 +36,7 @@ export function draftPrompt(language: string): string {
     '- A time before or after a sun event goes into offsetMinutes of trigger-sun.',
     '- Counting is action-variable with operator "+=" and value "1". Read kept values with their prefix: {{state.name}} or {{global.name}}.',
     '',
-    `Catalog: ${JSON.stringify(automationCatalogData())}`,
+    `Catalog: ${JSON.stringify(automationCatalogData(access))}`,
   ].join('\n');
 }
 

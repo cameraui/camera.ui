@@ -62,6 +62,15 @@
           </Button>
         </div>
 
+        <div
+          v-else-if="locked"
+          class="absolute left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 rounded-full card-background border border-surface shadow-lg px-3 py-1.5 text-sm max-w-[90%]"
+          :style="{ top: `${TOPNAVBAR_HEIGHT + 12}px` }"
+        >
+          <i-mdi:lock-outline class="w-4 h-4 shrink-0 text-muted" />
+          <span>{{ locked }}</span>
+        </div>
+
         <div v-if="!smBreakpoint" class="shrink-0 overflow-hidden transition-[width] duration-200 ease-in-out" :style="{ width: selectedNode ? '300px' : '0px' }">
           <CuiAutomationNodeConfig
             v-if="selectedNode"
@@ -167,6 +176,7 @@ import { AutomationsQuery, getAutomationRunsFn } from '@/api/routes/automations.
 import { getSensorFn } from '@/api/routes/sensors.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
 import { stripBlueprintSecrets } from '@/common/automationBlueprint.js';
+import { lockReason, refusalOf } from '@/common/automationLock.js';
 import { formatTimeWithSeconds } from '@/common/format.js';
 import { randomLetter } from '@/common/utils.js';
 import CuiAutomationCanvas from '@/components/CuiAutomation/CuiAutomationCanvas.vue';
@@ -222,7 +232,7 @@ const store = useAutomationsStore();
 
 const flowId = computed(() => route.params.id as string);
 const isNew = computed(() => flowId.value === 'new');
-const edits = computed(() => can('automations:write'));
+const edits = computed(() => can('automations:write') && !draft.value?.lockedBy);
 const runs = computed(() => can('automations_run:write'));
 
 const { data: flowData, isBusy: isFlowLoading } = automationsQuery.getAutomationQuery(flowId);
@@ -264,6 +274,8 @@ const fabRight = computed(() => {
 });
 
 const hasManualTrigger = computed(() => draft.value?.nodes.some((n) => n.type === 'trigger-manual') ?? false);
+
+const locked = computed(() => draft.value?.lockedBy && lockReason(draft.value.lockedBy));
 
 const assistantReady = computed(() => can('assistant:write') && assistantStatus.value?.state === 'ready');
 
@@ -501,8 +513,8 @@ async function onSave() {
       }
       toast.add({ severity: 'success', detail: t('automations.editor.saved'), life: 3000 });
     }
-  } catch {
-    toast.add({ severity: 'error', detail: t('automations.editor.save_failed'), life: 3000 });
+  } catch (error) {
+    toast.add({ severity: 'error', detail: refusalOf(error) ?? t('automations.editor.save_failed'), life: 5000 });
   }
 }
 
@@ -652,7 +664,7 @@ function confirmDeleteFlow() {
 watch(
   flowId,
   (id) => {
-    if (id === 'new' && !edits.value) {
+    if (id === 'new' && !can('automations:write')) {
       router.replace('/automations');
       return;
     }

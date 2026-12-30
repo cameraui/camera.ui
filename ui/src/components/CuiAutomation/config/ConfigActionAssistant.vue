@@ -79,7 +79,7 @@ const props = defineProps<ConfigActionAssistantProps>();
 const emit = defineEmits<ConfigNodeUpdateEmits>();
 
 const { t } = useI18n();
-const { userOptions } = useUserOptions();
+const { userOptions } = useUserOptions(hasFullAccess);
 
 const { data: profiles, isFetched: profilesFetched } = assistantQuery.listProfilesOfQuery(computed(() => props.data.user || undefined));
 

@@ -2,7 +2,7 @@ import { i18n } from '@/i18n/index.js';
 import { axiosInstance as api } from '..';
 
 import type { AutomationInputType, AutomationStoreBlueprint } from '@/components/CuiAutomation/types.js';
-import type { AutomationDraft, AutomationRun, BulkResult, DBAutomation, MemoryScope, MethodKeys, StoredVariable } from '@shared/types';
+import type { AutomationDraft, AutomationRun, BulkResult, DBAutomation, MemoryScope, MethodKeys, ShownAutomation, StoredVariable } from '@shared/types';
 import type { AxiosResponse } from 'axios';
 
 export interface PluginMethodParam {
@@ -37,13 +37,13 @@ export interface AutomationCatalogEntry {
   blueprint: string;
 }
 
-export async function getAutomationsFn({ signal }: { signal: AbortSignal }): Promise<DBAutomation[]> {
-  const response: AxiosResponse<DBAutomation[]> = await api.get('/automations', { signal });
+export async function getAutomationsFn({ signal }: { signal: AbortSignal }): Promise<ShownAutomation[]> {
+  const response: AxiosResponse<ShownAutomation[]> = await api.get('/automations', { signal });
   return response.data;
 }
 
-export async function getAutomationFn({ id, signal }: { id: string; signal: AbortSignal }): Promise<DBAutomation> {
-  const response: AxiosResponse<DBAutomation> = await api.get(`/automations/${id}`, { signal });
+export async function getAutomationFn({ id, signal }: { id: string; signal: AbortSignal }): Promise<ShownAutomation> {
+  const response: AxiosResponse<ShownAutomation> = await api.get(`/automations/${id}`, { signal });
   return response.data;
 }
 
