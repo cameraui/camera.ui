@@ -80,6 +80,7 @@ export const UsersRoute: FastifyPluginAsync = async (app: FastifyInstance): Prom
     onRequest: [validJWTNeeded, ownAccountOr('users:write')],
     handler: usersController.patchByName.bind(usersController),
     config: {
+      audit: true,
       multipartOptions: { limits: { fileSize: MAX_IMAGE_FILE_SIZE, files: 1 } },
     },
     schema: {

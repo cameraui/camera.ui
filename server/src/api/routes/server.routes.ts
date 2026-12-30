@@ -255,6 +255,7 @@ export const ServerRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
     url: '/reset',
     method: 'PUT',
     onRequest: [validJWTNeeded, onlyMasterCanDoThisAction],
+    config: { audit: true },
     handler: serverController.reset.bind(serverController),
     schema: {
       tags: ['Server'],
@@ -288,6 +289,7 @@ export const ServerRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
     url: '/nats',
     method: 'GET',
     onRequest: [validJWTNeeded, needs('system:write')],
+    config: { audit: true },
     handler: serverController.natsInfo.bind(serverController),
     schema: {
       tags: ['Server'],

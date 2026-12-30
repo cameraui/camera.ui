@@ -70,6 +70,7 @@ export const OAuthRoute: FastifyPluginAsync = async (app) => {
     url: '/requests/:id',
     method: 'POST',
     onRequest: [validJWTNeeded, onlySessionCanDoThisAction],
+    config: { audit: true },
     handler: controller.answer.bind(controller),
     schema: {
       tags: ['OAuth'],
@@ -105,6 +106,7 @@ export const OAuthRoute: FastifyPluginAsync = async (app) => {
     url: '/apps/:id',
     method: 'DELETE',
     onRequest: [validJWTNeeded],
+    config: { audit: true },
     handler: controller.removeApp.bind(controller),
     schema: {
       tags: ['OAuth'],

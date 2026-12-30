@@ -58,6 +58,7 @@ export const MqttRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
     url: '/test',
     method: 'POST',
     onRequest: [validJWTNeeded, needs('mqtt:write')],
+    config: { audit: false },
     handler: mqttController.testMqttConnection.bind(mqttController),
     schema: {
       tags: ['MQTT'],

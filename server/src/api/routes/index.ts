@@ -1,5 +1,6 @@
 import { ApiRoute } from './api.routes.js';
 import { AssistantRoute } from './assistant.routes.js';
+import { AuditRoute } from './audit.routes.js';
 import { AuthRoute } from './auth.routes.js';
 import { AutomationsRoute } from './automations.routes.js';
 import { BackupRoute } from './backup.routes.js';
@@ -44,6 +45,7 @@ export class FastifyRoutes {
 
   public async register(): Promise<void> {
     await this.app.register(ApiRoute, { prefix: '/api' });
+    await this.app.register(AuditRoute, { prefix: '/api/audit' });
     await this.app.register(AuthRoute, { prefix: '/api/auth' });
     await this.app.register(BackupRoute, { prefix: '/api/backup' });
     await this.app.register(CamerasRoute, { prefix: '/api/cameras' });

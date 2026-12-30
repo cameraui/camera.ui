@@ -12,6 +12,7 @@ import { PluginInstallService } from './api/services/plugin-install.service.js';
 import { updatesService } from './api/services/updates.service.js';
 import { CertificateGeneration } from './api/utils/cert.js';
 import { AssistantManager } from './assistant/manager.js';
+import { AuditLog } from './audit/log.js';
 import { AutomationEngine } from './automations/engine.js';
 import { setupNodeAvLog } from './camera/streaming/node-av-log.js';
 import { inject, provide } from './container.js';
@@ -47,6 +48,7 @@ export class CameraUi {
 
   private api: CameraUiAPI;
   private database: Database;
+  private auditLog: AuditLog;
   private configService: ConfigService;
   private remoteAccessManager: RemoteAccessManager;
   private pluginManager: PluginManager;
@@ -94,6 +96,7 @@ export class CameraUi {
     new InternalEventBus();
     this.api = new CameraUiAPI();
     this.database = new Database();
+    this.auditLog = new AuditLog();
     this.go2rtc = new Go2Rtc();
     this.go2rtcApi = new Go2RtcApi();
     this.go2rtcState = new Go2RtcState();
@@ -123,7 +126,9 @@ export class CameraUi {
       message: 'Initializing database...',
     });
 
+    this.auditLog.open();
     await this.database.initialize();
+    this.auditLog.startSweep();
 
     this.configService.reissueSslCertificate();
 
@@ -235,6 +240,7 @@ export class CameraUi {
     await Promise.allSettled([this.proxy.close()]);
     await killLeftovers(this.configService);
 
+    await this.auditLog?.close().catch(() => {});
     await this.database?.close().catch(() => {});
 
     this.logger.log('camera.ui has been stopped');

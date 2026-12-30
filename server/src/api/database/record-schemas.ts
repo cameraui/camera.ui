@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import * as zod from 'zod';
 
 import { defaultGrants } from '../../access/grants.js';
+import { AUDIT_RETENTION_DAYS } from '../../audit/log.js';
 import { accessGrantSchema } from '../schemas/access.schema.js';
 import { assistantModelPriceSchema, assistantProviderSchema } from '../schemas/assistant.schema.js';
 import { activityModeSchema, pointsSchema } from '../schemas/cameras.schema.js';
@@ -165,6 +166,7 @@ export const dbSettingsSchema = zod.object({
         .optional(),
     })
     .optional(),
+  audit: zod.object({ retentionDays: zod.number().min(AUDIT_RETENTION_DAYS.min).max(AUDIT_RETENTION_DAYS.max) }).optional(),
   backupKeyConfirmedAt: zod.number().optional(),
   lastBackupAt: zod.number().optional(),
   language: zod.enum(LANGUAGES).default('en'),

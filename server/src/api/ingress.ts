@@ -2,7 +2,8 @@ import jwt from 'jsonwebtoken';
 import { createHash, randomUUID } from 'node:crypto';
 import { WebSocket } from 'ws';
 
-import { inject } from '../container.js';
+import { namedUser, viaToken } from '../audit/describe.js';
+import { inject, tryInject } from '../container.js';
 import { INGRESS_USERNAME } from '../services/config/constants.js';
 import { INGRESS_DEVICE_PREFIX } from './utils/managed-device.js';
 import { ingressUser } from './database/index.js';
@@ -115,6 +116,7 @@ export class IngressSession {
       ip: '127.0.0.1',
     });
     await this.authService.insert(token);
+    if (!this.tokenId) tryInject('auditLog')?.record({ user: namedUser(user._id), via: viaToken(token), action: 'sign_in', result: 'done' });
 
     this.accessToken = token.access_token;
     this.tokenId = token.id;

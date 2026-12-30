@@ -8,6 +8,7 @@ import type { BackupSchedulerService } from './api/services/backupScheduler.serv
 import type { SocketService } from './api/websocket/index.js';
 import type { AssistantManager } from './assistant/manager.js';
 import type { AutomationEngine } from './automations/engine.js';
+import type { AuditLog } from './audit/log.js';
 import type { FlowMemory } from './automations/memory.js';
 import type { Go2RtcApi } from './go2rtc/api/index.js';
 import type { Go2Rtc } from './go2rtc/index.js';
@@ -33,6 +34,7 @@ import type { WorkerManager } from './workers/manager.js';
 interface Services {
   api: CameraUiAPI;
   assistantManager: AssistantManager;
+  auditLog: AuditLog;
   automationEngine: AutomationEngine;
   automationMemory: FlowMemory;
   backupScheduler: BackupSchedulerService;

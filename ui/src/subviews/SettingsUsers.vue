@@ -205,6 +205,7 @@ import LogoutIcon from '~icons/mdi/logout';
 import EditIcon from '~icons/mdi/account-edit';
 import CopyIcon from '~icons/mdi/content-copy';
 import PreviewIcon from '~icons/mdi/eye-outline';
+import LogIcon from '~icons/mdi/history';
 import PencilIcon from '~icons/mdi/pencil-outline';
 
 import { AuthQuery } from '@/api/routes/auth.js';
@@ -232,6 +233,7 @@ const authQuery = new AuthQuery();
 const usersQuery = new UsersQuery();
 
 const dialog = useCuiDialog();
+const router = useRouter();
 const { t } = useI18n();
 
 const authStore = useAuthStore();
@@ -280,6 +282,13 @@ function userActions(user: DBUser): MenuItem[] {
   return [
     { key: 'edit', label: t('common.action.edit'), icon: EditIcon, hide: !edits.value, disabled: isLoading.value, onClick: () => openUserDialog(user) },
     { key: 'preview', label: t('access.preview.action'), icon: PreviewIcon, hide: own || user.role !== 'user', onClick: () => startPreview({ username: user.username }) },
+    {
+      key: 'audit',
+      label: t('audit.page.show'),
+      icon: LogIcon,
+      hide: !can('audit:read'),
+      onClick: () => router.push({ path: '/audit', query: { user: user._id } }),
+    },
     {
       key: 'reset_password',
       label: t('account.password.reset'),

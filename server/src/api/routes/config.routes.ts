@@ -21,6 +21,7 @@ export const ConfigRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
     url: '/',
     method: 'GET',
     onRequest: [validJWTNeeded, needs('system:write')],
+    config: { audit: true },
     handler: configController.showConfig.bind(configController),
     schema: {
       tags: ['Config'],
@@ -33,6 +34,7 @@ export const ConfigRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
     url: '/go2rtc',
     method: 'GET',
     onRequest: [validJWTNeeded, needs('streaming:write')],
+    config: { audit: true },
     handler: configController.showGo2RtcConfig.bind(configController),
     schema: {
       tags: ['Config'],
@@ -69,6 +71,7 @@ export const ConfigRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
     url: '/download',
     method: 'GET',
     onRequest: [validJWTNeeded, needs('system:write')],
+    config: { audit: true },
     handler: configController.downloadConfig.bind(configController),
     schema: {
       tags: ['Config'],
@@ -80,6 +83,7 @@ export const ConfigRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
     url: '/download/go2rtc',
     method: 'GET',
     onRequest: [validJWTNeeded, needs('streaming:write')],
+    config: { audit: true },
     handler: configController.downloadGo2RtcConfig.bind(configController),
     schema: {
       tags: ['Config'],

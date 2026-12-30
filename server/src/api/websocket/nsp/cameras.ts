@@ -3,7 +3,7 @@ import { inject } from '../../../container.js';
 import { NamespaceManager } from '../../../rpc/namespaces.js';
 import { UsersService } from '../../services/users.service.js';
 import { newCameraRefusal } from '../../utils/new-camera.js';
-import { socketAccess } from '../audience.js';
+import { recordOfSocket, socketAccess } from '../audience.js';
 import { onClientEvent } from '../client-events.js';
 
 import type { Namespace, Server, Socket } from 'socket.io';
@@ -189,6 +189,7 @@ export class CamerasNamespace {
     try {
       if (!addsCamera(socketAccess(socket))) throw new Error('Choose one of your rooms for the camera');
       const result = await this.proxyServer.discoveryManager.connect(payload.discoveredId, payload.credentials);
+      recordOfSocket(socket, { right: 'cameras:write', action: 'camera.adopt', result: 'done' }, [result.cameraId]);
       callback?.({ success: true, cameraId: result.cameraId, cameraName: result.cameraName });
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';

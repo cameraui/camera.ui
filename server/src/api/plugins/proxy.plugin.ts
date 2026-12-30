@@ -7,6 +7,7 @@ import { stampAccess } from '../../access/caller.js';
 import { accessPerToken } from '../../access/effective.js';
 import { accessOf, accessOfShare } from '../../access/grants.js';
 import { maySubscribe, publishedAs, SENSOR_REGISTRY_FEED, SENSOR_VALUE_FEED } from '../../access/subjects.js';
+import { changesSomething, recordAction, recordCall } from '../../audit/calls.js';
 import { inject, provide, tryInject } from '../../container.js';
 import { workerConnId } from '../../rpc/utils.js';
 import { createSourceName } from '../../utils/camera.js';
@@ -15,9 +16,10 @@ import { UsersService } from '../services/users.service.js';
 import { WorkersService } from '../services/workers.service.js';
 import { PUSH_TOKEN_PREFIX, SHARE_USER_PREFIX } from '../types/index.js';
 import { liveRefusal, streamCamera, streamDenial } from '../utils/live-access.js';
-import { listenOnly } from '../utils/sdp.js';
+import { listenOnly, sendsMedia } from '../utils/sdp.js';
 import { mustSetPassword } from '../utils/utils.js';
 import { Go2rtcSender } from './go2rtcSender.js';
+import { NatsCalls } from './natsCalls.js';
 import { NatsSubFirewall } from './natsSubFirewall.js';
 import { FrameDeflater, isRemoteClient, wantsFrameDeflate, worthCompressing } from './relayCompression.js';
 
@@ -643,6 +645,11 @@ class WebSocketProxy {
       else server.close(code, reason);
     };
 
+    const calls = new NatsCalls({
+      watches: changesSomething,
+      called: (subject, payload) => recordCall(subject, payload, relay),
+    });
+
     if (connId && !relay.privileged) {
       const firewall = new NatsSubFirewall(connId, relay.userId, stampAccess(relay.userId, relay.access), {
         forward: (chunk) => {
@@ -669,7 +676,9 @@ class WebSocketProxy {
       client.on('message', (data) => {
         if (server.readyState !== WebSocket.OPEN) return;
         try {
-          firewall.push(this.toBuffer(data));
+          const frame = this.toBuffer(data);
+          calls.push(frame);
+          firewall.push(frame);
         } catch (error) {
           this.logger.warn(`RPC firewall failed on a frame (connId ${connId}): ${(error as Error).message}`);
           if (client.readyState === WebSocket.OPEN) client.close(4400, closeReason('bad frame'));
@@ -684,6 +693,12 @@ class WebSocketProxy {
         if (server.readyState !== WebSocket.OPEN) return;
 
         if (this.target === 'go2rtc' && !isBinary && this.answerAppPing(client, data)) return;
+        if (this.target === 'go2rtc' && !isBinary && this.startsTalk(data)) this.recordTalk(relay);
+        if (this.target === 'nats' && !this.readsAlong(calls, data)) {
+          client.close(4400, closeReason('bad frame'));
+          closeUpstream(1000);
+          return;
+        }
 
         // talk audio
         if (messages && isBinary && !talks(relay)) return;
@@ -1036,6 +1051,32 @@ class WebSocketProxy {
     // the microphone may also be a track of the offer
     const value = message.type === 'webrtc/offer' && typeof message.value === 'string' ? listenOnly(message.value) : message.value;
     return { type: message.type, value };
+  }
+
+  private readsAlong(calls: NatsCalls, data: RawData): boolean {
+    try {
+      calls.push(this.toBuffer(data));
+      return true;
+    } catch (error) {
+      this.logger.warn(`RPC relay closed a connection it can not read: ${(error as Error).message}`);
+      return false;
+    }
+  }
+
+  private recordTalk(relay: Relay): void {
+    if (relay.userId.startsWith(SHARE_USER_PREFIX)) return;
+    recordAction(relay, { right: 'talk:write', action: 'talk.start' }, relay.cameraId ? [relay.cameraId] : [], talks(relay));
+  }
+
+  private startsTalk(data: RawData): boolean {
+    try {
+      const { type, value } = JSON.parse(this.extractMessage(data)) as { type?: unknown; value?: string | { sdp?: string } };
+      if (type === 'talkback') return true;
+      const offer = typeof value === 'string' ? value : value?.sdp;
+      return (type === 'webrtc/offer' || type === 'webrtc') && !!offer && sendsMedia(offer);
+    } catch {
+      return false;
+    }
   }
 
   private startsGo2rtcReplay(data: Buffer): boolean {

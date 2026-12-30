@@ -43,6 +43,8 @@ import SettingsPermissionsIcon from '~icons/mdi/shield-check-outline';
 import SettingsMqttIcon from '~icons/mdi/transit-connection-variant';
 import SettingsUsersIconActive from '~icons/mdi/users';
 import SettingsUsersIcon from '~icons/mdi/users-outline';
+import AuditIcon from '~icons/mdi/clipboard-text-clock-outline';
+import AuditIconActive from '~icons/mdi/clipboard-text-clock';
 import SettingsStreamingIconActive from '~icons/mdi/video-wireless';
 import SettingsStreamingIcon from '~icons/mdi/video-wireless-outline';
 import GridIconActive from '~icons/mingcute/grid-fill';
@@ -89,6 +91,7 @@ const Plugin = () => import('@/views/Plugin.vue');
 const Metrics = () => import('@/views/Metrics.vue');
 const Updates = () => import('@/views/Updates.vue');
 const Logs = () => import('@/views/Logs.vue');
+const Audit = () => import('@/views/Audit.vue');
 const Terminal = () => import('@/views/Terminal.vue');
 const Automations = () => import('@/views/Automations.vue');
 const Automation = () => import('@/views/Automation.vue');
@@ -110,6 +113,7 @@ const SettingsStreaming = () => import('@/subviews/SettingsStreaming.vue');
 const SettingsAssistant = () => import('@/subviews/SettingsAssistant.vue');
 const SettingsList = () => import('@/subviews/SettingsList.vue');
 const SettingsSystem = () => import('@/subviews/SettingsSystem.vue');
+const SettingsAudit = () => import('@/subviews/SettingsAudit.vue');
 const SettingsUsers = () => import('@/subviews/SettingsUsers.vue');
 const SettingsNotifications = () => import('@/subviews/SettingsNotifications.vue');
 const SettingsPermissions = () => import('@/subviews/SettingsPermissions.vue');
@@ -739,6 +743,46 @@ export const routes: RouteRecordRaw[] = [
     redirect: '/metrics',
   },
   {
+    name: 'Audit',
+    path: '/audit',
+    component: Audit,
+    meta: {
+      name: 'audit',
+      titleKey: 'audit.page.title',
+      auth: {
+        requiresAuth: true,
+        right: 'audit:read',
+      },
+      ui: {
+        containerSettings: {
+          showTitle: true,
+          padding: true,
+          paddingBottom: false,
+          disableScroll: true,
+          flushBottom: true,
+        },
+        showNavbar: true,
+        showTopbar: true,
+        showBottombar: true,
+        showRouterLoading: true,
+      },
+      navbar: {
+        position: 'bottom',
+        group: 'system',
+        icon: {
+          default: AuditIcon,
+          active: AuditIconActive,
+        },
+      },
+      menu: {
+        icon: {
+          default: AuditIcon,
+          active: AuditIconActive,
+        },
+      },
+    },
+  },
+  {
     name: 'Updates',
     path: '/updates',
     component: Updates,
@@ -1186,6 +1230,34 @@ export const routes: RouteRecordRaw[] = [
         },
       },
       {
+        name: 'SettingsAudit',
+        path: 'audit',
+        component: SettingsAudit,
+        meta: {
+          name: 'audit',
+          titleKey: 'audit.page.title',
+          descriptionKey: 'navigation.page_description.audit',
+          auth: {
+            requiresAuth: true,
+            right: 'audit:read',
+            edit: 'system:write',
+          },
+          ui: {
+            showNavbar: true,
+            showTopbar: true,
+            showBottombar: true,
+            showRouterLoadingSub: true,
+          },
+          settingsBar: {
+            group: 'system',
+            icon: {
+              default: AuditIcon,
+              active: AuditIconActive,
+            },
+          },
+        },
+      },
+      {
         name: 'SettingsNotifications',
         path: 'notifications',
         component: SettingsNotifications,
@@ -1527,6 +1599,7 @@ function getTransitionInfo(path: string): { group: string; key: string; ignore?:
   if (p.startsWith('/settings/')) return { group: 'menu', key: 'settings-detail', depth: 2 };
   if (p === '/metrics') return { group: 'menu', key: 'metrics', depth: 1 };
   if (p === '/updates') return { group: 'menu', key: 'updates', depth: 1 };
+  if (p === '/audit') return { group: 'menu', key: 'audit', depth: 1 };
   if (p === '/logs') return { group: 'menu', key: 'logs', depth: 1 };
   if (p === '/console') return { group: 'menu', key: 'console', depth: 1 };
   if (p === '/terminal') return { group: 'menu', key: 'terminal', depth: 1 };

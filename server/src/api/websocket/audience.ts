@@ -1,6 +1,9 @@
+import { recordAction } from '../../audit/calls.js';
+
 import type { AccessRight } from '@camera.ui/sdk';
 import type { Namespace, Socket } from 'socket.io';
 import type { Access } from '../../access/access.js';
+import type { AuditRecord } from '../../audit/types.js';
 import type { SocketNsp } from './types.js';
 
 export const LIMITED_ROOM = 'limited';
@@ -28,6 +31,10 @@ export function mayConnect(access: Access, nsp: SocketNsp): boolean {
 
 export function socketAccess(socket: Socket): Access {
   return socket.data.access as Access;
+}
+
+export function recordOfSocket(socket: Socket, action: Omit<AuditRecord, 'cameras'>, cameraIds: string[] = []): void {
+  recordAction(socket.data as { userId: string; tokenId: string }, action, cameraIds, action.result !== 'refused');
 }
 
 export function limitedSockets(nsp: Namespace): Socket[] {

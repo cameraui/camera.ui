@@ -52,6 +52,7 @@ export const AuthRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
     url: '/preview',
     method: 'PUT',
     onRequest: [validJWTNeeded, onlySessionCanDoThisAction, needs('users:read')],
+    config: { audit: true },
     handler: authController.startPreview.bind(authController),
     schema: {
       tags: ['Auth'],
@@ -101,6 +102,7 @@ export const AuthRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
     url: '/sessions',
     method: 'DELETE',
     onRequest: [validJWTNeeded],
+    config: { audit: true },
     handler: authController.logoutOthers.bind(authController),
     schema: {
       tags: ['Auth'],
@@ -112,6 +114,7 @@ export const AuthRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
     url: '/sessions/:id',
     method: 'DELETE',
     onRequest: [validJWTNeeded],
+    config: { audit: true },
     handler: authController.logoutByToken.bind(authController),
     schema: {
       tags: ['Auth'],
@@ -135,6 +138,7 @@ export const AuthRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
     url: '/tokens',
     method: 'POST',
     onRequest: [validJWTNeeded, onlySessionCanDoThisAction],
+    config: { audit: true },
     handler: authController.createApiToken.bind(authController),
     schema: {
       tags: ['Auth'],
@@ -159,6 +163,7 @@ export const AuthRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
     url: '/tokens/:id',
     method: 'DELETE',
     onRequest: [validJWTNeeded],
+    config: { audit: true },
     handler: authController.deleteApiToken.bind(authController),
     schema: {
       tags: ['Auth'],
@@ -171,6 +176,7 @@ export const AuthRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
     url: '/login',
     method: 'POST',
     preHandler: [isPasswordAndUserMatch],
+    config: { audit: true },
     handler: authController.login.bind(authController),
     schema: {
       tags: ['Auth'],
@@ -182,6 +188,7 @@ export const AuthRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/token',
     method: 'POST',
+    config: { audit: true },
     handler: authController.oauthToken.bind(authController),
     schema: {
       tags: ['Auth'],
@@ -193,6 +200,7 @@ export const AuthRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
   app.route({
     url: '/logout',
     method: 'POST',
+    config: { audit: true },
     handler: authController.logout.bind(authController),
     schema: {
       tags: ['Auth'],
@@ -238,6 +246,7 @@ export const AuthRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
     url: '/2fa/enable',
     method: 'POST',
     onRequest: [validJWTNeeded, onlySessionCanDoThisAction],
+    config: { audit: true },
     handler: authController.enable2FA.bind(authController),
     schema: {
       tags: ['Auth'],
@@ -250,6 +259,7 @@ export const AuthRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
     url: '/2fa/disable',
     method: 'POST',
     onRequest: [validJWTNeeded, onlySessionCanDoThisAction],
+    config: { audit: true },
     handler: authController.disable2FA.bind(authController),
     schema: {
       tags: ['Auth'],
@@ -262,6 +272,7 @@ export const AuthRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
     url: '/2fa/backup-codes',
     method: 'POST',
     onRequest: [validJWTNeeded, onlySessionCanDoThisAction],
+    config: { audit: true },
     handler: authController.regenerateBackupCodes.bind(authController),
     schema: {
       tags: ['Auth'],
@@ -273,6 +284,7 @@ export const AuthRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/verify-2fa',
     method: 'POST',
+    config: { audit: true },
     handler: authController.verify2FA.bind(authController),
     schema: {
       tags: ['Auth'],

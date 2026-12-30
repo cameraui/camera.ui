@@ -159,6 +159,7 @@ export const AutomationsRoute: FastifyPluginAsync = async (app: FastifyInstance)
     url: '/draft',
     method: 'POST',
     onRequest: [validJWTNeeded, needs('automations:write')],
+    config: { audit: false },
     handler: controller.draft.bind(controller),
     schema: {
       tags: ['Automations'],

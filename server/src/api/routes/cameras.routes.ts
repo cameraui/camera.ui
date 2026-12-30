@@ -98,6 +98,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
     url: '/preview',
     method: 'POST',
     onRequest: [validJWTNeeded, needs('cameras:write', 'sources:write')],
+    config: { audit: false },
     handler: camerasController.preview.bind(camerasController),
     schema: {
       tags: ['Cameras'],

@@ -57,6 +57,7 @@ export const RemoteRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
     url: '/pair/poll',
     method: 'POST',
     onRequest: [validJWTNeeded, needs('remote:write')],
+    config: { audit: false },
     handler: remoteController.pairPoll.bind(remoteController),
     schema: {
       tags: ['Remote'],

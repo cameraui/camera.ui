@@ -6,7 +6,7 @@ import { adoptSensorSettingsSchema } from '../../schemas/sensors.schema.js';
 import { RoomsService } from '../../services/rooms.service.js';
 import { SensorsService } from '../../services/sensors.service.js';
 import { UsersService } from '../../services/users.service.js';
-import { socketAccess } from '../audience.js';
+import { recordOfSocket, socketAccess } from '../audience.js';
 import { onClientEvent } from '../client-events.js';
 
 import type { DiscoveredSensor } from '@camera.ui/sdk';
@@ -104,6 +104,12 @@ export class SensorsNamespace {
           if (settings && !adoptsWith(socketAccess(socket), settings)) throw new Error('Forbidden');
           if (settings) await new SensorsService().adopt(payload.pluginId, payload.sensor, settings);
           else await getSensorDiscovery().adopt(payload.pluginId, payload.sensor);
+          recordOfSocket(socket, {
+            right: 'sensors:write',
+            action: 'sensor.adopt',
+            targets: [{ type: 'sensor', name: payload.sensor.name }],
+            result: 'done',
+          });
           callback?.({ success: true });
         } catch (error: unknown) {
           callback?.({ success: false, error: error instanceof Error ? error.message : 'Unknown error' });

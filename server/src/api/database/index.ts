@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import { readFile, unlink } from 'node:fs/promises';
 
 import { defaultGrants } from '../../access/grants.js';
-import { inject, provide } from '../../container.js';
+import { inject, provide, tryInject } from '../../container.js';
 import { DEFAULT_MASTER_PASSWORD, DEFAULT_MASTER_USERNAME, INGRESS_USERNAME, MIN_DATABASE_VERSION } from '../../services/config/constants.js';
 import { isMovedAway, readMoveRecord } from '../../services/config/move.js';
 import { isHostAddress } from '../../services/config/platform-values.js';
@@ -477,6 +477,7 @@ export class Database {
     else await this.dropCloudSession();
     if (applied === 'move') await this.keepOwnServerAddresses();
     if (applied !== 'undo') await this.dropIngressAccount();
+    tryInject('auditLog')?.record({ action: `restore.${applied}`, result: 'done' });
 
     const settings = this.settingsDB.get('settings');
     if (settings) await this.settingsDB.put('settings', { ...settings, restoreGeneration: randomUUID() });

@@ -470,6 +470,12 @@ export interface RoleView {
   users: number;
 }
 
+export interface AuditSettingsView {
+  retentionDays: number;
+  min: number;
+  max: number;
+}
+
 export interface ApiTokenCreateRequest {
   Body: { name: string; limit?: ScopedRights };
 }

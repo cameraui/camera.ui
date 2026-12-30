@@ -94,6 +94,7 @@ export class ConfigService {
   readonly LOGS_PATH: string;
   readonly PIDS_FILE: string;
   readonly DATABASE_PATH: string;
+  readonly AUDIT_PATH: string;
   readonly USERS_STORAGE_PATH: string;
   readonly INTERFACE_CACHE_PATH: string;
   readonly TMP_PATH: string;
@@ -211,7 +212,17 @@ export class ConfigService {
   }
 
   public get BACKUP_EXCLUDED_PATHS(): string[] {
-    return [this.INTERFACE_CACHE_PATH, this.LOGS_PATH, this.LOG_FILE, `${this.LOG_FILE}.1`, this.PIDS_FILE, this.REPORTS_FILE, this.HOST_CERT_FILE, this.HOST_KEY_FILE];
+    return [
+      this.INTERFACE_CACHE_PATH,
+      this.AUDIT_PATH,
+      this.LOGS_PATH,
+      this.LOG_FILE,
+      `${this.LOG_FILE}.1`,
+      this.PIDS_FILE,
+      this.REPORTS_FILE,
+      this.HOST_CERT_FILE,
+      this.HOST_KEY_FILE,
+    ];
   }
 
   public get RESTORE_PRESERVED_PATHS(): string[] {
@@ -280,6 +291,7 @@ export class ConfigService {
     this.RESTORE_APPLIED_FILE = join(this.STORAGE_PATH, '.restore-applied');
     this.RESET_PASSWORD_FILE = join(this.STORAGE_PATH, 'reset-password');
     this.DATABASE_PATH = join(this.STORAGE_PATH, 'database');
+    this.AUDIT_PATH = join(this.STORAGE_PATH, 'audit');
     this.USERS_STORAGE_PATH = join(this.STORAGE_PATH, 'users');
     this.INTERFACE_CACHE_PATH = join(this.STORAGE_PATH, 'interface');
 

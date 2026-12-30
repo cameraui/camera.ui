@@ -126,6 +126,10 @@ export interface DBTrainingCandidate {
   uploadError?: string;
 }
 
+export interface DBAuditSettings {
+  retentionDays: number;
+}
+
 export interface DBSettings {
   version: string;
   instanceId?: string;
@@ -139,6 +143,7 @@ export interface DBSettings {
   notificationsSuppressed?: boolean;
   notificationsMutedCameras?: string[];
   training?: DBTrainingSettings;
+  audit?: DBAuditSettings;
   restoreGeneration?: string;
   backupKeyConfirmedAt?: number;
   lastBackupAt?: number;

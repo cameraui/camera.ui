@@ -7,6 +7,7 @@ import { DocsIndex } from './docs.js';
 import { ExternalMcpSource } from './external.js';
 import { PluginModelClient, pluginProviderName } from './plugin-models.js';
 import { PluginToolClient } from './plugin-tools.js';
+import { recorded } from './recorded.js';
 import { leanInputSchema } from './tool-schema.js';
 import { coreTools } from './tools/index.js';
 import { allowsTool } from './tools/shared.js';
@@ -53,7 +54,7 @@ export class AssistantToolRegistry {
 
   constructor() {
     this.logger = inject('logger');
-    this.core = coreTools(this, this.api, this.docs);
+    this.core = coreTools(this, this.api, this.docs).map(recorded);
   }
 
   public get modelProviders(): PluginModelEntry[] {
@@ -212,7 +213,7 @@ export class AssistantToolRegistry {
 
     try {
       const specs = await this.client.fetchSpecs(plugin);
-      const tools = specs.map((spec) => this.client.wrap(plugin, spec));
+      const tools = specs.map((spec) => recorded(this.client.wrap(plugin, spec)));
       this.plugins.set(plugin.id, { pluginId: plugin.id, pluginName: plugin.displayName, specs, tools });
       if (tools.length) {
         this.logger.debug(`Assistant: ${plugin.displayName} contributes ${tools.length} tools (${specs.map((s) => s.name).join(', ')})`);

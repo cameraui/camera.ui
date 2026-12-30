@@ -62,6 +62,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
     url: '/key',
     method: 'GET',
     onRequest: [validJWTNeeded, needs('backup:write'), onlySessionCanDoThisAction],
+    config: { audit: true },
     handler: backupController.getKey.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -111,6 +112,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
     url: '/restore/uploads',
     method: 'POST',
     onRequest: [validJWTNeeded, needs('backup:write'), onlySessionCanDoThisAction],
+    config: { audit: false },
     handler: backupController.createRestoreUpload.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -135,6 +137,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
     url: '/restore/uploads/:id',
     method: 'PATCH',
     onRequest: [validJWTNeeded, needs('backup:write'), onlySessionCanDoThisAction],
+    config: { audit: false },
     handler: backupController.appendRestoreUpload.bind(backupController),
     bodyLimit: RESTORE_UPLOAD_CHUNK_SIZE + 1024 * 1024,
     schema: {
@@ -148,6 +151,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
     url: '/restore/uploads/:id/complete',
     method: 'POST',
     onRequest: [validJWTNeeded, needs('backup:write'), onlySessionCanDoThisAction],
+    config: { audit: false },
     handler: backupController.completeRestoreUpload.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -161,6 +165,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
     url: '/restore/uploads/:id',
     method: 'DELETE',
     onRequest: [validJWTNeeded, needs('backup:write'), onlySessionCanDoThisAction],
+    config: { audit: false },
     handler: backupController.removeRestoreUpload.bind(backupController),
     schema: {
       tags: ['Backup'],
@@ -419,6 +424,7 @@ export const BackupRoute: FastifyPluginAsync = async (app: FastifyInstance): Pro
     url: '/scheduler/backups/:filename',
     method: 'GET',
     onRequest: [validJWTNeeded, needs('backup:write')],
+    config: { audit: true },
     handler: backupController.downloadScheduledBackup.bind(backupController),
     schema: {
       tags: ['Backup'],

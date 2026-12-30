@@ -29,6 +29,7 @@ import { addressList, listsAddress, trustEntry } from '../utils/trusted-addresse
 import { sweepExpiredTokens } from './database/tokenSweep.js';
 import { IngressAuth } from './ingress.js';
 import { validJWTNeeded, validStreamTokenNeeded } from './middlewares/authValidation.middleware.js';
+import { AuditPlugin } from './plugins/audit.plugin.js';
 import { HeaderPlugin } from './plugins/header.plugin.js';
 import { ProxyPlugin } from './plugins/proxy.plugin.js';
 import { SocketIoPlugin } from './plugins/socket.plugin.js';
@@ -658,6 +659,7 @@ export class Server {
   }
 
   private async registerPlugins(): Promise<void> {
+    await this.app?.register(AuditPlugin);
     await this.app?.register(SocketIoPlugin, this.socketOptions);
     await this.app?.register(SystemPlugin);
     await this.app?.register(HeaderPlugin);

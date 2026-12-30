@@ -91,8 +91,12 @@ export function useNavLayout() {
         placed.add(name);
       }
     }
-    for (const entry of entries.value) {
-      if (!placed.has(entry.name)) out[entry.defaultGroup].push(entry);
+    for (const [index, entry] of entries.value.entries()) {
+      if (placed.has(entry.name)) continue;
+      // a page that came later goes next to its neighbour, not to the end of a saved order
+      const before = entries.value.slice(0, index).findLast(({ defaultGroup }) => defaultGroup === entry.defaultGroup);
+      const group = out[entry.defaultGroup];
+      group.splice((before ? group.indexOf(before) : -1) + 1 || group.length, 0, entry);
     }
     return out;
   });

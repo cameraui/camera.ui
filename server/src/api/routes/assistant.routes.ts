@@ -65,6 +65,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
     url: '/test',
     method: 'POST',
     onRequest: [validJWTNeeded, needs('assistant_settings:write')],
+    config: { audit: false },
     handler: controller.test.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -77,6 +78,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
     url: '/models',
     method: 'POST',
     onRequest: [validJWTNeeded, needs('assistant_settings:write')],
+    config: { audit: false },
     handler: controller.models.bind(controller),
     schema: {
       tags: ['Assistant'],

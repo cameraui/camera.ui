@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 
+import { Access } from '../../access/access.js';
 import { managesAccount } from '../../access/authority.js';
 import { accessOf } from '../../access/grants.js';
 import { inject } from '../../container.js';
@@ -212,6 +213,7 @@ export class AuthController {
 
       const token = accessToken ? this.service.findByAccessToken(accessToken) : undefined;
       if (token) {
+        req.locals = { access: Access.NONE, user: this.userService.findById(token.user_id), token };
         await this.service.revoke([token]);
       }
 
@@ -549,6 +551,8 @@ export class AuthController {
         });
       }
 
+      req.locals = { access: Access.NONE, audit: { targets: [{ type: 'user', id: user._id, name: user.username }], cameras: [], fields: [] } };
+
       const rateLimit = this.twoFactorService.checkRateLimit(user._id);
       if (!rateLimit.allowed) {
         return reply.code(429).send({
@@ -740,6 +744,7 @@ export class AuthController {
 
     await this.service.insert(token);
     await this.dropStaleSessions(user._id);
+    req.locals = { access: Access.NONE, user, token };
 
     return {
       _id: user._id,
