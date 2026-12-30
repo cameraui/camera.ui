@@ -1095,6 +1095,7 @@ export class DetectionCoordinator {
       timestamp: at,
       segmentTimeout: 10,
       expectedEndTime: this.dwell.maxExpiry(),
+      suppressStaticVehicles: this.config.detectionSettings.object.suppressStatic ?? true,
       detectionZones: this.getNormalizedDetectionZones(),
     };
   }
