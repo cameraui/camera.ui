@@ -4,6 +4,7 @@ import { EventEmitter } from 'node:events';
 import { rm, truncate } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { withoutLogins } from '../../utils/credentials.js';
 import { sweepLogs } from './logSweep.js';
 import { FileTransport } from './transports/fileTransport.js';
 
@@ -271,6 +272,7 @@ export class LogManager extends EventEmitter {
   }
 
   private route(entry: LogEntry): void {
+    entry.message = withoutLogins(entry.message);
     this.systemTransport.write(entry);
 
     if (entry.targetId && entry.targetType) {

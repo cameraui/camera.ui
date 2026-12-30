@@ -1,4 +1,5 @@
 const SCHEME = /^([a-z][a-z0-9+.-]*:)(?:[a-z][a-z0-9+.-]*:(?=\/\/))?/i;
+const LOGIN = /\b([a-z][a-z0-9+.-]*:\/\/)[^\s/@]+@/gi;
 const HOST = /^(?:[\w.-]+|\[[\da-f:.]+\])(?::\d+)?$/i;
 
 export function sourceOrigin(url: string): string {
@@ -19,6 +20,10 @@ export function sourceOrigin(url: string): string {
     return scheme;
   }
   return `${scheme}//${host}`;
+}
+
+export function withoutLogins(text: string): string {
+  return text.includes('://') ? text.replace(LOGIN, '$1***@') : text;
 }
 
 export function withoutSourceCredentials<T extends { sources: { urls: string[] }[] }>(camera: T): T {

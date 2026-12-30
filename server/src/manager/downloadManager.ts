@@ -188,7 +188,7 @@ export class DownloadManager implements DownloadManagerInterface {
       this.persistEntry(token, entry);
     }
 
-    this.logger.debug(`Download registered: ${token} -> ${filename} (expires in ${ttlMs}ms)`);
+    this.logger.debug(`Download registered: ${filename} (expires in ${ttlMs}ms)`);
 
     return this.downloadToken(token, expiresAt);
   }

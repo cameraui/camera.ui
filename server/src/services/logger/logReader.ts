@@ -2,6 +2,8 @@ import { createReadStream } from 'node:fs';
 import { open, stat } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 
+import { withoutLogins } from '../../utils/credentials.js';
+
 const CHUNK_BYTES = 64 * 1024;
 const SCAN_BYTES = 256 * 1024;
 const HEAD_CHARS = 512;
@@ -92,7 +94,7 @@ export async function readLogTail(path: string, bytes: number): Promise<string> 
   const parts = await logParts(path);
   const size = totalSize(parts);
   const window = await readBefore(parts, size, size, bytes);
-  return dropHalfLine(window).buffer.toString('utf8');
+  return withoutLogins(dropHalfLine(window).buffer.toString('utf8'));
 }
 
 export function createLogDownload(path: string): Readable {
@@ -100,9 +102,14 @@ export function createLogDownload(path: string): Readable {
     // eslint-disable-next-line @stylistic/generator-star-spacing
     (async function* () {
       for (const part of await logParts(path)) {
-        for await (const data of createReadStream(part.path, { end: part.size - 1 })) {
-          yield (data as Buffer).toString('utf8').replace(ANSI, '');
+        let rest = '';
+        for await (const data of createReadStream(part.path, { end: part.size - 1, encoding: 'utf8' })) {
+          const text = rest + (data as string);
+          const end = text.lastIndexOf('\n') + 1;
+          rest = text.slice(end);
+          yield withoutLogins(text.slice(0, end).replace(ANSI, ''));
         }
+        yield withoutLogins(rest.replace(ANSI, ''));
       }
     })(),
   );
@@ -204,7 +211,7 @@ function splitLines(window: Window): { lines: string[]; offsets: number[] } {
   while (lineStart < buffer.length) {
     const newline = buffer.indexOf(NEWLINE, lineStart);
     const lineEnd = newline === -1 ? buffer.length : newline;
-    const line = buffer.toString('utf8', lineStart, lineEnd).replace(/\r$/, '');
+    const line = withoutLogins(buffer.toString('utf8', lineStart, lineEnd).replace(/\r$/, ''));
 
     lines.push(line.length > MAX_LINE_CHARS ? `${line.slice(0, MAX_LINE_CHARS)}\u001B[0m …` : line);
     offsets.push(window.start + lineStart);
