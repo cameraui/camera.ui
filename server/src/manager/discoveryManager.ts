@@ -52,7 +52,7 @@ interface DiscoveredCameraInternal extends DiscoveredCamera {
   _pluginCameraId?: string;
 }
 
-interface AdoptResult {
+export interface AdoptResult {
   cameraId: string;
   cameraName: string;
 }
@@ -269,11 +269,6 @@ export class DiscoveryManager implements DiscoveryManagerInterface {
     throw new Error(`Camera "${discoveredId}" not found`);
   }
 
-  public async adoptCamera(discoveredId: string, cameraSettings: Record<string, unknown>): Promise<AdoptResult> {
-    const draft = await this.prepareCamera(discoveredId, cameraSettings);
-    return this.confirmCamera(draft, discoveredId);
-  }
-
   public async prepareCamera(discoveredId: string, cameraSettings: Record<string, unknown>): Promise<DBCamera> {
     this.setConnectionState(discoveredId, 'connecting');
     this.broadcastConnectionStatus(discoveredId);
@@ -359,10 +354,6 @@ export class DiscoveryManager implements DiscoveryManagerInterface {
 
   public async getConnectionSchema(discoveredId: string): Promise<JsonSchemaWithoutCallbacks[]> {
     return this.getCameraSettings(discoveredId);
-  }
-
-  public async connect(discoveredId: string, credentials: Record<string, unknown>): Promise<AdoptResult> {
-    return this.adoptCamera(discoveredId, credentials);
   }
 
   @RPCMethod

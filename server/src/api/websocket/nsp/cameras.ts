@@ -5,7 +5,7 @@ import { inject } from '../../../container.js';
 import { NamespaceManager } from '../../../rpc/namespaces.js';
 import { createCameraSchema } from '../../schemas/cameras.schema.js';
 import { UsersService } from '../../services/users.service.js';
-import { newCameraRefusal } from '../../utils/new-camera.js';
+import { adoptDiscovered, newCameraRefusal, preparedUrls } from '../../utils/new-camera.js';
 import { recordOfSocket, socketAccess } from '../audience.js';
 import { onClientEvent } from '../client-events.js';
 
@@ -196,7 +196,7 @@ export class CamerasNamespace {
   ): Promise<void> {
     try {
       if (!addsCamera(socketAccess(socket))) throw new Error('Choose one of your rooms for the camera');
-      const result = await this.proxyServer.discoveryManager.connect(payload.discoveredId, payload.credentials);
+      const result = await adoptDiscovered(socketAccess(socket), payload.discoveredId, payload.credentials);
       recordOfSocket(socket, { right: 'cameras:write', action: 'camera.adopt', result: 'done' }, [result.cameraId]);
       callback?.({ success: true, cameraId: result.cameraId, cameraName: result.cameraName });
     } catch (error: unknown) {
@@ -213,7 +213,7 @@ export class CamerasNamespace {
     try {
       this.assertAdds(socket);
       const draft = await this.proxyServer.discoveryManager.prepareCamera(payload.discoveredId, payload.credentials);
-      (socket as CamerasSocket).prepared = { cameraId: draft._id, urls: new Set(draft.sources.flatMap((source) => source.urls)) };
+      (socket as CamerasSocket).prepared = { cameraId: draft._id, urls: await preparedUrls(draft) };
       callback?.({ success: true, draft });
     } catch (error: unknown) {
       this.logger.error(`Failed to prepare discovered camera "${payload.discoveredId}":`, error);

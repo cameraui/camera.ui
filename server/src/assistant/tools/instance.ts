@@ -6,6 +6,7 @@ import * as zod from 'zod';
 import { addsCamera } from '../../access/visible.js';
 import { PluginsService } from '../../api/services/plugins.service.js';
 import { UsersService } from '../../api/services/users.service.js';
+import { adoptDiscovered } from '../../api/utils/new-camera.js';
 import { inject, tryInject } from '../../container.js';
 import { getSensorDiscovery } from '../../sensors/discovery.js';
 import { readLogTail } from '../../services/logger/logReader.js';
@@ -203,7 +204,7 @@ async function runAction(action: ActionName, args: Args, ctx: ToolContext): Prom
       const discoveredId = text(args, 'discoveredId');
       if (!discoveredId) return toolError('discoveredId is required, take it from discovered_cameras.');
       const credentials = (args.credentials ?? {}) as Record<string, unknown>;
-      const result = await proxy.discoveryManager.connect(discoveredId, credentials);
+      const result = await adoptDiscovered(access, discoveredId, credentials);
       return { ok: true, cameraId: result.cameraId, cameraName: result.cameraName };
     }
     case 'adopt_sensor': {
