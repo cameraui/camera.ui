@@ -5,6 +5,7 @@ import {
   trainingCandidateListQuerySchema,
   trainingCandidateParamsSchema,
   trainingCandidatePatchSchema,
+  trainingImageQuerySchema,
   trainingSettingsPatchSchema,
   trainingSubmissionParamsSchema,
   trainingSubmissionsQuerySchema,
@@ -38,6 +39,7 @@ export const TrainingRoute: FastifyPluginAsync = async (app: FastifyInstance): P
       tags: ['Training'],
       summary: 'The candidate frame as JPEG',
       params: trainingCandidateParamsSchema,
+      querystring: trainingImageQuerySchema,
     },
   });
 

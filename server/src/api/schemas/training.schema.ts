@@ -18,6 +18,10 @@ export const trainingCandidateParamsSchema = zod.object({
   id: zod.string().trim().min(1),
 });
 
+export const trainingImageQuerySchema = zod.object({
+  preview: zod.coerce.boolean().optional(),
+});
+
 export const trainingSubmissionParamsSchema = zod.object({
   id: zod
     .string()
@@ -53,6 +57,7 @@ export const trainingSubmitSchema = zod
 export const trainingSettingsPatchSchema = zod
   .object({
     enabled: zod.boolean().optional(),
+    secondLook: zod.boolean().optional(),
     perCameraLimit: zod.number().min(1).max(5000).optional(),
     minIntervalSeconds: zod.number().min(0).max(3600).optional(),
     retentionDays: zod.number().min(1).max(365).optional(),
@@ -60,6 +65,7 @@ export const trainingSettingsPatchSchema = zod
   .strict();
 
 export type TrainingCandidateListQuery = zod.output<typeof trainingCandidateListQuerySchema>;
+export type TrainingImageQuery = zod.output<typeof trainingImageQuerySchema>;
 export type TrainingCandidatePatchInput = zod.output<typeof trainingCandidatePatchSchema>;
 export type TrainingSettingsPatchInput = zod.output<typeof trainingSettingsPatchSchema>;
 export type TrainingSubmitInput = zod.output<typeof trainingSubmitSchema>;

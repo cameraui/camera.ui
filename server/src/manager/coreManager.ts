@@ -100,6 +100,11 @@ export class CoreManager implements CoreManagerInterface {
   }
 
   @RPCMethod
+  public async getTrainingSecondLook(): Promise<boolean> {
+    return inject('trainingCandidateManager').getSettings().secondLook;
+  }
+
+  @RPCMethod
   public async assistantAsk(request: AssistantAskRequest): Promise<AssistantAskResult> {
     return inject('assistantManager').ask(request);
   }

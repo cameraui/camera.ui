@@ -15,9 +15,15 @@ import type { TrainingNamespace } from '../api/websocket/nsp/training.js';
 import type { TrainingCandidateIngest, TrainingIngestResult } from '../rpc/interfaces/core.js';
 import type { TrainingSubmissionPage, TrainingSubmitProgress, TrainingSubmitResult } from './types.js';
 
-const DEFAULT_SETTINGS: DBTrainingSettings = { enabled: true, perCameraLimit: 200, minIntervalSeconds: 10, retentionDays: 14 };
+const DEFAULT_SETTINGS: DBTrainingSettings = { enabled: true, secondLook: true, perCameraLimit: 200, minIntervalSeconds: 10, retentionDays: 14 };
 const SUBMIT_ITEM_DELAY_MS = 750;
 const RETENTION_SWEEP_INTERVAL_MS = 6 * 60 * 60 * 1000;
+const RARE_FIRST = ['license_plate', 'animal', 'package', 'face', 'vehicle', 'person'];
+
+function sceneKind({ boxes, meta }: DBTrainingCandidate): string {
+  const rarest = RARE_FIRST.find((label) => boxes.some((box) => box.label === label));
+  return `${meta?.infrared ? 'infrared' : 'color'}:${rarest}`;
+}
 
 export class TrainingCandidateManager {
   private logger: LoggerService;
@@ -57,8 +63,8 @@ export class TrainingCandidateManager {
   public async updateSettings(patch: Partial<DBTrainingSettings>): Promise<DBTrainingSettings> {
     const next = { ...this.getSettings(), ...patch };
     await this.dbs.commit(this.dbs.settingsDB, 'settings', (settings) => (settings ? { ...settings, training: next } : undefined));
-    if (patch.enabled !== undefined) {
-      inject('proxy').coreManager?.publishCoreManagerEvent('trainingSettingsChanged', { enabled: next.enabled });
+    if (patch.enabled !== undefined || patch.secondLook !== undefined) {
+      inject('proxy').coreManager?.publishCoreManagerEvent('trainingSettingsChanged', { enabled: next.enabled, secondLook: next.secondLook });
     }
     return next;
   }
@@ -185,6 +191,8 @@ export class TrainingCandidateManager {
         detector: this.detector(payload.detectorPluginId),
         selection: payload.selection,
         selectionScore: payload.selectionScore,
+        source: payload.source,
+        infrared: payload.infrared,
       },
     });
 
@@ -196,10 +204,12 @@ export class TrainingCandidateManager {
   private async enforceCameraLimit(cameraId: string, limit: number): Promise<string[]> {
     const candidates = this.list({ cameraId });
     const evictable = candidates.filter((c) => c.status !== 'verified');
-    const overflow = candidates.length - limit;
-    if (overflow <= 0) return [];
     const evicted: string[] = [];
-    for (const candidate of evictable.slice(-overflow)) {
+    while (candidates.length - evicted.length > limit && evictable.length > 0) {
+      // the oldest of the most common kind goes, a busy day must not push out the night
+      const [crowd] = [...Map.groupBy(evictable, sceneKind).values()].sort((a, b) => b.length - a.length);
+      const candidate = crowd[crowd.length - 1];
+      evictable.splice(evictable.indexOf(candidate), 1);
       await this.dbs.trainingCandidatesDB.remove(candidate.id);
       await unlink(join(this.imagesDir, `${candidate.id}.jpg`)).catch(() => {});
       evicted.push(candidate.id);

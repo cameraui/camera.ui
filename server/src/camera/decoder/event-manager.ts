@@ -35,7 +35,7 @@ import type { LineCrossingEvent } from './detection-pipeline.js';
 import type { TraceFaceRead, TraceTick } from './event-trace.js';
 import type { EventAttachments, RecordedAttribute, RecordedEvent, RecordedPersonEmbedding, RecordedSegment } from './nvr-sink.js';
 import type { PerfTracker } from './perf-tracker.js';
-import type { SceneObservation, TrainingSubject } from './training-sink.js';
+import type { SceneObservation, TrainingLookAgain, TrainingShot, TrainingSubject } from './training-sink.js';
 import type { AnalysisStream } from './types.js';
 
 export interface TrackedSecondary {
@@ -113,7 +113,7 @@ export interface ProcessedDetectionData {
   trainingSubjects?: TrainingSubject[];
   trainingExtras?: Detection[];
   trainingSuggestions?: TrainingSuggestion[];
-  trainingDetector?: string;
+  trainingShot?: TrainingShot;
   staticObjects?: Detection[];
   lineCrossings?: LineCrossingEvent[];
   timestamp: number;
@@ -337,11 +337,12 @@ export class DetectionEventManager {
     private readonly proxy: RPCClient,
     private readonly logger: LoggerService,
     private readonly perf?: PerfTracker,
+    lookAgain?: TrainingLookAgain,
   ) {
     const ns = NamespaceManager.detectionEventNamespaces(cameraId);
     this.eventSubject = ns.detectionEventSubject;
     this.nvr = new NvrSink(proxy, logger);
-    this.training = new TrainingSink(cameraId, proxy, logger);
+    this.training = new TrainingSink(cameraId, proxy, logger, lookAgain);
   }
 
   public updateNvrRpc(namespace?: string): void {
@@ -1442,7 +1443,7 @@ export class DetectionEventManager {
     // so do sightings the event pipeline dropped, they are in the picture all the same
     add(data.trainingExtras ?? [], 'extra');
     add(data.trainingSuggestions ?? [], 'suggestion');
-    this.training.consider(this.activeEvent.id, scene, boxes, capturedAt, data.trainingSubjects ?? [], data.trainingDetector);
+    this.training.consider(this.activeEvent.id, scene, boxes, capturedAt, data.trainingSubjects ?? [], data.trainingShot);
   }
 
   private sceneObservations(data: ProcessedDetectionData, now: number): SceneObservation[] {

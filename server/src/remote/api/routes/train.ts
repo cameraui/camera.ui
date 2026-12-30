@@ -31,7 +31,7 @@ export interface TrainSubmissionDocument {
   captured_at: number;
   meta: {
     camera_key: string;
-    frame: { width: number; height: number };
+    frame: { width: number; height: number; stream?: 'main' | 'sub'; source_width?: number; source_height?: number };
     detector?: { plugin: string; plugin_version?: string };
     app_version: string;
     taxonomy: number;

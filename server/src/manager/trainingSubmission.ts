@@ -21,13 +21,14 @@ export function buildTrainSubmission(candidate: DBTrainingCandidate, image: Uint
   const used = new Set(candidate.boxes.map((box) => box.proposal));
   const unused = proposals?.filter((_, i) => !used.has(i));
   const detector = candidate.meta?.detector;
+  const source = candidate.meta?.source;
 
   return {
     v: 2,
     captured_at: candidate.createdAt,
     meta: {
       camera_key: trainingCameraKey(instanceId, candidate.cameraId),
-      frame,
+      frame: { ...frame, ...(source ? { stream: source.stream, source_width: source.width, source_height: source.height } : {}) },
       ...(detector ? { detector: { plugin: detector.plugin, plugin_version: detector.pluginVersion } } : {}),
       app_version: candidate.meta?.appVersion ?? appVersion,
       taxonomy: TAXONOMY,

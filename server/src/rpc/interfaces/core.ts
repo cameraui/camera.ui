@@ -1,6 +1,6 @@
 import type { AssistantAccess, AssistantAskResult, PluginInfo, PluginInterface, UnitSystem } from '@camera.ui/sdk';
 import type { GrantedRights } from '../../access/access.js';
-import type { DBFloorPlan, DBRoomCatalog, TrainingBoxSource, TrainingSelection } from '../../api/database/types.js';
+import type { DBFloorPlan, DBRoomCatalog, TrainingBoxSource, TrainingSelection, TrainingSource } from '../../api/database/types.js';
 import type { AssistantAskRequest, AssistantPost } from '../../assistant/types.js';
 
 export interface HostPluginInfo extends PluginInfo {
@@ -31,6 +31,8 @@ export interface TrainingCandidateIngest {
   detectorPluginId?: string;
   selection: TrainingSelection;
   selectionScore: number;
+  source?: TrainingSource;
+  infrared?: boolean;
 }
 
 export type TrainingIngestResult = 'stored' | 'skip' | 'disabled';
@@ -38,6 +40,7 @@ export type TrainingIngestResult = 'stored' | 'skip' | 'disabled';
 export interface CoreManagerInterface {
   ingestTrainingCandidate(payload: TrainingCandidateIngest): Promise<TrainingIngestResult>;
   getTrainingCollectionEnabled(): Promise<boolean>;
+  getTrainingSecondLook(): Promise<boolean>;
   getFFmpegPath(): Promise<string>;
   getServerAddresses(pluginId?: string): Promise<string[]>;
   getCloudServerId(): Promise<string>;
@@ -56,7 +59,7 @@ export interface CoreManagerInterface {
 
 export interface CoreManagerProxyEvents {
   cloudAccountChanged: { connected: boolean };
-  trainingSettingsChanged: { enabled: boolean };
+  trainingSettingsChanged: { enabled: boolean; secondLook: boolean };
   assistantModelChanged: { pluginId: string; configured: boolean };
   pluginStatusChanged: { pluginName: string; running: boolean };
   languageChanged: { language: string };

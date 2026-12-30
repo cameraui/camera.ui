@@ -28,7 +28,7 @@ import type { FaceAttempt, FaceNote, FaceWorld } from './face-tracks.js';
 import type { ConsumerSpec, CropFit, FrameScaler, ScaleTarget } from './frame-scaler.js';
 import type { CropWindow } from './moment-crop.js';
 import type { PerfTracker } from './perf-tracker.js';
-import type { PluginRegistry } from './plugin-registry.js';
+import type { PluginRegistry, RegisteredPlugin } from './plugin-registry.js';
 
 const SECONDARY_CONSUMERS: { type: SensorType; key: string; fit: CropFit }[] = [
   { type: SensorType.Face, key: 'face', fit: 'expand' },
@@ -196,6 +196,22 @@ export class SecondaryStage {
       this.logger.debug('Full-frame scene thumbnail failed:', error);
       return null;
     }
+  }
+
+  public async findAttributes(
+    frame: Frame,
+    scaler: FrameScaler,
+    parent: Detection,
+  ): Promise<{ faces: TrackedFaceDetection[]; plates: { kept: TrackedLicensePlateDetection[]; weak: TrackedLicensePlateDetection[] } }> {
+    const consumers = this.collectConsumers(false).filter(({ key }) => SECONDARY_CONSUMERS.some((consumer) => consumer.key === key));
+    const regions = await this.prepareSecondaryRegions(frame, scaler, [parent], consumers);
+    const facePlugin = this.plugins.get(SensorType.Face);
+    const lpdPlugin = this.plugins.get(SensorType.LicensePlate);
+    const faceRegions = regions.get('face');
+    const plateRegions = regions.get('lpd');
+    const faces = facePlugin && faceRegions ? await this.facesIn(facePlugin, faceRegions) : [];
+    const plates = lpdPlugin && plateRegions ? await this.platesIn(lpdPlugin, plateRegions) : [];
+    return { faces: this.pipeline.runNms(faces), plates: this.pipeline.splitPlates(this.pipeline.runNms(plates)) };
   }
 
   public async generateThumbnails(sourceFrame: Frame, scaler: FrameScaler, results: DetectionResults): Promise<DetectionThumbnail[]> {
@@ -462,9 +478,13 @@ export class SecondaryStage {
     return consumers;
   }
 
-  private async prepareSecondaryRegions(rawFrame: Frame, scaler: FrameScaler, objectDetections: Detection[]): Promise<Map<string, CroppedRegion[]>> {
+  private async prepareSecondaryRegions(
+    rawFrame: Frame,
+    scaler: FrameScaler,
+    objectDetections: Detection[],
+    consumers = this.collectConsumers(false),
+  ): Promise<Map<string, CroppedRegion[]>> {
     const result = new Map<string, CroppedRegion[]>();
-    const consumers = this.collectConsumers(false);
     if (consumers.length === 0) return result;
 
     for (const detection of objectDetections) {
@@ -594,6 +614,30 @@ export class SecondaryStage {
     const facePlugin = this.plugins.get(SensorType.Face);
     if (!facePlugin || croppedRegions.length === 0) return undefined;
 
+    const allFaces = await this.facesIn(facePlugin, croppedRegions, stillPersons);
+    if (allFaces.length === 0) return { detected: false, detections: [] };
+    // NMS only, the crops come from zone-filtered object detections
+    const { kept, weak } = this.pipeline.splitFaces(this.pipeline.runNms(allFaces));
+    this.suggest(results, this.pipeline.trainingSuggestionsFor(weak, 'face'));
+    if (weak.length > 0) results.weakFaces = weak;
+    this.faceNames.groupFaces(kept);
+    return { detected: kept.length > 0, detections: kept };
+  }
+
+  private async runLicensePlateDetection(croppedRegions: CroppedRegion[], results: DetectionResults): Promise<LicensePlateResult | undefined> {
+    const lpdPlugin = this.plugins.get(SensorType.LicensePlate);
+    if (!lpdPlugin || croppedRegions.length === 0) return undefined;
+
+    const allPlates = await this.platesIn(lpdPlugin, croppedRegions);
+    if (allPlates.length === 0) return { detected: false, detections: [] };
+    // NMS only, the crops come from already zone-filtered object detections
+    const { kept, weak } = this.pipeline.splitPlates(this.pipeline.runNms(allPlates));
+    this.suggest(results, this.pipeline.trainingSuggestionsFor(weak, 'license_plate'));
+    if (weak.length > 0) results.weakPlates = weak;
+    return { detected: kept.length > 0, detections: kept };
+  }
+
+  private async facesIn(facePlugin: RegisteredPlugin, croppedRegions: CroppedRegion[], stillPersons: Detection[] = []): Promise<TrackedFaceDetection[]> {
     const batchResults = await PromiseTimeout(
       facePlugin.proxy.detectFaces(this.prepareSecondaryFrames(croppedRegions)),
       DETECT_TIMEOUT_MS,
@@ -610,20 +654,10 @@ export class SecondaryStage {
         allFaces.push({ ...face, box: transformed, parentTrackId, parentBox: parent?.box });
       }
     }
-
-    if (allFaces.length === 0) return { detected: false, detections: [] };
-    // NMS only, the crops come from zone-filtered object detections
-    const { kept, weak } = this.pipeline.splitFaces(this.pipeline.runNms(allFaces));
-    this.suggest(results, this.pipeline.trainingSuggestionsFor(weak, 'face'));
-    if (weak.length > 0) results.weakFaces = weak;
-    this.faceNames.groupFaces(kept);
-    return { detected: kept.length > 0, detections: kept };
+    return allFaces;
   }
 
-  private async runLicensePlateDetection(croppedRegions: CroppedRegion[], results: DetectionResults): Promise<LicensePlateResult | undefined> {
-    const lpdPlugin = this.plugins.get(SensorType.LicensePlate);
-    if (!lpdPlugin || croppedRegions.length === 0) return undefined;
-
+  private async platesIn(lpdPlugin: RegisteredPlugin, croppedRegions: CroppedRegion[]): Promise<TrackedLicensePlateDetection[]> {
     const batchResults = await PromiseTimeout(
       lpdPlugin.proxy.detectLicensePlates(this.prepareSecondaryFrames(croppedRegions)),
       DETECT_TIMEOUT_MS,
@@ -639,13 +673,7 @@ export class SecondaryStage {
         allPlates.push({ ...plate, box: this.transformBoxToOriginal(plate.box, croppedRegions[i]), parentTrackId, parentBox: parent.box });
       }
     }
-
-    if (allPlates.length === 0) return { detected: false, detections: [] };
-    // NMS only, the crops come from already zone-filtered object detections
-    const { kept, weak } = this.pipeline.splitPlates(this.pipeline.runNms(allPlates));
-    this.suggest(results, this.pipeline.trainingSuggestionsFor(weak, 'license_plate'));
-    if (weak.length > 0) results.weakPlates = weak;
-    return { detected: kept.length > 0, detections: kept };
+    return allPlates;
   }
 
   private suggest(results: DetectionResults, suggestions: TrainingSuggestion[]): void {

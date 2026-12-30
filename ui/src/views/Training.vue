@@ -136,7 +136,7 @@
               <div class="relative flex-1 min-h-0 overflow-hidden bg-black/5 dark:bg-black/30">
                 <CuiImage
                   class="absolute inset-0"
-                  :src="imageUrl(candidate.id)"
+                  :src="imageUrl(candidate.id, true)"
                   :alt="cameraName(candidate.cameraId)"
                   image-container-class="w-full h-full"
                   :image-style="{ objectFit: 'cover' }"
@@ -323,6 +323,19 @@ const settingsMenuItems = computed<MenuItem[]>(() => [
       setEnabled(!(settings.data.value?.enabled ?? true));
     },
   },
+  {
+    key: 'second-look',
+    label: t('training.collect.second_look'),
+    description: t('training.collect.second_look_hint'),
+    toggle: true,
+    toggleState: settings.data.value?.secondLook,
+    // the app also talks to servers before 2.7.0, which don't know it
+    hide: settings.data.value?.secondLook === undefined,
+    disabled: !settings.data.value?.enabled,
+    onClick: () => {
+      setSecondLook(!settings.data.value?.secondLook);
+    },
+  },
 ]);
 
 const byCamera = computed(() => {
@@ -386,8 +399,8 @@ function cameraName(cameraId: string): string {
   return camerasData.value?.result?.find((c) => c._id === cameraId)?.name ?? cameraId;
 }
 
-function imageUrl(id: string): string {
-  return notificationImageUrl(`/api/training/candidates/${id}/image`) ?? '';
+function imageUrl(id: string, preview = false): string {
+  return notificationImageUrl(`/api/training/candidates/${id}/image${preview ? '?preview=true' : ''}`) ?? '';
 }
 
 function labelText(label: string): string {
@@ -544,6 +557,10 @@ async function removeCandidate(candidate: DBTrainingCandidate): Promise<void> {
 
 async function setEnabled(enabled: boolean): Promise<void> {
   await patchSettings.mutateAsync({ enabled });
+}
+
+async function setSecondLook(secondLook: boolean): Promise<void> {
+  await patchSettings.mutateAsync({ secondLook });
 }
 
 watch([searchQuery, statusFilter], () => {

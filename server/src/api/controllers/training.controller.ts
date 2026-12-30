@@ -1,17 +1,22 @@
 import { readFile } from 'node:fs/promises';
 
 import { inject } from '../../container.js';
+import { scaleJpeg, toArrayBuffer } from '../../utils/image.js';
 
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { DBTrainingCandidate } from '../database/types.js';
 import type {
   TrainingCandidateListQuery,
   TrainingCandidatePatchInput,
+  TrainingImageQuery,
   TrainingSettingsPatchInput,
   TrainingSubmissionsQuery,
   TrainingSubmitInput,
 } from '../schemas/training.schema.js';
 import type { AuthLoginRequest } from '../types/index.js';
+
+const PREVIEW_WIDTH = 640;
+const PREVIEW_QUALITY = 80;
 
 export class TrainingController {
   private manager = inject('trainingCandidateManager');
@@ -24,12 +29,17 @@ export class TrainingController {
     }
   }
 
-  public async image(req: FastifyRequest<AuthLoginRequest & { Params: { id: string } }>, reply: FastifyReply): Promise<FastifyReply> {
+  public async image(req: FastifyRequest<AuthLoginRequest & { Params: { id: string }; Querystring: TrainingImageQuery }>, reply: FastifyReply): Promise<FastifyReply> {
     try {
       const path = this.candidate(req) && this.manager.imagePath(req.params.id);
       if (!path) return reply.code(404).send({ statusCode: 404, message: 'Candidate not found' });
       const image = await readFile(path);
-      return reply.code(200).header('content-type', 'image/jpeg').header('cache-control', 'private, max-age=31536000, immutable').send(image);
+      const preview = req.query.preview ? await scaleJpeg(toArrayBuffer(image), PREVIEW_WIDTH, PREVIEW_QUALITY) : undefined;
+      return reply
+        .code(200)
+        .header('content-type', 'image/jpeg')
+        .header('cache-control', 'private, max-age=31536000, immutable')
+        .send(preview ? Buffer.from(preview) : image);
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
     }

@@ -10,7 +10,7 @@ import { AudioDetectionLoop } from './audio-loop.js';
 import { CascadeManager } from './cascade-manager.js';
 import { detectionRecord } from './debug/detection-record.js';
 import { DetectionPipeline } from './detection-pipeline.js';
-import { clippedBy, clusterBoxes, DetectionWindow, mergeWindowDetections, MOTION_PAD, planWindowsOnce, TRACK_PAD } from './detection-window.js';
+import { clusterBoxes, DetectionWindow, mergeWindowDetections, MOTION_PAD, planWindowsOnce, TRACK_PAD } from './detection-window.js';
 import { DwellManager } from './dwell-manager.js';
 import { alertPossible, boxMayAlert, DetectionEventManager, MOMENT_RANK_ATTRIBUTE, MOMENT_RANK_OBJECT, SECONDARY_FRESH_MS } from './event-manager.js';
 import { EventThumbnailer } from './event-thumbnailer.js';
@@ -29,7 +29,8 @@ import { PtzAutotracker } from './ptz/autotracker.js';
 import { SecondaryStage } from './secondary-stage.js';
 import { BufferedSource } from './sources/buffered-source.js';
 import { FrameSource } from './sources/frame-source.js';
-import { trainingValue } from './training-sink.js';
+import { TrainingLook } from './training-look.js';
+import { attributeSubject, isInfrared, trainingFrameWidth, trainingValue } from './training-sink.js';
 import {
   DETECT_TIMEOUT_MS,
   DETECTOR_METRIC_TYPES,
@@ -40,6 +41,7 @@ import {
   MOTION_WIDTH_MAP,
   NO_ACTIVITY,
 } from './types.js';
+import { detectInFrame, detectInWindow } from './window-detect.js';
 
 import type { Logger } from '@camera.ui/common/logger';
 import type { RPCClient } from '@camera.ui/rpc';
@@ -159,10 +161,10 @@ interface RenderedMoment {
   cardWindow?: BoundingBox;
 }
 
-const TRAINING_FRAME_MAX_WIDTH = 1280;
-const TRAINING_ATTRIBUTE_BONUS = 0.2;
 const TRAINING_SUGGESTION_WEIGHT = 0.5;
 const TRAINING_FRAME_QUALITY = 80;
+const INFRARED_SAMPLE_WIDTH = 64;
+const INFRARED_SAMPLE_HEIGHT = 36;
 const MOMENT_EVENTS = new Set(['objectEntered', 'objectWoke', 'objectRecovered', 'bestShotUpdated']);
 const WITNESS_WINDOW_MS = 3000;
 const HELD_MOMENT_MS = 4000;
@@ -217,6 +219,7 @@ export class DetectionCoordinator {
   private readonly audioLoop: AudioDetectionLoop;
   private readonly ptzAutotracker: PtzAutotracker;
   private readonly eventManager: DetectionEventManager;
+  private readonly trainingLook: TrainingLook;
   private readonly cascade = new CascadeManager();
   private readonly worldSpans = new Map<number, string>();
   private readonly externalObjectLabels = new Set<string>();
@@ -333,7 +336,8 @@ export class DetectionCoordinator {
       this.pipeline.updateLines(config.zones.lines, this.videoAspectRatio);
     }
 
-    this.eventManager = new DetectionEventManager(config.cameraId, this.proxy, this.logger, this.perf);
+    this.trainingLook = new TrainingLook(this.plugins, this.pipeline, this.secondaries, logger);
+    this.eventManager = new DetectionEventManager(config.cameraId, this.proxy, this.logger, this.perf, (scene, boxes) => this.trainingLook.search(scene, boxes));
     this.eventManager.updateNvrRpc(config.nvrRpc);
     this.eventManager.onEventEnd(() => this.handleEventEnded());
     this.eventManager.onSegmentClosed(() => {
@@ -650,6 +654,7 @@ export class DetectionCoordinator {
     this.cascade.dispose();
     this.dwell.dispose();
     this.eventManager.destroy();
+    this.trainingLook.dispose();
     this.adHocVideoLoop = false;
     this.frameScaler.dispose();
     this.currentDetectionState = {};
@@ -2022,6 +2027,8 @@ export class DetectionCoordinator {
   private async attachTrainingFrame(snapshot: ProcessedDetectionData, analysis: AnalysisFrame): Promise<void> {
     if (!this.eventManager.hasActiveEvent() && !this.snapshotWillStartEvent(snapshot)) return;
 
+    const { width, height } = analysis.frame;
+    const frameWidth = Math.min(width, trainingFrameWidth(width, height));
     const value = (label: string, confidence: number, box: BoundingBox) => trainingValue(label, confidence, this.pipeline.threshold(label), box);
     const subjects: TrainingSubject[] = snapshot.objects
       .filter((d) => isTrainingSubject(d))
@@ -2031,10 +2038,10 @@ export class DetectionCoordinator {
     const facesFresh = snapshot.facesAt !== undefined && now - snapshot.facesAt <= SECONDARY_FRESH_MS;
     const platesFresh = snapshot.platesAt !== undefined && now - snapshot.platesAt <= SECONDARY_FRESH_MS;
     for (const face of facesFresh ? snapshot.faces : []) {
-      if (face.box && !isFullFrameBox(face.box)) subjects.push({ label: 'face', box: face.box, score: TRAINING_ATTRIBUTE_BONUS });
+      if (face.box && !isFullFrameBox(face.box)) subjects.push(attributeSubject('face', face, frameWidth));
     }
     for (const plate of platesFresh ? snapshot.plates : []) {
-      if (plate.box && !isFullFrameBox(plate.box)) subjects.push({ label: 'license_plate', box: plate.box, score: TRAINING_ATTRIBUTE_BONUS });
+      if (plate.box && !isFullFrameBox(plate.box)) subjects.push(attributeSubject('license_plate', plate, frameWidth));
     }
     for (const hint of snapshot.trainingSuggestions ?? []) {
       if (!isFullFrameBox(hint.box)) {
@@ -2046,13 +2053,17 @@ export class DetectionCoordinator {
 
     try {
       const start = Date.now();
-      const jpeg = await analysis.scaler.frameToJPEG(analysis.frame, TRAINING_FRAME_MAX_WIDTH, TRAINING_FRAME_QUALITY);
+      const jpeg = await analysis.scaler.frameToJPEG(analysis.frame, frameWidth, TRAINING_FRAME_QUALITY);
       this.perf.jpegMs += Date.now() - start;
-      if (jpeg) {
-        snapshot.trainingFrame = jpeg;
-        snapshot.trainingSubjects = subjects;
-        snapshot.trainingDetector = this.plugins.get(SensorType.Object)?.pluginId;
-      }
+      if (!jpeg) return;
+      const sample = await analysis.scaler.scale(analysis.frame, INFRARED_SAMPLE_WIDTH, INFRARED_SAMPLE_HEIGHT, 'rgb');
+      snapshot.trainingFrame = jpeg;
+      snapshot.trainingSubjects = subjects;
+      snapshot.trainingShot = {
+        detectorPluginId: this.plugins.get(SensorType.Object)?.pluginId,
+        source: { width, height, stream: analysis.isMainStream ? 'main' : 'sub' },
+        infrared: sample ? isInfrared(sample.data) : undefined,
+      };
     } catch (error) {
       this.logger.debug('Training frame capture error:', error);
     }
@@ -2442,7 +2453,7 @@ export class DetectionCoordinator {
       detectionRecord.zoom({ kind: 'object', anchors: motionAnchors, tracks: this.trackAnchorBoxes, windows });
       const inferStart = Date.now();
       const perWindow = await lease.releaseAfter(
-        Promise.all(windows.map((window) => this.detectInWindow(objectPlugin, analysis.frame, analysis.scaler, window, inputSpec as VideoInputSpec, lease))),
+        Promise.all(windows.map((window) => detectInWindow(objectPlugin, analysis.frame, analysis.scaler, window, inputSpec as VideoInputSpec, lease))),
       );
       this.perf.objectMs += Date.now() - inferStart;
       this.perf.objectCount++;
@@ -2462,31 +2473,6 @@ export class DetectionCoordinator {
     this.perf.objectMs += Date.now() - inferStart;
     this.perf.objectCount++;
     return FrameScaler.undoLetterbox(ensureDetectionBoxes(result.detections), objectFrame.geometry);
-  }
-
-  private async detectInWindow(
-    plugin: RegisteredPlugin,
-    frame: Frame,
-    scaler: FrameScaler,
-    window: BoundingBox,
-    spec: VideoInputSpec,
-    lease?: OutputLease,
-  ): Promise<{ detections: WindowDetection[]; cropMs: number }> {
-    const scaleStart = Date.now();
-    const cropped = await scaler.cropToSpec(frame, window, spec, lease);
-    const cropMs = Date.now() - scaleStart;
-    if (!cropped) return { detections: [], cropMs };
-
-    const result = await PromiseTimeout(
-      plugin.proxy.detectObjects(scaler.toVideoFrameData(cropped.padded, 'model')),
-      DETECT_TIMEOUT_MS,
-      undefined,
-      `Object detection timed out after ${DETECT_TIMEOUT_MS}ms`,
-    );
-    const detections = FrameScaler.undoLetterbox(ensureDetectionBoxes(result.detections), cropped.geometry);
-    // the crop snaps to the scaler grid, the box ends where the crop ends
-    const seen = cropped.geometry.window ?? window;
-    return { detections: detections.map((d) => (clippedBy(d.box, seen) ? { ...d, clipped: true } : d)), cropMs };
   }
 
   private async scaleFrameForPlugin(
@@ -2686,7 +2672,7 @@ export class DetectionCoordinator {
       const windows = planWindowsOnce(anchors, pad, frame.width, frame.height, inputSpec.width);
       if (windows.length > 0) {
         detectionRecord.zoom({ kind: 'assist', anchors, windows });
-        const perWindow = await Promise.all(windows.map((window) => this.detectInWindow(assist, frame, scaler, window, inputSpec)));
+        const perWindow = await Promise.all(windows.map((window) => detectInWindow(assist, frame, scaler, window, inputSpec)));
         return mergeWindowDetections(perWindow.flatMap((window) => window.detections));
       }
     }
@@ -2694,11 +2680,7 @@ export class DetectionCoordinator {
       assistFullFrame: { anchors: anchors.length, videoSpec: isVideoInputSpec(inputSpec), loop: this.loopRunning, cascade: this.cascade.isActive },
     });
 
-    const scaled = await this.scaleFrameForPlugin(frame, assist, scaler);
-    if (!scaled) return [];
-
-    const result = await PromiseTimeout(assist.proxy.detectObjects(scaled.model), DETECT_TIMEOUT_MS, undefined, `Object assist timed out after ${DETECT_TIMEOUT_MS}ms`);
-    return FrameScaler.undoLetterbox(ensureDetectionBoxes(result?.detections ?? []), scaled.geometry);
+    return isVideoInputSpec(inputSpec) ? detectInFrame(assist, frame, scaler, inputSpec) : [];
   }
 
   private soundSelected(detection: Detection, selected: Set<string> | undefined): boolean {

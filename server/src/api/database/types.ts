@@ -82,6 +82,7 @@ export interface DBBackupSchedulerSettings {
 
 export interface DBTrainingSettings {
   enabled: boolean;
+  secondLook: boolean;
   perCameraLimit: number;
   minIntervalSeconds: number;
   retentionDays: number;
@@ -104,11 +105,19 @@ export interface DBTrainingCandidateBox {
 
 export type TrainingSelection = 'scored' | 'random';
 
+export interface TrainingSource {
+  width: number;
+  height: number;
+  stream: 'main' | 'sub';
+}
+
 export interface DBTrainingCandidateMeta {
   appVersion: string;
   detector?: { plugin: string; pluginVersion?: string };
   selection?: TrainingSelection;
   selectionScore?: number;
+  source?: TrainingSource;
+  infrared?: boolean;
 }
 
 export interface DBTrainingCandidate {
