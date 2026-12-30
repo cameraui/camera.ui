@@ -200,10 +200,10 @@ const selects = computed<({ key: FilterKey } & CuiFilterSelectProps)[]>(() => [
     options: [
       { value: 'account', label: t('audit.filter.account') },
       // reading is not logged
-      ...ACCESS_GROUPS.flatMap(({ scope, areas }) =>
+      ...ACCESS_GROUPS.flatMap(({ name, areas }) =>
         areas
           .filter((area) => ACCESS_AREAS[area].levels.includes('write'))
-          .map((area) => ({ value: area, label: t(`access.area.${area}`), group: t(`access.group.${scope}`) })),
+          .map((area) => ({ value: area, label: t(`access.area.${area}`), group: t(`access.group.${name}`) })),
       ),
     ],
   },

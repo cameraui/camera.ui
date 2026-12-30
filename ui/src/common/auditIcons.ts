@@ -23,6 +23,7 @@ import DeviceRemoveIcon from '~icons/mdi/cellphone-remove';
 import AuditIcon from '~icons/mdi/clipboard-text-clock-outline';
 import StorageIcon from '~icons/mdi/database-outline';
 import DeleteIcon from '~icons/mdi/delete-outline';
+import ConfigIcon from '~icons/mdi/file-cog-outline';
 import LocksIcon from '~icons/mdi/door-closed-lock';
 import DownloadIcon from '~icons/mdi/download';
 import PrivacyIcon from '~icons/mdi/eye-off-outline';
@@ -49,6 +50,7 @@ import CameraSettingsIcon from '~icons/mdi/tune-variant';
 import UsersIcon from '~icons/mdi/users-outline';
 import SourcesIcon from '~icons/mdi/video-input-component';
 import StreamingIcon from '~icons/mdi/video-wireless-outline';
+import WebIcon from '~icons/mdi/webhook';
 import SystemIcon from '~icons/mingcute/settings-2-line';
 import MetricsIcon from '~icons/solar/graph-outline';
 import PluginsIcon from '~icons/tabler/puzzle';
@@ -102,6 +104,7 @@ const AREA_ICONS: Record<AccessArea, Component> = {
   alerts: AlertsIcon,
   automations: AutomationsIcon,
   automations_run: RunIcon,
+  automations_web: WebIcon,
   assistant: AssistantIcon,
   assistant_settings: AssistantIcon,
   system_notifications: SystemNotificationsIcon,
@@ -121,6 +124,10 @@ const AREA_ICONS: Record<AccessArea, Component> = {
   streaming: StreamingIcon,
   backup: BackupIcon,
   system: SystemIcon,
+  plugins_install: PluginsIcon,
+  workers_pair: WorkersIcon,
+  backup_restore: BackupIcon,
+  config: ConfigIcon,
   terminal: TerminalIcon,
 };
 

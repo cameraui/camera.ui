@@ -11,10 +11,15 @@ export type AreaLevel = 'none' | 'read' | 'write';
 const LEVELS: AreaLevel[] = ['none', 'read', 'write'];
 const AREAS = Object.entries(ACCESS_AREAS) as [AccessArea, AccessAreaInfo][];
 
-export const ACCESS_GROUPS = (['camera', 'server'] as const).map((scope) => ({
-  scope,
-  areas: AREAS.filter(([, info]) => info.scope === scope).map(([area]) => area),
-}));
+export const ACCESS_GROUPS = [
+  { name: 'cameras', areas: ['live', 'talk', 'ptz', 'controls', 'locks', 'privacy', 'cast', 'shares'] },
+  { name: 'recordings', areas: ['events', 'recordings', 'export', 'delete', 'analysis', 'faces', 'recording_settings'] },
+  { name: 'setup', areas: ['cameras', 'settings', 'sources', 'sensors', 'rooms', 'training'] },
+  { name: 'automations', areas: ['automations', 'automations_run', 'automations_web', 'alerts', 'assistant', 'assistant_settings'] },
+  { name: 'server', areas: ['users', 'audit', 'system', 'system_notifications', 'updates', 'backup', 'plugins', 'workers', 'metrics', 'logs'] },
+  { name: 'connections', areas: ['remote', 'streaming', 'mqtt', 'instances'] },
+  { name: 'full_control', areas: ['plugins_install', 'workers_pair', 'backup_restore', 'config', 'terminal'] },
+] as const satisfies { name: string; areas: AccessArea[] }[];
 
 export function areaLevel(rights: AccessRights, area: AccessArea): AreaLevel {
   return rights[area] ?? 'none';
@@ -30,7 +35,7 @@ export function withLevel(rights: AccessRights, area: AccessArea, level: AreaLev
   else next[area] = level;
 
   if (level !== 'none') addRequired(next, area);
-  else removeDependent(next, area);
+  removeDependent(next, area);
   return next as AccessRights;
 }
 
@@ -47,6 +52,10 @@ export function roleName({ id, name, builtin }: Pick<RoleView, 'id' | 'name' | '
   return builtin ? i18n.global.t(`access.role.${id as 'user'}`) : name;
 }
 
+export function rightName(right: AccessRight): string {
+  return i18n.global.t(`access.area.${right.split(':')[0] as AccessArea}`);
+}
+
 // nobody gives away more than they have themselves
 export function mayGrant(area: AccessArea, level: AreaLevel): boolean {
   return level === 'none' || can(`${area}:${level}` as AccessRight);
@@ -57,14 +66,20 @@ function addRequired(rights: Partial<Record<AccessArea, AreaLevel>>, area: Acces
   if (!requires) return;
 
   const [needed, level] = requires.split(':') as [AccessArea, AreaLevel];
-  if (LEVELS.indexOf(rights[needed] ?? 'none') < LEVELS.indexOf(level)) rights[needed] = level;
+  if (!reaches(rights[needed], level)) rights[needed] = level;
   addRequired(rights, needed);
 }
 
 function removeDependent(rights: Partial<Record<AccessArea, AreaLevel>>, area: AccessArea): void {
   for (const [other, { requires }] of AREAS) {
-    if (!rights[other] || requires?.split(':')[0] !== area) continue;
+    if (!rights[other] || !requires) continue;
+    const [needed, level] = requires.split(':') as [AccessArea, AreaLevel];
+    if (needed !== area || reaches(rights[area], level)) continue;
     delete rights[other];
     removeDependent(rights, other);
   }
+}
+
+function reaches(level: AreaLevel | undefined, needed: AreaLevel): boolean {
+  return LEVELS.indexOf(level ?? 'none') >= LEVELS.indexOf(needed);
 }
