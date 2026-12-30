@@ -1,4 +1,4 @@
-import { fetchSignal, readBytes } from '../utilities/fetch-bytes.js';
+import { fetchOutside, readBytes } from '../utilities/fetch-bytes.js';
 
 import type { ActionContext } from './types.js';
 
@@ -11,11 +11,11 @@ export async function actionHttp(ctx: ActionContext, data: Record<string, unknow
   const body = ctx.resolve(data.body as string);
   const headers = Object.fromEntries(Object.entries((data.headers as Record<string, string>) ?? {}).map(([key, value]) => [key, ctx.resolve(value)]));
 
-  const response = await fetch(url, {
+  const response = await fetchOutside(url, {
     method,
     headers,
     body: ['POST', 'PUT', 'PATCH'].includes(method) ? body : undefined,
-    signal: fetchSignal(ctx.signal),
+    signal: ctx.signal,
   });
 
   if (!ctx.suppressVariableWrites) {

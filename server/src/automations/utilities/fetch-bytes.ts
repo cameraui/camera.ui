@@ -1,8 +1,17 @@
+import { fetch } from 'undici';
+
+import { outboundAgent } from '../../utils/outbound.js';
+
+import type { Agent, RequestInit, Response } from 'undici';
+
 const FETCH_TIMEOUT_MS = 30_000;
 
-export function fetchSignal(signal?: AbortSignal): AbortSignal {
+let agent: Agent | undefined;
+
+export function fetchOutside(url: string, { signal, ...init }: Omit<RequestInit, 'signal'> & { signal?: AbortSignal }): Promise<Response> {
   const timeout = AbortSignal.timeout(FETCH_TIMEOUT_MS);
-  return signal ? AbortSignal.any([signal, timeout]) : timeout;
+  agent ??= outboundAgent();
+  return fetch(url, { ...init, dispatcher: agent, signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
 }
 
 export async function readBytes(response: Response, maxBytes: number): Promise<Buffer> {
@@ -23,7 +32,7 @@ export async function readBytes(response: Response, maxBytes: number): Promise<B
 }
 
 export async function fetchBytes(url: string, maxBytes: number, signal?: AbortSignal): Promise<Buffer> {
-  const response = await fetch(url, { signal: fetchSignal(signal) });
+  const response = await fetchOutside(url, { signal });
   if (!response.ok) {
     await response.body?.cancel();
     throw new Error(`Failed to fetch ${url}: ${response.status}`);

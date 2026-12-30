@@ -3,8 +3,9 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { ToolListChangedNotificationSchema } from '@modelcontextprotocol/sdk/types.js';
 import { toolDefinition } from '@tanstack/ai';
-import { Agent, fetch as undiciFetch } from 'undici';
+import { fetch } from 'undici';
 
+import { outboundAgent } from '../utils/outbound.js';
 import { withImages } from './tools/shared.js';
 
 import type { Tool } from '@modelcontextprotocol/sdk/types.js';
@@ -112,12 +113,11 @@ export class ExternalMcpSource {
   private async open(): Promise<Client> {
     const url = new URL(this.server.url);
     const info = { name: 'camera.ui', version: '1.0.0' };
-    const dispatcher = this.server.insecure ? new Agent({ connect: { rejectUnauthorized: false } }) : undefined;
+    const dispatcher = outboundAgent({ rejectUnauthorized: !this.server.insecure });
     const doFetch = async (input: string | URL, init?: RequestInit): Promise<Response> => {
       const headers = new Headers(init?.headers);
       if (this.server.plainToken) headers.set('Authorization', `Bearer ${this.server.plainToken}`);
-      const options = { ...init, headers, ...(dispatcher ? { dispatcher } : {}) };
-      return (dispatcher ? undiciFetch(input, options as never) : fetch(input, options)) as Promise<Response>;
+      return fetch(input, { ...init, headers, dispatcher } as never) as unknown as Promise<Response>;
     };
 
     const client = new Client(info);
