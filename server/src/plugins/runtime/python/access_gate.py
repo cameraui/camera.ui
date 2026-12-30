@@ -131,12 +131,14 @@ def _problem_of(need: MethodAccess) -> str | None:
     return None if isinstance(camera_arg, int) and camera_arg >= 0 else "cameraArg is not a position"
 
 
-def _allows(need: MethodAccess, access: CallerAccess, args: list[Any]) -> bool:
+def _allows(need: MethodAccess, access: CallerAccess, args: Any) -> bool:
     if need["right"] in SERVER_RIGHTS:
         return access.can(cast(ServerRight, need["right"]))
     right = cast(CameraRight, need["right"])
     camera_arg = need.get("cameraArg")
     if camera_arg is None:
         return len(access.cameras(right)) > 0
-    camera_id = args[camera_arg] if camera_arg < len(args) else None
+    if not isinstance(args, list) or camera_arg >= len(args):
+        return False
+    camera_id = args[camera_arg]
     return isinstance(camera_id, str) and camera_id != "" and access.can(right, camera_id)
