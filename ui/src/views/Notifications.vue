@@ -13,7 +13,9 @@
         >
           <CuiSelectMark v-if="selectionMode" :selected="selectedIds.has(item.id)" class="self-center" />
 
-          <span class="hidden sm:block w-11 shrink-0 text-xs text-muted tabular-nums" :class="{ 'pt-0.5': !nested }">{{ formatTime(item.createdAt) }}</span>
+          <span class="hidden sm:block min-w-11 shrink-0 whitespace-nowrap text-xs text-muted tabular-nums" :class="{ 'pt-0.5': !nested }">{{
+            formatTime(item.createdAt)
+          }}</span>
 
           <div
             class="relative flex items-center justify-center w-16 aspect-video rounded-lg overflow-hidden shrink-0"
