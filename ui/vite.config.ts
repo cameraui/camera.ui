@@ -313,7 +313,9 @@ export default defineConfig(({ command }) => ({
               clientsClaim: true,
               cleanupOutdatedCaches: true,
               globPatterns: ['**/*.{js,css,html,ico,png,svg,json,vue,jpg,jpeg,mp4,txt,woff2,ttf}'],
-              globIgnores: ['ha/**', 'pwa/apple-splash-*', 'pwa/maskable-icon-*', 'og-share.png', 'robots.txt'],
+              // Large, on-demand OpenCV worker is only needed while viewing a live S4.
+              // Do not precache it for all users (or inflate the Workbox size limit).
+              globIgnores: ['**/s4VisionWorker-*.js', 'ha/**', 'pwa/apple-splash-*', 'pwa/maskable-icon-*', 'og-share.png', 'robots.txt'],
               navigateFallback: null,
               directoryIndex: null,
               runtimeCaching: [
