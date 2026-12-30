@@ -11,7 +11,7 @@ import { extractLocalPackage, extractPackage, getFullManifest, installDependenci
 import { describeHost, describePlatformRequirement, isPlatformCompatible, platformRequirement } from '../../utils/platform.js';
 import { getCatalog } from '../../utils/plugin-registry/index.js';
 import { elidePath, getTerminalCols, InstallLogger } from '../utils/install-logger.js';
-import { emitTo } from '../websocket/audience.js';
+import { emitTo, INSTALL_LOG_RIGHTS } from '../websocket/audience.js';
 import { CamerasService } from './cameras.service.js';
 import { updatesService } from './updates.service.js';
 
@@ -578,7 +578,7 @@ export class PluginsService {
 
   private createLogger(pluginName: string): InstallLogger {
     return new InstallLogger(
-      (message) => emitTo(inject('socketService').io.of('/logs'), ['logs:read', 'plugins:write', 'updates:write'], `stdout/${pluginName}`, message),
+      (message) => emitTo(inject('socketService').io.of('/logs'), INSTALL_LOG_RIGHTS, `stdout/${pluginName}`, message),
       () => getTerminalCols(pluginName),
     );
   }

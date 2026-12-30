@@ -1,4 +1,4 @@
-import { APP_SERVER_NAME, IS_ELECTRON } from '@camera.ui/common/utils';
+import { IS_ELECTRON } from '@camera.ui/common/utils';
 import { Severity } from '@camera.ui/sdk';
 
 import { inject, tryInject } from '../../../container.js';
@@ -7,10 +7,10 @@ import { SystemNotificationTypeId } from '../../../manager/types.js';
 import { ConfigService } from '../../../services/config/index.js';
 import { serverNodeIssue } from '../../../utils/engines.js';
 import { announceUpdateChannel } from '../../../utils/ipc.js';
-import { checkForUpdate } from '../../../utils/npm/index.js';
 import { workerBehind } from '../../../workers/lifecycle/update.js';
 import { PluginInstallService } from '../../services/plugin-install.service.js';
 import { PluginsService } from '../../services/plugins.service.js';
+import { pluginUpdateState, serverUpdateState } from '../../utils/update-state.js';
 import { emitTo, socketAccess } from '../audience.js';
 import { onClientEvent } from '../client-events.js';
 
@@ -255,7 +255,7 @@ export class ServerNamespace {
 
   private async checkServerUpdate(): Promise<void> {
     try {
-      const state = await checkForUpdate(APP_SERVER_NAME, ConfigService.VERSION, 'beta', this.configService.config.betaUpdates ?? false);
+      const state = await serverUpdateState();
       const hasUpdate = state.updateAvailable || state.betaUpdateAvailable;
       this.serverEngineIssue = hasUpdate ? serverNodeIssue() : undefined;
       this.serverUpdate = state;
@@ -271,12 +271,7 @@ export class ServerNamespace {
     for (const plugin of plugins) {
       if (plugin.info.local) continue;
       try {
-        const state = await checkForUpdate(
-          plugin.info.pluginName,
-          plugin.info.installedVersion ?? '0.0.0',
-          'beta',
-          this.configService.config.plugins.betaVersions ?? false,
-        );
+        const state = await pluginUpdateState(plugin.info);
         if (state.updateAvailable || state.betaUpdateAvailable) {
           pluginStates.push({ ...state, pluginName: plugin.info.pluginName, installedVersion: plugin.info.installedVersion });
         }

@@ -1,7 +1,7 @@
 <template>
   <div ref="rootRef" class="flex items-center justify-end gap-1">
     <Button
-      v-if="can('plugins:write') && (pluginUpdate?.updateAvailable || updating)"
+      v-if="updatable || (updating && can('plugins:read'))"
       v-tooltip.top="{
         value: updating
           ? $t(queued ? 'plugins.card.update_queued' : 'plugins.card.update_running')
@@ -35,7 +35,7 @@ const emit = defineEmits<{ startSelection: [] }>();
 
 const { plugin } = toRefs(props);
 
-const { pluginUpdate, queued, updating, isLoading, items, handleInlineUpdate } = usePluginActions(plugin, () => emit('startSelection'));
+const { pluginUpdate, queued, updating, updatable, isLoading, items, handleInlineUpdate } = usePluginActions(plugin, () => emit('startSelection'));
 
 const rootRef = useTemplateRef<HTMLElement>('rootRef');
 const rowRef = computed(() => rootRef.value?.closest('tr') ?? undefined);

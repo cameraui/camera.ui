@@ -75,7 +75,7 @@
           </Button>
 
           <Button
-            v-if="can('plugins:write') && (pluginUpdate?.updateAvailable || updating)"
+            v-if="updatable || (updating && can('plugins:read'))"
             v-tooltip.top="{
               value: updating
                 ? $t(queued ? 'plugins.card.update_queued' : 'plugins.card.update_running')
@@ -163,7 +163,7 @@ const { statusWithPlacement } = usePlacementLabel();
 
 const { plugin } = toRefs(props);
 
-const { pluginsSocket, pluginUpdate, state, queued, updating, isLoading, items, togglePlugin, openDialog, handleInlineUpdate } = usePluginActions(plugin, () =>
+const { pluginsSocket, pluginUpdate, state, queued, updating, updatable, isLoading, items, togglePlugin, openDialog, handleInlineUpdate } = usePluginActions(plugin, () =>
   emit('startSelection'),
 );
 

@@ -12,7 +12,7 @@
       <CuiTopbarBack fallback="/menu" />
     </CuiTopbarSlot>
 
-    <CuiEditGate :editable="edits" />
+    <CuiEditGate :editable="edits || mayUpdate" />
 
     <div class="flex gap-2 mb-4">
       <IconField class="flex-1">
@@ -22,8 +22,9 @@
         <InputText v-model="searchQuery" :placeholder="t('plugins.page.search')" class="w-full" />
       </IconField>
 
-      <template v-if="edits">
+      <template v-if="installs || mayUpdate">
         <Button
+          v-if="installs"
           v-tooltip.left="{ value: t('plugins.install.from_file') }"
           severity="secondary"
           outlined
@@ -37,7 +38,7 @@
         </Button>
 
         <Button
-          v-if="updatablePlugins.length"
+          v-if="mayUpdate && updatablePlugins.length"
           v-tooltip.left="{ value: t('plugins.update.all_hint') }"
           class="cui-button shrink-0 whitespace-nowrap"
           :loading="updateAllRunning"
@@ -64,7 +65,7 @@
         </template>
       </Button>
 
-      <template v-if="edits">
+      <template v-if="can('config:write')">
         <Button
           v-tooltip.left="{ value: t('plugins.page.settings') }"
           severity="secondary"
@@ -104,7 +105,7 @@
       <CuiEmptyState
         v-else-if="!entries.length || !can('plugins:read')"
         :title="$t('plugins.page.empty')"
-        :hint="searchQuery.trim() ? $t('plugins.page.no_matches_hint') : edits ? $t('plugins.page.empty_hint') : undefined"
+        :hint="searchQuery.trim() ? $t('plugins.page.no_matches_hint') : installs ? $t('plugins.page.empty_hint') : undefined"
       >
         <template #icon>
           <i-tabler:puzzle-filled />
@@ -213,10 +214,10 @@
         :label="t('plugins.page.select')"
         :close-label="$t('common.action.cancel_selection')"
         @select-all="!allSelected && toggleSelectAll()"
-        @delete="selectedIds.size && !bulkBusy && !updatesRunActive && bulkUninstallSelected()"
+        @delete="installs && selectedIds.size && !bulkBusy && !updatesRunActive && bulkUninstallSelected()"
       >
         <CuiFloatingButton
-          v-if="selectedIds.size"
+          v-if="installs && selectedIds.size"
           :tooltip-props="{ value: t('plugins.uninstall.selected') }"
           :button-props="{ severity: 'danger', disabled: bulkBusy || updatesRunActive }"
           :icon="TrashIcon"
@@ -240,7 +241,7 @@
           @click="bulkEnableSelected"
         />
         <CuiFloatingButton
-          v-if="selectedWithUpdates.length"
+          v-if="mayUpdate && selectedWithUpdates.length"
           :tooltip-props="{ value: t('plugins.update.selected') }"
           :button-props="{ severity: 'secondary', disabled: bulkBusy || updatesRunActive }"
           :icon="UpdateIcon"
@@ -256,7 +257,7 @@
         />
       </CuiFabMenu>
       <CuiFloatingButton
-        v-if="edits"
+        v-if="installs"
         :tooltip-props="{ value: $t('plugins.page.search_store') }"
         :button-props="{ class: 'text-white' }"
         :icon="PlusIcon"
@@ -332,6 +333,8 @@ const { selectionMode, selectedIds, selectedItems, allSelected, bulkBusy, exitSe
 );
 
 const edits = computed(() => can('plugins:write'));
+const installs = computed(() => can('plugins_install:write'));
+const mayUpdate = computed(() => canOneOf(['updates:write', 'plugins_install:write']));
 
 const updatesRunActive = computed(() => updatesSocket.status.value?.runActive === true);
 

@@ -1,8 +1,9 @@
 import { inject } from '../../container.js';
 import { isOutdatedNvr, NVR_PLUGIN_NAMES } from '../../plugins/nvrNames.js';
 import { checkProtocolCompat } from '../../utils/engines.js';
-import { assertNotDeprecated, checkForUpdate, getFullManifest, invalidatePackage } from '../../utils/npm/index.js';
+import { assertNotDeprecated, getFullManifest, invalidatePackage } from '../../utils/npm/index.js';
 import { getBlock, getBlocklist } from '../../utils/plugin-registry/index.js';
+import { isOffered, pluginUpdateState } from '../utils/update-state.js';
 import { CamerasService } from './cameras.service.js';
 import { PluginsService } from './plugins.service.js';
 import { updatesService } from './updates.service.js';
@@ -74,6 +75,12 @@ export class PluginInstallService {
     return plugin;
   }
 
+  public async isUpdate(pluginname: string, version: string): Promise<boolean> {
+    const plugin = this.service.getPluginByName(pluginname);
+    if (!plugin || plugin.info.local || plugin.info.private) return false;
+    return isOffered(await pluginUpdateState(plugin.info), version);
+  }
+
   public async installInBackground(pluginNames: string[]): Promise<void> {
     const missing = pluginNames.filter((name) => !this.service.getPluginByName(name));
 
@@ -98,7 +105,7 @@ export class PluginInstallService {
     if (Date.now() - triedNvrAt < NVR_RETRY_MS) return;
 
     try {
-      const { latestVersion } = await checkForUpdate(plugin.pluginName, installed!, 'beta', this.configService.config.plugins.betaVersions ?? false);
+      const { latestVersion } = await pluginUpdateState(plugin.info);
       if (!latestVersion || isOutdatedNvr(latestVersion)) return;
 
       triedNvrAt = Date.now();

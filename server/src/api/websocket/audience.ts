@@ -6,6 +6,7 @@ import type { Access } from '../../access/access.js';
 import type { AuditRecord } from '../../audit/types.js';
 import type { SocketNsp } from './types.js';
 
+export const INSTALL_LOG_RIGHTS: AccessRight[] = ['logs:read', 'plugins:write', 'plugins_install:write', 'updates:write'];
 export const LIMITED_ROOM = 'limited';
 
 export const CORE_STATUS_RIGHTS: AccessRight[] = ['system:read', 'metrics:read'];
@@ -13,7 +14,7 @@ export const PLUGIN_STATUS_RIGHTS: AccessRight[] = ['plugins:read', 'workers:rea
 
 // one of them opens the namespace, without an entry every account may connect
 const NAMESPACE_RIGHTS: Partial<Record<SocketNsp, AccessRight[]>> = {
-  '/logs': ['logs:read', 'settings:read', 'plugins:write', 'updates:write'],
+  '/logs': [...INSTALL_LOG_RIGHTS, 'settings:read'],
   '/status': [...CORE_STATUS_RIGHTS, ...PLUGIN_STATUS_RIGHTS, 'settings:read'],
   '/metrics': ['metrics:read'],
   '/plugins': ['plugins:read'],

@@ -79,13 +79,16 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
       pluginsSocket.status.value === PLUGIN_STATUS.SERVER_UPDATE_REQUIRED,
   );
 
+  const updatable = computed(() => canOneOf(['updates:write', 'plugins_install:write']) && !!pluginUpdate.value?.updateAvailable);
+
   const items = computed<MenuItem[]>(() => {
     const manages = can('plugins:write');
+    const installs = can('plugins_install:write');
     const menuItems: MenuItem[] = [
       {
         label: t('common.action.update'),
         icon: UpdateIcon,
-        hide: !manages || !pluginUpdate.value?.updateAvailable,
+        hide: !updatable.value,
         buttonProps: {
           disabled: isLoading.value,
           severity: 'primary',
@@ -114,7 +117,7 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
       {
         label: t('plugins.card.select_version'),
         icon: VersionsIcon,
-        hide: !manages || plugin.value.private,
+        hide: !installs || plugin.value.private,
         buttonProps: {
           disabled: isLoading.value,
         },
@@ -157,7 +160,7 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
       {
         label: t('common.action.uninstall'),
         icon: TrashIcon,
-        hide: !manages,
+        hide: !installs,
         iconProps: {
           class: 'text-red-500',
         },
@@ -328,6 +331,7 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
     state,
     queued,
     updating,
+    updatable,
     isLoading,
     isPluginStopped,
     items,

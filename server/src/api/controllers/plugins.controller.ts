@@ -16,7 +16,7 @@ import { attachmentHeader } from '../../utils/attachment.js';
 import { cameraPlugins } from '../../utils/camera-plugins.js';
 import { checkEngineCompatibility, checkProtocolCompat } from '../../utils/engines.js';
 import { squarePng } from '../../utils/image.js';
-import { checkForUpdate, getFullManifest, getPackument, getVersionsAndDistTags, invalidatePackage, readPackageFile, searchPackages } from '../../utils/npm/index.js';
+import { getFullManifest, getPackument, getVersionsAndDistTags, invalidatePackage, readPackageFile, searchPackages } from '../../utils/npm/index.js';
 import { liveDistTags, readTarballPackageJson } from '../../utils/npm/registry.js';
 import { objectPluginForThisHost } from '../../utils/object-plugin.js';
 import { hostPlatform, isPlatformCompatible, platformRequirement } from '../../utils/platform.js';
@@ -27,6 +27,7 @@ import { assertProtocolCompat, PluginInstallService } from '../services/plugin-i
 import { PluginsService } from '../services/plugins.service.js';
 import { collectBulk, collectBulkParallel } from '../utils/bulk.js';
 import { resolvePluginName } from '../utils/plugin.js';
+import { pluginUpdateState } from '../utils/update-state.js';
 import { emitLogCleared } from '../websocket/nsp/logs.js';
 
 import type { JsonSchema } from '@camera.ui/sdk';
@@ -228,9 +229,9 @@ export class PluginsController {
         });
       }
 
-      const pluginUpdateState = await this.getPluginFromNpm(plugin.info);
+      const updateState = await this.getPluginFromNpm(plugin.info);
 
-      return reply.code(200).send(pluginUpdateState);
+      return reply.code(200).send(updateState);
     } catch (error: any) {
       return reply.code(500).send({
         statusCode: 500,
@@ -847,7 +848,9 @@ export class PluginsController {
 
   public async installOrUpdate(req: FastifyRequest<AuthLoginRequest & PluginsInsertRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      const plugin = await this.installer.installOne(req.body.pluginname, req.body.pluginversion);
+      const { pluginname, pluginversion } = req.body;
+      await this.assertInstalls(req, pluginname, pluginversion);
+      const plugin = await this.installer.installOne(pluginname, pluginversion);
 
       const serverNsp = this.socketService.namespaces.get('/server');
       await (serverNsp as ServerNamespace).checkPlugins();
@@ -891,6 +894,7 @@ export class PluginsController {
     try {
       const versions = new Map(req.body.plugins.map((entry) => [entry.pluginname, entry.pluginversion]));
       const result = await collectBulkParallel([...versions.keys()], async (pluginname) => {
+        await this.assertInstalls(req, pluginname, versions.get(pluginname)!);
         await this.installer.installOne(pluginname, versions.get(pluginname)!);
       });
 
@@ -1171,6 +1175,12 @@ export class PluginsController {
     }
   }
 
+  private async assertInstalls({ locals }: FastifyRequest<AuthLoginRequest>, pluginname: string, version: string): Promise<void> {
+    if (locals.access.can('plugins_install:write') || (await this.installer.isUpdate(pluginname, version))) return;
+    locals.right = 'plugins_install:write';
+    throw Object.assign(new Error('Forbidden: only the newest version of an installed plugin'), { statusCode: 403 });
+  }
+
   private async getPluginFromNpm(plugin: CameraUiPlugin): Promise<INpmPluginState> {
     const pluginState: INpmPluginState = {
       updateAvailable: false,
@@ -1182,7 +1192,7 @@ export class PluginsController {
     }
 
     try {
-      return await checkForUpdate(plugin.pluginName, plugin.installedVersion ?? '0.0.0', 'beta', this.configService.config.plugins.betaVersions ?? false);
+      return await pluginUpdateState(plugin);
     } catch {
       return pluginState;
     }

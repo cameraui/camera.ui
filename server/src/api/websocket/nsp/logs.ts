@@ -6,11 +6,10 @@ import { inject, tryInject } from '../../../container.js';
 import { readLogAround, readLogChunk, readLogTail, stampTime } from '../../../services/logger/logReader.js';
 import { paint } from '../../../utils/colors.js';
 import { setTerminalCols } from '../../utils/install-logger.js';
-import { emitShown, hasOneOf, socketAccess } from '../audience.js';
+import { emitShown, hasOneOf, INSTALL_LOG_RIGHTS, socketAccess } from '../audience.js';
 import { onClientEvent } from '../client-events.js';
 
 import type { LogEntry } from '@camera.ui/common/logger';
-import type { AccessRight } from '@camera.ui/sdk';
 import type { Namespace, Server, Socket } from 'socket.io';
 import type { Access } from '../../../access/access.js';
 import type { CameraUiAPI } from '../../../api.js';
@@ -23,7 +22,6 @@ import type { SocketNsp } from '../types.js';
 
 const MAIN_TARGET = 'main';
 const REPLAY_BYTES = 50_000;
-const INSTALL_LOG_RIGHTS: AccessRight[] = ['logs:read', 'plugins:write', 'updates:write'];
 
 interface LogQuery {
   source?: string;
