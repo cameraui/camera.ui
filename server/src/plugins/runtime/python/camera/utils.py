@@ -1,15 +1,18 @@
 from __future__ import annotations
 
-from urllib.parse import urlparse
+import re
+from urllib.parse import quote, urlsplit
 
 from _camera_ui_tools.camera_ui_sdk import RTSPUrlOptions, SnapshotUrlOptions
+
+URL_DELIMITERS = re.compile(r"[\x00-\x1f\x7f-\x9f #?%\\]|/(?=\.)")
 
 
 def build_target_url(rtsp_url: str, options: RTSPUrlOptions | None = None) -> str:
     if options is None:
         options = {}
 
-    parsed = urlparse(rtsp_url)
+    parsed = urlsplit(rtsp_url)
     base_url = f"{parsed.scheme}://{parsed.netloc}{parsed.path}"
 
     video = options.get("video", True)
@@ -55,7 +58,7 @@ def build_snapshot_url(
     if options is None:
         options = {}
 
-    parsed = urlparse(snapshot_url)
+    parsed = urlsplit(snapshot_url)
     base_url = f"{parsed.scheme}://{parsed.netloc}{parsed.path}"
 
     width = options.get("width")
@@ -68,7 +71,7 @@ def build_snapshot_url(
     params: list[str] = []
 
     source = create_source_name(camera_name, source_name)
-    params.append(f"src={source}")
+    params.append(f"src={quote(source, safe='')}")
 
     if width and width > 0:
         params.append(f"w={width}")
@@ -94,4 +97,8 @@ def build_snapshot_url(
 
 
 def create_source_name(camera_name: str, source_name: str) -> str:
-    return f"cui_{camera_name.replace(' ', '_').lower()}_{source_name.replace(' ', '_').lower()}"
+    return f"cui_{_stream_name(camera_name)}_{_stream_name(source_name)}"
+
+
+def _stream_name(name: str) -> str:
+    return URL_DELIMITERS.sub("_", name).lower()

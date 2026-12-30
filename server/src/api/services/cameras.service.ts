@@ -16,7 +16,7 @@ import {
   SENSOR_TYPE_CONFIG,
   VIRTUAL_SENSOR_OWNER_ID,
 } from '../../sensors/types.js';
-import { createSourceName, generatedSourceUrls, go2rtcStreamUrls, normalizeCameraName, onvifExportPort } from '../../utils/camera.js';
+import { createSourceName, generatedSourceUrls, go2rtcStreamUrls, normalizeCameraName, onvifExportPort, streamNames } from '../../utils/camera.js';
 import { FloorPlanService } from './floorplan.service.js';
 import { PluginsService } from './plugins.service.js';
 import { RoomsService } from './rooms.service.js';
@@ -105,6 +105,7 @@ export class CamerasService {
     if (this.findById(cameraData._id)) {
       throw new Error('Camera already exists');
     }
+    this.assertStreamsFree(cameraData);
     await checkOnvifExportPort(cameraData, false);
 
     const plugin = this.pluginsService.getPluginById(cameraData.pluginInfo?.id ?? '');
@@ -371,6 +372,7 @@ export class CamerasService {
 
     const patched = structuredClone(existing);
     applyPatch(patched);
+    this.assertStreamsFree(patched, existing);
     await checkOnvifExportPort(patched, onvifExportPort(patched) === onvifExportPort(existing));
 
     if (!isEqual(cameraOld, patched, true)) {
@@ -898,6 +900,18 @@ export class CamerasService {
     }
   }
 
+  private assertStreamsFree(camera: DBCamera, before?: DBCamera): void {
+    const known = new Set(before && streamNames(before));
+    const added = new Set(streamNames(camera).filter((name) => !known.has(name)));
+    if (!added.size) return;
+
+    for (const { value: other } of this.dbs.camerasDB.getRange()) {
+      if (other._id !== camera._id && streamNames(other).some((name) => added.has(name))) {
+        throw new Error('This name belongs to a stream of another camera, choose a different name for the camera or the source');
+      }
+    }
+  }
+
   private async addCameraSourcesToConfig(cameraId: string, cameraname: string, sources: CameraInputSettings[]): Promise<void> {
     for (const source of sources) {
       source.urls = generatedSourceUrls(cameraId, this.configService.config.port, source);
@@ -981,7 +995,7 @@ export class CamerasService {
   }
 
   private generateWsUrls(camera: DBCamera, source: CameraInputSettings): Go2RtcWSSource {
-    const sourceName = createSourceName(camera.name, source.name);
+    const sourceName = encodeURIComponent(createSourceName(camera.name, source.name));
     const go2rtcAddress = this.configService.go2rtcAddress('ws');
     const baseWebRtcUrl = `${go2rtcAddress}/api/ws?src=${sourceName}`;
 
@@ -996,7 +1010,7 @@ export class CamerasService {
     const go2rtcAddress = this.configService.go2rtcAddress('rtsp');
     const onvifAddress = this.configService.go2rtcAddress('onvif');
     const baseRtspUrl = `${go2rtcAddress}/${sourceName}`;
-    const baseOnvifUrl = onvifAddress && `${onvifAddress}?subtype=${sourceName}`;
+    const baseOnvifUrl = onvifAddress && `${onvifAddress}?subtype=${encodeURIComponent(sourceName)}`;
 
     return {
       base: `${baseRtspUrl}?video&audio&timeout=15`,
@@ -1012,7 +1026,7 @@ export class CamerasService {
   }
 
   private generateSnapshotUrls(camera: DBCamera, source: CameraInputSettings): Go2RtcSnapshotSource {
-    const sourceName = createSourceName(camera.name, source.name);
+    const sourceName = encodeURIComponent(createSourceName(camera.name, source.name));
     const go2rtcAddress = this.configService.go2rtcAddress('api');
     const baseMjpegStreamUrl = `${go2rtcAddress}/api/stream.mjpeg?src=${sourceName}`;
     const baseFrameMp4StreamUrl = `${go2rtcAddress}/api/frame.mp4?src=${sourceName}`;

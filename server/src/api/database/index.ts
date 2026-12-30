@@ -11,7 +11,7 @@ import { DEFAULT_MASTER_PASSWORD, DEFAULT_MASTER_USERNAME, INGRESS_USERNAME, MIN
 import { isMovedAway, readMoveRecord } from '../../services/config/move.js';
 import { isHostAddress } from '../../services/config/platform-values.js';
 import { dropsIngressAccount, isIngressAccount } from '../../services/config/restore.js';
-import { createSourceName, generatedSourceUrls, go2rtcStreamUrls, onvifVideoSources, rtmpStreams, stripStreamToken } from '../../utils/camera.js';
+import { createSourceName, generatedSourceUrls, go2rtcStreamUrls, onvifVideoSources, rtmpStreams, streamNames, stripStreamToken } from '../../utils/camera.js';
 import { createAutomationSchema } from '../schemas/automations.schema.js';
 import { createCameraBaseSchema } from '../schemas/cameras.schema.js';
 import { notificationSettingsSchema } from '../schemas/notifications.schema.js';
@@ -325,13 +325,19 @@ export class Database {
     const streams = this.configService.go2rtcConfig.streams ?? {};
 
     await this.camerasDB.transaction(() => {
+      const owners = new Map<string, number>();
+      for (const { value: camera } of this.camerasDB.getRange()) {
+        for (const name of streamNames(camera)) owners.set(name, (owners.get(name) ?? 0) + 1);
+      }
+
       for (const { key, value: camera } of this.camerasDB.getRange()) {
         let mutated = false;
 
         for (const source of camera.sources) {
           const sourceName = createSourceName(camera.name, source.name);
           const raw = streams[sourceName];
-          if (raw === undefined) continue;
+          // a name two cameras share holds the sources of only one of them
+          if (raw === undefined || owners.get(sourceName) !== 1) continue;
 
           const urls = Array.isArray(raw) ? raw : [raw];
           source.urls = urls.filter((url) => !url.includes('#cameraui')).map(stripStreamToken);

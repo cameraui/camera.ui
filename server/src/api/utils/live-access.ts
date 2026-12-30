@@ -1,5 +1,5 @@
 import { inject } from '../../container.js';
-import { createSourceName } from '../../utils/camera.js';
+import { streamNames } from '../../utils/camera.js';
 
 import type { Access } from '../../access/access.js';
 import type { DBCamera } from '../database/types.js';
@@ -15,19 +15,20 @@ export function liveRefusal(camera: DBCamera, viewer: boolean): Refusal | undefi
 }
 
 export function streamCamera(src: string): DBCamera | undefined {
-  for (const { value: camera } of inject('dbs').camerasDB.getRange()) {
-    if (camera.sources.some((source) => createSourceName(camera.name, source.name) === src)) {
-      return camera;
-    }
-  }
-  return undefined;
+  return streamCameras(src)[0];
 }
 
 export function streamDenial(src: string, viewer: boolean, access: Access, scope?: string): string | undefined {
-  const camera = streamCamera(src);
-  if (camera && !access.can('live:read', camera._id)) return access.sees(camera._id) ? 'forbidden: no live view' : NO_CAMERA;
-  const refusal = camera && liveRefusal(camera, viewer);
-  if (refusal) return refusal[1];
+  const cameras = streamCameras(src);
+  for (const camera of cameras) {
+    if (!access.can('live:read', camera._id)) return access.sees(camera._id) ? 'forbidden: no live view' : NO_CAMERA;
+    const refusal = liveRefusal(camera, viewer);
+    if (refusal) return refusal[1];
+  }
   if (scope !== undefined) return src && src === scope ? undefined : 'forbidden: src out of scope';
-  return viewer && !camera ? NO_CAMERA : undefined;
+  return viewer && !cameras.length ? NO_CAMERA : undefined;
+}
+
+function streamCameras(src: string): DBCamera[] {
+  return [...inject('dbs').camerasDB.getRange()].map(({ value }) => value).filter((camera) => streamNames(camera).includes(src));
 }

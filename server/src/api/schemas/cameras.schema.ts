@@ -3,7 +3,8 @@ import { BASE_AUDIO_LABELS } from '@camera.ui/sdk';
 import * as zod from 'zod';
 
 import { normalizeZones } from '../../camera/zones.js';
-import { partialWithoutDefaults } from './common.schema.js';
+import { normalizeCameraName } from '../../utils/camera.js';
+import { cameraNameSchema, partialWithoutDefaults, shortName } from './common.schema.js';
 import { validationError, validationText } from './validation.js';
 
 import type { CameraActivityMode, CameraAspectRatio, CameraPower, DetectionLabel, RecordingMode, VideoStreamingMode, ZoneLabel } from '@camera.ui/sdk';
@@ -305,7 +306,7 @@ export function refineSources(sources: { name: string; role?: string | null; use
 
   const seen = new Set<string>();
   sources.forEach((source, index) => {
-    const key = source.name.replace(/ /g, '_').toLowerCase();
+    const key = normalizeCameraName(source.name);
     if (seen.has(key)) {
       ctx.addIssue({ code: 'custom', message: validationText('source_name_taken'), path: [index, 'name'] });
     }
@@ -323,7 +324,7 @@ export const inputSchema = zod
       .string()
       .trim()
       .min(1)
-      .transform((val) => val.replace(/ /g, '_').toLowerCase()),
+      .transform((val) => shortName(200)(val).replace(/ /g, '_').toLowerCase()),
     role: inputRoleSchema,
     useForSnapshot: zod.boolean().default(false),
     hotMode: zod.boolean().default(true),
@@ -370,7 +371,7 @@ export const patchInputSchema = zod
       .string()
       .trim()
       .min(1)
-      .transform((val) => val.replace(/ /g, '_').toLowerCase()),
+      .transform((val) => shortName(200)(val).replace(/ /g, '_').toLowerCase()),
     role: inputRoleSchema,
     useForSnapshot: zod.boolean().default(false),
     hotMode: zod.boolean().default(true),
@@ -595,7 +596,7 @@ export const createCameraBaseSchema = zod
     pluginInfo: cameraPluginInfo.optional(),
     disabled: zod.boolean().default(false),
     privacy: privacySchema.default(DEFAULT_PRIVACY),
-    name: zod.string().trim().min(1),
+    name: cameraNameSchema,
     room: zod.string().trim().min(1).default('Default'),
     roomId: zod.string().trim().min(1).nullable().default(null),
     type: cameraTypeSchema.default('camera'),
@@ -726,7 +727,7 @@ export const patchCameraSchema = zod
     disabled: zod.boolean().optional(),
     privacy: privacySchema.partial().optional(),
     type: cameraTypeSchema.optional(),
-    name: zod.string().trim().min(1).optional(),
+    name: cameraNameSchema.optional(),
     room: zod.string().trim().min(1).optional(),
     roomId: zod.string().trim().min(1).nullable().optional(),
     isCloud: zod.boolean().optional(),

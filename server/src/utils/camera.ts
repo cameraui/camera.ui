@@ -15,6 +15,7 @@ const CUI_STREAM_URL_REGEX = /^cui:\/\/127\.0\.0\.1:\d+\/api\/cameras\/streams\/
 const CUI_TALK_URL_REGEX = /^cui:\/\/(?:talk|127\.0\.0\.1:\d+\/api\/cameras\/streams\/[^/?#]+\/[^/?#]+\/talk)(?:[?#]|$)/;
 const TALK_ONLY_FLAGS = [NO_VIDEO_FLAG, NO_AUDIO_FLAG];
 const STREAM_TOKEN_QUERY_REGEX = /\?token=[^#]*/;
+const URL_DELIMITERS = /[\p{Cc} #?%\\]|\/(?=\.)/gu;
 const ONVIF_PROFILE_ROLES = ['high-resolution', 'mid-resolution', 'low-resolution'];
 
 export interface SourceUrlFlags {
@@ -172,7 +173,7 @@ export function buildSnapshotUrl(cameraName: string, sourceName: string, snapsho
   const params: string[] = [];
 
   const source = createSourceName(cameraName, sourceName);
-  params.push(`src=${source}`);
+  params.push(`src=${encodeURIComponent(source)}`);
 
   if (width && width > 0) {
     params.push(`w=${width}`);
@@ -204,11 +205,15 @@ export function buildSnapshotUrl(cameraName: string, sourceName: string, snapsho
 }
 
 export function normalizeCameraName(name: string): string {
-  return name.replace(/[ #]/g, '_').toLowerCase();
+  return name.replace(URL_DELIMITERS, '_').toLowerCase();
 }
 
 export function createSourceName(cameraName: string, sourceName: string): string {
   return `cui_${normalizeCameraName(cameraName)}_${normalizeCameraName(sourceName)}`;
+}
+
+export function streamNames(camera: Pick<DBCamera, 'name' | 'sources'>): string[] {
+  return camera.sources.map((source) => createSourceName(camera.name, source.name));
 }
 
 export function onvifVideoSources(cameras: DBCamera[]): OnvifVideoSource[] {
