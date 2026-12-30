@@ -21,6 +21,8 @@ import type {
   SchemaCondition,
 } from '@camera.ui/sdk';
 
+const PROTOTYPE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 export function isStringType(schema: JsonSchemaWithoutKey): schema is JsonSchemaString {
   return schema.type === 'string' && !('enum' in schema);
 }
@@ -177,11 +179,16 @@ function splitKey(key: string): string[] {
   }, []);
 }
 
+function reachesPrototype(key: string): boolean {
+  return splitKey(key).some((part) => PROTOTYPE_KEYS.has(part));
+}
+
 function isIndexKey(key: string): boolean {
   return !isNaN(Number(key));
 }
 
 export function getValueByKey(config: Record<string, any> = {}, key: string): any {
+  if (reachesPrototype(key)) return undefined;
   if (!key.includes('.') && !key.includes('[')) {
     return config[key];
   }
@@ -198,6 +205,7 @@ export function getValueByKey(config: Record<string, any> = {}, key: string): an
 }
 
 export function setValueByKey(config: Record<string, any>, key: string, value: any): void {
+  if (reachesPrototype(key)) throw new Error(`"${key}" is not a valid key`);
   if (!key.includes('.') && !key.includes('[')) {
     config[key] = value;
     return;
@@ -220,6 +228,7 @@ export function setValueByKey(config: Record<string, any>, key: string, value: a
 }
 
 export function deleteValueByKey(config: Record<string, any>, key: string): void {
+  if (reachesPrototype(key)) return;
   if (!key.includes('.') && !key.includes('[')) {
     delete config[key];
     return;

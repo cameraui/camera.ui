@@ -30,15 +30,19 @@ const OPEN_CALLS: ReadonlySet<string> = new Set([
 
 const WILDCARD = /[*>]/;
 const PLUGIN_CALL = /^rpc\.plugin\.([^.]+)\.child\.rpc\.(.+)$/;
+const STORAGE_CALL = '(?:__methods|getConfig|getSchema|getValue|hasSchema|hasValue|setConfig|setValue|submitValue)';
 
 const CALLS: Rule[] = [
   [/^rpc\.camera\.([^.]+)\.controller\.rpc\.(?:snapshot|snapshotWithMeta)$/, (access, cameraId) => access.can('live:read', cameraId)],
   [/^rpc\.camera\.([^.]+)\.controller\.rpc\.onActivity$/, (access, cameraId) => readsDetections(access, cameraId)],
   [/^rpc\.camera\.([^.]+)\.controller\.rpc\.(?:__methods|probeStream|refreshStates)$/, (access, cameraId) => access.sees(cameraId)],
   [PLUGIN_CALL, callsPlugin],
-  [/^rpc\.plugin\.([^.]+)\.storage\.rpc\.[^.]+$/, (access, pluginId) => access.can(pluginSettingsRight(installedPlugin(pluginId)?.pluginName, 'write'))],
-  [/^rpc\.plugin\.[^.]+\.camera\.([^.]+)\.cameraStorage\.rpc\.[^.]+$/, (access, cameraId) => access.can('settings:write', cameraId)],
-  [/^rpc\.plugin\.[^.]+\.sensor\.([^.]+)\.storage\.rpc\.[^.]+$/, onSensor(configuresSensor)],
+  [
+    new RegExp(`^rpc\\.plugin\\.([^.]+)\\.storage\\.rpc\\.${STORAGE_CALL}$`),
+    (access, pluginId) => access.can(pluginSettingsRight(installedPlugin(pluginId)?.pluginName, 'write')),
+  ],
+  [new RegExp(`^rpc\\.plugin\\.[^.]+\\.camera\\.([^.]+)\\.cameraStorage\\.rpc\\.${STORAGE_CALL}$`), (access, cameraId) => access.can('settings:write', cameraId)],
+  [new RegExp(`^rpc\\.plugin\\.[^.]+\\.sensor\\.([^.]+)\\.storage\\.rpc\\.${STORAGE_CALL}$`), onSensor(configuresSensor)],
   [/^rpc\.plugin\.[^.]+\.sensor\.([^.]+)\.rpc\.(?:__methods|updateValue)$/, onSensor(switchesSensor)],
   [/^rpc\.terminalManager\.rpc\.[^.]+$/, (access) => access.can('terminal:write')],
 ];
