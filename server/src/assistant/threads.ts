@@ -147,6 +147,7 @@ export class AssistantThreadStore {
       const imageCount = this.pruneImages(key, (meta?.imageCount ?? 0) + added);
       count = stored.length;
       this.dbs.assistantThreadsDB.put(key, {
+        ...meta,
         _id: threadId,
         userId,
         title: meta?.title.trim() ? meta.title : title.slice(0, TITLE_MAX),
@@ -154,7 +155,6 @@ export class AssistantThreadStore {
         updatedAt: now,
         messageCount: count,
         imageCount,
-        ...(meta?.modelId ? { modelId: meta.modelId } : {}),
       });
       this.dbs.assistantThreadMessagesDB.put(key, stored);
       if (!meta) this.pruneThreads(userId);
