@@ -586,6 +586,7 @@
     "useStorage": true,
     "useStorageAsync": true,
     "useStreamStatus": true,
+    "useStuckDay": true,
     "useStyleTag": true,
     "useSubmitResponse": true,
     "useSupported": true,

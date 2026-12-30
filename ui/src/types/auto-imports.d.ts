@@ -478,6 +478,7 @@ declare global {
   const useStorage: typeof import('@vueuse/core').useStorage
   const useStorageAsync: typeof import('@vueuse/core').useStorageAsync
   const useStreamStatus: typeof import('../composables/sockets/useStreamStatus').useStreamStatus
+  const useStuckDay: typeof import('../composables/useStuckDay').useStuckDay
   const useStyleTag: typeof import('@vueuse/core').useStyleTag
   const useSubmitResponse: typeof import('../composables/useSubmitResponse').useSubmitResponse
   const useSupported: typeof import('@vueuse/core').useSupported
@@ -1210,6 +1211,7 @@ declare module 'vue' {
     readonly useStorage: UnwrapRef<typeof import('@vueuse/core')['useStorage']>
     readonly useStorageAsync: UnwrapRef<typeof import('@vueuse/core')['useStorageAsync']>
     readonly useStreamStatus: UnwrapRef<typeof import('../composables/sockets/useStreamStatus')['useStreamStatus']>
+    readonly useStuckDay: UnwrapRef<typeof import('../composables/useStuckDay')['useStuckDay']>
     readonly useStyleTag: UnwrapRef<typeof import('@vueuse/core')['useStyleTag']>
     readonly useSubmitResponse: UnwrapRef<typeof import('../composables/useSubmitResponse')['useSubmitResponse']>
     readonly useSupported: UnwrapRef<typeof import('@vueuse/core')['useSupported']>

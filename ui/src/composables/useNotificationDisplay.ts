@@ -12,7 +12,7 @@ import PluginIcon from '~icons/mdi/puzzle-outline';
 import SystemIcon from '~icons/mdi/server-outline';
 import AssistantIcon from '~icons/tabler/sparkles';
 
-import { formatMoment, formatTime } from '@/common/format.js';
+import { formatTime } from '@/common/format.js';
 import { sensorStateIcon } from '@/common/sensorDisplay.js';
 import { notificationImageUrl } from '@/common/utils.js';
 
@@ -20,8 +20,6 @@ import type { StoredNotification } from '@shared/types';
 import type { Component } from 'vue';
 import type { EntryMenuPreview } from '@/components/CuiEntryMenu/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
-
-const DAY = 24 * 60 * 60_000;
 
 export function useNotificationDisplay() {
   const { t } = useI18n();
@@ -136,13 +134,6 @@ export function useNotificationDisplay() {
     return 'bg-primary-500/10 text-primary-500';
   }
 
-  function dayLabel(timestamp: number): string {
-    const day = new Date(timestamp).toDateString();
-    if (day === new Date().toDateString()) return t('common.time.today');
-    if (day === new Date(Date.now() - DAY).toDateString()) return t('common.time.yesterday');
-    return formatMoment(timestamp, { weekday: 'long', day: 'numeric', month: 'long' });
-  }
-
   function entryItems(item: StoredNotification, actions: { toggleSeen: (item: StoredNotification) => void; remove: (item: StoredNotification) => void }): MenuItem[] {
     return [
       {
@@ -187,6 +178,5 @@ export function useNotificationDisplay() {
     severityIcon,
     severityTextClass,
     tileClass,
-    dayLabel,
   };
 }

@@ -272,7 +272,7 @@ import TrashIcon from '~icons/mdi/delete-outline';
 import PluginIcon from '~icons/mdi/puzzle-outline';
 
 import { isSelectClick } from '@/common/entryMenu.js';
-import { formatTime } from '@/common/format.js';
+import { formatDayName, formatTime } from '@/common/format.js';
 import CuiMenu from '@/components/CuiMenu/CuiMenu.vue';
 
 import type { EntryMenuPreview } from '@/components/CuiEntryMenu/types.js';
@@ -312,7 +312,6 @@ const {
   severityIcon,
   severityTextClass,
   tileClass,
-  dayLabel,
 } = useNotificationDisplay();
 const { mutedUntil, muteLabel, muteFor, unmute } = useNotificationMute();
 const activeFilter = useLocalStorage<NotificationFilter>('cui-notifications-filter', 'all');
@@ -326,7 +325,6 @@ const appliedQuery = ref('');
 const activeSource = ref('');
 const sheetOpen = ref(false);
 const expandedIds = ref(new Set<string>());
-const stuckDay = ref<string>();
 const filterMenuRef = useTemplateRef<InstanceType<typeof CuiMenu>>('filterMenuRef');
 const sourceMenuRef = useTemplateRef<InstanceType<typeof CuiMenu>>('sourceMenuRef');
 const muteMenuRef = useTemplateRef<InstanceType<typeof CuiMenu>>('muteMenuRef');
@@ -401,20 +399,19 @@ const groups = computed<NotificationGroup[]>(() => {
     if (!byDay.has(key)) byDay.set(key, []);
     byDay.get(key)!.push(item);
   }
-  return Array.from(byDay, ([key, dayItems]) => ({ key, label: dayLabel(dayItems[0].createdAt), rows: toRows(dayItems) }));
+  return Array.from(byDay, ([key, dayItems]) => ({ key, label: formatDayName(dayItems[0].createdAt), rows: toRows(dayItems) }));
 });
 
 const { selectionMode, selectedIds, allSelected, exitSelectionMode, toggleSelectAll, toggleSelection } = useCardSelection(items, (item) => item.id);
 
 const wholeListSelected = computed(() => allSelected.value && activeFilter.value === 'all' && !searchQuery.value && !activeSource.value);
 
+const stuckDay = useStuckDay(listRef, groups);
 const { y: scrollY } = useScroll(listRef, { throttle: 100 });
 
 registerScrollToTop(() => listRef.value?.scrollTo({ top: 0, behavior: 'smooth' }));
 
 const { reset: checkLoadMore } = useInfiniteScroll(listRef, center.loadMore, { distance: 400, canLoadMore: () => hasMore.value });
-
-useEventListener(listRef, 'scroll', updateStuckDay, { passive: true });
 
 let place = useReturnPlace(topRow);
 const returned = !!place;
@@ -472,19 +469,6 @@ function sameSeries(newer: StoredNotification, older: StoredNotification): boole
   const cameraId = notificationCameraId(newer);
   if (cameraId) return cameraId === notificationCameraId(older);
   return notificationBucket(newer) === notificationBucket(older) && newer.title === older.title;
-}
-
-function updateStuckDay() {
-  const list = listRef.value;
-  if (!list) return;
-
-  const top = list.getBoundingClientRect().top;
-  let day: string | undefined;
-  for (const section of Array.from(list.querySelectorAll<HTMLElement>('[data-day]'))) {
-    if (section.getBoundingClientRect().top > top) break;
-    day = section.firstElementChild!.getBoundingClientRect().bottom <= top ? section.dataset.day : undefined;
-  }
-  stuckDay.value = day;
 }
 
 function hasUnread(item: StoredNotification, series?: StoredNotification[]): boolean {
@@ -618,8 +602,6 @@ watchDebounced(
   },
   { debounce: 300 },
 );
-
-watch(groups, updateStuckDay, { flush: 'post' });
 
 watch(() => route.query.id, openFromQuery);
 

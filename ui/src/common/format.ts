@@ -81,6 +81,12 @@ export function formatDayTime(moment: number): string {
   return formatMoment(moment, { weekday: isToday(moment) ? undefined : 'short', hour: '2-digit', minute: '2-digit' });
 }
 
+export function formatDayName(moment: number): string {
+  if (isToday(moment)) return i18n.global.t('common.time.today');
+  if (isToday(moment + DAY)) return i18n.global.t('common.time.yesterday');
+  return formatMoment(moment, { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
 export function formatRelativeTime(moment: Moment, now = Date.now(), style: Intl.RelativeTimeFormatStyle = 'long'): string {
   const elapsed = new Date(moment).getTime() - now;
   if (Number.isNaN(elapsed)) return '';
