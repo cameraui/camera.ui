@@ -621,7 +621,7 @@ export const createCameraBaseSchema = zod
     assignments: assignmentsSchema.default({}),
     interfaceSettings: interfaceSettingsSchema.default({
       streamingMode: 'auto',
-      streamingSource: 'high-resolution',
+      streamingSource: 'auto',
       playbackSource: 'auto',
       activityMode: 'always-on',
       aspectRatio: '16:9',

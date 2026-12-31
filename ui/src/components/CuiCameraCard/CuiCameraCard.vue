@@ -1274,7 +1274,7 @@ const liveFailedTooltip = computed(() =>
 );
 
 const selectedStreamingMode = computed<VideoStreamingMode>(() => streamingMode.value ?? camera.value?.interfaceSettings.streamingMode ?? 'auto');
-const selectedSourceRole = computed<StreamingSource>(() => sourceRole.value ?? camera.value?.interfaceSettings.streamingSource ?? 'high-resolution');
+const selectedSourceRole = computed<StreamingSource>(() => sourceRole.value ?? camera.value?.interfaceSettings.streamingSource ?? 'auto');
 
 const cameraAspectRatio = computed(() => {
   return camera.value?.interfaceSettings.aspectRatio.replace(':', '/') ?? '16/9';
