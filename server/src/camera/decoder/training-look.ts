@@ -1,7 +1,7 @@
 import { SensorType } from '@camera.ui/sdk';
 
 import { withPicture } from '../../utils/image.js';
-import { containment, iou, mergeWindowDetections } from './detection-window.js';
+import { containment, iou, mergeWindowDetections, sharedSides } from './detection-window.js';
 import { FrameScaler } from './frame-scaler.js';
 import { isVideoInputSpec } from './plugin-registry.js';
 import { detectInFrame, detectInWindow } from './window-detect.js';
@@ -22,6 +22,7 @@ const SURE_SCORE = 0.7;
 const SUGGESTION_SCORE = 0.35;
 const SAME_OBJECT_IOU = 0.5;
 const SAME_OBJECT_CONTAINMENT = 0.7;
+const SAME_SIZE_IOU = 0.7;
 const MAX_PARENTS = 8;
 const MAX_BOXES = 128; // the submission takes no more
 
@@ -50,6 +51,16 @@ function addMissing(boxes: TrainingCandidateBox[], found: TrainingCandidateBox[]
   return result;
 }
 
+function wholeBox(box: TrainingCandidateBox, boxes: TrainingCandidateBox[], found: TrainingCandidateBox[]): TrainingCandidateBox {
+  const alike = found.filter((other) => other.label === box.label);
+  if (alike.some((other) => iou(other, box) >= SAME_SIZE_IOU)) return box;
+  // with only two sides in common it may be the object next to it
+  const [whole] = alike.filter((other) => isLabel(other) && sharedSides(box, other) >= 3).sort((a, b) => iou(b, box) - iou(a, box));
+  // one large box around two people is no whole person
+  if (!whole || boxes.some((other) => other !== box && other.label === box.label && containment(other, whole) >= 0.5)) return box;
+  return { ...box, x: whole.x, y: whole.y, width: whole.width, height: whole.height };
+}
+
 export class TrainingLook {
   private readonly scaler: FrameScaler;
 
@@ -72,9 +83,14 @@ export class TrainingLook {
 
   private async searchFrame(frame: Frame, boxes: TrainingCandidateBox[]): Promise<TrainingCandidateBox[]> {
     const objects = (await this.findObjects(frame)).flatMap((object) => this.toBox(object, object.label, 'extra'));
-    const labeled = addMissing(boxes.filter(isLabel), objects.filter(isLabel));
+    const known = boxes.filter(isLabel);
+    const labeled = addMissing(
+      known.map((box) => wholeBox(box, known, objects)),
+      objects.filter(isLabel),
+    );
     const attributes = await this.findAttributes(frame, labeled);
-    const suggestions = [...boxes, ...attributes, ...objects].filter((box) => !isLabel(box));
+    // the second look sees whole objects, the live suggestion may be cut by a zoom window
+    const suggestions = [...objects, ...boxes, ...attributes].filter((box) => !isLabel(box));
     return addMissing(addMissing(labeled, attributes.filter(isLabel)), suggestions).slice(0, MAX_BOXES);
   }
 

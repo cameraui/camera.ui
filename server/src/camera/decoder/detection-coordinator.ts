@@ -1672,6 +1672,7 @@ export class DetectionCoordinator {
     let motionDetected = false;
     let objectDetections: Detection[] = [];
     let staticDetections: TrackedDetection[] = [];
+    let trainingStatics: Detection[] = [];
     let trainingExtras: Detection[] = [];
     let trainingSuggestions: TrainingSuggestion[] = [];
     const results: DetectionResults = { timestamp: t0 };
@@ -1802,6 +1803,7 @@ export class DetectionCoordinator {
           objectDetections = pipelineResult.tracked;
           results.object = { detected: objectDetections.length > 0, detections: objectDetections };
           staticDetections = pipelineResult.staticTracks;
+          trainingStatics = pipelineResult.trainingStatics;
           trainingExtras = pipelineResult.trainingExtras;
           trainingSuggestions = pipelineResult.trainingSuggestions;
           if (pipelineResult.crossings.length > 0) results.lineCrossings = pipelineResult.crossings;
@@ -1873,6 +1875,7 @@ export class DetectionCoordinator {
     if (!this.loopRunning) return;
     const snapshot = this.buildSnapshot(t0);
     if (staticDetections.length > 0) snapshot.staticObjects = staticDetections;
+    if (trainingStatics.length > 0) snapshot.trainingStatics = trainingStatics;
     if (trainingExtras.length > 0) snapshot.trainingExtras = trainingExtras;
     const suggestions = [...trainingSuggestions, ...(results.trainingSuggestions ?? [])];
     if (suggestions.length > 0) snapshot.trainingSuggestions = suggestions;

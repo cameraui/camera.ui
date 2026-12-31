@@ -111,6 +111,7 @@ export interface ProcessedDetectionData {
   eventThumbnail?: Buffer;
   trainingFrame?: Buffer;
   trainingSubjects?: TrainingSubject[];
+  trainingStatics?: Detection[];
   trainingExtras?: Detection[];
   trainingSuggestions?: TrainingSuggestion[];
   trainingShot?: TrainingShot;
@@ -1439,7 +1440,7 @@ export class DetectionEventManager {
     if (data.facesAt !== undefined && capturedAt - data.facesAt <= SECONDARY_FRESH_MS) add(data.faces, 'face', 'face');
     if (data.platesAt !== undefined && capturedAt - data.platesAt <= SECONDARY_FRESH_MS) add(data.plates, 'plate', 'license_plate');
     // static tracks ride along, an unlabeled parked object would teach "background"
-    add(data.staticObjects ?? [], 'static');
+    add(data.trainingStatics ?? [], 'static');
     // so do sightings the event pipeline dropped, they are in the picture all the same
     add(data.trainingExtras ?? [], 'extra');
     add(data.trainingSuggestions ?? [], 'suggestion');
@@ -1451,7 +1452,7 @@ export class DetectionEventManager {
     for (const o of data.objects) {
       if (o.box && !isFullFrameBox(o.box)) seen.push({ label: o.label, box: o.box });
     }
-    for (const still of data.staticObjects ?? []) {
+    for (const still of data.trainingStatics ?? []) {
       if (still.box && !isFullFrameBox(still.box)) seen.push({ label: still.label, box: still.box });
     }
     for (const extra of data.trainingExtras ?? []) {

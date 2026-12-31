@@ -2,7 +2,7 @@ import { CameraWorld, merge as rustMerge, nms as rustNms, nmsIndices as rustNmsI
 
 import { boxInsidePolygon, normalizePolygon } from '../utils/filter.js';
 import { detectionRecord } from './debug/detection-record.js';
-import { iou } from './detection-window.js';
+import { iou, sharedSides } from './detection-window.js';
 import { TRACE_CONTEXT, worldTrace } from './event-trace.js';
 import { MIN_PLATE_LENGTH, normalizePlateText } from './plate-vote.js';
 import { OBJECT_MERGE_IOU_THRESHOLD } from './types.js';
@@ -14,6 +14,7 @@ import type {
   DetectionZone as RustDetectionZone,
   LineCrossingEvent as RustLineCrossingEvent,
   WorldEvent,
+  WorldIngestResult,
   WorldObject,
 } from '@camera.ui/rust-postprocessor';
 import type {
@@ -62,6 +63,7 @@ export interface LineCrossingEvent {
 export interface PipelineResult {
   tracked: PresentTrackedDetection[];
   staticTracks: TrackedDetection[];
+  trainingStatics: Detection[];
   trainingExtras: Detection[];
   trainingSuggestions: TrainingSuggestion[];
   crossings: LineCrossingEvent[];
@@ -215,6 +217,7 @@ export class DetectionPipeline {
   private whitelist: Set<string> | null = null;
   private trainingMasks: Point[][] = [];
   private stillSince = new Map<number, number>();
+  private restingBoxes = new Map<number, BoundingBox>();
   private attested: TraceAttest[] = [];
   private worldConfig: TraceWorldConfig = {};
   private configChange?: TraceWorldConfig;
@@ -277,6 +280,7 @@ export class DetectionPipeline {
     const flat = allowed.length === 0 ? [] : this.runNmsAndMergeFlat(allowed);
     const cameraMotion = poseDelta ? { x: -poseDelta.panDelta * PAN_TO_IMAGE_RATIO, y: poseDelta.tiltDelta * PAN_TO_IMAGE_RATIO } : undefined;
     const result = this.world.ingest(tMs, flat, cameraMotion);
+    const trace = this.traceOf(worldTrace(tMs, flat, cameraMotion, result), tMs);
     const tracked: PresentTrackedDetection[] = (this.suppressStatic ? result.tracked.filter((t) => t.state !== 'stationary') : result.tracked).map(fromWorldObject);
     const staticTracks = this.suppressStatic ? result.tracked.filter((t) => t.state === 'stationary').map(fromWorldObject) : [];
 
@@ -300,12 +304,14 @@ export class DetectionPipeline {
       if (t.trackId !== undefined) boxLookup.set(t.trackId, t.box);
     }
 
+    this.noteRestingBoxes(result, trace);
     const training = this.collectTraining(rawDetections, tracked, staticTracks);
     const signals: (WorldObject & WorldSignals)[] = result.tracked;
 
     return {
       tracked,
       staticTracks,
+      trainingStatics: staticTracks.map((t) => ({ ...t, box: this.restingBox(t) })),
       trainingExtras: training.extras,
       trainingSuggestions: training.suggestions,
       crossings: result.crossings.map((c) => fromRustCrossing(c, boxLookup)),
@@ -314,7 +320,7 @@ export class DetectionPipeline {
       events: result.events,
       sightings: result.sightings,
       reassociated: signals.filter((t) => t.handover === 'reassociated').map((t) => t.trackId),
-      trace: this.traceOf(worldTrace(tMs, flat, cameraMotion, result), tMs),
+      trace,
     };
   }
 
@@ -460,6 +466,20 @@ export class DetectionPipeline {
   private allowedByWhitelist<T extends { label: string }>(detections: T[]): T[] {
     if (detections.length === 0 || this.whitelist === null) return detections;
     return detections.filter((detection) => this.objectLabelAllowed(detection.label));
+  }
+
+  private noteRestingBoxes({ tracked, removed }: WorldIngestResult, trace: TraceTick): void {
+    const cut = new Set(trace.detections.filter((d) => d.clipped).map((d) => d.id));
+    for (const { trackId, state, x, y, width, height } of tracked) {
+      if (state !== 'stationary') this.restingBoxes.delete(trackId);
+      else if (!cut.has(trackId)) this.restingBoxes.set(trackId, { x, y, width, height });
+    }
+    for (const id of removed) this.restingBoxes.delete(id);
+  }
+
+  private restingBox({ trackId, box }: TrackedDetection): BoundingBox {
+    const whole = trackId === undefined ? undefined : this.restingBoxes.get(trackId);
+    return whole && sharedSides(box, whole) >= 2 ? whole : box;
   }
 
   private collectTraining(

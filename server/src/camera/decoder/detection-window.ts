@@ -12,6 +12,8 @@ const LOOKS_BEFORE_FULL = 2;
 const DEBT_PATIENCE = 12;
 const CUT_EDGE = 0.01;
 const FRAME_EDGE = 1e-6;
+const PART_INSIDE = 0.85;
+const SAME_SIDE = 0.1;
 
 export type PlanMode = 'window' | 'sweep' | 'full';
 export type LookReason = 'reset' | 'ptz' | 'motion-sensor' | 'witness';
@@ -101,6 +103,17 @@ export function clippedBy(box: BoundingBox, window: BoundingBox): boolean {
     (right < 1 - FRAME_EDGE && right - (box.x + box.width) <= dx) ||
     (bottom < 1 - FRAME_EDGE && bottom - (box.y + box.height) <= dy)
   );
+}
+
+export function sharedSides(part: BoundingBox, whole: BoundingBox): number {
+  if (part.width * part.height > whole.width * whole.height || containment(part, whole) < PART_INSIDE) return 0;
+  // a window cuts one side of an object, or two in its corner, the others stay where they are
+  return [
+    Math.abs(part.x - whole.x) <= SAME_SIDE * whole.width,
+    Math.abs(part.x + part.width - whole.x - whole.width) <= SAME_SIDE * whole.width,
+    Math.abs(part.y - whole.y) <= SAME_SIDE * whole.height,
+    Math.abs(part.y + part.height - whole.y - whole.height) <= SAME_SIDE * whole.height,
+  ].filter(Boolean).length;
 }
 
 export function mergeWindowDetections(detections: WindowDetection[]): WindowDetection[] {
