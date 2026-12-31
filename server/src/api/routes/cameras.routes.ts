@@ -187,7 +187,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
     handler: camerasController.getSnapshotByName.bind(camerasController),
     schema: {
       tags: ['Cameras'],
-      summary: 'Get the latest snapshot for a camera',
+      summary: 'Get the latest snapshot for a camera, scaled down to fit width and height',
       params: cameraParamsSchema,
       querystring: snapshotQuerySchema,
     },

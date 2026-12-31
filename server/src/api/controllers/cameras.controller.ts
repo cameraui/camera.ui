@@ -15,6 +15,7 @@ import { collectBulk } from '../utils/bulk.js';
 import { isInternalCall } from '../utils/internal-call.js';
 import { newCameraRefusal } from '../utils/new-camera.js';
 import { resolvePluginName } from '../utils/plugin.js';
+import { sizedSnapshot } from '../utils/snapshot-size.js';
 import { emitLogCleared } from '../websocket/nsp/logs.js';
 
 import type { Promisify } from '@camera.ui/rpc';
@@ -452,7 +453,7 @@ export class CamerasController {
       }
 
       reply.header('Content-Type', 'image/jpeg');
-      return reply.code(200).send(Buffer.from(snapshot));
+      return reply.code(200).send(Buffer.from(await sizedSnapshot(snapshot, req.query)));
     } catch (error: any) {
       return reply.code(error.response?.status ?? 500).send({
         statusCode: error.response?.status ?? 500,

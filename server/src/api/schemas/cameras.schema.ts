@@ -827,6 +827,8 @@ export const probeQuerySchema = zod.object({
 
 export const snapshotQuerySchema = zod.object({
   forceNew: zod.coerce.boolean().optional(),
+  width: zod.coerce.number().int().min(16).max(8192).optional(),
+  height: zod.coerce.number().int().min(16).max(8192).optional(),
 });
 
 export const bulkPatchCamerasSchema = zod.object({
