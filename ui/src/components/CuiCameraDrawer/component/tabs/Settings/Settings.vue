@@ -2024,9 +2024,9 @@
 import { useSensors } from '@camera.ui/browser';
 import { useRecordingsDelete } from '@camera.ui/nvr';
 import { BASE_AUDIO_LABELS, OBJECT_DETECTION_LABELS, PluginInterface, SensorType } from '@camera.ui/sdk';
+import { ErrorMessage, Field } from 'vee-validate';
 import TrashIcon from '~icons/mdi/delete-outline';
 import EditIcon from '~icons/mdi/pencil';
-import { ErrorMessage, Field } from 'vee-validate';
 
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { ConfigQuery } from '@/api/routes/config.js';
@@ -2045,8 +2045,8 @@ import { clockHours, formatDayTime } from '@/common/format.js';
 import { actionDurations } from '@/components/CuiHomeDashboard/actions.js';
 
 import type { AspectRatioProps } from '@/components/CuiDialog/templates/AspectRatio/types.js';
-import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { ZoneEditorProps } from '@/components/CuiDialog/templates/ZoneEditor/types.js';
+import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { VideoStreamingMode } from '@camera.ui/browser';
 import type { InterfaceKey } from '@camera.ui/locales/interface';
 import type { CameraAspectRatio, CameraNotificationSettings, CameraRecordingSettings, FrameWorkerDecoderHardware } from '@camera.ui/sdk';
@@ -2086,6 +2086,8 @@ const { camera, cameraDevice, loading: parentLoading } = toRefs(props);
 const { sensors: allSensors } = useSensors(cameraDevice);
 const placementSocket = usePlacementSocket();
 const { placementLabel } = usePlacementLabel();
+
+const authStore = useAuthStore();
 
 const { data: cameraExtensions } = camerasQuery.getCameraExtensionsQuery(cameraForm.value.name);
 const { mutateAsync: removeCamera, isPending: removeLoading } = camerasQuery.removeCameraQuery();
@@ -2147,7 +2149,10 @@ const playerFormatOptions = computed(() => labeledOptions(PLAYER_FORMAT_KEYS, t)
 const recordingModeOptions = computed(() => labeledOptions(RECORDING_MODE_KEYS, t));
 const snapshotModeOptions = computed(() => labeledOptions(SNAPSHOT_MODE_KEYS, t));
 const streamingModes = computed(() => labeledOptions(STREAMING_MODE_KEYS, t));
-const streamingSources = computed(() => labeledOptions(SOURCE_ROLE_KEYS, t).filter((option) => option.value !== 'snapshot'));
+const streamingSources = computed(() => {
+  const roles = labeledOptions(SOURCE_ROLE_KEYS, t).filter((option) => option.value !== 'snapshot');
+  return authStore.user?.access ? [{ label: t('live.quality.auto'), value: 'auto' }, ...roles] : roles;
+});
 const playbackSources = computed(() => (['auto', 'high', 'mid', 'low'] as const).map((value) => ({ label: t(`live.quality.${value}`), value })));
 const recordingSources = computed(() => (['high', 'mid', 'low'] as const).map((value) => ({ label: t(`live.quality.${value}`), value })));
 const motionResolutions = computed(() =>

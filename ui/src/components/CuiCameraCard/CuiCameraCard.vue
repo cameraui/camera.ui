@@ -234,10 +234,11 @@
             />
 
             <i-material-symbols:info-outline
-              v-if="showCornerInfo && codecDegradedTooltip"
-              key="codec-degraded"
-              v-tooltip.bottom="{ value: codecDegradedTooltip }"
-              class="w-5 h-5 shrink-0 text-red-500/70 drop-shadow-md"
+              v-if="showCornerInfo && degradedTooltip"
+              key="degraded"
+              v-tooltip.bottom="{ value: degradedTooltip }"
+              class="w-5 h-5 shrink-0 drop-shadow-md"
+              :class="degraded?.reason === 'connection' ? 'text-white/80' : 'text-red-500/70'"
             />
 
             <i-mdi:cloud-arrow-right-outline
@@ -1007,7 +1008,7 @@ import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { SimilarResultOpen } from '@/components/CuiSimilarResults/types.js';
 import type { VideoStreamingMode } from '@camera.ui/browser';
 import type { CuiTimeline as CuiTimelineComponent, NvrPlayback, TimelineSegment } from '@camera.ui/nvr';
-import type { Detection, DetectionLabel, FaceDetection, StreamingRole, TrackedDetection } from '@camera.ui/sdk';
+import type { Detection, DetectionLabel, FaceDetection, StreamingRole, StreamingSource, TrackedDetection } from '@camera.ui/sdk';
 import type { PassThrough } from '@openvue/core';
 import type { DBCamera } from '@shared/types';
 import type { CardPassThroughOptions, Popover } from 'openvue';
@@ -1253,18 +1254,19 @@ const playbackNotice = computed(() => {
   if (nvrNoData.value) return PLAYBACK_NOTICES.no_recording;
   return undefined;
 });
-const codecDegraded = computed(() => {
+const degraded = computed(() => {
   if (nvrPlaybackVisible.value) return nvr.value?.playbackDegraded.value ?? null;
-  if (!streamDegradedFrom.value) return null;
-  return { from: streamDegradedFrom.value as string, to: activeResolution.value as string, reason: 'codec' as const };
+  if (!streamDegradedFrom.value || !streamDegradeReason.value) return null;
+  return { from: streamDegradedFrom.value as string, to: activeResolution.value as string, reason: streamDegradeReason.value };
 });
-const codecDegradedTooltip = computed(() => {
-  const degraded = codecDegraded.value;
-  if (!degraded) return '';
+const degradedTooltip = computed(() => {
+  if (!degraded.value) return '';
+  const { from, to, reason } = degraded.value;
   const roleLabel = (role: string) => (role.startsWith('high') ? t('live.quality.high') : role.startsWith('mid') ? t('live.quality.mid') : t('live.quality.low'));
-  const quality = roleLabel(degraded.to);
-  if (degraded.reason === 'coverage') return t('live.quality_info.coverage', { from: roleLabel(degraded.from), quality });
-  if (degraded.reason === 'speed') return t('live.quality_info.speed', { quality });
+  const quality = roleLabel(to);
+  if (reason === 'coverage') return t('live.quality_info.coverage', { from: roleLabel(from), quality });
+  if (reason === 'connection') return t('live.quality_info.connection', { quality });
+  if (reason === 'speed') return t('live.quality_info.speed', { quality });
   return t('live.quality_info.codec', { quality });
 });
 const liveFailedTooltip = computed(() =>
@@ -1272,7 +1274,7 @@ const liveFailedTooltip = computed(() =>
 );
 
 const selectedStreamingMode = computed<VideoStreamingMode>(() => streamingMode.value ?? camera.value?.interfaceSettings.streamingMode ?? 'auto');
-const selectedSourceRole = computed<StreamingRole>(() => sourceRole.value ?? camera.value?.interfaceSettings.streamingSource ?? 'high-resolution');
+const selectedSourceRole = computed<StreamingSource>(() => sourceRole.value ?? camera.value?.interfaceSettings.streamingSource ?? 'high-resolution');
 
 const cameraAspectRatio = computed(() => {
   return camera.value?.interfaceSettings.aspectRatio.replace(':', '/') ?? '16/9';
@@ -1315,6 +1317,7 @@ const {
   activeMode,
   activeResolution,
   degradedFrom: streamDegradedFrom,
+  degradeReason: streamDegradeReason,
   unsupported: streamUnsupported,
   isReconnecting: reconnecting,
   inStandby,
@@ -1867,7 +1870,7 @@ const hasMoreMenuItems = computed(() => {
   );
 });
 
-const displayResolution = computed(() => selectedSourceRole.value);
+const displayResolution = computed(() => (selectedSourceRole.value === 'auto' ? activeResolution.value : selectedSourceRole.value));
 
 function askAssistant() {
   router.push({ path: '/assistant', query: { prompt: assistantPrompt() } });

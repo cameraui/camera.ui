@@ -241,6 +241,8 @@ export const inputRoleSchema = zod.union([zod.literal('high-resolution'), zod.li
 
 export const streamingSourceRole = zod.union([zod.literal('high-resolution'), zod.literal('mid-resolution'), zod.literal('low-resolution')]);
 
+export const streamingSourceSchema = zod.union([zod.literal('auto'), streamingSourceRole]);
+
 export const inputProtocolSchema = zod.union([
   // no echo:, exec: or expr:, they run arbitrary commands
   zod.literal('bubble://'),
@@ -525,7 +527,7 @@ export const activityModeSchema = zod.union([zod.literal('always-on'), zod.liter
 
 export const interfaceSettingsSchema = zod.object({
   streamingMode: streamingModeSchema,
-  streamingSource: streamingSourceRole,
+  streamingSource: streamingSourceSchema,
   playbackSource: playbackSourceSchema.default('auto'),
   activityMode: activityModeSchema.default('always-on'),
   aspectRatio: aspectRatioSchema,
