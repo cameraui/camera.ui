@@ -196,6 +196,14 @@ export class CameraDeviceProxy extends CameraDevice {
     return this.#cameraControllerProxy.setSourceAvailable(sourceId, available);
   }
 
+  public async setPipCamera(nativeId: string | undefined): Promise<void> {
+    if (this.pluginInfo?.id !== this.#plugin.id) {
+      return;
+    }
+
+    return this.#cameraControllerProxy.setPipCamera(nativeId);
+  }
+
   public createStorage<T extends Record<string, any> = Record<string, any>>(schemas: JsonSchema[]): DeviceStorage<T> {
     const storage = this.#storageController.createCameraStorage<T>(this.id, schemas);
     return storage;

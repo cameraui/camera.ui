@@ -160,6 +160,7 @@ function withPipSources(values: Record<string, any>): Record<string, any> {
         childSourceId: formSource?.childSourceId ?? null,
         childCameraId: formSource?.childCameraId ?? null,
         childCameraRole: formSource?.childCameraRole ?? null,
+        ...(formSource?.pipDisabled !== undefined && { pipDisabled: formSource.pipDisabled }),
       };
     }),
   };

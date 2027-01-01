@@ -46,6 +46,7 @@ import type {
   Go2RtcWSSource,
   PluginContract,
   ProbeConfig,
+  StreamingRole,
 } from '@camera.ui/sdk';
 import type { CameraInputSettings } from '@camera.ui/sdk/internal';
 import type { CameraUiAPI } from '../../api.js';
@@ -62,6 +63,8 @@ const VALID_SENSOR_TYPES: (SensorType | 'cameraController' | 'hub')[] = [...getV
 const MULTI_PROVIDER_ASSIGNMENT_TYPES = new Set<string>([...getMultiProviderTypes(), 'hub']);
 
 const DEFAULT_EXTENSION_PLUGINS = ['@camera.ui/camera-ui-nvr'];
+
+const PIP_ROLES: StreamingRole[] = ['low-resolution', 'mid-resolution', 'high-resolution'];
 
 const pluginSourceTimeoutSeconds = 60;
 const pluginSourceHandshakeTimeoutSeconds = 15;
@@ -98,6 +101,16 @@ function mergeSources(before: CameraInputSettings[], sources: CameraInputSetting
     const { unavailable: _unavailable, ...rest } = merged;
     return withSourceTransportDefaults(offered?.unavailable && isPluginServed(rest) ? { ...rest, unavailable: true } : rest);
   });
+}
+
+function hasPipChoice(source: CameraInputSettings): boolean {
+  return !!source.childSourceId || !!source.childCameraId || !!source.pipDisabled;
+}
+
+function pipRole(camera: DBCamera): StreamingRole | undefined {
+  if (camera.disabled) return undefined;
+  const roles = activeSources(camera).map((source) => source.role);
+  return PIP_ROLES.find((role) => roles.includes(role));
 }
 
 function pluginReferences(camera: DBCamera): AssignedPlugin[] {
@@ -179,6 +192,7 @@ export class CamerasService {
 
     const transformedCamera = this.transformCamera(cameraData);
     await this.api.addCamera(transformedCamera);
+    this.refreshPipOf(cameraData);
 
     let camera = cameraData;
     for (const { name } of requested) {
@@ -386,6 +400,17 @@ export class CamerasService {
         if (reported) reported.unavailable = !available;
       });
     });
+  }
+
+  public async setPipCamera(cameraId: string, nativeId: string | undefined): Promise<void> {
+    const camera = await this.dbs.commit(this.dbs.camerasDB, cameraId, (current) => {
+      if (!current || current.pipNativeId === nativeId) return undefined;
+
+      current.pipNativeId = nativeId;
+
+      return current;
+    });
+    if (camera) this.api.updateCamera(this.transformCamera(camera));
   }
 
   public async enableAssignmentByName(cameraname: string, pluginNameOrId: string, assignmentType: SensorType | 'cameraController'): Promise<DBCamera | undefined> {
@@ -761,7 +786,8 @@ export class CamerasService {
   }
 
   public transformCamera(camera: DBCamera): Camera {
-    const { roomId, ...rest } = camera;
+    const { roomId, pipNativeId: _pipNativeId, ...rest } = camera;
+    const suggestedPip = this.suggestedPip(camera);
 
     const transformedCamera: Camera = {
       ...rest,
@@ -778,9 +804,7 @@ export class CamerasService {
         timeout: source.timeout,
         handshakeTimeout: source.handshakeTimeout,
         ...getSourceCodecInfo(source._id),
-        childSourceId: source.childSourceId,
-        childCameraId: source.childCameraId,
-        childCameraRole: source.childCameraRole,
+        ...(hasPipChoice(source) ? { childSourceId: source.childSourceId, childCameraId: source.childCameraId, childCameraRole: source.childCameraRole } : suggestedPip),
         urls: {
           ws: this.generateWsUrls(camera, source),
           rtsp: this.generateRTSPUrls(camera, source),
@@ -909,6 +933,7 @@ export class CamerasService {
     }
 
     this.api.updateCamera(this.transformCamera(camera));
+    if (pipRole(cameraOld) !== pipRole(camera)) this.refreshPipOf(camera);
 
     return camera;
   }
@@ -953,6 +978,23 @@ export class CamerasService {
     await this.removeCameraSourcesFromConfig(camera.name, camera.sources);
     await this.updateStreamExports();
     await this.api.removeCamera(this.transformCamera(camera), camera.assignments);
+    this.refreshPipOf(camera);
+  }
+
+  private suggestedPip(camera: DBCamera): Pick<CameraInput, 'childCameraId' | 'childCameraRole'> | undefined {
+    if (!camera.pipNativeId || !camera.pluginInfo) return undefined;
+
+    const other = this.listByPluginId(camera.pluginInfo.id).find((c) => c.nativeId === camera.pipNativeId && c._id !== camera._id);
+    const role = other && pipRole(other);
+    return role && { childCameraId: other._id, childCameraRole: role };
+  }
+
+  private refreshPipOf(camera: DBCamera): void {
+    if (!camera.nativeId || !camera.pluginInfo) return;
+
+    for (const other of this.listByPluginId(camera.pluginInfo.id)) {
+      if (other.pipNativeId === camera.nativeId) this.api.updateCamera(this.transformCamera(other));
+    }
   }
 
   private async updateStreamExports(): Promise<void> {

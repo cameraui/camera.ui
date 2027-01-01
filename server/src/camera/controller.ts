@@ -272,6 +272,11 @@ export class CameraController extends CameraDevice implements CameraDeviceInterf
   }
 
   @RPCMethod
+  public async setPipCamera(nativeId: string | undefined): Promise<void> {
+    await new CamerasService().setPipCamera(this.id, nativeId);
+  }
+
+  @RPCMethod
   public async snapshot(sourceId: string, forceNew?: boolean, preferNative?: boolean): Promise<ArrayBuffer | undefined> {
     if (this.privacy.enabled) return privacyPlaceholder();
     if (this.disabled && callerIsViewer()) return undefined;

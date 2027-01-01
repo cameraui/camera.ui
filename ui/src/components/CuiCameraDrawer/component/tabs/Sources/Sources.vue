@@ -197,7 +197,7 @@
                   :invalid="errors.length > 0"
                   :loading
                   :placeholder="$t('cameras.source.pip_none')"
-                  show-clear
+                  :show-clear="!suggestedPip"
                   @value-change="(e) => setChildSource(i, e)"
                 />
               </InputGroup>
@@ -366,6 +366,8 @@ const { data: cameras } = camerasQuery.getCamerasQuery({ page: 1, pageSize: -1 }
 
 const OWN_SOURCE_PREFIX = 'source:';
 const CAMERA_SOURCE_PREFIX = 'camera:';
+const PIP_AUTOMATIC = 'automatic';
+const PIP_NONE = 'none';
 
 const STREAM_STATES: Record<StreamStatus, SourceState> = {
   connected: { label: 'common.state.online', dot: 'bg-green-500' },
@@ -379,6 +381,11 @@ const NO_STREAM = 'bg-surface-400 opacity-50';
 const opened = ref<number[]>([]);
 
 const roleOptions = computed(() => labeledOptions(SOURCE_ROLE_KEYS, t));
+const suggestedPip = computed(() => {
+  const { _id, pipNativeId, pluginInfo } = camera.value;
+  if (!pipNativeId) return undefined;
+  return cameras.value?.result.find((other) => other._id !== _id && other.nativeId === pipNativeId && other.pluginInfo?.id === pluginInfo?.id);
+});
 
 function isSavedSource(source: CameraInputSettings): boolean {
   return Boolean(source._id) && camera.value.sources.some((s) => s._id === source._id);
@@ -414,6 +421,16 @@ function getChildSourceOptions(currentSourceIndex: number): ChildSourceGroup[] {
   const currentSource = cameraForm.value.sources[currentSourceIndex];
   const groups: ChildSourceGroup[] = [];
 
+  if (suggestedPip.value) {
+    groups.push({
+      label: t('common.section.general'),
+      items: [
+        { label: t('cameras.source.pip_automatic', { name: suggestedPip.value.name }), value: PIP_AUTOMATIC },
+        { label: t('cameras.source.pip_none'), value: PIP_NONE },
+      ],
+    });
+  }
+
   const ownItems = cameraForm.value.sources
     .filter((source) => source.role !== 'snapshot' && source._id && source.name && source._id !== currentSource._id)
     .map((source) => ({ label: source.name, value: `${OWN_SOURCE_PREFIX}${source._id}` }));
@@ -435,10 +452,12 @@ function getChildSourceValue(sourceIndex: number): string | undefined {
   const source = cameraForm.value.sources[sourceIndex];
   if (source.childCameraId && source.childCameraRole) return `${CAMERA_SOURCE_PREFIX}${source.childCameraId}:${source.childCameraRole}`;
   if (source.childSourceId) return `${OWN_SOURCE_PREFIX}${source.childSourceId}`;
-  return undefined;
+  if (!suggestedPip.value) return undefined;
+  return source.pipDisabled ? PIP_NONE : PIP_AUTOMATIC;
 }
 
 function setChildSource(sourceIndex: number, value: string | undefined | null): void {
+  const source = cameraForm.value.sources[sourceIndex];
   // null instead of undefined, so a cleared field still reaches the PATCH request
   const selection: ChildSourceSelection = { childSourceId: null, childCameraId: null, childCameraRole: null };
 
@@ -450,7 +469,8 @@ function setChildSource(sourceIndex: number, value: string | undefined | null): 
     selection.childCameraRole = role as StreamingRole;
   }
 
-  Object.assign(cameraForm.value.sources[sourceIndex], selection);
+  Object.assign(source, selection);
+  if (suggestedPip.value) source.pipDisabled = value === PIP_NONE;
 }
 
 function confirmRemoveSource(i: number): void {

@@ -19,6 +19,7 @@ import type { NavLayoutSettings } from '../types/index.js';
 
 export interface DBCamera extends BaseCamera {
   sources: CameraInputSettings[];
+  pipNativeId?: string;
   workerAgentId?: string;
   workerOnly?: boolean;
   roomId: string | null;

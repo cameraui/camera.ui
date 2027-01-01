@@ -89,6 +89,7 @@ class CameraControllerInterface(Protocol):
     async def connect(self) -> None: ...
     async def disconnect(self) -> None: ...
     async def setSourceAvailable(self, source_id: str, available: bool) -> None: ...
+    async def setPipCamera(self, native_id: str | None) -> None: ...
     async def snapshot(self, source_id: str, force_new: bool | None = None) -> bytes | None: ...
     async def probeStream(
         self,
@@ -413,6 +414,12 @@ class CameraDeviceProxy(Subscribed, CameraDeviceInterface):
             return
 
         await self._camera_controller_proxy.setSourceAvailable(sourceId, available)
+
+    async def setPipCamera(self, nativeId: str | None) -> None:
+        if not self.pluginInfo or self.pluginInfo["id"] != self._plugin["id"]:
+            return
+
+        await self._camera_controller_proxy.setPipCamera(nativeId)
 
     async def reattach(self) -> None:
         plugin_id = self._plugin["id"]

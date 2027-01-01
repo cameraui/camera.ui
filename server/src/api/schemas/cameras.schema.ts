@@ -371,6 +371,7 @@ export const inputSchema = zod
       .nullish()
       .transform((value) => value ?? undefined)
       .optional(),
+    pipDisabled: zod.boolean().optional(),
   })
   .strict()
   .transform(({ onvifDisabled: _onvifDisabled, ...source }) =>
@@ -420,6 +421,7 @@ export const patchInputSchema = zod
       .nullish()
       .transform((value) => value ?? undefined)
       .optional(),
+    pipDisabled: zod.boolean().optional(),
   })
   .strict()
   // only the plugin of the camera reports what it offers

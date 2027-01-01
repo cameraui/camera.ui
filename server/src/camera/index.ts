@@ -191,6 +191,7 @@ export abstract class CameraDevice extends Subscribed implements CameraDeviceInt
   public abstract connect(): Promise<void>;
   public abstract disconnect(): Promise<void>;
   public abstract setSourceAvailable(sourceId: string, available: boolean): Promise<void>;
+  public abstract setPipCamera(nativeId: string | undefined): Promise<void>;
 
   public abstract addSensor<T extends object>(sensor: Sensor<T>): Promise<void>;
   public abstract removeSensor(sensorId: string): Promise<void>;
