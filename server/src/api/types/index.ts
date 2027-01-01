@@ -1402,6 +1402,7 @@ export interface CameraUiPlugin {
   pluginName: string;
   private: boolean;
   local?: boolean;
+  reinstallable?: boolean;
   displayName: string;
   description?: string;
   publicPackage?: boolean;

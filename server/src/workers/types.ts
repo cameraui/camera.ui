@@ -21,6 +21,7 @@ export interface RemotePluginConfig {
   version: string;
   integrity?: string;
   tarball?: string;
+  reinstalledAt?: number;
   rtspUsername?: string;
   rtspPassword?: string;
   displayName?: string;
@@ -39,7 +40,7 @@ export interface WorkloadLive {
   prepare?: PluginBuild;
 }
 
-export type PluginBuild = Pick<RemotePluginConfig, 'version' | 'integrity' | 'tarball'>;
+export type PluginBuild = Pick<RemotePluginConfig, 'version' | 'integrity' | 'tarball' | 'reinstalledAt'>;
 
 export interface PluginInstallReport {
   version: string;

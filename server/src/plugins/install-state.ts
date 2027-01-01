@@ -12,6 +12,7 @@ export interface InstallArtifact {
   integrity?: string;
   tarball?: string;
   local?: boolean;
+  reinstalledAt?: number;
 }
 
 export async function readInstallMarker(installPath: string): Promise<InstallArtifact | undefined> {

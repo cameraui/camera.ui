@@ -38,6 +38,7 @@ interface ManageOptions {
   restart?: boolean;
   onLeftStopped?: () => void;
   tarball?: string;
+  reinstall?: boolean;
   info?: PluginInstallInfo;
 }
 
@@ -218,7 +219,8 @@ export class PluginsService {
     const targetDir = join(this.configService.PLUGINS_INSTALL_PATH, pluginName);
     const log = this.createLogger(pluginName);
 
-    const title = `${action.charAt(0).toUpperCase()}${action.slice(1)} · ${pluginName}${action !== 'uninstall' && version ? `@${version}` : ''}`;
+    const verb = opts.reinstall ? 'reinstall' : action;
+    const title = `${verb.charAt(0).toUpperCase()}${verb.slice(1)} · ${pluginName}${action !== 'uninstall' && version ? `@${version}` : ''}`;
     log.header(title, { user: userInfo().username, target: elidePath(targetDir), ...(opts.tarball && { source: 'local build' }) });
 
     const existingAction = manageQueue.find((entry) => entry.pluginName === pluginName);
@@ -233,7 +235,7 @@ export class PluginsService {
     manageQueue.push(entry);
     this.emitManageQueue();
 
-    const activity = { version, source: opts.internal ? 'run' : 'manual', install: action === 'install', displayName: info.displayName } as const;
+    const activity = { version, source: opts.internal ? 'run' : 'manual', install: action === 'install' || opts.reinstall, displayName: info.displayName } as const;
     if (action !== 'uninstall') {
       updatesService().notifyPluginManage(pluginName, 'start', activity);
     }
@@ -329,13 +331,15 @@ export class PluginsService {
 
     const worker = this.getPluginProcessByName(pluginName);
     const wasRunning = worker?.isRunning() === true || worker?.isRemoteWorker === true;
+    // a broken plugin does not run, or crashes and restarts
+    const repairs = opts.reinstall === true && worker?.plugin.disabled === false;
     // a worker keeps running the old version until the new one is installed beside it
     const onWorker = action === 'update' && opts.restart !== false && worker?.isRemoteWorker === true && worker.isRunning();
     let installedNew = false;
 
     try {
       // a process stuck in STARTING holds file locks that break the backup rename on windows
-      if (worker && !onWorker && (wasRunning || worker.getPID() > 0)) {
+      if (worker && !onWorker && (wasRunning || repairs || worker.getPID() > 0)) {
         log.step('Stopping running plugin');
         await worker.teardown();
         log.done();
@@ -347,7 +351,7 @@ export class PluginsService {
           installedNew = true;
           break;
         case 'update':
-          installedNew = await this.updatePlugin(log, pluginName, version, targetDir, opts.tarball);
+          installedNew = await this.updatePlugin(log, pluginName, version, targetDir, opts);
           break;
         case 'uninstall':
           await this.uninstallPlugin(log, pluginName, targetDir);
@@ -366,9 +370,9 @@ export class PluginsService {
 
         if (onWorker) {
           if (installedNew && worker) {
-            await this.switchOnWorker(log, worker, pluginName);
+            await this.switchOnWorker(log, worker, pluginName, opts.reinstall);
           }
-        } else if (wasRunning && opts.restart !== false) {
+        } else if ((wasRunning || repairs) && opts.restart !== false) {
           log.step('Starting plugin');
           await this.pluginManager.startPluginChild(pluginName);
           log.done();
@@ -379,13 +383,13 @@ export class PluginsService {
     }
 
     if (installedNew) {
-      log.success(`${pluginName}@${version} ${action === 'update' ? 'updated' : 'installed'}`);
+      log.success(`${pluginName}@${version} ${action === 'update' && !opts.reinstall ? 'updated' : 'installed'}`);
     }
 
     return targetDir;
   }
 
-  private async switchOnWorker(log: InstallLogger, worker: PluginWorker, pluginName: string): Promise<void> {
+  private async switchOnWorker(log: InstallLogger, worker: PluginWorker, pluginName: string, reinstall?: boolean): Promise<void> {
     const plugin = this.getPluginByName(pluginName);
     const version = plugin?.info.installedVersion;
     const manager = tryInject('workerManager');
@@ -394,12 +398,14 @@ export class PluginsService {
       return;
     }
 
-    const artifact = plugin.artifact?.version === version ? plugin.artifact : undefined;
-    log.step('Installing on its worker beside the running version');
-    await manager.preparePlugin(pluginName, { version, integrity: artifact?.integrity, tarball: artifact?.tarball });
-    log.done();
+    if (!reinstall) {
+      const artifact = plugin.artifact?.version === version ? plugin.artifact : undefined;
+      log.step('Installing on its worker beside the running version');
+      await manager.preparePlugin(pluginName, { version, integrity: artifact?.integrity, tarball: artifact?.tarball });
+      log.done();
+    }
 
-    log.step('Switching to the new version on its worker');
+    log.step(reinstall ? 'Installing on its worker' : 'Switching to the new version on its worker');
     await worker.restart();
     const reason = await manager.waitPluginVersion(pluginName, version);
     if (reason) {
@@ -414,7 +420,7 @@ export class PluginsService {
     pluginName: string,
     version: string,
     targetDir: string,
-    { update, tarball }: { update?: boolean; tarball?: string },
+    { update, tarball, reinstall }: { update?: boolean; tarball?: string; reinstall?: boolean },
   ): Promise<void> {
     const backupTempDir = join(this.configService.TMP_PATH, 'plugin-backups', pluginName);
     let backedUp = false;
@@ -449,6 +455,7 @@ export class PluginsService {
         const manifest = await extractPackage(`${pluginName}@${version}`, targetDir);
         artifact = { version: manifest.version, integrity: manifest.dist.integrity, tarball: manifest.dist.tarball };
       }
+      if (reinstall) artifact.reinstalledAt = Date.now();
       log.done();
 
       const pjson = await readJson(join(targetDir, 'package.json')).catch(() => null);
@@ -468,7 +475,7 @@ export class PluginsService {
 
       await this.extrackBundeledPlugin(log, targetDir);
 
-      if (update && backedUp) {
+      if (update && backedUp && !reinstall) {
         await this.keepPythonEnv(log, backupTempDir, targetDir);
       }
       if (keepDependencies) {
@@ -481,7 +488,7 @@ export class PluginsService {
       await remove(backupTempDir);
       log.done();
     } catch (error: any) {
-      log.error(`${update ? 'Update' : 'Installation'} of ${pluginName}@${version} failed: ${error.message}`);
+      log.error(`${update && !reinstall ? 'Update' : 'Installation'} of ${pluginName}@${version} failed: ${error.message}`);
 
       if (backedUp) {
         try {
@@ -498,7 +505,7 @@ export class PluginsService {
     }
   }
 
-  private async updatePlugin(log: InstallLogger, pluginName: string, version: string, targetDir: string, tarball?: string): Promise<boolean> {
+  private async updatePlugin(log: InstallLogger, pluginName: string, version: string, targetDir: string, { tarball, reinstall }: ManageOptions): Promise<boolean> {
     try {
       log.step('Preparing update');
 
@@ -507,7 +514,7 @@ export class PluginsService {
       const currentVersion = packageJson.version;
 
       // a local build is redeployed under the same version while developing
-      if (currentVersion === version && !tarball) {
+      if (currentVersion === version && !tarball && !reinstall) {
         log.done('up to date');
         log.success(`${pluginName}@${version} is already up to date`);
         return false;
@@ -520,7 +527,7 @@ export class PluginsService {
     }
 
     // outside the try, installPlugin reports its own errors and restores
-    await this.installPlugin(log, pluginName, version, targetDir, { update: true, tarball });
+    await this.installPlugin(log, pluginName, version, targetDir, { update: true, tarball, reinstall });
     return true;
   }
 

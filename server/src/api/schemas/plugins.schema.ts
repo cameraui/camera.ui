@@ -31,6 +31,7 @@ export const installPluginSchema = zod
       .trim()
       .refine((pluginname) => PLUGIN_IDENTIFIER_PATTERN.test(pluginname), 'Not a valid plugin name'),
     pluginversion: pluginVersionSchema.optional().default('latest'),
+    reinstall: zod.boolean().optional(),
   })
   .strict();
 

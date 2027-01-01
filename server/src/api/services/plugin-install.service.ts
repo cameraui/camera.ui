@@ -43,7 +43,7 @@ export class PluginInstallService {
     this.socketService = inject('socketService');
   }
 
-  public async installOne(pluginname: string, pluginversion: string): Promise<Plugin> {
+  public async installOne(pluginname: string, pluginversion: string, reinstall?: boolean): Promise<Plugin> {
     const blocklist = await getBlocklist();
     const block = getBlock(pluginname, pluginversion, blocklist);
     if (block) {
@@ -59,14 +59,15 @@ export class PluginInstallService {
 
     const command = plugin ? 'update' : 'install';
 
-    this.logger.log(`${plugin ? 'Updating' : 'Installing'} plugin: ${pluginname}@${pluginversion}`);
+    this.logger.log(`${plugin && !reinstall ? 'Updating' : 'Installing'} plugin: ${pluginname}@${pluginversion}`);
 
-    const installPath = await this.service.manage(pluginname, command, pluginversion, plugin?.id, { info: await this.service.installInfo(pluginname, manifest) });
+    const info = await this.service.installInfo(pluginname, manifest);
+    const installPath = await this.service.manage(pluginname, command, pluginversion, plugin?.id, { info, reinstall });
 
     if (!plugin) {
       plugin = await this.loadInstalledPlugin(installPath);
     } else {
-      this.logger.log(`Plugin updated: ${plugin.pluginName}.${plugin.displayName} (${pluginversion})`);
+      this.logger.log(`Plugin ${reinstall ? 'reinstalled' : 'updated'}: ${plugin.pluginName}.${plugin.displayName} (${pluginversion})`);
     }
 
     invalidatePackage(plugin.pluginName);

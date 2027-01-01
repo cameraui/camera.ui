@@ -1113,6 +1113,7 @@ export class WorkerManager {
         version,
         integrity: artifact?.integrity,
         tarball: artifact?.tarball,
+        reinstalledAt: artifact?.reinstalledAt,
         rtspUsername: rtsp.username,
         rtspPassword: rtsp.password,
       },

@@ -848,9 +848,9 @@ export class PluginsController {
 
   public async installOrUpdate(req: FastifyRequest<AuthLoginRequest & PluginsInsertRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      const { pluginname, pluginversion } = req.body;
+      const { pluginname, pluginversion, reinstall } = req.body;
       await this.assertInstalls(req, pluginname, pluginversion);
-      const plugin = await this.installer.installOne(pluginname, pluginversion);
+      const plugin = await this.installer.installOne(pluginname, pluginversion, reinstall);
 
       const serverNsp = this.socketService.namespaces.get('/server');
       await (serverNsp as ServerNamespace).checkPlugins();
@@ -892,10 +892,11 @@ export class PluginsController {
 
   public async installBulk(req: FastifyRequest<AuthLoginRequest & PluginsBulkInstallRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      const versions = new Map(req.body.plugins.map((entry) => [entry.pluginname, entry.pluginversion]));
-      const result = await collectBulkParallel([...versions.keys()], async (pluginname) => {
-        await this.assertInstalls(req, pluginname, versions.get(pluginname)!);
-        await this.installer.installOne(pluginname, versions.get(pluginname)!);
+      const wanted = new Map(req.body.plugins.map((entry) => [entry.pluginname, entry]));
+      const result = await collectBulkParallel([...wanted.keys()], async (pluginname) => {
+        const { pluginversion, reinstall } = wanted.get(pluginname)!;
+        await this.assertInstalls(req, pluginname, pluginversion);
+        await this.installer.installOne(pluginname, pluginversion, reinstall);
       });
 
       const serverNsp = this.socketService.namespaces.get('/server');
@@ -986,8 +987,8 @@ export class PluginsController {
       for (const plugin of plugins) {
         await this.pluginManager.removePlugin(plugin, req.query.removeStorage);
       }
-
       this.service.emitManageQueue();
+
       pluginNames.forEach((name) => invalidatePackage(name));
 
       this.logger.log('All plugins uninstalled');
@@ -1094,8 +1095,8 @@ export class PluginsController {
 
     await this.service.manage(plugin.pluginName, 'uninstall', undefined, plugin.id);
     await this.pluginManager.removePlugin(plugin, removeStorage);
-
     this.service.emitManageQueue();
+
     invalidatePackage(plugin.pluginName);
 
     this.logger.log(`Plugin uninstalled: ${plugin.pluginName}.${plugin.displayName} (${plugin.info.installedVersion})`);

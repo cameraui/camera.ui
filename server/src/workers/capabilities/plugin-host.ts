@@ -312,7 +312,12 @@ export class PluginHostHandler implements CapabilityHandler<WorkerCapability.Plu
       });
       signal.throwIfAborted();
       await extractBundledPlugin(staging);
-      await writeInstallMarker(staging, { version: manifest.version, integrity: manifest.dist.integrity, tarball: manifest.dist.tarball });
+      await writeInstallMarker(staging, {
+        version: manifest.version,
+        integrity: manifest.dist.integrity,
+        tarball: manifest.dist.tarball,
+        reinstalledAt: build.reinstalledAt,
+      });
     } catch (error) {
       await remove(staging).catch(() => {});
       if (signal.aborted) {
@@ -375,8 +380,12 @@ export class PluginHostHandler implements CapabilityHandler<WorkerCapability.Plu
   }
 
   private async dropPrevious(installPath: string, previous: string): Promise<void> {
-    for (const name of await pythonEnvEntries(previous)) {
-      await move(join(previous, name), join(installPath, name), { overwrite: true });
+    const [installed, before] = await Promise.all([readInstallMarker(installPath), readInstallMarker(previous)]);
+    const reinstalled = installed?.reinstalledAt !== undefined && installed.reinstalledAt !== before?.reinstalledAt;
+    if (!reinstalled) {
+      for (const name of await pythonEnvEntries(previous)) {
+        await move(join(previous, name), join(installPath, name), { overwrite: true });
+      }
     }
     await remove(previous).catch(() => {});
   }
@@ -498,6 +507,7 @@ async function inspectInstall(installPath: string): Promise<InstallState> {
 
 function sameBuild(installed: InstallState, build: PluginBuild): boolean {
   if (installed.version !== build.version) return false;
+  if (build.reinstalledAt !== undefined && installed.artifact?.reinstalledAt !== build.reinstalledAt) return false;
   return !build.integrity || !installed.artifact?.integrity || installed.artifact.integrity === build.integrity;
 }
 

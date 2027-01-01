@@ -85,6 +85,7 @@ export class Plugin {
     this._info.disabled = this.disabled;
     this._info.restartRequired = this.restartRequired;
     this._info.local = this.artifact?.local === true;
+    this._info.reinstallable = !this._info.local && !this._info.private;
     return this._info;
   }
 
