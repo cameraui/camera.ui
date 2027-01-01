@@ -107,6 +107,7 @@ export class PtzAutotracker {
   private lastCommandAt = 0;
   private stopTimer?: NodeJS.Timeout;
   private moveWatchdog?: NodeJS.Timeout;
+  private homeTimer?: NodeJS.Timeout;
   private lastStopIssuedAt = 0;
   private ownMoveUntil = 0;
   private externalControlUntil = 0;
@@ -211,7 +212,7 @@ export class PtzAutotracker {
         this.stepActive(ptz, targets, settings, now);
         return;
       case 'lost':
-        this.stepLost(ptz, targets, settings, now);
+        this.stepLost(targets, settings, now);
         return;
     }
   }
@@ -347,6 +348,7 @@ export class PtzAutotracker {
       this.state = 'lost';
       this.lostSinceTs = now;
       this.missingSince = 0;
+      this.waitForHome(settings.homeWaitMs);
       return;
     }
     this.missingSince = 0;
@@ -510,9 +512,7 @@ export class PtzAutotracker {
     if (this.state === 'idle') return;
     this.deps.logger.trace('[autotracker] outside the active hours, resting');
     this.reset();
-    if (settings.returnToHome && ptz.capabilities.includes(PTZCapability.Home)) {
-      this.sendPosition(ptz, { pan: 0, tilt: 0, zoom: 0 });
-    }
+    if (settings.returnToHome && ptz.capabilities.includes(PTZCapability.Home)) this.sendHome(ptz);
   }
 
   private clearStopTimer(): void {
@@ -594,7 +594,7 @@ export class PtzAutotracker {
     }
   }
 
-  private stepLost(ptz: PtzSensorInfo, targets: readonly TrackedDetection[], settings: PtzAutotrackSettings, now: number): void {
+  private stepLost(targets: readonly TrackedDetection[], settings: PtzAutotrackSettings, now: number): void {
     const reappeared = targets.find((t) => t.trackId === this.activeTrackId);
     if (reappeared) {
       this.state = 'active';
@@ -606,15 +606,29 @@ export class PtzAutotracker {
     if (successor) {
       this.deps.logger.trace(`[autotracker] reacquired ${successor.label}#${successor.trackId} (was #${this.activeTrackId})`);
       this.follow(successor, now);
+    }
+  }
+
+  private waitForHome(ms: number): void {
+    // not counted in ticks, the detection stops in a quiet scene
+    clearTimeout(this.homeTimer);
+    this.homeTimer = setTimeout(() => this.returnHome(), ms);
+  }
+
+  private returnHome(): void {
+    const ptz = this.sensorInfo;
+    const settings = this.settings;
+    if (this.state !== 'lost' || !ptz || !settings?.returnToHome) return;
+
+    const left = Math.max(this.lostSinceTs + settings.homeWaitMs, this.externalControlUntil) - Date.now();
+    if (left > 0) {
+      this.waitForHome(left);
       return;
     }
 
-    if (!settings.returnToHome) return;
-    if (now - this.lostSinceTs < settings.homeWaitMs) return;
-
     if (ptz.capabilities.includes(PTZCapability.Home)) {
-      this.deps.logger.trace('[autotracker] returning to home preset');
-      this.sendPosition(ptz, { pan: 0, tilt: 0, zoom: 0 });
+      this.deps.logger.trace('[autotracker] returning to the home position');
+      this.sendHome(ptz);
     }
     this.activeTrackId = undefined;
     this.state = 'idle';
@@ -691,6 +705,7 @@ export class PtzAutotracker {
     this.resetAimStreak();
     this.clearStopTimer();
     this.clearMoveWatchdog();
+    clearTimeout(this.homeTimer);
   }
 
   private teardown(): void {
@@ -723,8 +738,9 @@ export class PtzAutotracker {
     this.write(ptz, PTZProperty.Velocity, v);
   }
 
-  private sendPosition(ptz: PtzSensorInfo, p: { pan: number; tilt: number; zoom: number }): void {
-    this.write(ptz, PTZProperty.Position, p);
+  private sendHome(ptz: PtzSensorInfo): void {
+    this.markOwnMoveStart();
+    this.write(ptz, PTZProperty.Home, true);
   }
 
   private write(ptz: PtzSensorInfo, property: string, value: unknown): void {

@@ -26,7 +26,7 @@ export function usePtzSensor(ptz: MaybeRefOrGetter<ReactiveSensor<object> | unde
 
   async function goToHome(): Promise<void> {
     try {
-      await sensor.value?.setProperty(PTZProperty.Position, { pan: 0, tilt: 0, zoom: 0 });
+      await sensor.value?.setProperty(PTZProperty.Home, true);
     } catch (error) {
       toast.add({ severity: 'error', detail: extractErrorMessage(error), life: 3000 });
     }
