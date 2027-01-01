@@ -52,11 +52,21 @@ const AIM_VELOCITY_ALPHA = 0.3;
 const AIM_VELOCITY_MAX_GAP_S = 3;
 const EXTERNAL_COOLDOWN_MS = 45_000;
 
+// measured on a camera that turns in steps, a rough fit is enough
+const STEP_SIZE = 0.12;
+const STEP_TURN_MS = 250;
+const STEP_PICTURE_LAG_MS = 800;
+const STEP_INTERVAL_MS = 300;
+const STEP_DEAD_ZONE = 0.1;
+const STEP_TURN_BACK_MS = 1600;
+const STEP_BLOCKED_MS = 10_000;
+const STEP_PACE_WINDOW_MS = 900;
+
 const DEFAULT_SPEED_GAIN = 2.0;
 const DEFAULT_LEAD_MS = 1500;
 const DEFAULT_PAN_RATE = 0.85;
 
-type MoveStrategy = 'relative' | 'absolute' | 'velocity';
+type MoveStrategy = 'relative' | 'absolute' | 'velocity' | 'step';
 
 type AutotrackState = 'idle' | 'active' | 'lost';
 
@@ -88,6 +98,12 @@ function withinWindow(window: TimeWindow | undefined, at: number): boolean {
   } catch {
     return true;
   }
+}
+
+interface TimedPoint {
+  at: number;
+  x: number;
+  y: number;
 }
 
 export interface PtzSensorInfo {
@@ -138,6 +154,11 @@ export class PtzAutotracker {
   private pinnedPan?: { dir: number; pose: number };
   private pinnedTilt?: { dir: number; pose: number };
   private referencePose?: { pan: number; tilt: number };
+
+  private steps: TimedPoint[] = [];
+  private sightings: TimedPoint[] = [];
+  private refusedSteps = 0;
+  private blockedStep?: { x: number; y: number; until: number };
 
   constructor(private readonly deps: PtzAutotrackerDeps) {
     this.settings = deps.settings;
@@ -223,12 +244,15 @@ export class PtzAutotracker {
       return;
     }
 
-    // frames right after a stop were captured mid-move, aiming on them overshoots
-    if (this.isPtzMoving) {
-      return;
-    }
-    if (this.lastStopIssuedAt > 0 && now - this.lastStopIssuedAt < AIM_SETTLE_MS) {
-      return;
+    // the late picture is part of the step calculation, every other camera is aimed only once it stands still
+    if (this.state !== 'active' || this.pickStrategy(ptz) !== 'step') {
+      if (this.isPtzMoving) {
+        return;
+      }
+      // frames right after a stop were captured mid-move, aiming on them overshoots
+      if (this.lastStopIssuedAt > 0 && now - this.lastStopIssuedAt < AIM_SETTLE_MS) {
+        return;
+      }
     }
 
     if (now < this.externalControlUntil) {
@@ -310,6 +334,7 @@ export class PtzAutotracker {
     this.missingSince = 0;
     this.aim = undefined;
     this.companions.clear();
+    this.sightings = [];
     this.observe(target, now);
     this.targetCentered = false;
     this.state = 'active';
@@ -343,10 +368,12 @@ export class PtzAutotracker {
     if (!aim) return undefined;
     const dt = (now - aim.at) / 1000;
     if (dt > CONTINUATION_MAX_S) return undefined;
-    const px = aim.x + aim.shiftX + aim.vx * dt;
-    const py = aim.y + aim.shiftY + aim.vy * dt;
-    const gateX = Math.min(CONTINUATION_GATE_MAX, Math.max(aim.width * 1.5, CONTINUATION_GATE) + Math.abs(aim.vx) * dt * 2 + Math.abs(aim.shiftX) * 0.3);
-    const gateY = Math.min(CONTINUATION_GATE_MAX, Math.max(aim.height * 0.5, CONTINUATION_GATE) + Math.abs(aim.vy) * dt * 2 + Math.abs(aim.shiftY) * 0.3);
+    const shift = this.stepShift(aim.at, now);
+    const px = aim.x + aim.shiftX + shift.x + aim.vx * dt;
+    const py = aim.y + aim.shiftY + shift.y + aim.vy * dt;
+    const slack = this.stepSlack(aim.at);
+    const gateX = Math.min(CONTINUATION_GATE_MAX, Math.max(aim.width * 1.5, CONTINUATION_GATE) + Math.abs(aim.vx) * dt * 2 + Math.abs(aim.shiftX) * 0.3 + slack.x);
+    const gateY = Math.min(CONTINUATION_GATE_MAX, Math.max(aim.height * 0.5, CONTINUATION_GATE) + Math.abs(aim.vy) * dt * 2 + Math.abs(aim.shiftY) * 0.3 + slack.y);
     let best: TrackedDetection | undefined;
     let bestDist = Infinity;
     for (const t of targets) {
@@ -363,6 +390,14 @@ export class PtzAutotracker {
     return best;
   }
 
+  private onlyOneAround(targets: readonly TrackedDetection[]): TrackedDetection | undefined {
+    // a zone says who is followed, a stranger further out is not
+    if (this.zoned || this.companions.size > 0) return undefined;
+    // nobody else was there, whoever shows up after the gap is the target that turned around
+    const alike = targets.filter((t) => typeof t.trackId === 'number' && t.label === this.aim?.label);
+    return alike.length === 1 ? alike[0] : undefined;
+  }
+
   private stepIdle(targets: readonly TrackedDetection[], now: number): void {
     const best = this.pickLargestFresh(targets);
     if (!best) return;
@@ -374,7 +409,7 @@ export class PtzAutotracker {
     let target = targets.find((t) => t.trackId === this.activeTrackId);
     if (!target) {
       // a pan or a gap can give the same person a new id, the track where the target should be takes over
-      target = this.continuation(targets, now);
+      target = this.continuation(targets, now) ?? this.onlyOneAround(targets);
       if (target) {
         this.deps.logger.trace(`[autotracker] target #${this.activeTrackId} continues as #${target.trackId}`);
         this.activeTrackId = target.trackId;
@@ -392,6 +427,16 @@ export class PtzAutotracker {
     this.observe(target, now);
     for (const t of targets) {
       if (typeof t.trackId === 'number' && t.trackId !== target.trackId) this.companions.add(t.trackId);
+    }
+
+    const strategy = this.pickStrategy(ptz);
+    if (strategy !== this.lastStrategy) {
+      this.lastStrategy = strategy;
+      this.deps.logger.trace(`[autotracker] move strategy: ${strategy}`);
+    }
+    if (strategy === 'step') {
+      this.stepTowards(ptz, target, now);
+      return;
     }
 
     const cx = target.box.x + target.box.width * 0.5;
@@ -427,12 +472,6 @@ export class PtzAutotracker {
     if (this.targetCentered && !confirmedX && !confirmedY) return;
 
     if (now - this.lastCommandAt < MIN_COMMAND_INTERVAL_MS) return;
-
-    const strategy = this.pickStrategy(ptz);
-    if (strategy !== this.lastStrategy) {
-      this.lastStrategy = strategy;
-      this.deps.logger.trace(`[autotracker] move strategy: ${strategy}`);
-    }
 
     // command space for the displacement strategies: pan +right, tilt +up
     const cmdPan = confirmedX ? errX : 0;
@@ -509,6 +548,85 @@ export class PtzAutotracker {
     }, pulseMs);
   }
 
+  private stepTowards(ptz: PtzSensorInfo, target: TrackedDetection, now: number): void {
+    const { box } = target;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    const pace = this.pace(x, y, now);
+    if (this.aim) Object.assign(this.aim, { vx: pace.x, vy: pace.y });
+    if (now - this.lastCommandAt < STEP_INTERVAL_MS) return;
+
+    // steps on their way are taken off, the picture does not show them yet
+    const pending = this.stepShift(now, Infinity);
+    const errX = this.pushToEdge(x - 0.5, box.x, box.width) + this.stepLead(pace.x) + pending.x;
+    const errY = this.pushToEdge(y - 0.5, box.y, box.height) + this.stepLead(pace.y) + pending.y;
+    let dirX = this.stepDirection('x', errX, now);
+    let dirY = this.stepDirection('y', errY, now);
+    // the camera turns one axis at a time
+    if (dirX !== 0 && dirY !== 0) {
+      if (Math.abs(errX) >= Math.abs(errY)) dirY = 0;
+      else dirX = 0;
+    }
+    if (dirX === 0 && dirY === 0) return;
+
+    this.lastCommandAt = now;
+    this.sendStep(ptz, { at: now, x: dirX * STEP_SIZE, y: dirY * STEP_SIZE });
+    this.deps.logger.trace(`[autotracker] step (${dirX},${dirY}) err=(${errX.toFixed(2)},${errY.toFixed(2)})`);
+  }
+
+  private stepDirection(axis: 'x' | 'y', err: number, now: number): number {
+    const dir = Math.sign(err);
+    if (Math.abs(err) < STEP_DEAD_ZONE) return 0;
+    if (this.blockedStep && now < this.blockedStep.until && this.blockedStep[axis] === dir) return 0;
+    // turning back too early makes the camera swing, the picture has to show the last step for sure
+    const last = this.steps.findLast((step) => step[axis] !== 0);
+    if (last && last[axis] * dir < 0 && now - last.at < STEP_TURN_BACK_MS) return 0;
+    return dir;
+  }
+
+  private stepLead(speed: number): number {
+    if (Math.abs(speed) < STILL_SPEED) return 0;
+    return clamp((speed * (STEP_PICTURE_LAG_MS + STEP_TURN_MS)) / 1000, -MAX_LEAD_DISPLACEMENT, MAX_LEAD_DISPLACEMENT);
+  }
+
+  private pace(x: number, y: number, now: number): { x: number; y: number } {
+    this.sightings = [...this.sightings.filter((s) => now - s.at <= STEP_PACE_WINDOW_MS), { at: now, x, y }];
+    const pace = { x: 0, y: 0 };
+    const count = this.sightings.length;
+    if (count < 4) return pace;
+
+    // where each sighting would be in the picture of now, the slope over them is the person's own speed
+    const places = this.sightings.map((s) => {
+      const shift = this.stepShift(s.at, now);
+      return { t: (s.at - now) / 1000, x: s.x + shift.x, y: s.y + shift.y };
+    });
+    const mean = (of: 't' | 'x' | 'y') => places.reduce((sum, p) => sum + p[of], 0) / count;
+    const t = mean('t');
+    const spread = places.reduce((sum, p) => sum + (p.t - t) ** 2, 0);
+    for (const axis of ['x', 'y'] as const) {
+      const middle = mean(axis);
+      pace[axis] = places.reduce((sum, p) => sum + (p.t - t) * (p[axis] - middle), 0) / spread;
+    }
+    return pace;
+  }
+
+  private stepShift(from: number, to: number): { x: number; y: number } {
+    const shift = { x: 0, y: 0 };
+    const shown = (step: TimedPoint, at: number) => clamp((at - STEP_PICTURE_LAG_MS - step.at) / STEP_TURN_MS, 0, 1);
+    for (const step of this.steps) {
+      const share = shown(step, to) - shown(step, from);
+      shift.x -= step.x * share;
+      shift.y -= step.y * share;
+    }
+    return shift;
+  }
+
+  private stepSlack(since: number): { x: number; y: number } {
+    // a step can come out smaller and show earlier than assumed
+    const recent = this.steps.filter((step) => step.at > since - STEP_PICTURE_LAG_MS - STEP_TURN_MS);
+    return { x: recent.reduce((sum, step) => sum + Math.abs(step.x), 0), y: recent.reduce((sum, step) => sum + Math.abs(step.y), 0) };
+  }
+
   private pushToEdge(err: number, start: number, size: number): number {
     // a box clipped at one edge goes on beyond it, one that fills the picture does not
     const clippedStart = start <= EDGE_TOUCH_MARGIN;
@@ -546,6 +664,7 @@ export class PtzAutotracker {
   }
 
   private pickStrategy(ptz: PtzSensorInfo): MoveStrategy {
+    if (ptz.capabilities.includes(PTZCapability.StepMove)) return 'step';
     if (ptz.capabilities.includes(PTZCapability.RelativeMove)) return 'relative';
     // absolute needs real pose feedback, referencePose proves we get it
     if (ptz.capabilities.includes(PTZCapability.AbsolutePosition) && this.referencePose) return 'absolute';
@@ -585,6 +704,28 @@ export class PtzAutotracker {
   private sendRelativeMove(ptz: PtzSensorInfo, move: PTZRelativeMove): void {
     this.markOwnMoveStart();
     this.write(ptz, PTZProperty.RelativeMove, move);
+  }
+
+  private sendStep(ptz: PtzSensorInfo, step: TimedPoint): void {
+    this.steps = [...this.steps.filter((s) => step.at - s.at < CONTINUATION_MAX_S * 1000), step];
+    this.markOwnMoveStart();
+    this.write(
+      ptz,
+      PTZProperty.RelativeMove,
+      { panDelta: step.x, tiltDelta: -step.y, zoomDelta: 0 },
+      () => {
+        this.steps = this.steps.filter((s) => s !== step);
+        // one refusal can be a hiccup, the second in a row is the end of the range
+        if (++this.refusedSteps < 2) return;
+        this.refusedSteps = 0;
+        this.blockedStep = { x: Math.sign(step.x), y: Math.sign(step.y), until: Date.now() + STEP_BLOCKED_MS };
+      },
+      () => {
+        this.refusedSteps = 0;
+        const blocked = this.blockedStep;
+        if (blocked && step.x * blocked.x + step.y * blocked.y < 0) this.blockedStep = undefined;
+      },
+    );
   }
 
   private sendAbsoluteMove(ptz: PtzSensorInfo, target: { pan: number; tilt: number; zoom: number }): void {
@@ -763,6 +904,9 @@ export class PtzAutotracker {
     this.lastMove = undefined;
     this.pinnedPan = undefined;
     this.pinnedTilt = undefined;
+    this.steps = [];
+    this.refusedSteps = 0;
+    this.blockedStep = undefined;
     this.resetAimStreak();
     this.clearStopTimer();
     clearTimeout(this.homeTimer);
@@ -811,12 +955,13 @@ export class PtzAutotracker {
     });
   }
 
-  private write(ptz: PtzSensorInfo, property: string, value: unknown, onRefused?: () => void): void {
+  private write(ptz: PtzSensorInfo, property: string, value: unknown, onRefused?: () => void, onDone?: () => void): void {
     this.getPtzRpc(ptz)
       .updateValue(property, value)
       .then(
         () => {
           this.writeRefused = false;
+          onDone?.();
         },
         (error: unknown) => {
           onRefused?.();

@@ -20,6 +20,8 @@ export function usePtzSensor(ptz: MaybeRefOrGetter<ReactiveSensor<object> | unde
   const hasZoom = computed(() => sensor.value?.hasCapability(PTZCapability.Zoom) ?? false);
   const hasHome = computed(() => sensor.value?.hasCapability(PTZCapability.Home) ?? false);
   const hasPanTilt = computed(() => hasPan.value || hasTilt.value);
+  const movesByStep = computed(() => sensor.value?.hasCapability(PTZCapability.StepMove) ?? false);
+  const movesByDistance = computed(() => sensor.value?.hasCapability(PTZCapability.RelativeMove) ?? false);
 
   const presets = computed(() => sensor.value?.getProperty<string[]>(PTZProperty.Presets) ?? []);
   const hasPresets = computed(() => (sensor.value?.hasCapability(PTZCapability.Presets) ?? false) && presets.value.length > 0);
@@ -40,5 +42,5 @@ export function usePtzSensor(ptz: MaybeRefOrGetter<ReactiveSensor<object> | unde
     }
   }
 
-  return { sensor, hasPan, hasTilt, hasZoom, hasPanTilt, hasHome, hasPresets, presets, goToHome, goToPreset };
+  return { sensor, hasPan, hasTilt, hasZoom, hasPanTilt, hasHome, hasPresets, movesByStep, movesByDistance, presets, goToHome, goToPreset };
 }

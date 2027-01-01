@@ -1548,100 +1548,6 @@
             />
 
             <Field
-              v-slot="{ errors }"
-              :model-value="cameraForm.ptzAutotrack?.triggerDeadZone"
-              name="ptzAutotrack.triggerDeadZone"
-              as="div"
-              class="flex flex-col field-gap"
-            >
-              <label class="cui-label">{{ $t('camera_settings.ptz.dead_zone') }}</label>
-              <CuiNumberStepper
-                :model-value="cameraForm.ptzAutotrack?.triggerDeadZone"
-                :min="0"
-                :max="0.3"
-                :step="0.01"
-                :min-fraction-digits="2"
-                :max-fraction-digits="2"
-                :invalid="errors.length > 0"
-                :loading="isLoading"
-                class="w-full"
-                @value-change="
-                  (e) => {
-                    if (cameraForm.ptzAutotrack && e != null) cameraForm.ptzAutotrack.triggerDeadZone = e;
-                  }
-                "
-              />
-              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('camera_settings.ptz.dead_zone_hint') }}</Message>
-            </Field>
-
-            <Field
-              v-slot="{ errors }"
-              :model-value="cameraForm.ptzAutotrack?.trackingSpeed ?? 2"
-              name="ptzAutotrack.trackingSpeed"
-              as="div"
-              class="flex flex-col field-gap"
-            >
-              <label class="cui-label">{{ $t('camera_settings.ptz.speed') }}</label>
-              <CuiNumberStepper
-                :model-value="cameraForm.ptzAutotrack?.trackingSpeed ?? 2"
-                :min="1"
-                :max="5"
-                :step="0.5"
-                :min-fraction-digits="1"
-                :max-fraction-digits="1"
-                :invalid="errors.length > 0"
-                :loading="isLoading"
-                class="w-full"
-                @value-change="
-                  (e) => {
-                    if (cameraForm.ptzAutotrack && e != null) cameraForm.ptzAutotrack.trackingSpeed = e;
-                  }
-                "
-              />
-              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('camera_settings.ptz.speed_hint') }}</Message>
-            </Field>
-
-            <Field v-slot="{ errors }" :model-value="cameraForm.ptzAutotrack?.leadMs ?? 1500" name="ptzAutotrack.leadMs" as="div" class="flex flex-col field-gap">
-              <label class="cui-label">{{ $t('camera_settings.ptz.prediction') }}</label>
-              <CuiNumberStepper
-                :model-value="cameraForm.ptzAutotrack?.leadMs ?? 1500"
-                :min="0"
-                :max="4000"
-                :step="100"
-                :invalid="errors.length > 0"
-                :loading="isLoading"
-                class="w-full"
-                @value-change="
-                  (e) => {
-                    if (cameraForm.ptzAutotrack && e != null) cameraForm.ptzAutotrack.leadMs = e;
-                  }
-                "
-              />
-              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('camera_settings.ptz.prediction_hint') }}</Message>
-            </Field>
-
-            <Field v-slot="{ errors }" :model-value="cameraForm.ptzAutotrack?.panRate ?? 0.85" name="ptzAutotrack.panRate" as="div" class="flex flex-col field-gap">
-              <label class="cui-label">{{ $t('camera_settings.ptz.pan_rate') }}</label>
-              <CuiNumberStepper
-                :model-value="cameraForm.ptzAutotrack?.panRate ?? 0.85"
-                :min="0.1"
-                :max="3"
-                :step="0.05"
-                :min-fraction-digits="2"
-                :max-fraction-digits="2"
-                :invalid="errors.length > 0"
-                :loading="isLoading"
-                class="w-full"
-                @value-change="
-                  (e) => {
-                    if (cameraForm.ptzAutotrack && e != null) cameraForm.ptzAutotrack.panRate = e;
-                  }
-                "
-              />
-              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('camera_settings.ptz.pan_rate_hint') }}</Message>
-            </Field>
-
-            <Field
               v-if="!lacksHome"
               v-slot="{ field, errors }"
               :model-value="cameraForm.ptzAutotrack?.returnToHome"
@@ -1724,6 +1630,121 @@
                 </template>
               </CuiToggleRow>
             </Field>
+
+            <Accordion v-if="hasFineTuning">
+              <AccordionPanel value="fineTuning" class="border-none">
+                <AccordionHeader class="px-0">
+                  <span class="cui-label">{{ $t('camera_settings.ptz.fine_tuning') }}</span>
+                </AccordionHeader>
+                <AccordionContent :pt="{ content: { class: 'px-0' } }">
+                  <div class="w-full flex flex-col gap-4">
+                    <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('camera_settings.ptz.fine_tuning_hint') }}</Message>
+
+                    <Field
+                      v-slot="{ errors }"
+                      :model-value="cameraForm.ptzAutotrack?.triggerDeadZone"
+                      name="ptzAutotrack.triggerDeadZone"
+                      as="div"
+                      class="flex flex-col field-gap"
+                    >
+                      <label class="cui-label">{{ $t('camera_settings.ptz.dead_zone') }}</label>
+                      <CuiNumberStepper
+                        :model-value="cameraForm.ptzAutotrack?.triggerDeadZone"
+                        :min="0"
+                        :max="0.3"
+                        :step="0.01"
+                        :min-fraction-digits="2"
+                        :max-fraction-digits="2"
+                        :invalid="errors.length > 0"
+                        :loading="isLoading"
+                        class="w-full"
+                        @value-change="
+                          (e) => {
+                            if (cameraForm.ptzAutotrack && e != null) cameraForm.ptzAutotrack.triggerDeadZone = e;
+                          }
+                        "
+                      />
+                      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('camera_settings.ptz.dead_zone_hint') }}</Message>
+                    </Field>
+
+                    <Field v-slot="{ errors }" :model-value="cameraForm.ptzAutotrack?.leadMs ?? 1500" name="ptzAutotrack.leadMs" as="div" class="flex flex-col field-gap">
+                      <label class="cui-label">{{ $t('camera_settings.ptz.prediction') }}</label>
+                      <CuiNumberStepper
+                        :model-value="cameraForm.ptzAutotrack?.leadMs ?? 1500"
+                        :min="0"
+                        :max="4000"
+                        :step="100"
+                        :invalid="errors.length > 0"
+                        :loading="isLoading"
+                        class="w-full"
+                        @value-change="
+                          (e) => {
+                            if (cameraForm.ptzAutotrack && e != null) cameraForm.ptzAutotrack.leadMs = e;
+                          }
+                        "
+                      />
+                      <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('camera_settings.ptz.prediction_hint') }}</Message>
+                    </Field>
+
+                    <template v-if="!movesByDistance">
+                      <Field
+                        v-slot="{ errors }"
+                        :model-value="cameraForm.ptzAutotrack?.trackingSpeed ?? 2"
+                        name="ptzAutotrack.trackingSpeed"
+                        as="div"
+                        class="flex flex-col field-gap"
+                      >
+                        <label class="cui-label">{{ $t('camera_settings.ptz.speed') }}</label>
+                        <CuiNumberStepper
+                          :model-value="cameraForm.ptzAutotrack?.trackingSpeed ?? 2"
+                          :min="1"
+                          :max="5"
+                          :step="0.5"
+                          :min-fraction-digits="1"
+                          :max-fraction-digits="1"
+                          :invalid="errors.length > 0"
+                          :loading="isLoading"
+                          class="w-full"
+                          @value-change="
+                            (e) => {
+                              if (cameraForm.ptzAutotrack && e != null) cameraForm.ptzAutotrack.trackingSpeed = e;
+                            }
+                          "
+                        />
+                        <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('camera_settings.ptz.speed_hint') }}</Message>
+                      </Field>
+
+                      <Field
+                        v-slot="{ errors }"
+                        :model-value="cameraForm.ptzAutotrack?.panRate ?? 0.85"
+                        name="ptzAutotrack.panRate"
+                        as="div"
+                        class="flex flex-col field-gap"
+                      >
+                        <label class="cui-label">{{ $t('camera_settings.ptz.pan_rate') }}</label>
+                        <CuiNumberStepper
+                          :model-value="cameraForm.ptzAutotrack?.panRate ?? 0.85"
+                          :min="0.1"
+                          :max="3"
+                          :step="0.05"
+                          :min-fraction-digits="2"
+                          :max-fraction-digits="2"
+                          :invalid="errors.length > 0"
+                          :loading="isLoading"
+                          class="w-full"
+                          @value-change="
+                            (e) => {
+                              if (cameraForm.ptzAutotrack && e != null) cameraForm.ptzAutotrack.panRate = e;
+                            }
+                          "
+                        />
+                        <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('camera_settings.ptz.pan_rate_hint') }}</Message>
+                      </Field>
+                    </template>
+                  </div>
+                </AccordionContent>
+              </AccordionPanel>
+            </Accordion>
           </template>
         </div>
       </AccordionContent>
@@ -2153,9 +2174,10 @@ const decoderHardwareOptions = computed<{ label: string; value: FrameWorkerDecod
 const ZONE_EDITOR_DIALOG_SIZE = { desktop: { maxWidth: '1280px', width: '85vw' } };
 
 const hasPtzCapability = computed(() => Boolean(camera.value.assignments.ptz?.sensorId));
-const { hasHome, hasPanTilt } = useCameraPtz(cameraDevice, () => camera.value.assignments.ptz?.sensorId);
+const { hasHome, hasPanTilt, movesByStep, movesByDistance } = useCameraPtz(cameraDevice, () => camera.value.assignments.ptz?.sensorId);
 // a camera that has not reported what it can do yet is not one without a home position
 const lacksHome = computed(() => hasPanTilt.value && !hasHome.value);
+const hasFineTuning = computed(() => hasPanTilt.value && !movesByStep.value);
 const followsFromZone = computed(() => hasHome.value && Boolean(camera.value.zones?.autotrack?.length));
 
 const decoderDeviceVisible = computed(() => {
