@@ -987,6 +987,7 @@ export class PluginsController {
         await this.pluginManager.removePlugin(plugin, req.query.removeStorage);
       }
 
+      this.service.emitManageQueue();
       pluginNames.forEach((name) => invalidatePackage(name));
 
       this.logger.log('All plugins uninstalled');
@@ -1094,6 +1095,7 @@ export class PluginsController {
     await this.service.manage(plugin.pluginName, 'uninstall', undefined, plugin.id);
     await this.pluginManager.removePlugin(plugin, removeStorage);
 
+    this.service.emitManageQueue();
     invalidatePackage(plugin.pluginName);
 
     this.logger.log(`Plugin uninstalled: ${plugin.pluginName}.${plugin.displayName} (${plugin.info.installedVersion})`);
