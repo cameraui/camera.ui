@@ -33,12 +33,9 @@
       </template>
 
       <template #footer>
-        <div class="flex items-center gap-2 h-8">
-          <Tag v-if="install.info?.version" severity="secondary" :value="`v${install.info.version}`" class="text-xs" rounded />
-          <span class="ml-auto text-sm" :class="failed ? 'text-red-500' : 'text-muted'">{{ $t(`plugins.install_status.${install.status}`) }}</span>
-          <CuiPluginInstallStatus :install />
+        <CuiPluginInstallFooter :install>
           <CuiPluginInstallActions :install />
-        </div>
+        </CuiPluginInstallFooter>
       </template>
     </Card>
   </div>
@@ -56,6 +53,5 @@ const pluginsQuery = new PluginsQuery().toggleQueryActivator('getPluginLogoQuery
 
 const { data: pluginLogo } = pluginsQuery.getPluginLogoQuery(props.install.pluginName);
 
-const failed = computed(() => props.install.status === 'failed');
-const details = computed(() => (failed.value && props.install.error) || props.install.info?.description);
+const details = computed(() => (props.install.status === 'failed' && props.install.error) || props.install.info?.description);
 </script>

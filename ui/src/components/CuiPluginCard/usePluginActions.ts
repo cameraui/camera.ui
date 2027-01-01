@@ -6,6 +6,7 @@ import SelectIcon from '~icons/mdi/check-circle-outline';
 import TrashIcon from '~icons/mdi/delete-outline';
 import UpdateIcon from '~icons/material-symbols/deployed-code-update';
 import SettingsIcon from '~icons/mdi/cog';
+import ReinstallIcon from '~icons/mdi/package-down';
 import PlayIcon from '~icons/solar/play-bold';
 import VersionsIcon from '~icons/stash/version-solid';
 
@@ -33,7 +34,7 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
   const { t } = useI18n();
 
   const pluginsSocket = usePluginsSocket(plugin.value.pluginName);
-  const { isUpdating: isPluginUpdating, runOf, startUpdate } = usePluginUpdates();
+  const { isUpdating: isPluginUpdating, progressOf, runOf, startUpdate } = usePluginUpdates();
   const updatesSocket = useUpdatesSocket();
 
   const { data: pluginUpdate } = pluginsQuery.getPluginUpdateQuery(plugin.value.pluginName);
@@ -48,24 +49,12 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
 
   const updatesRunActive = computed(() => updatesSocket.status.value?.runActive === true);
 
-  const queued = computed(() => pluginsSocket.manageEntry.value?.status === 'queued');
+  const progress = computed(() => progressOf(plugin.value.pluginName));
 
-  const updating = computed(() => {
-    if (isPluginUpdating(plugin.value.pluginName)) return true;
-    const entry = pluginsSocket.manageEntry.value;
-    return entry?.action === 'install' || entry?.action === 'update';
-  });
+  const showsProgress = computed(() => !!progress.value && (can('logs:read') || isPluginUpdating(plugin.value.pluginName)));
 
   const isLoading = computed(
-    () =>
-      updatesRunActive.value ||
-      enableLoading.value ||
-      disableLoading.value ||
-      restartLoading.value ||
-      startLoading.value ||
-      stopLoading.value ||
-      updating.value ||
-      !!pluginsSocket.manageEntry.value,
+    () => updatesRunActive.value || enableLoading.value || disableLoading.value || restartLoading.value || startLoading.value || stopLoading.value || !!progress.value,
   );
 
   const isPluginStopped = computed(
@@ -123,6 +112,17 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
         },
         onClick: () => {
           openDialog('versions');
+        },
+      },
+      {
+        label: t('plugins.reinstall.title'),
+        icon: ReinstallIcon,
+        hide: !installs || !plugin.value.reinstallable,
+        buttonProps: {
+          disabled: isLoading.value,
+        },
+        onClick: () => {
+          openDialog('reinstall');
         },
       },
       {
@@ -192,11 +192,6 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
       return;
     }
 
-    if (pluginsSocket.manageEntry.value) {
-      openDialog('console');
-      return;
-    }
-
     const version = pluginUpdate.value?.latestVersion;
     if (!version) return;
 
@@ -209,6 +204,11 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
         life: 6000,
       });
     }
+  }
+
+  function openProgress() {
+    if (isPluginUpdating(plugin.value.pluginName)) openUpdateProgress();
+    else openDialog('console');
   }
 
   function openUpdateProgress() {
@@ -253,7 +253,7 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
     }
   }
 
-  function openDialog(type: 'console' | 'restart' | 'uninstall' | 'versions' | 'install') {
+  function openDialog(type: 'console' | 'restart' | 'uninstall' | 'versions' | 'install' | 'reinstall') {
     switch (type) {
       case 'console':
         dialog.openComponentDialog<PluginConsoleProps>(PluginConsoleDialog, {
@@ -280,6 +280,19 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
             contentProps: {
               target: unref(plugin),
               installVersion: type === 'install' ? pluginUpdate.value?.latestVersion : undefined,
+            },
+          },
+        });
+        break;
+      case 'reinstall':
+        dialog.openComponentDialog<VersionsHandlerProps>(VersionsHandlerDialog, {
+          data: {
+            title: t('common.message.confirm'),
+            confirmText: t('plugins.reinstall.title'),
+            loading: isLoading,
+            contentProps: {
+              target: unref(plugin),
+              action: 'reinstall',
             },
           },
         });
@@ -321,6 +334,12 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
     }
   });
 
+  watch(pluginsSocket.manageEntry, (entry, before) => {
+    if (!entry && before && before.action !== 'uninstall') {
+      pluginsQuery.queryClient.invalidateQueries({ queryKey: ['plugins', plugin.value.pluginName] });
+    }
+  });
+
   onBeforeMount(() => {
     pluginsSocket.connect();
   });
@@ -329,8 +348,8 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
     pluginsSocket,
     pluginUpdate,
     state,
-    queued,
-    updating,
+    progress,
+    showsProgress,
     updatable,
     isLoading,
     isPluginStopped,
@@ -338,6 +357,6 @@ export function usePluginActions(plugin: Ref<CameraUiPlugin>, onSelect?: () => v
     togglePlugin,
     openDialog,
     handleInlineUpdate,
-    openUpdateProgress,
+    openProgress,
   };
 }

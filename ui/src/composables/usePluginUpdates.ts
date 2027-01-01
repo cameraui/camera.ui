@@ -1,5 +1,7 @@
 import { useLogsSocket } from './sockets/useLogsSocket.js';
 
+import type { PluginsProgress } from '@shared/types';
+
 export interface PluginUpdateRun {
   status: 'updating' | 'success' | 'error';
   error?: string;
@@ -12,12 +14,24 @@ const MAX_BUFFERED_CHUNKS = 2000;
 const runs = reactive<Record<string, PluginUpdateRun>>({});
 
 export function usePluginUpdates() {
+  const { queue } = usePluginInstalls();
+
   function runOf(pluginName: string): PluginUpdateRun | undefined {
     return runs[pluginName];
   }
 
   function isUpdating(pluginName: string): boolean {
     return runs[pluginName]?.status === 'updating';
+  }
+
+  function progressOf(pluginName: string): PluginsProgress | undefined {
+    const entry = queue.value.find((other) => other.pluginName === pluginName && other.status !== 'failed');
+    if (entry) return entry;
+
+    const run = runs[pluginName];
+    if (run?.status !== 'updating' || run.lines.length) return undefined;
+    // the server looks up the version before it queues the update
+    return { pluginName, action: 'update', version: run.version ?? 'latest', status: 'queued' };
   }
 
   async function startUpdate(pluginName: string, version: string | undefined, install: () => Promise<unknown>): Promise<boolean> {
@@ -50,5 +64,5 @@ export function usePluginUpdates() {
     }
   }
 
-  return { runs, runOf, isUpdating, startUpdate };
+  return { runs, runOf, isUpdating, progressOf, startUpdate };
 }

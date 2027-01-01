@@ -11,7 +11,7 @@
 
     <Card class="cui-card" :pt="{ body: { class: 'justify-between h-full' } }">
       <template #content>
-        <div class="flex flex-col h-full">
+        <div class="flex flex-col h-full" :class="{ 'opacity-60': progress }">
           <div class="flex items-center w-full gap-4">
             <CuiSelectMark v-if="selectionMode" :selected />
             <div class="w-16 h-16 relative rounded-full flex-shrink-0 border-2 border-color">
@@ -51,7 +51,11 @@
       </template>
 
       <template #footer>
-        <div class="flex items-center space-x-1">
+        <CuiPluginInstallFooter v-if="progress" :install="progress">
+          <CuiPluginConsoleButton v-if="showsProgress" @click="openProgress" />
+        </CuiPluginInstallFooter>
+
+        <div v-else class="flex items-center space-x-1">
           <Button severity="secondary" rounded class="cui-button text-xs p-1 font-bold gap-0" @click="$router.absUrl(plugin.links?.homepage)">
             <span>v{{ plugin.installedVersion || plugin.latestVersion }}</span>
             <i-gg:external class="mb-[1px] ml-1" />
@@ -75,20 +79,15 @@
           </Button>
 
           <Button
-            v-if="updatable || (updating && can('plugins:read'))"
-            v-tooltip.top="{
-              value: updating
-                ? $t(queued ? 'plugins.card.update_queued' : 'plugins.card.update_running')
-                : $t('plugins.card.update_to', { version: pluginUpdate?.latestVersion }),
-            }"
+            v-if="updatable"
+            v-tooltip.top="{ value: $t('plugins.card.update_to', { version: pluginUpdate?.latestVersion }) }"
             text
             rounded
             class="cui-icon-md"
             @click="handleInlineUpdate"
           >
             <template #icon>
-              <ProgressSpinner v-if="updating" class="w-4! h-4! m-0" stroke-width="6" />
-              <UpdateIcon v-else width="100%" height="100%" />
+              <UpdateIcon width="100%" height="100%" />
             </template>
           </Button>
 
@@ -102,19 +101,7 @@
             }"
           ></Badge>
 
-          <Button
-            v-if="can('logs:read')"
-            v-tooltip.top="{ value: $t('navigation.page.console') }"
-            severity="secondary"
-            text
-            rounded
-            class="cui-icon-md"
-            @click="openDialog('console')"
-          >
-            <template #icon>
-              <i-icon-park-outline:terminal width="100%" height="100%" />
-            </template>
-          </Button>
+          <CuiPluginConsoleButton v-if="can('logs:read')" @click="openDialog('console')" />
 
           <CuiPluginOAuthButton v-if="isOAuthCapable && can('plugins:write')" :plugin-name="plugin.pluginName" :route-to="isNvr ? '/settings/recordings' : undefined" />
 
@@ -163,9 +150,8 @@ const { statusWithPlacement } = usePlacementLabel();
 
 const { plugin } = toRefs(props);
 
-const { pluginsSocket, pluginUpdate, state, queued, updating, updatable, isLoading, items, togglePlugin, openDialog, handleInlineUpdate } = usePluginActions(plugin, () =>
-  emit('startSelection'),
-);
+const { pluginsSocket, pluginUpdate, state, progress, showsProgress, updatable, isLoading, items, togglePlugin, openDialog, handleInlineUpdate, openProgress } =
+  usePluginActions(plugin, () => emit('startSelection'));
 
 const { data: pluginLogo } = pluginsQuery.getPluginLogoQuery(plugin.value.pluginName);
 

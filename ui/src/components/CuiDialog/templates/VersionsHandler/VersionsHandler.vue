@@ -35,6 +35,8 @@
       </div>
     </div>
 
+    <p v-else-if="isReinstall && !showConsole" class="text-muted">{{ $t('plugins.reinstall.confirm') }}</p>
+
     <div v-else-if="!installVersion && !showConsole && !showReleaseNotes">
       <label class="cui-label">{{ $t('common.field.version') }}</label>
       <Select v-model="selectedVersion" :options="allVersions" :loading="versionsLoading" class="w-full mt-2" />
@@ -95,6 +97,17 @@ serverQuery.toggleQueryActivator('getServerChangelogQuery', false);
 
 const logTarget = computed(() => (isPluginTarget(target.value) ? target.value.pluginName : 'server'));
 const isUninstall = computed(() => props.action === 'uninstall' && isPluginTarget(target.value));
+const isReinstall = computed(() => props.action === 'reinstall' && isPluginTarget(target.value));
+
+const wantedVersion = computed(() => {
+  if (isReinstall.value && isPluginTarget(target.value)) return target.value.installedVersion;
+  return installVersion.value ?? selectedVersion.value;
+});
+
+const installsAgain = computed(
+  // a server before 2.7 does not know how to reinstall
+  () => isPluginTarget(target.value) && target.value.reinstallable !== undefined && wantedVersion.value === target.value.installedVersion,
+);
 
 const logsSocket = useLogsSocket({
   target: logTarget.value,
@@ -107,10 +120,10 @@ const logsSocket = useLogsSocket({
 });
 
 const pluginQueryVersion = computed<{ pluginversion?: string }>(() => {
-  return { pluginversion: selectedVersion.value || installVersion.value };
+  return { pluginversion: wantedVersion.value };
 });
 
-const serverChangelogVersion = computed<string>(() => selectedVersion.value || installVersion.value || '');
+const serverChangelogVersion = computed<string>(() => wantedVersion.value ?? '');
 
 const { data: versionInfo, isBusy: serverVersionsLoading } = serverQuery.checkVersionQuery();
 const { data: config } = configQuery.getConfigQuery(true);
@@ -138,10 +151,8 @@ const showReleaseNotes = ref(false);
 const newVersionInstalled = ref(false);
 const uninstallDone = ref(false);
 const removeStorage = ref(false);
-const changelogReady = ref(false);
 const showCompatWarning = ref(false);
 const compatChecked = ref(false);
-const compatWarningReady = ref(false);
 
 useInstallProgressDialog(() => (showConsole.value ? logTarget.value : undefined));
 
@@ -251,7 +262,6 @@ async function installTarget(version: string, confirmWorkers = false): Promise<v
         dialogRefProps.confirmText.value = t('common.action.continue');
       }
 
-      changelogReady.value = true;
       return;
     }
   }
@@ -265,7 +275,6 @@ async function installTarget(version: string, confirmWorkers = false): Promise<v
         dialogRefProps.confirmText.value = t('common.action.continue');
       }
 
-      compatWarningReady.value = true;
       return;
     }
   }
@@ -278,6 +287,7 @@ async function installTarget(version: string, confirmWorkers = false): Promise<v
         pluginData: {
           pluginname: target.value.pluginName,
           pluginversion: version,
+          reinstall: installsAgain.value || undefined,
         },
       });
     } else if (isServerTarget(target.value)) {
@@ -356,38 +366,13 @@ async function onConfirm(): Promise<void | null> {
     return;
   }
 
-  if (changelogReady.value) {
-    changelogReady.value = false;
-    if (installVersion.value) {
-      await installTarget(installVersion.value);
-    } else if (selectedVersion.value) {
-      await installTarget(selectedVersion.value);
-    }
+  if (!wantedVersion.value) {
+    toast.add({ severity: 'error', detail: t('plugins.message.no_version_selected'), life: 3000 });
     return null;
   }
 
-  if (compatWarningReady.value) {
-    compatWarningReady.value = false;
-    if (installVersion.value) {
-      await installTarget(installVersion.value);
-    } else if (selectedVersion.value) {
-      await installTarget(selectedVersion.value);
-    }
-    return null;
-  }
-
-  if (installVersion.value) {
-    await installTarget(installVersion.value);
-    return null;
-  } else {
-    if (!selectedVersion.value) {
-      toast.add({ severity: 'error', detail: t('plugins.message.no_version_selected'), life: 3000 });
-      return null;
-    }
-
-    await installTarget(selectedVersion.value);
-    return null;
-  }
+  await installTarget(wantedVersion.value);
+  return null;
 }
 
 watch(
@@ -399,6 +384,11 @@ watch(
   },
   { immediate: true, deep: true },
 );
+
+watch(selectedVersion, () => {
+  if (!isPluginTarget(target.value) || !dialogRefProps.confirmText) return;
+  dialogRefProps.confirmText.value = installsAgain.value ? t('plugins.reinstall.title') : t('common.action.install');
+});
 
 watch(showConsole, (show) => {
   if (show) {
@@ -417,7 +407,7 @@ watch(mdBreakpoint, (isActive) => {
 });
 
 onMounted(() => {
-  if (isUninstall.value) {
+  if (isUninstall.value || isReinstall.value) {
     return;
   }
 

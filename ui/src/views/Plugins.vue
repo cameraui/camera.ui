@@ -136,7 +136,7 @@
             <Column header="" header-class="p-2 pl-4 w-5 max-w-5" class="p-2 pl-4 w-5 max-w-5">
               <template #body="{ data }">
                 <div class="flex items-center justify-center">
-                  <CuiPluginInstallStatus v-if="data.install" :install="data.install" />
+                  <CuiPluginInstallStatus v-if="progressFor(data)" :install="progressFor(data)!" />
                   <CuiPluginStatusBadge v-else :plugin-name="data.pluginName" />
                 </div>
               </template>
@@ -148,7 +148,13 @@
                   <span class="font-bold text-color text-sm truncate">{{ data.displayName }}</span>
                   <span class="text-xs text-muted truncate">{{ data.pluginName }}</span>
                 </div>
-                <RouterLink v-else :to="`/plugins/${data.pluginName}`" :data-plugin="data.pluginName" class="flex flex-col min-w-0">
+                <RouterLink
+                  v-else
+                  :to="`/plugins/${data.pluginName}`"
+                  :data-plugin="data.pluginName"
+                  class="flex flex-col min-w-0"
+                  :class="{ 'opacity-60': progressFor(data) }"
+                >
                   <div class="flex items-center gap-3 min-w-0">
                     <span class="font-bold text-color text-sm truncate">{{ data.displayName || data.pluginName }}</span>
                     <i-icon-park-solid:up-c
@@ -164,9 +170,7 @@
 
             <Column field="installedVersion" sortable :header="t('common.field.version')" header-class="p-2" class="p-2">
               <template #body="{ data }">
-                <span v-if="data.install" class="text-sm" :class="data.install.status === 'failed' ? 'text-red-500' : 'text-muted'">
-                  {{ $t(`plugins.install_status.${data.install.status}`) }}
-                </span>
+                <CuiPluginInstallLabel v-if="progressFor(data)" :install="progressFor(data)!" />
                 <div v-else class="flex flex-col">
                   <span class="text-sm">v{{ data.installedVersion || data.latestVersion }}</span>
                   <span v-if="updates[data.pluginName]?.updateAvailable" class="text-xs text-green-500">v{{ updates[data.pluginName]?.latestVersion }}</span>
@@ -307,7 +311,7 @@ const reportBulk = useBulkReport('plugins.message.selected_failed');
 const { smBreakpoint } = useSharedCuiBreakpoint();
 const { phoneChrome } = useSharedCuiStates();
 const { width: windowWidth, height: windowHeight } = useSharedWindowSize();
-const { startUpdate } = usePluginUpdates();
+const { progressOf, startUpdate } = usePluginUpdates();
 const updatesSocket = useUpdatesSocket();
 const { queue, installs: allInstalls } = usePluginInstalls();
 
@@ -407,6 +411,10 @@ onFileChosen((files) => {
 function matchesSearch(entry: PluginEntry): boolean {
   const q = searchQuery.value.toLowerCase().trim();
   return !q || entry.pluginName.toLowerCase().includes(q) || Boolean(entry.displayName?.toLowerCase().includes(q));
+}
+
+function progressFor(entry: PluginEntry): PluginsProgress | undefined {
+  return entry.install ?? progressOf(entry.pluginName);
 }
 
 function onTableClick(event: MouseEvent) {

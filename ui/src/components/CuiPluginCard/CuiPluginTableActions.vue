@@ -1,20 +1,17 @@
 <template>
   <div ref="rootRef" class="flex items-center justify-end gap-1">
+    <CuiPluginConsoleButton v-if="showsProgress" @click="openProgress" />
+
     <Button
-      v-if="updatable || (updating && can('plugins:read'))"
-      v-tooltip.top="{
-        value: updating
-          ? $t(queued ? 'plugins.card.update_queued' : 'plugins.card.update_running')
-          : $t('plugins.card.update_to', { version: pluginUpdate?.latestVersion }),
-      }"
+      v-else-if="updatable && !progress"
+      v-tooltip.top="{ value: $t('plugins.card.update_to', { version: pluginUpdate?.latestVersion }) }"
       text
       rounded
       class="cui-icon-md"
       @click="handleInlineUpdate"
     >
       <template #icon>
-        <ProgressSpinner v-if="updating" class="w-4! h-4! m-0" stroke-width="6" />
-        <UpdateIcon v-else width="100%" height="100%" />
+        <UpdateIcon width="100%" height="100%" />
       </template>
     </Button>
 
@@ -35,7 +32,7 @@ const emit = defineEmits<{ startSelection: [] }>();
 
 const { plugin } = toRefs(props);
 
-const { pluginUpdate, queued, updating, updatable, isLoading, items, handleInlineUpdate } = usePluginActions(plugin, () => emit('startSelection'));
+const { pluginUpdate, progress, showsProgress, updatable, isLoading, items, handleInlineUpdate, openProgress } = usePluginActions(plugin, () => emit('startSelection'));
 
 const rootRef = useTemplateRef<HTMLElement>('rootRef');
 const rowRef = computed(() => rootRef.value?.closest('tr') ?? undefined);

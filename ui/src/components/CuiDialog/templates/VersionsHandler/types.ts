@@ -9,7 +9,7 @@ export interface ServerTarget {
 export interface VersionsHandlerProps {
   target: PluginTarget | ServerTarget;
   installVersion?: string;
-  action?: 'install' | 'uninstall';
+  action?: 'install' | 'uninstall' | 'reinstall';
 }
 
 export function isPluginTarget(target: PluginTarget | ServerTarget): target is PluginTarget {
