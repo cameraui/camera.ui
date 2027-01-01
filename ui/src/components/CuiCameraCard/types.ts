@@ -1,4 +1,4 @@
-import type { CameraActivityMode, VideoStreamingMode } from '@camera.ui/browser';
+import type { CameraActivity, CameraActivityMode, VideoStreamingMode } from '@camera.ui/browser';
 import type { EventDescription, RecordedEvent } from '@camera.ui/nvr';
 import type { StreamingRole } from '@camera.ui/sdk';
 import type { DBCamera, DBCamviewCardFit } from '@shared/types';
@@ -6,6 +6,10 @@ import type { CardProps } from 'openvue';
 import type { CSSProperties, HTMLAttributes, Ref } from 'vue';
 
 export type VideoModeExtended = VideoStreamingMode | 'loading' | 'reconnecting' | 'error' | 'adapting';
+
+export interface LiveActivity extends CameraActivity {
+  following?: string;
+}
 
 export interface CuiCameraCardModels {
   sourceRole?: StreamingRole;

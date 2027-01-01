@@ -579,6 +579,7 @@ export class DetectionCoordinator {
   public updatePtzAutotrackSettings(settings: PtzAutotrackSettings): void {
     this.config.ptzAutotrack = settings;
     this.ptzAutotracker.updateSettings(settings);
+    this.syncActivity();
   }
 
   public updateFrameWorkerSettings(settings: CameraFrameWorkerSettings): void {
@@ -1809,6 +1810,7 @@ export class DetectionCoordinator {
           if (pipelineResult.crossings.length > 0) results.lineCrossings = pipelineResult.crossings;
 
           this.ptzAutotracker.handleObjectDetections(pipelineResult.tracked);
+          this.syncActivity();
 
           // a track that just died gets one farewell look at its last position
           this.trackAnchorBoxes = objectDetections.map((t) => t.box);
@@ -2085,10 +2087,13 @@ export class DetectionCoordinator {
     for (const kinds of this.trackAttributes.values()) {
       for (const kind of kinds) attributes.add(kind);
     }
+    const objects = [...new Set([...this.worldSpans.values(), ...this.externalObjectLabels])].sort();
+    const following = this.ptzAutotracker.following;
     this.publishActivity({
       motion: this.motionActive(),
-      objects: [...new Set([...this.worldSpans.values(), ...this.externalObjectLabels])].sort(),
+      objects,
       attributes: [...attributes].sort(),
+      ...(following && objects.includes(following) ? { following } : {}),
     });
   }
 

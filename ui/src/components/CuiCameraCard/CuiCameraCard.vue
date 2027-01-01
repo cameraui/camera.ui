@@ -171,6 +171,16 @@
             >
               <component :is="chip.icon" class="text-white" :class="isFullPlayer ? 'w-4 h-4' : 'w-3.5 h-3.5'" />
             </div>
+
+            <div
+              v-if="followingText"
+              key="following"
+              class="rounded-full flex items-center justify-center gap-1.5 bg-black/50 text-white"
+              :class="isFullPlayer ? 'h-7 px-2.5' : 'w-6 h-6'"
+            >
+              <i-mdi:crosshairs-gps class="shrink-0" :class="isFullPlayer ? 'w-4 h-4' : 'w-3.5 h-3.5'" />
+              <span v-if="isFullPlayer" class="text-xs font-medium whitespace-nowrap">{{ followingText }}</span>
+            </div>
           </TransitionGroup>
 
           <TransitionGroup
@@ -1014,7 +1024,7 @@ import type { DBCamera } from '@shared/types';
 import type { CardPassThroughOptions, Popover } from 'openvue';
 import type { CSSProperties, WatchHandle } from 'vue';
 import type { ZoomableEvent } from 'vue-zoomable';
-import type { ControlBarItem, CuiCameraCardEmits, CuiCameraCardModels, CuiCameraCardProps } from './types.js';
+import type { ControlBarItem, CuiCameraCardEmits, CuiCameraCardModels, CuiCameraCardProps, LiveActivity } from './types.js';
 
 const ShareForm = asyncComponent(() => import('@/components/CuiDialog/templates/ShareForm/ShareForm.vue'));
 const RecordOnRequest = asyncComponent(() => import('@/components/CuiDialog/templates/RecordOnRequest/RecordOnRequest.vue'));
@@ -1336,7 +1346,9 @@ const micActive = microphone.active;
 
 const needsBoxes = computed(() => !nvrPlaybackVisible.value && boundingBoxOverlay.value && bboxEnabled.value);
 const needsActivity = computed(
-  () => !nvrPlaybackVisible.value && (detectionIndicatorOverlay.value || detectionIconsOverlay.value || cameraStream.activityMode.value === 'activity'),
+  () =>
+    !nvrPlaybackVisible.value &&
+    (detectionIndicatorOverlay.value || detectionIconsOverlay.value || cameraStream.activityMode.value === 'activity' || camera.value?.ptzAutotrack?.enabled === true),
 );
 const gatedCameraDevice = computed(() => (needsBoxes.value ? cameraDevice.value : undefined));
 const activity = useCameraActivity(() => (needsActivity.value ? cameraDevice.value : undefined));
@@ -1614,6 +1626,12 @@ const { icons: eventIconMap, generic: genericEventIcon } = resolveEventIcons();
 const detectionIconChips = computed(() => {
   if (!detectionIconsOverlay.value || !hasActiveDetection.value) return [];
   return activeDetectionKinds.value.slice(0, 3).map((kind) => ({ kind, icon: eventIconMap[kind] ?? genericEventIcon }));
+});
+
+const followingText = computed(() => {
+  const { following } = activity.value as LiveActivity;
+  if (!following || inStandby.value || liveBlocked.value || shortcutsVisible.value) return undefined;
+  return t('live.ptz.following', { target: t(`events.kind.${following}`) });
 });
 
 const arParsed = computed(() => {

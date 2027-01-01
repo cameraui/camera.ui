@@ -67,6 +67,7 @@ export interface CameraActivity {
   motion: boolean;
   objects: string[];
   attributes: string[];
+  following?: string;
 }
 
 export interface CameraDeviceInterface extends CameraDeviceImplementation {

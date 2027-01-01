@@ -137,6 +137,11 @@ export class PtzAutotracker {
     return false;
   }
 
+  public get following(): string | undefined {
+    if (this.state !== 'active' || Date.now() < this.externalControlUntil) return undefined;
+    return this.aim?.label;
+  }
+
   public isBoundTo(sensorId: string): boolean {
     return this.sensorInfo?.sensorId === sensorId;
   }
