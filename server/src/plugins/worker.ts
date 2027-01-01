@@ -252,8 +252,14 @@ export class PluginWorker {
       this.settleLocal = { resolve, reject };
     });
 
-    this.runtime.once('exit', () => this.onLocalExit());
-    await this.runtime.start();
+    const onExit = () => this.onLocalExit();
+    this.runtime.once('exit', onExit);
+    try {
+      await this.runtime.start();
+    } catch (error) {
+      this.runtime.off('exit', onExit);
+      throw error;
+    }
     this.armLocalStartTimeout('ready');
     await started;
   }

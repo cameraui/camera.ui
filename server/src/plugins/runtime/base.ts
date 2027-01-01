@@ -146,6 +146,8 @@ export abstract class BasePluginRuntime extends EventEmitter {
 
   protected onError(reject: (reason?: any) => void, error: Error): void {
     this.logger.error(`The plugin process for "${this.plugin.pluginName}" reported an error!`, error);
+    // a process that never started sends no exit
+    if (this.worker?.pid === undefined) this.worker = undefined;
     reject(error);
   }
 
