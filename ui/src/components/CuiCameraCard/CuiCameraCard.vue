@@ -106,7 +106,7 @@
             </div>
 
             <div
-              v-if="showPtz && !timelineState && !inStandby && !gridSearchActive && ptzSensor"
+              v-if="ptzControlsShown && ptzSensor"
               key="ptz"
               class="absolute top-0 left-0 right-0 z-7 pointer-events-none transition-[bottom] duration-200"
               :style="{ bottom: showControl ? '48px' : '0px' }"
@@ -412,8 +412,8 @@
                 class="absolute inset-0 cursor-[inherit] z-0"
                 :image-style="{ objectFit: 'fill' }"
                 :class="{
-                  'cursor-pointer': cardIsTappable && !findArmed,
-                  'cursor-crosshair': findArmed,
+                  'cursor-pointer': cardIsTappable && !picksPoint,
+                  'cursor-crosshair': picksPoint,
                   'pointer-events-none': !cardIsTappable && !canFind,
                 }"
                 @pointerdown="onCardPointerDown"
@@ -433,8 +433,8 @@
                 :data-player-id="randomId"
                 class="w-full h-full cursor-[inherit] relative z-1"
                 :class="{
-                  'cursor-pointer': cardIsTappable && !findArmed,
-                  'cursor-crosshair': findArmed,
+                  'cursor-pointer': cardIsTappable && !picksPoint,
+                  'cursor-crosshair': picksPoint,
                 }"
                 @pointerdown="onCardPointerDown"
                 @pointermove="onCardPointerMove"
@@ -443,6 +443,8 @@
                 @contextmenu="onCardContextMenu"
                 @click="onCardClick"
               />
+
+              <div v-if="aimPoint" :key="`${aimPoint.x}:${aimPoint.y}`" class="aim-ring" :style="aimRingStyle" @animationend="aimPoint = undefined" />
             </div>
           </CuiCameraZoomable>
 
@@ -1019,7 +1021,7 @@ import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { SimilarResultOpen } from '@/components/CuiSimilarResults/types.js';
 import type { VideoStreamingMode } from '@camera.ui/browser';
 import type { CuiTimeline as CuiTimelineComponent, NvrPlayback, TimelineSegment } from '@camera.ui/nvr';
-import type { Detection, DetectionLabel, FaceDetection, StreamingRole, StreamingSource, TrackedDetection } from '@camera.ui/sdk';
+import type { Detection, DetectionLabel, FaceDetection, PTZPoint, StreamingRole, StreamingSource, TrackedDetection } from '@camera.ui/sdk';
 import type { PassThrough } from '@openvue/core';
 import type { DBCamera } from '@shared/types';
 import type { CardPassThroughOptions, Popover } from 'openvue';
@@ -1172,6 +1174,7 @@ const internalExpanded = ref(false);
 const shortcutsVisible = ref(false);
 const shortcutsEditMode = ref(false);
 const ptzState = ref(false);
+const aimPoint = shallowRef<PTZPoint>();
 const timelineState = ref(false);
 const heatmapEnabled = ref(false);
 const zoneState = ref(false);
@@ -1183,7 +1186,7 @@ const controlBarPopoverOpen = ref(false);
 const morePopoverOpen = ref(false);
 
 const controls = useControlsVisibility(() => (control.value ? playerContainerRef.value : null), {
-  held: () => controlBarPopoverOpen.value || morePopoverOpen.value,
+  held: () => controlBarPopoverOpen.value || morePopoverOpen.value || ptzState.value,
 });
 
 let panAtPointerDown = { x: 0, y: 0 };
@@ -1407,7 +1410,7 @@ const {
   },
   frame: () => frameRatio.value,
   locked: () => cameraStream.isFullscreen.value && (liveResting.value || pictureBlocked.value || gridSearchActive.value),
-  canDoubleTap: () => (doubleClickZoom.value || cameraStream.isFullscreen.value) && !liveResting.value && !pictureBlocked.value,
+  canDoubleTap: () => (doubleClickZoom.value || cameraStream.isFullscreen.value) && !liveResting.value && !pictureBlocked.value && !aimArmed.value,
   onDoubleTap: toggleZoomAt,
 });
 
@@ -1465,8 +1468,10 @@ const {
   hasHome: hasPtzHome,
   hasPresets: hasPtzPresets,
   presets: ptzPresets,
+  turnsToPoint: ptzTurnsToPoint,
   goToHome: goToPtzHome,
   goToPreset: goToPtzPreset,
+  turnToPoint: turnPtzToPoint,
 } = useCameraPtz(cameraDevice, () => camera.value?.assignments?.ptz?.sensorId);
 const hasPtz = computed(() => Boolean(ptzSensor.value) && can('ptz:write', cameraId.value));
 const ptzPresetMenuItems = computed<MenuItem[]>(() => ptzPresets.value.map((preset) => ({ key: preset, label: preset, onClick: () => goToPtzPreset(preset) })));
@@ -1569,6 +1574,14 @@ const showPlayPauseIcon = computed(() => {
   return playing.value;
 });
 const showPtz = computed(() => ptzState.value && isFullPlayer.value && hasPtz.value);
+const ptzControlsShown = computed(() => showPtz.value && !timelineState.value && !inStandby.value && !gridSearchActive.value);
+const aimArmed = computed(() => ptzControlsShown.value && ptzTurnsToPoint.value && !liveBlocked.value && !nvrPlaybackVisible.value);
+const picksPoint = computed(() => findArmed.value || aimArmed.value);
+const aimRingStyle = computed<CSSProperties>(() => ({
+  left: `${(aimPoint.value?.x ?? 0) * 100}%`,
+  top: `${(aimPoint.value?.y ?? 0) * 100}%`,
+  scale: 1 / zoomValue.value,
+}));
 const besideBackButton = computed(() => backButton.value && !cameraStream.isFullscreen.value);
 const pictureSwipeable = computed(
   () =>
@@ -1934,6 +1947,10 @@ function onCardClick(event: MouseEvent) {
 
   if (findArmed.value) {
     freezeAt(event.clientX, event.clientY);
+  } else if (aimArmed.value) {
+    // the second click of a double click would turn the camera further
+    if (event.detail < 2) aimAt(event.clientX, event.clientY);
+    if (revealOnTap) controls.reveal();
   } else if (revealOnTap) {
     // on touch the first tap brings up the controls, the next one opens or expands
     controls.reveal();
@@ -1943,6 +1960,13 @@ function onCardClick(event: MouseEvent) {
     toggleExpand();
   }
   revealOnTap = false;
+}
+
+function aimAt(clientX: number, clientY: number) {
+  const rect = videoBoxRef.value?.getBoundingClientRect();
+  if (!rect?.width || !rect.height) return;
+  aimPoint.value = { x: (clientX - rect.left) / rect.width, y: (clientY - rect.top) / rect.height };
+  turnPtzToPoint(aimPoint.value);
 }
 
 function onBarsTap(event: PointerEvent) {
@@ -2081,7 +2105,7 @@ function rememberPointer(event: PointerEvent) {
 
 function onDoubleClickZoom(event: MouseEvent) {
   // a touch double tap already zoomed in the touch handler, the dblclick a browser adds would undo it
-  if (lastPointerType === 'touch') return;
+  if (lastPointerType === 'touch' || aimArmed.value) return;
   if (ownZoom.value) {
     onResizableDoubleClick(event);
     return;
@@ -2935,6 +2959,30 @@ html.cui-native-pip .native-pip [data-zoomable-content] {
 </style>
 
 <style scoped>
+.aim-ring {
+  position: absolute;
+  z-index: 4;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border: 2px solid white;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: aim-ring 0.9s ease-out forwards;
+}
+
+@keyframes aim-ring {
+  from {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
 .overlay-actions-move {
   transition: transform 0.2s ease;
 }
