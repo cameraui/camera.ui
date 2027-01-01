@@ -22,7 +22,7 @@ export interface ReasoningOptions {
 const ANTHROPIC_BUDGET: Record<Level, number> = { off: 0, low: 2048, high: 12_000 };
 const GEMINI_BUDGET: Record<Level, number> = { off: 0, low: 1024, high: 8192 };
 // these claude models only know a thinking budget, newer ones think adaptively
-const ANTHROPIC_BUDGET_ONLY = /^claude-(?:opus-4(?:-[015])?|sonnet-4(?:-5)?|haiku-4-5)(?:-\d{8})?$|^claude-3-/;
+const ANTHROPIC_BUDGET_ONLY = /^claude-(?:opus|haiku)-4-5(?:-\d{8})?$/;
 const INTERLEAVED_THINKING_BETA = 'interleaved-thinking-2025-05-14';
 // compaction rewrites the history a signed thinking block was made for, the api drops the block instead of failing
 const THINKING_BINDING_BETA = 'thinking-binding-controls-2026-08-01';
@@ -129,21 +129,18 @@ function openai(model: string, level: Level): Record<string, unknown> | undefine
 }
 
 function openaiReasons(model: string): boolean {
-  // the o-series and gpt-5 reason, chat variants and older models reject the parameter
-  if (/^o\d/.test(model)) return true;
-  return model.startsWith('gpt-5') && !model.endsWith('-chat-latest');
+  // the o-series and every gpt from 5 on reason, chat variants and older models reject the parameter
+  return /^(?:o\d|gpt-(?:[5-9]|\d\d))/.test(model) && !model.endsWith('-chat-latest');
 }
 
 function gemini(model: string, level: Level): Record<string, unknown> | undefined {
-  if (/gemini-(3|[4-9])/.test(model)) {
-    const flash = model.includes('flash');
-    const thinkingLevel = level === 'off' ? (flash ? 'MINIMAL' : 'LOW') : level.toUpperCase();
-    return { thinkingConfig: { includeThoughts: level !== 'off', thinkingLevel } };
-  }
   if (model.includes('gemini-2.5')) {
     // 2.5 pro cannot switch thinking off, 128 is its floor
     const budget = level === 'off' && model.includes('pro') ? 128 : GEMINI_BUDGET[level];
     return { thinkingConfig: { includeThoughts: level !== 'off', thinkingBudget: budget } };
   }
-  return undefined;
+  // from 3 on gemini takes levels, gemini-helium and the -latest names carry no version
+  if (!/^(?:models\/)?gemini-(?![12])/.test(model)) return undefined;
+  const lowest = model.includes('helium') ? 'MINIMAL' : 'LOW';
+  return { thinkingConfig: { includeThoughts: level !== 'off', thinkingLevel: level === 'off' ? lowest : level.toUpperCase() } };
 }

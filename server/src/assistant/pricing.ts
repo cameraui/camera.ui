@@ -10,7 +10,7 @@ export interface AssistantUsageTotals {
 
 type PricedModel = Pick<DBAssistantModel, 'provider' | 'model'> & Partial<Pick<DBAssistantModel, 'baseURL' | 'price'>>;
 
-type PriceSource = DBAssistantProvider | 'mistral' | 'deepseek' | 'xai' | 'groq' | 'zai' | 'qwen';
+type PriceSource = DBAssistantProvider | 'mistral' | 'deepseek' | 'xai' | 'groq' | 'zai' | 'qwen' | 'kimi';
 
 type Price = [input: number, cached: number | null, output: number, cacheWrite?: number];
 
@@ -80,19 +80,19 @@ const PRICES: Partial<Record<PriceSource, Record<string, Price>>> = {
     'gemini-4-neon': [3, 0.15, 15],
     'gemini-helium': [1.5, 0.075, 7.5],
     'gemini-4-hydrogen': [1.5, 0.075, 7.5],
-    'gemini-3.8-flash': [0.75, 0.075, 3.75],
-    'gemini-3.7-flash': [0.75, 0.075, 3.75],
-    'gemini-3.6-flash': [0.75, 0.075, 3.75],
+    'gemini-3.8-flash': [1.5, 0.15, 7.5],
+    'gemini-3.7-flash': [1.5, 0.15, 7.5],
+    'gemini-3.6-flash': [1.5, 0.15, 7.5],
     'gemini-3.5-flash-lite': [0.3, 0.03, 2.5],
     // google answers it with gemini-3.6-flash
-    'gemini-3.5-flash': [0.75, 0.075, 3.75],
+    'gemini-3.5-flash': [1.5, 0.15, 7.5],
     'gemini-3.1-pro': [2, 0.2, 12],
     'gemini-3.1-flash-lite': [0.25, 0.025, 1.5],
     'gemini-3-flash': [0.5, 0.05, 3],
     'gemini-omni-1.2-flash': [1.5, null, 9],
     'gemini-omni-1.1-flash': [1.5, null, 9],
     // google answers it with gemini-3.8-flash
-    'gemini-2.5-pro': [0.75, 0.075, 3.75],
+    'gemini-2.5-pro': [1.5, 0.15, 7.5],
     'gemini-2.5-flash-lite': [0.1, 0.01, 0.4],
     'gemini-2.5-flash': [0.3, 0.03, 2.5],
   },
@@ -112,6 +112,10 @@ const PRICES: Partial<Record<PriceSource, Record<string, Price>>> = {
     'ministral-8b-2512': [0.15, null, 0.15],
     'ministral-3b': [0.1, null, 0.1],
     'ministral-3b-2512': [0.1, null, 0.1],
+    'zai-glm-5-4': [1.4, 0.18, 4.4],
+    'zai-glm-5-3': [1.4, 0.14, 4.4],
+    'zai-glm-5-3-flash': [0.15, 0.03, 0.5],
+    'deepseek-v4-1-flash-1017': [0.3, 0.007, 1.2],
   },
   deepseek: {
     'deepseek-flash': [0.3, 0.006, 1.2],
@@ -119,6 +123,8 @@ const PRICES: Partial<Record<PriceSource, Record<string, Price>>> = {
     'deepseek-v4-pro': [1.32, 0.044, 3.96],
   },
   xai: {
+    // half the list price until the beta ends
+    'grok-5-beta': [1, 0.1, 3],
     'grok-4.7': [2, 0.5, 6],
     'grok-4.6': [2, 0.5, 6],
     'grok-4.5': [2, 0.3, 6],
@@ -145,12 +151,20 @@ const PRICES: Partial<Record<PriceSource, Record<string, Price>>> = {
   },
   qwen: {
     'qwen4-max': [1.5, 0.15, 4.5],
+    'qwen4-35b-a3b': [0.06, null, 0.36],
     'qwen3.8-max': [2, 0.25, 6],
     'qwen3.8-flash': [0.15, 0.016, 0.47],
+    'qwen3.8-27b': [0.5, null, 3],
     'qwen3.7-max': [2.5, 0.5, 7.5],
     'qwen3.7-plus': [0.4, 0.08, 1.6],
     'qwen3.6-plus': [0.5, 0.05, 3],
     'qwen3.6-flash': [0.25, 0.025, 1.5],
+  },
+  kimi: {
+    'kimi-k3.2-flash': [0.3, 0.006, 1.2],
+    'kimi-k3.1-pro': [2, 0.2, 10],
+    'kimi-k3.1-pro-highspeed': [4, 0.2, 20],
+    'kimi-k3': [3, 0.3, 15],
   },
   // cloud models only, without the cloud tag
   ollama: {
@@ -167,6 +181,7 @@ const PRICES: Partial<Record<PriceSource, Record<string, Price>>> = {
     'gpt-oss:20b': [0.07, 0.035, 0.3],
     hy4: [0.834, 0.042, 2.501],
     'inkling-2-small': [0.3, 0.03, 1],
+    'kimi-k3.2-flash': [0.3, 0.006, 1.2],
     'kimi-k3.1-pro': [2, 0.2, 10],
     'kimi-k3': [3, 0.3, 15],
     'kimi-k2.7-code': [0.95, 0.19, 4],
@@ -211,6 +226,7 @@ const LONG_PROMPT: Partial<Record<PriceSource, Record<string, { above: number; p
     'gemini-3.1-pro': { above: 200_000, price: [4, 0.4, 18] },
   },
   xai: {
+    'grok-5-beta': { above: 255_999, price: [2, 0.2, 6] },
     'grok-4.7': { above: 199_999, price: [4, 1, 12] },
     'grok-4.6': { above: 199_999, price: [4, 1, 12] },
     'grok-4.5': { above: 199_999, price: [4, 0.6, 12] },
@@ -229,16 +245,12 @@ const LONG_PROMPT: Partial<Record<PriceSource, Record<string, { above: number; p
 // oldest step first
 const RAISED: Partial<Record<PriceSource, Record<string, { from: number; price: Price }[]>>> = {
   gemini: {
-    'gemini-3.8-flash': [{ from: Date.UTC(2027, 0, 1), price: [1.5, 0.15, 7.5] }],
-    'gemini-3.7-flash': [{ from: Date.UTC(2027, 0, 1), price: [1.5, 0.15, 7.5] }],
-    'gemini-3.6-flash': [{ from: Date.UTC(2027, 0, 1), price: [1.5, 0.15, 7.5] }],
-    'gemini-3.5-flash': [{ from: Date.UTC(2027, 0, 1), price: [1.5, 0.15, 7.5] }],
-    'gemini-2.5-pro': [{ from: Date.UTC(2027, 0, 1), price: [1.5, 0.15, 7.5] }],
     // from then on google bills uncached input as a cache write
     'gemini-4-carbon': [{ from: Date.UTC(2027, 0, 12), price: [5, 0.2, 20] }],
     'gemini-4-argon': [{ from: Date.UTC(2027, 0, 12), price: [5, 0.2, 20] }],
     'gemini-4-neon': [{ from: Date.UTC(2027, 0, 12), price: [3.75, 0.15, 15] }],
     'gemini-4-hydrogen': [{ from: Date.UTC(2027, 0, 12), price: [1.875, 0.075, 7.5] }],
+    'gemini-helium': [{ from: Date.UTC(2027, 0, 12), price: [1.875, 0.075, 7.5] }],
   },
 };
 
@@ -261,6 +273,7 @@ const COMPATIBLE_HOSTS: [host: string, source: PriceSource][] = [
   ['grok.com', 'xai'],
   ['groq.com', 'groq'],
   ['z.ai', 'zai'],
+  ['moonshot.ai', 'kimi'],
   ['dashscope-intl.aliyuncs.com', 'qwen'],
   // other regions have other prices
   ['ap-southeast-1.maas.aliyuncs.com', 'qwen'],
