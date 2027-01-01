@@ -56,7 +56,6 @@ const saveScheduledPrompt = toolDefinition({
       prompt: parsed.data.prompt,
       cron: parsed.data.cron,
       timezone: ctx.context.timezone,
-      language: ctx.context.language,
       deliver: parsed.data.deliver ?? 'push',
       enabled: true,
     });

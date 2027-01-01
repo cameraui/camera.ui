@@ -137,7 +137,6 @@ export const createAssistantScheduleSchema = zod
     profileId: zod.string().trim().max(64).nullable().optional(),
     modelId: zod.string().trim().max(64).nullable().optional(),
     timezone: zod.string().trim().max(64).optional(),
-    language: zod.string().trim().min(2).max(10).optional(),
     deliver: assistantScheduleDeliverySchema.default('push'),
     enabled: zod.boolean().default(true),
   })

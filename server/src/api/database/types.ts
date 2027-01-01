@@ -429,7 +429,6 @@ export interface DBAssistantSchedule {
   prompt: string;
   cron: string;
   timezone: string;
-  language?: string;
   profileId?: string | null;
   modelId?: string | null;
   deliver: DBAssistantScheduleDelivery;

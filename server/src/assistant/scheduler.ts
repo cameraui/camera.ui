@@ -110,7 +110,6 @@ export class AssistantScheduler {
       prompt: input.prompt,
       cron: input.cron,
       timezone,
-      language: input.language,
       profileId: input.profileId ?? null,
       modelId: input.modelId ?? null,
       deliver: input.deliver,
@@ -205,7 +204,6 @@ export class AssistantScheduler {
       const profile = current.profileId ? this.manager.profiles.get(user._id, current.profileId) : undefined;
       const result = await this.manager.runPrompt(user, current.prompt, {
         timezone: current.timezone,
-        language: current.language,
         profile,
         modelId: current.modelId ?? undefined,
         delivery: current.deliver,

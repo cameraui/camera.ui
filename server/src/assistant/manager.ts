@@ -805,7 +805,6 @@ export class AssistantManager {
     prompt: string,
     opts: {
       timezone?: string;
-      language?: string;
       image?: ToolImage;
       instructions?: string;
       profile?: DBAssistantProfile;
@@ -824,7 +823,7 @@ export class AssistantManager {
       userId: user._id,
       role: user.role,
       access,
-      language: opts.language ?? settings.language ?? instanceLanguage(),
+      language: settings.language ?? instanceLanguage(),
       timezone: opts.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
       sendImages: model.sendImages,
     };
