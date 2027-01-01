@@ -1,4 +1,5 @@
 import { ApiController } from '../controllers/api.controller.js';
+import { validJWTIfSent } from '../middlewares/authValidation.middleware.js';
 
 import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
 
@@ -8,6 +9,7 @@ export const ApiRoute: FastifyPluginAsync = async (app: FastifyInstance): Promis
   app.route({
     url: '/',
     method: 'GET',
+    onRequest: validJWTIfSent,
     handler: apiController.welcome.bind(apiController),
     schema: {
       tags: ['API'],

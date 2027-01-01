@@ -28,7 +28,7 @@ import { syncInterfaceCache } from '../utils/interface-cache.js';
 import { addressList, listsAddress, trustEntry } from '../utils/trusted-addresses.js';
 import { sweepExpiredTokens } from './database/tokenSweep.js';
 import { IngressAuth } from './ingress.js';
-import { validJWTNeeded, validStreamTokenNeeded } from './middlewares/authValidation.middleware.js';
+import { isLocalRequest, validJWTNeeded, validStreamTokenNeeded } from './middlewares/authValidation.middleware.js';
 import { AuditPlugin } from './plugins/audit.plugin.js';
 import { HeaderPlugin } from './plugins/header.plugin.js';
 import { ProxyPlugin } from './plugins/proxy.plugin.js';
@@ -944,6 +944,12 @@ export class Server {
       uiConfig: {
         docExpansion: 'list',
         persistAuthorization: true,
+      },
+      uiHooks: {
+        onRequest: (req, reply, next) => {
+          if (isLocalRequest(req)) next();
+          else reply.callNotFound();
+        },
       },
     };
   }

@@ -22,6 +22,8 @@ import type { DBUser } from '../database/types.js';
 import type { AuthLoginRequest, AuthNewLoginRequest, CamerasStreamRequest, JwtTokenDecoded, TwoFactorPendingResponse } from '../types/index.js';
 
 const FIRST_LOGIN_ALLOWED_ROUTES: ReadonlySet<string> = new Set([
+  'GET /api',
+  'GET /api/',
   'GET /api/auth/check',
   'GET /api/auth/me',
   'GET /api/plugins/setup',
@@ -99,10 +101,13 @@ export function verifyLogin(username: string, password: string, ip: string): DBU
   return user;
 }
 
-export function remoteDefaultLogin(password: string, req: FastifyRequest): string | undefined {
-  if (password !== DEFAULT_MASTER_PASSWORD) return undefined;
+export function isLocalRequest(req: FastifyRequest): boolean {
   const ip = req.ip.startsWith('::ffff:') ? req.ip.slice(7) : req.ip;
-  return listsAddress(LOCAL_NETWORKS, ip) || isLanClientAddress(req.ip, req.socket.localAddress) ? undefined : REMOTE_DEFAULT_LOGIN;
+  return listsAddress(LOCAL_NETWORKS, ip) || isLanClientAddress(req.ip, req.socket.localAddress);
+}
+
+export function remoteDefaultLogin(password: string, req: FastifyRequest): string | undefined {
+  return password !== DEFAULT_MASTER_PASSWORD || isLocalRequest(req) ? undefined : REMOTE_DEFAULT_LOGIN;
 }
 
 export function currentPasswordRefusal(req: FastifyRequest<AuthLoginRequest>, currentPassword: string | undefined): { statusCode: number; message: string } | undefined {
@@ -162,6 +167,11 @@ export async function isPasswordAndUserMatch(req: FastifyRequest<AuthNewLoginReq
 
   req.locals.user = user;
   return {} as FastifyReply;
+}
+
+export async function validJWTIfSent(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
+  req.locals = { access: Access.NONE };
+  return req.headers.authorization?.startsWith('Bearer ') ? validJWTNeeded(req, reply) : ({} as FastifyReply);
 }
 
 export async function validJWTNeeded(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
