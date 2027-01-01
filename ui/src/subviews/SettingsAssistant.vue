@@ -310,7 +310,7 @@
                 </button>
                 <div class="cui-assistant-server-body grid" :class="{ 'cui-assistant-server-open': openServers.includes(server.id) }">
                   <div class="min-h-0 overflow-hidden" :inert="!openServers.includes(server.id)">
-                    <div class="flex flex-col gap-4 px-4 pb-4">
+                    <div class="border-color-inner flex flex-col gap-4 border-t p-4">
                       <CuiToggleRow :label="$t('common.field.enabled')" :hint="$t('assistant_settings.external.enabled_hint')" :label-for="`server-enabled-${server.id}`">
                         <ToggleSwitch v-model="server.enabled" :input-id="`server-enabled-${server.id}`" />
                       </CuiToggleRow>
@@ -1370,7 +1370,6 @@ watch(
 
 <style scoped>
 .cui-assistant-server {
-  background: var(--card-inner-background);
   border: 1px solid var(--border-color-inner);
 }
 
