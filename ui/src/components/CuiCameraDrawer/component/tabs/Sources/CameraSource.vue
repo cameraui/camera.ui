@@ -1,49 +1,49 @@
 <template>
-  <div class="flex items-center justify-between">
-    <label class="cui-label">{{ $t('cameras.source.stream_status') }}</label>
-    <Tag :severity="sourceStatusSeverity" :value="sourceStatusLabel" />
-  </div>
+  <div class="card-border rounded-xl px-3 py-1">
+    <div v-for="fact in facts" :key="fact.label" class="source-fact">
+      <span class="text-muted-color shrink-0">{{ fact.label }}</span>
+      <ProgressSpinner v-if="isLoading && !fact.values.length" class="w-[14px] h-[14px] m-0" stroke-width="6" />
+      <span v-else class="flex flex-col items-end min-w-0 text-right text-color">
+        <span v-for="value in fact.values" :key="value" class="wrap-anywhere">{{ value }}</span>
+        <span v-if="!fact.values.length">-</span>
+      </span>
+    </div>
 
-  <div class="flex flex-col field-gap">
-    <label class="cui-label">{{ $t('common.field.connections') }}</label>
-    <InputGroup>
-      <InputText :value="connections" :loading="isLoading" readonly type="text" />
-      <InputGroupAddon>
-        <Button v-tooltip.left="$t('cameras.source.copy_details')" severity="secondary" text :loading="isCopyingStream" @click="copyStreamJson">
+    <div class="source-fact">
+      <span class="text-muted-color">{{ $t('common.field.connections') }}</span>
+      <div class="flex items-center gap-1 -mr-2">
+        <span class="text-color mr-1">{{ connections }}</span>
+        <Button
+          v-tooltip.top="$t('cameras.source.copy_details')"
+          type="button"
+          severity="secondary"
+          text
+          rounded
+          class="cui-icon-sm"
+          :loading="isCopyingStream"
+          @click="copyStreamJson"
+        >
           <template #icon>
             <CopyButton class="w-4 h-4" />
           </template>
         </Button>
-      </InputGroupAddon>
-      <InputGroupAddon>
-        <Button v-tooltip.left="$t('common.action.reload')" severity="secondary" text :loading="isReprobing" :disabled="isLoading" @click="reprobe">
+        <Button
+          v-tooltip.top="$t('common.action.reload')"
+          type="button"
+          severity="secondary"
+          text
+          rounded
+          class="cui-icon-sm"
+          :loading="isReprobing"
+          :disabled="isLoading"
+          @click="reprobe"
+        >
           <template #icon>
             <ReloadIcon class="w-4 h-4" />
           </template>
         </Button>
-      </InputGroupAddon>
-    </InputGroup>
-    <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('cameras.source.connections_hint') }}</Message>
-  </div>
-
-  <div v-for="(videoCodec, i) in videoCodecs" :key="i" class="flex flex-col field-gap">
-    <label class="cui-label">{{ $t('cameras.source.video_codec') }}</label>
-    <InputGroup>
-      <InputText :model-value="videoCodec" :loading="isLoading" readonly type="text" />
-    </InputGroup>
-    <Message v-if="i === videoCodecs.length - 1" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-      $t('cameras.source.video_codec_hint')
-    }}</Message>
-  </div>
-
-  <div v-for="(audioCodec, i) in audioCodecs" :key="i" class="flex flex-col field-gap">
-    <label class="cui-label">{{ $t('cameras.source.audio_codec') }}</label>
-    <InputGroup>
-      <InputText :model-value="audioCodec" :loading="isLoading" readonly type="text" />
-    </InputGroup>
-    <Message v-if="i === audioCodecs.length - 1" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{
-      $t('cameras.source.audio_codec_hint')
-    }}</Message>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -55,7 +55,6 @@ import { CamerasQuery, probeCameraSourceFn, streamSourceInfoFn } from '@/api/rou
 import { bitrateLabel, codecLabel } from '@/common/codecs.js';
 import { copyToClipboard as copy } from '@/common/utils.js';
 
-import type { StreamStatus } from '@/composables/sockets/useStreamStatus.js';
 import type { Go2RTCOfferCodec } from '@shared/types';
 import type { CameraSourceProps } from '../../types.js';
 
@@ -64,7 +63,7 @@ const camerasQuery = new CamerasQuery();
 const props = defineProps<CameraSourceProps>();
 
 const { t } = useI18n();
-const { getSourceStatus, getSourceConnections, getSourceCodecs, getSourceBitrate, connect: connectStreamStatus } = useStreamStatus();
+const { getSourceConnections, getSourceCodecs, getSourceBitrate, connect: connectStreamStatus } = useStreamStatus();
 const queryClient = useQueryClient();
 const toast = useCuiToast();
 
@@ -80,34 +79,6 @@ const { data: probeData, isBusy: probeLoading } = camerasQuery.probeCameraSource
 
 connectStreamStatus();
 
-const sourceStatus = computed<StreamStatus>(() => getSourceStatus(cameraId.value, source.value.name));
-
-const sourceStatusSeverity = computed<'success' | 'warn' | 'danger' | 'secondary'>(() => {
-  switch (sourceStatus.value) {
-    case 'connected':
-      return 'success';
-    case 'connecting':
-      return 'warn';
-    case 'error':
-      return 'danger';
-    default:
-      return 'secondary';
-  }
-});
-
-const sourceStatusLabel = computed(() => {
-  switch (sourceStatus.value) {
-    case 'connected':
-      return t('common.state.online');
-    case 'connecting':
-      return t('cameras.state.connecting');
-    case 'error':
-      return t('common.state.error');
-    default:
-      return t('cameras.state.idle');
-  }
-});
-
 const isLoading = computed(() => Boolean(loading.value || probeLoading.value));
 
 const connections = computed(() => getSourceConnections(cameraId.value, source.value.name));
@@ -122,6 +93,11 @@ const videoCodecs = computed(() => {
 });
 
 const audioCodecs = computed(() => (liveCodecs.value?.audio ?? probedCodecs('audio')).map(codecLabel));
+
+const facts = computed(() => [
+  { label: t('cameras.source.video_codec'), values: videoCodecs.value },
+  { label: t('cameras.source.audio_codec'), values: audioCodecs.value },
+]);
 
 function probedCodecs(kind: 'video' | 'audio'): Go2RTCOfferCodec[] {
   return (probeData.value?.probe.offers[kind] ?? []).filter((codec) => codec.native);
@@ -160,4 +136,19 @@ async function reprobe(): Promise<void> {
 }
 </script>
 
-<style scoped></style>
+<style scoped>
+.source-fact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.5rem;
+  padding: 0.25rem 0;
+  font-size: 0.875rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.source-fact:last-child {
+  border-bottom: none;
+}
+</style>

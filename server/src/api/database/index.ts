@@ -11,7 +11,16 @@ import { DEFAULT_MASTER_PASSWORD, DEFAULT_MASTER_USERNAME, INGRESS_USERNAME, MIN
 import { isMovedAway, readMoveRecord } from '../../services/config/move.js';
 import { isHostAddress } from '../../services/config/platform-values.js';
 import { dropsIngressAccount, isIngressAccount } from '../../services/config/restore.js';
-import { createSourceName, generatedSourceUrls, go2rtcStreamUrls, onvifVideoSources, rtmpStreams, streamNames, stripStreamToken } from '../../utils/camera.js';
+import {
+  activeSources,
+  createSourceName,
+  generatedSourceUrls,
+  go2rtcStreamUrls,
+  onvifVideoSources,
+  rtmpStreams,
+  streamNames,
+  stripStreamToken,
+} from '../../utils/camera.js';
 import { createAutomationSchema } from '../schemas/automations.schema.js';
 import { createCameraBaseSchema } from '../schemas/cameras.schema.js';
 import { notificationSettingsSchema } from '../schemas/notifications.schema.js';
@@ -376,7 +385,7 @@ export class Database {
     const movedAway = isMovedAway(readMoveRecord(this.configService.MOVE_FILE));
 
     for (const { value: camera } of this.camerasDB.getRange()) {
-      for (const source of camera.sources) {
+      for (const source of activeSources(camera)) {
         const sourceName = createSourceName(camera.name, source.name);
         validSourceNames.add(sourceName);
 

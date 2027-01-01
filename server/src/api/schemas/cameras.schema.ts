@@ -3,11 +3,12 @@ import { BASE_AUDIO_LABELS } from '@camera.ui/sdk';
 import * as zod from 'zod';
 
 import { normalizeZones } from '../../camera/zones.js';
-import { normalizeCameraName } from '../../utils/camera.js';
+import { isActiveSource, normalizeCameraName } from '../../utils/camera.js';
 import { cameraNameSchema, partialWithoutDefaults, shortName } from './common.schema.js';
 import { validationError, validationText } from './validation.js';
 
 import type { CameraActivityMode, CameraAspectRatio, CameraPower, DetectionLabel, RecordingMode, VideoStreamingMode, ZoneLabel } from '@camera.ui/sdk';
+import type { SourceState } from '../../utils/camera.js';
 
 export function hasCloudProtocol(urls: string[]): boolean {
   const cloudProtocols = ['kasa://', 'nest:', 'ring:', 'tapo://'];
@@ -298,9 +299,16 @@ const urlSchema = zod.string().refine((val) => {
 
 const MAIN_ROLES = new Set(['high-resolution', 'mid-resolution', 'low-resolution']);
 
-export function refineSources(sources: { name: string; role?: string | null; useForSnapshot?: boolean | null }[], ctx: zod.RefinementCtx): void {
-  if (!sources.some((source) => source.role && MAIN_ROLES.has(source.role))) {
+export function isMainSource(source: { role?: string | null }): boolean {
+  return !!source.role && MAIN_ROLES.has(source.role);
+}
+
+export function refineSources(sources: ({ name: string; role?: string | null; useForSnapshot?: boolean | null } & SourceState)[], ctx: zod.RefinementCtx): void {
+  const main = sources.filter(isMainSource);
+  if (!main.length) {
     ctx.addIssue({ code: 'custom', message: validationText('source_main_role'), path: ['sources[].role'] });
+  } else if (!main.some(isActiveSource)) {
+    ctx.addIssue({ code: 'custom', message: validationText('source_main_on'), path: ['sources'] });
   }
   if (sources.filter((source) => source.useForSnapshot).length > 1) {
     ctx.addIssue({ code: 'custom', message: validationText('source_one_snapshot'), path: ['sources'] });
@@ -340,6 +348,8 @@ export const inputSchema = zod
     // older app versions and plugins on an older sdk still send these, a source kept off rtmp keeps the camera off it
     onvifDisabled: zod.boolean().optional(),
     rtmpDisabled: zod.boolean().optional(),
+    disabled: zod.boolean().optional(),
+    unavailable: zod.boolean().optional(),
     timeout: zod.number().int().min(5).max(120).optional(),
     handshakeTimeout: zod.number().int().min(1).max(60).optional(),
     urls: urlSchema.array().min(1),
@@ -387,6 +397,8 @@ export const patchInputSchema = zod
     // older app versions and plugins on an older sdk still send these, a source kept off rtmp keeps the camera off it
     onvifDisabled: zod.boolean().optional(),
     rtmpDisabled: zod.boolean().optional(),
+    disabled: zod.boolean().optional(),
+    unavailable: zod.boolean().optional(),
     timeout: zod.number().int().min(5).max(120).optional(),
     handshakeTimeout: zod.number().int().min(1).max(60).optional(),
     urls: urlSchema.array().min(1),
@@ -410,7 +422,8 @@ export const patchInputSchema = zod
       .optional(),
   })
   .strict()
-  .transform(({ onvifDisabled: _onvifDisabled, ...source }) =>
+  // only the plugin of the camera reports what it offers
+  .transform(({ onvifDisabled: _onvifDisabled, unavailable: _unavailable, ...source }) =>
     source.role === 'snapshot' ? { ...source, useForSnapshot: false, hotMode: false, preload: false } : source,
   );
 

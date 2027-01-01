@@ -69,6 +69,11 @@ export interface OverviewRow {
   tagSeverity?: 'success' | 'warn' | 'danger' | 'secondary' | 'contrast';
 }
 
+export interface SourceState {
+  label: InterfaceKey;
+  dot: string;
+}
+
 export interface ChildSourceOption {
   label: string;
   value: string;

@@ -17,6 +17,7 @@ from _camera_ui_tools.camera_ui_sdk import (
     CameraExportSettings,
     CameraFrameWorkerSettings,
     CameraImplementation,
+    CameraInactiveSource,
     CameraInformation,
     CameraInput,
     CameraNotificationSettings,
@@ -87,6 +88,7 @@ if TYPE_CHECKING:
 class CameraControllerInterface(Protocol):
     async def connect(self) -> None: ...
     async def disconnect(self) -> None: ...
+    async def setSourceAvailable(self, source_id: str, available: bool) -> None: ...
     async def snapshot(self, source_id: str, force_new: bool | None = None) -> bytes | None: ...
     async def probeStream(
         self,
@@ -278,7 +280,9 @@ class CameraDeviceProxy(Subscribed, CameraDeviceInterface):
         return deepcopy(
             self._camera_subject.value.get(
                 "zones",
-                CameraZones(privacyFallback="send", motion=[], object=[], privacy=[], alert=[], autotrack=[], lines=[]),
+                CameraZones(
+                    privacyFallback="send", motion=[], object=[], privacy=[], alert=[], autotrack=[], lines=[]
+                ),
             )
         )
 
@@ -320,6 +324,10 @@ class CameraDeviceProxy(Subscribed, CameraDeviceInterface):
         for source in sources:
             source["urls"] = rewrite_source_urls_for_remote(source["urls"])
         return [CameraDeviceSourceImpl(source, self) for source in sources]
+
+    @property
+    def inactiveSources(self) -> list[CameraInactiveSource]:
+        return deepcopy(self._camera_subject.value.get("inactiveSources", []))
 
     @property
     def streamSource(self) -> CameraDeviceSource:
@@ -399,6 +407,12 @@ class CameraDeviceProxy(Subscribed, CameraDeviceInterface):
 
         self._connect_wanted = False
         await self._camera_controller_proxy.disconnect()
+
+    async def setSourceAvailable(self, sourceId: str, available: bool) -> None:
+        if not self.pluginInfo or self.pluginInfo["id"] != self._plugin["id"]:
+            return
+
+        await self._camera_controller_proxy.setSourceAvailable(sourceId, available)
 
     async def reattach(self) -> None:
         plugin_id = self._plugin["id"]

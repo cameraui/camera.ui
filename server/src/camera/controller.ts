@@ -3,6 +3,7 @@ import { callerIsViewer, RPCMethod } from '@camera.ui/rpc';
 import { API_EVENT, BehaviorSubject, filter, pairwise, SensorType, Subject } from '@camera.ui/sdk';
 
 import { callerAccess } from '../access/caller.js';
+import { CamerasService } from '../api/services/cameras.service.js';
 import { inject } from '../container.js';
 import { emitInternalEvent } from '../internal-bus.js';
 import { PLUGIN_STATUS } from '../plugins/types.js';
@@ -263,6 +264,11 @@ export class CameraController extends CameraDevice implements CameraDeviceInterf
   @RPCMethod
   public async disconnect(): Promise<void> {
     this.cameraState.next(false);
+  }
+
+  @RPCMethod
+  public async setSourceAvailable(sourceId: string, available: boolean): Promise<void> {
+    await new CamerasService().setSourceAvailable(this.id, sourceId, available);
   }
 
   @RPCMethod

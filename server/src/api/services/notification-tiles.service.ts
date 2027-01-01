@@ -3,7 +3,7 @@ import { inject } from '../../container.js';
 import { getSourceCodecInfo } from '../../camera/codecCache.js';
 import { instanceLanguage } from '../../i18n/index.js';
 import { hasTile, pickTiles, sensorTile, tileCommands } from '../../sensors/tiles.js';
-import { createSourceName } from '../../utils/camera.js';
+import { activeSources, createSourceName } from '../../utils/camera.js';
 import { liveRefusal } from '../utils/live-access.js';
 import { RoomsService } from './rooms.service.js';
 import { SensorsService } from './sensors.service.js';
@@ -72,11 +72,12 @@ export class NotificationTilesService {
   }
 
   private describeCamera(camera: DBCamera, access: Access): NotificationTileCamera {
-    const source = LIVE_ROLES.flatMap((role) => camera.sources.filter((candidate) => candidate.role === role))[0];
+    const sources = activeSources(camera);
+    const source = LIVE_ROLES.flatMap((role) => sources.filter((candidate) => candidate.role === role))[0];
     const live = source && access.can('live:read', camera._id) && !liveRefusal(camera, true) ? createSourceName(camera.name, source.name) : undefined;
     const talk =
       access.can('talk:write', camera._id) &&
-      camera.sources.some((candidate) => !candidate.backchannelDisabled && getSourceCodecInfo(candidate._id)?.backchannelAudioCodec !== undefined);
+      sources.some((candidate) => !candidate.backchannelDisabled && getSourceCodecInfo(candidate._id)?.backchannelAudioCodec !== undefined);
     return { id: camera._id, name: camera.name, aspectRatio: camera.interfaceSettings.aspectRatio, ...(live && { live, talk }) };
   }
 }

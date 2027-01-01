@@ -43,6 +43,7 @@ import type { CameraController } from '../controller.js';
 import type { CoordinatorSourceUrl, FrameWorkerPerfSnapshot, MainToWorkerMessage, ObjectBenchmarkResult, WorkerToMainMessage } from './types.js';
 
 const READY_TIMEOUT_MS = 30_000;
+const STREAM_ROLES: StreamingRole[] = ['high-resolution', 'mid-resolution', 'low-resolution'];
 
 interface CameraChange {
   property: string;
@@ -987,6 +988,12 @@ export class FrameWorker extends Subscribed {
   }
 }
 
-function workerSourceShape(sources: CameraInput[]): Pick<CameraInput, 'name' | 'urls' | 'role' | 'hotMode'>[] {
-  return sources.map((source) => ({ name: source.name, urls: source.urls, role: source.role, hotMode: source.hotMode === true }));
+type WorkerSourceShape = Pick<CameraInput, 'name' | 'urls' | 'role' | 'hotMode'>;
+
+export function workerSourceShape(sources: CameraInput[]): (WorkerSourceShape | undefined)[] {
+  // analysis runs on the lowest stream, event images come from the highest
+  const streams = STREAM_ROLES.flatMap((role) => sources.filter((source) => source.role === role));
+  const snapshot = sources.find((source) => source.role === 'snapshot') ?? sources.find((source) => source.useForSnapshot);
+
+  return [streams[0], streams.at(-1), snapshot].map((source) => source && { name: source.name, urls: source.urls, role: source.role, hotMode: source.hotMode === true });
 }

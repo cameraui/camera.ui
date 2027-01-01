@@ -1,5 +1,7 @@
 import { allowedSourceProtocols } from '@shared/types';
 
+import { SOURCE_ROLE_KEYS } from './cameraOptions.js';
+
 import type { CameraRole } from '@camera.ui/sdk';
 import type { SourcePrefixes } from '@shared/types';
 
@@ -45,6 +47,16 @@ export function normalizeSource(url: string): string {
   }
 
   return trimmed;
+}
+
+export function setSourceRole(source: Pick<Go2RtcModel, 'name' | 'role' | 'useForSnapshot' | 'hotMode' | 'preload'>, role: CameraRole, rename: boolean): void {
+  if (rename && (!source.name || source.name === SOURCE_ROLE_KEYS[source.role]?.sourceName)) source.name = SOURCE_ROLE_KEYS[role].sourceName;
+  source.role = role;
+  if (role === 'snapshot') {
+    source.useForSnapshot = false;
+    source.hotMode = false;
+    source.preload = false;
+  }
 }
 
 export function isGeneratedUrl(url: string): boolean {

@@ -89,6 +89,7 @@
 <script setup lang="ts">
 import { useLiveViewTest } from '@camera.ui/browser';
 import { sleep } from '@camera.ui/common/utils';
+import { streamSources } from '@shared/types';
 import IconAlert from '~icons/mdi/alert';
 import IconCheck from '~icons/mdi/check-circle';
 import IconError from '~icons/mdi/close-circle';
@@ -142,7 +143,7 @@ const running = computed(() => !failed.value && !status.value?.text);
 
 const cameraOptions = computed<LiveCamera[]>(() =>
   (cameras.value?.result ?? []).flatMap((camera) => {
-    const source = camera.disabled ? undefined : camera.sources.find(({ role }) => role !== 'snapshot');
+    const [source] = streamSources(camera);
     return source ? [{ name: camera.name, source: source.name }] : [];
   }),
 );

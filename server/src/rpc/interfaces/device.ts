@@ -75,6 +75,7 @@ export interface CameraDeviceInterface extends CameraDeviceImplementation {
   onActivity(callback: (activity: CameraActivity) => void): () => void;
   connect(): Promise<void>;
   disconnect(): Promise<void>;
+  setSourceAvailable(sourceId: string, available: boolean): Promise<void>;
   snapshot(sourceId: string, forceNew?: boolean, preferNative?: boolean): Promise<ArrayBuffer | undefined>;
   detectionSnapshot(sourceId: string): Promise<ArrayBuffer | undefined>;
   snapshotWithMeta(sourceId: string, forceNew?: boolean, knownFetchedAt?: number, options?: SnapshotRequestOptions): Promise<SnapshotWithMeta | undefined>;

@@ -22,7 +22,7 @@
                 option-value="value"
                 :invalid="errors.length > 0"
                 :loading="busy"
-                @value-change="(e) => setRole(source, e)"
+                @value-change="(e) => setSourceRole(source, e, true)"
               />
             </InputGroup>
             <Transition name="fade">
@@ -167,12 +167,11 @@ import { ErrorMessage, Field } from 'vee-validate';
 
 import { CamerasQuery } from '@/api/routes/cameras.js';
 import { labeledOptions, SOURCE_ROLE_KEYS } from '@/common/cameraOptions.js';
-import { detectProtocol, isGeneratedUrl, normalizeSource } from '@/common/cameraSources.js';
+import { detectProtocol, isGeneratedUrl, normalizeSource, setSourceRole } from '@/common/cameraSources.js';
 import { randomLetter } from '@/common/utils.js';
 import { NEW_SOURCE_ROLES } from './types.js';
 
 import type { Go2RtcModel } from '@/common/cameraSources.js';
-import type { CameraRole } from '@camera.ui/sdk';
 import type { CuiCameraSourcesProps } from './types.js';
 
 const camerasQuery = new CamerasQuery();
@@ -220,16 +219,6 @@ function deleteUrl(i: number, i2: number): void {
 
 function setUrl(i: number, i2: number, value: string): void {
   props.sources[i].urls[i2] = value;
-}
-
-function setRole(source: Go2RtcModel, role: CameraRole): void {
-  if (!source.name || source.name === SOURCE_ROLE_KEYS[source.role]?.sourceName) source.name = SOURCE_ROLE_KEYS[role].sourceName;
-  source.role = role;
-  if (role === 'snapshot') {
-    source.useForSnapshot = false;
-    source.hotMode = false;
-    source.preload = false;
-  }
 }
 
 function newSource(): void {

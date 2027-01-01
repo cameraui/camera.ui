@@ -11,6 +11,7 @@ import type {
   CameraExportSettings,
   CameraFrameWorkerSettings,
   CameraImplementation,
+  CameraInactiveSource,
   CameraInformation,
   CameraNotificationSettings,
   CameraPluginInfo,
@@ -148,6 +149,10 @@ export abstract class CameraDevice extends Subscribed implements CameraDeviceInt
     return structuredClone(this.cameraSubject.getValue().interfaceSettings);
   }
 
+  public get inactiveSources(): CameraInactiveSource[] {
+    return structuredClone(this.cameraSubject.getValue().inactiveSources ?? []);
+  }
+
   public get streamSource(): CameraDeviceSource {
     return (this.highResolutionSource ?? this.midResolutionSource ?? this.lowResolutionSource)!;
   }
@@ -185,6 +190,7 @@ export abstract class CameraDevice extends Subscribed implements CameraDeviceInt
 
   public abstract connect(): Promise<void>;
   public abstract disconnect(): Promise<void>;
+  public abstract setSourceAvailable(sourceId: string, available: boolean): Promise<void>;
 
   public abstract addSensor<T extends object>(sensor: Sensor<T>): Promise<void>;
   public abstract removeSensor(sensorId: string): Promise<void>;

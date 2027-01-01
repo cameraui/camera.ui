@@ -26,6 +26,7 @@ export const VALIDATION_TEXT = {
   source_url: 'Start the URL with a supported protocol, such as rtsp://',
   source_name_taken: 'Another source already has this name',
   source_main_role: 'One source needs the role High, Mid or Low Resolution',
+  source_main_on: 'One source with the role High, Mid or Low resolution has to stay on',
   source_one_snapshot: 'Only one source can be used for snapshots',
   source_role_once: 'Each role can only go to one source',
   time_hhmm: 'Use HH:mm',

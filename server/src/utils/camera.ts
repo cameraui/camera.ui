@@ -56,6 +56,11 @@ export function applySourceUrlFlags(url: string, source: SourceUrlFlags): string
   return url;
 }
 
+export interface SourceState {
+  disabled?: boolean;
+  unavailable?: boolean;
+}
+
 export interface GeneratedSource extends SourceUrlFlags {
   name: string;
   role: string;
@@ -212,6 +217,23 @@ export function createSourceName(cameraName: string, sourceName: string): string
   return `cui_${normalizeCameraName(cameraName)}_${normalizeCameraName(sourceName)}`;
 }
 
+export function activeSources(camera: Pick<DBCamera, 'sources'>): CameraInputSettings[] {
+  return camera.sources.filter(isActiveSource);
+}
+
+export function isActiveSource(source: SourceState): boolean {
+  return !source.disabled && !source.unavailable;
+}
+
+export function sharesPairing(urls: string[], others: string[]): boolean {
+  const homekit = new Set(others.map(homekitAddress).filter(Boolean));
+  return urls.some((url) => homekit.has(homekitAddress(url)));
+}
+
+export function isPluginServed(source: { urls: string[] }): boolean {
+  return source.urls.some((url) => url.startsWith('cui://'));
+}
+
 export function streamNames(camera: Pick<DBCamera, 'name' | 'sources'>): string[] {
   return camera.sources.map((source) => createSourceName(camera.name, source.name));
 }
@@ -225,7 +247,9 @@ export function onvifVideoSources(cameras: DBCamera[]): OnvifVideoSource[] {
         token: camera._id,
         name: camera.name,
         profiles: ONVIF_PROFILE_ROLES.flatMap((role) =>
-          camera.sources.filter((source) => source.role === role).map((source) => createSourceName(camera.name, source.name)),
+          activeSources(camera)
+            .filter((source) => source.role === role)
+            .map((source) => createSourceName(camera.name, source.name)),
         ),
         ...(port && { listen: `:${port}` }),
       };
@@ -240,7 +264,11 @@ export function onvifExportPort(camera: DBCamera): number | undefined {
 
 export function streamSources(camera: DBCamera): CameraInputSettings[] {
   if (camera.disabled) return [];
-  return camera.sources.filter((source) => source.role !== 'snapshot');
+  return activeSources(camera).filter((source) => source.role !== 'snapshot');
+}
+
+function homekitAddress(url: string): string | undefined {
+  return url.startsWith('homekit:') ? url.split('#')[0] : undefined;
 }
 
 function rtmpSources(camera: DBCamera): CameraInputSettings[] {

@@ -6,7 +6,7 @@ import { configuresSensor, movesCamera, readsSensor, seesRoom } from '../../acce
 import { inject, tryInject } from '../../container.js';
 import { createLogDownload } from '../../services/logger/logReader.js';
 import { attachmentHeader } from '../../utils/attachment.js';
-import { createSourceName, isCommandSource } from '../../utils/camera.js';
+import { activeSources, createSourceName, isCommandSource, sharesPairing } from '../../utils/camera.js';
 import { sourceOrigin, withoutSourceCredentials } from '../../utils/credentials.js';
 import { CamerasService } from '../services/cameras.service.js';
 import { PluginsService } from '../services/plugins.service.js';
@@ -484,7 +484,7 @@ export class CamerasController {
       const port = parseInt(this.configService.go2rtcConfig.rtsp.listen.split(':')[1], 10);
       const auth = `${encodeURIComponent(login.username)}:${encodeURIComponent(login.password)}@`;
 
-      const sources = camera.sources
+      const sources = activeSources(camera)
         .filter((source) => source.role !== 'snapshot')
         .map((source) => ({
           name: source.name,
@@ -542,6 +542,7 @@ export class CamerasController {
   public async preview(req: FastifyRequest<AuthLoginRequest & CamerasPreviewRequest>, reply: FastifyReply): Promise<FastifyReply> {
     const sourceName: string = Math.random().toString(36).substring(7);
     const streamSource = req.body.url;
+    const keepPairing = sharesPairing([streamSource], [streamSource]);
 
     const refusal = sourceRefusal(req.locals.access, [streamSource]);
     if (refusal) {
@@ -556,9 +557,7 @@ export class CamerasController {
 
       const img = await this.go2rtcApi.snapshotRoute.jpeg({ src: sourceName });
 
-      await this.go2rtcApi.streamsRoute.deleteStream({
-        src: sourceName,
-      });
+      await this.go2rtcApi.streamsRoute.deleteStream({ src: sourceName }, keepPairing);
 
       if (!img.byteLength) {
         return reply.code(500).send({
@@ -571,9 +570,7 @@ export class CamerasController {
       return reply.code(201).send(Buffer.from(img).toString('base64'));
     } catch (error: any) {
       try {
-        await this.go2rtcApi.streamsRoute.deleteStream({
-          src: sourceName,
-        });
+        await this.go2rtcApi.streamsRoute.deleteStream({ src: sourceName }, keepPairing);
       } catch {
         // ignore
       }

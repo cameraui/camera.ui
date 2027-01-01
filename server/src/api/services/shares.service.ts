@@ -5,7 +5,7 @@ import { accessOfShare } from '../../access/grants.js';
 import { inject } from '../../container.js';
 import { CloudResponseError } from '../../remote/api/instance.js';
 import { SHARE_SERVICE_URL } from '../../services/config/constants.js';
-import { createSourceName } from '../../utils/camera.js';
+import { activeSources, createSourceName } from '../../utils/camera.js';
 import { SHARE_USER_PREFIX } from '../types/index.js';
 import { AttemptLimiter } from '../utils/attempt-limiter.js';
 import { AuthService } from './auth.service.js';
@@ -73,7 +73,7 @@ export class SharesService {
     if (!camera) {
       throw new Error('Camera not found');
     }
-    const source = camera.sources?.find((s) => s._id === params.sourceId);
+    const source = activeSources(camera).find((s) => s._id === params.sourceId);
     if (!source) {
       throw new Error('Source not found for this camera');
     }
@@ -280,7 +280,7 @@ export class SharesService {
     const camera = this.dbs.camerasDB.get(cameraId);
     if (!camera) return null;
 
-    const source = camera.sources?.find((s) => s._id === sourceId);
+    const source = activeSources(camera).find((s) => s._id === sourceId);
     if (!source) return null;
 
     return createSourceName(camera.name, source.name);

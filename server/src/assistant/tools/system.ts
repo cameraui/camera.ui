@@ -8,7 +8,7 @@ import { PluginsService } from '../../api/services/plugins.service.js';
 import { RoomsService } from '../../api/services/rooms.service.js';
 import { inject } from '../../container.js';
 import { ConfigService } from '../../services/config/index.js';
-import { createSourceName } from '../../utils/camera.js';
+import { activeSources, createSourceName } from '../../utils/camera.js';
 import { collectSystemInfo } from '../../utils/system-info.js';
 
 import type { AssistantToolRegistry } from '../registry.js';
@@ -32,7 +32,9 @@ const getSystemStatus = toolDefinition({
   const cameras = shown.map((camera) => {
     const controller = api.getCamera(camera._id);
     const sourceStates = Object.fromEntries(
-      camera.sources.filter((source) => source.role !== 'snapshot').map((source) => [source.name, streams[createSourceName(camera.name, source.name)] ?? 'idle']),
+      activeSources(camera)
+        .filter((source) => source.role !== 'snapshot')
+        .map((source) => [source.name, streams[createSourceName(camera.name, source.name)] ?? 'idle']),
     );
     return {
       name: camera.name,

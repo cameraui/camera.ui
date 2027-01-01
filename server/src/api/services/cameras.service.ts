@@ -16,7 +16,20 @@ import {
   SENSOR_TYPE_CONFIG,
   VIRTUAL_SENSOR_OWNER_ID,
 } from '../../sensors/types.js';
-import { createSourceName, generatedSourceUrls, go2rtcStreamUrls, normalizeCameraName, onvifExportPort, streamNames } from '../../utils/camera.js';
+import {
+  activeSources,
+  createSourceName,
+  generatedSourceUrls,
+  go2rtcStreamUrls,
+  isActiveSource,
+  isPluginServed,
+  normalizeCameraName,
+  onvifExportPort,
+  sharesPairing,
+  streamNames,
+} from '../../utils/camera.js';
+import { isMainSource } from '../schemas/cameras.schema.js';
+import { validationText } from '../schemas/validation.js';
 import { FloorPlanService } from './floorplan.service.js';
 import { PluginsService } from './plugins.service.js';
 import { RoomsService } from './rooms.service.js';
@@ -53,15 +66,38 @@ const DEFAULT_EXTENSION_PLUGINS = ['@camera.ui/camera-ui-nvr'];
 const pluginSourceTimeoutSeconds = 60;
 const pluginSourceHandshakeTimeoutSeconds = 15;
 
+const cameraTurns = new Map<string, Promise<void>>();
+
 function withSourceTransportDefaults<T extends { urls: string[]; timeout?: number; handshakeTimeout?: number }>(source: T): T {
-  if (!source.urls.some((url) => url.startsWith('cui://'))) {
-    return source;
-  }
+  if (!isPluginServed(source)) return source;
   return {
     ...source,
     timeout: source.timeout ?? pluginSourceTimeoutSeconds,
     handshakeTimeout: source.handshakeTimeout ?? pluginSourceHandshakeTimeoutSeconds,
   };
+}
+
+function inTurn<T>(cameraId: string, change: () => Promise<T>): Promise<T> {
+  const turn = (cameraTurns.get(cameraId) ?? Promise.resolve()).then(change);
+  const done = turn.then(
+    () => undefined,
+    () => undefined,
+  );
+  cameraTurns.set(cameraId, done);
+  done.then(() => {
+    if (cameraTurns.get(cameraId) === done) cameraTurns.delete(cameraId);
+  });
+  return turn;
+}
+
+function mergeSources(before: CameraInputSettings[], sources: CameraInputSettings[]): CameraInputSettings[] {
+  return sources.map((source) => {
+    const known = before.find((s) => s.name === source.name);
+    const merged: CameraInputSettings = known ? { ...known, ...source, _id: known._id ?? source._id, name: known.name } : source;
+    const offered = known ?? before.find((s) => s.role === source.role);
+    const { unavailable: _unavailable, ...rest } = merged;
+    return withSourceTransportDefaults(offered?.unavailable && isPluginServed(rest) ? { ...rest, unavailable: true } : rest);
+  });
 }
 
 function pluginReferences(camera: DBCamera): AssignedPlugin[] {
@@ -135,7 +171,7 @@ export class CamerasService {
     cameraData.plugins = cameraData.plugins.filter((p) => p.id === plugin?.id);
     cameraData.sources = cameraData.sources.map(withSourceTransportDefaults);
 
-    await this.addCameraSourcesToConfig(cameraData._id, cameraData.name, cameraData.sources);
+    await this.addCameraSourcesToConfig(cameraData._id, cameraData.name, activeSources(cameraData));
 
     await this.dbs.camerasDB.put(cameraData._id, cameraData);
     accessChanged();
@@ -333,92 +369,23 @@ export class CamerasService {
   }
 
   public async patchCameraByName(cameraname: string, cameraData: DeepPartial<DBCamera>): Promise<DBCamera | undefined> {
-    const existing = this.findByName(cameraname);
-    if (!existing) return undefined;
+    const camera = this.findByName(cameraname);
+    return camera && inTurn(camera._id, () => this.patchCamera(camera._id, cameraData));
+  }
 
-    const roomPatch = cameraData as { room?: string; roomId?: string | null };
-    if (roomPatch.room !== undefined || roomPatch.roomId !== undefined) {
-      await this.resolveRoom(roomPatch);
-    }
+  public async setSourceAvailable(cameraId: string, sourceId: string, available: boolean): Promise<void> {
+    await inTurn(cameraId, async () => {
+      const camera = this.findById(cameraId);
+      const source = camera?.sources.find((s) => s._id === sourceId);
+      if (!camera || !source) throw new Error('Source not exists');
+      if (!isPluginServed(source)) throw new Error(`The plugin does not serve the source "${source.name}"`);
+      if (!source.unavailable === available) return;
 
-    if (cameraData.name && this.findByConflictingName(cameraData.name, existing._id)) {
-      throw new Error(`Camera name "${cameraData.name}" is already in use`);
-    }
-
-    const cameraOld = structuredClone(existing);
-
-    const isInputSourceArray = (value: unknown) => Array.isArray(value) && value.every((item) => item && typeof item === 'object');
-
-    const applyPatch = (target: DBCamera): void => {
-      mergeWith(target, cameraData, (source: any[], mergeTarget: any, key) => {
-        if (key === 'sources' && isInputSourceArray(source) && isInputSourceArray(mergeTarget)) {
-          return (mergeTarget as CameraInputSettings[]).map((srcItem) => {
-            const objItem: CameraInputSettings | undefined = source.find((o: any) => o.name === srcItem.name);
-            const sourceId = objItem?._id ?? srcItem._id;
-            return withSourceTransportDefaults(objItem ? { ...objItem, ...srcItem, _id: sourceId, name: objItem.name } : srcItem);
-          });
-        }
-
-        if (key === 'plugins' || key === 'assignments') {
-          return source;
-        }
-
-        if (Array.isArray(source)) {
-          return mergeTarget;
-        }
+      await this.changeCamera(camera, (target) => {
+        const reported = target.sources.find((s) => s._id === sourceId);
+        if (reported) reported.unavailable = !available;
       });
-      settlePauses(cameraOld, target, cameraData);
-    };
-
-    const patched = structuredClone(existing);
-    applyPatch(patched);
-    this.assertStreamsFree(patched, existing);
-    await checkOnvifExportPort(patched, onvifExportPort(patched) === onvifExportPort(existing));
-
-    if (!isEqual(cameraOld, patched, true)) {
-      if (cameraOld.name !== patched.name) {
-        await this.removeCameraSourcesFromConfig(cameraOld.name, cameraOld.sources);
-      }
-
-      const orphanedSources = cameraOld.sources.filter((source) => !patched.sources.find((s) => s.name === source.name));
-      await this.removeCameraSourcesFromConfig(patched.name, orphanedSources);
-    }
-
-    await this.addCameraSourcesToConfig(patched._id, patched.name, patched.sources);
-
-    const camera = await this.dbs.commit(this.dbs.camerasDB, existing._id, (current) => {
-      if (!current) return undefined;
-
-      applyPatch(current);
-
-      return current;
     });
-    if (!camera) return undefined;
-
-    if (cameraOld.disabled !== camera.disabled) {
-      this.dbs.syncCamerasToGo2RtcConfig();
-    }
-
-    tryInject('relayRegistry')?.endLive(cameraOld, camera);
-    if (cameraOld.roomId === camera.roomId) tryInject('rtspAccess')?.recheck();
-    else accessChanged();
-
-    await this.updateStreamExports();
-
-    if (cameraOld.roomId !== camera.roomId) {
-      await this.dropMisplacedFloorPlanCamera(camera);
-    }
-
-    for (const before of cameraOld.sources) {
-      const source = camera.sources.find((s) => s._id === before._id);
-      if (!source || !isEqual(before.urls, source.urls, true)) {
-        forgetSourceStream(before._id);
-      }
-    }
-
-    this.api.updateCamera(this.transformCamera(camera));
-
-    return camera;
   }
 
   public async enableAssignmentByName(cameraname: string, pluginNameOrId: string, assignmentType: SensorType | 'cameraController'): Promise<DBCamera | undefined> {
@@ -799,7 +766,7 @@ export class CamerasService {
     const transformedCamera: Camera = {
       ...rest,
       room: this.roomsService.label(roomId) ?? camera.room,
-      sources: rest.sources.map((source) => ({
+      sources: activeSources(rest).map((source) => ({
         _id: source._id,
         name: source.name,
         role: source.role,
@@ -820,6 +787,9 @@ export class CamerasService {
           snapshot: this.generateSnapshotUrls(camera, source),
         },
       })),
+      inactiveSources: rest.sources
+        .filter((source) => !isActiveSource(source))
+        .map(({ _id, name, role, disabled, unavailable }) => ({ _id, name, role, disabled: !!disabled, unavailable: !!unavailable })),
     };
 
     return transformedCamera;
@@ -850,6 +820,97 @@ export class CamerasService {
 
     camera.roomId = room.id;
     camera.room = this.roomsService.label(room.id) ?? room.name;
+  }
+
+  private async patchCamera(cameraId: string, cameraData: DeepPartial<DBCamera>): Promise<DBCamera | undefined> {
+    const existing = this.findById(cameraId);
+    if (!existing) return undefined;
+
+    const roomPatch = cameraData as { room?: string; roomId?: string | null };
+    if (roomPatch.room !== undefined || roomPatch.roomId !== undefined) {
+      await this.resolveRoom(roomPatch);
+    }
+
+    if (cameraData.name && this.findByConflictingName(cameraData.name, existing._id)) {
+      throw new Error(`Camera name "${cameraData.name}" is already in use`);
+    }
+
+    const isInputSourceArray = (value: unknown) => Array.isArray(value) && value.every((item) => item && typeof item === 'object');
+
+    return this.changeCamera(existing, (target) => {
+      mergeWith(target, cameraData, (source: any[], mergeTarget: any, key) => {
+        if (key === 'sources' && isInputSourceArray(source) && isInputSourceArray(mergeTarget)) {
+          return mergeSources(source, mergeTarget);
+        }
+
+        if (key === 'plugins' || key === 'assignments') {
+          return source;
+        }
+
+        if (Array.isArray(source)) {
+          return mergeTarget;
+        }
+      });
+      settlePauses(existing, target, cameraData);
+    });
+  }
+
+  private async changeCamera(existing: DBCamera, apply: (target: DBCamera) => void): Promise<DBCamera | undefined> {
+    const cameraOld = structuredClone(existing);
+    const patched = structuredClone(existing);
+    apply(patched);
+    if (!isEqual(cameraOld.sources, patched.sources, true) && !activeSources(patched).some(isMainSource)) {
+      throw new Error(validationText('source_main_on'));
+    }
+    this.assertStreamsFree(patched, existing);
+    await checkOnvifExportPort(patched, onvifExportPort(patched) === onvifExportPort(existing));
+
+    if (!isEqual(cameraOld, patched, true)) {
+      if (cameraOld.name !== patched.name) {
+        await this.removeCameraSourcesFromConfig(cameraOld.name, cameraOld.sources, patched.sources);
+      }
+
+      const running = activeSources(patched);
+      const orphanedSources = activeSources(cameraOld).filter((source) => !running.some((s) => s.name === source.name));
+      await this.removeCameraSourcesFromConfig(patched.name, orphanedSources, patched.sources);
+    }
+
+    await this.addCameraSourcesToConfig(patched._id, patched.name, activeSources(patched));
+
+    const camera = await this.dbs.commit(this.dbs.camerasDB, existing._id, (current) => {
+      if (!current) return undefined;
+
+      apply(current);
+
+      return current;
+    });
+    if (!camera) return undefined;
+
+    if (cameraOld.disabled !== camera.disabled) {
+      this.dbs.syncCamerasToGo2RtcConfig();
+    }
+
+    tryInject('relayRegistry')?.endLive(cameraOld, camera);
+    if (cameraOld.roomId === camera.roomId) tryInject('rtspAccess')?.recheck();
+    else accessChanged();
+
+    await this.updateStreamExports();
+
+    if (cameraOld.roomId !== camera.roomId) {
+      await this.dropMisplacedFloorPlanCamera(camera);
+    }
+
+    const sources = activeSources(camera);
+    for (const before of cameraOld.sources) {
+      const source = sources.find((s) => s._id === before._id);
+      if (!source || !isEqual(before.urls, source.urls, true)) {
+        forgetSourceStream(before._id);
+      }
+    }
+
+    this.api.updateCamera(this.transformCamera(camera));
+
+    return camera;
   }
 
   private async dropMisplacedFloorPlanCamera(camera: DBCamera): Promise<void> {
@@ -938,7 +999,8 @@ export class CamerasService {
     }
   }
 
-  private async removeCameraSourcesFromConfig(cameraname: string, oldSources: CameraInputSettings[]): Promise<void> {
+  private async removeCameraSourcesFromConfig(cameraname: string, oldSources: CameraInputSettings[], kept: CameraInputSettings[] = []): Promise<void> {
+    const keptUrls = kept.flatMap((source) => source.urls);
     for (const source of oldSources) {
       const sourceName = createSourceName(cameraname, source.name);
       this.go2rtcState.forgetOffers(sourceName);
@@ -962,7 +1024,7 @@ export class CamerasService {
       }
 
       for (const src of sourcesToRemove) {
-        await this.go2rtcApi.streamsRoute.deleteStream({ src });
+        await this.go2rtcApi.streamsRoute.deleteStream({ src }, sharesPairing(source.urls, keptUrls));
         delete this.configService.go2rtcConfig.streams?.[src];
       }
 

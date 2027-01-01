@@ -3,7 +3,7 @@ import { PluginsService } from '../api/services/plugins.service.js';
 import { streamInfoFromOffers } from '../camera/utils.js';
 import { inject } from '../container.js';
 import { PLUGIN_STATUS } from '../plugins/types.js';
-import { createSourceName } from '../utils/camera.js';
+import { activeSources, createSourceName } from '../utils/camera.js';
 import { msg } from './message.js';
 import { sourceReachable } from './network.js';
 
@@ -142,9 +142,10 @@ async function cameraCheck(camera: DBCamera, number: number): Promise<Check> {
 async function reachable(camera: DBCamera): Promise<boolean> {
   if (camera.workerAgentId) return true;
   const go2rtc = inject('go2rtcState');
-  if (camera.sources.some((source) => go2rtc.get(createSourceName(camera.name, source.name))?.status === 'connected')) return true;
+  const sources = activeSources(camera);
+  if (sources.some((source) => go2rtc.get(createSourceName(camera.name, source.name))?.status === 'connected')) return true;
 
-  const results = await Promise.all(camera.sources.filter((source) => source.role !== 'snapshot').map((source) => sourceReachable(source.urls)));
+  const results = await Promise.all(sources.filter((source) => source.role !== 'snapshot').map((source) => sourceReachable(source.urls)));
   return !results.includes(false) || results.includes(true);
 }
 
@@ -152,7 +153,7 @@ function addStreams(camera: DBCamera, value: Text[]): boolean {
   const go2rtc = inject('go2rtcState');
   let failed = false;
 
-  for (const source of camera.sources) {
+  for (const source of activeSources(camera)) {
     if (source.role === 'snapshot') continue;
     const name = createSourceName(camera.name, source.name);
     if (go2rtc.get(name)?.status === 'error') {

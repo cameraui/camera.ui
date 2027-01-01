@@ -66,7 +66,10 @@ export class StreamsRoute {
     await assertResponseOk(response);
   }
 
-  public async deleteStream(data: SourceData): Promise<void> {
+  public async deleteStream(data: SourceData, keepPairing = false): Promise<void> {
+    // go2rtc unpairs a HomeKit camera together with its stream, unless the address is gone before
+    if (keepPairing) await this.createStream({ name: data.src, src: ['rtsp://127.0.0.1'] });
+
     const params = new URLSearchParams(data as any);
     const response = await this.requestManager.queuedRequest(`stream:${data.src}`, `deleteStream:${data.src}`, () =>
       fetchInstance()(`/streams?${params}`, {
