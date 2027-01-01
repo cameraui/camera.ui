@@ -8,14 +8,18 @@
 
           <div class="flex flex-col gap-2">
             <CuiToggleRow :label="$t('notification_settings.push.mute_buttons')" :hint="$t('notification_settings.push.mute_buttons_hint')">
-              <ToggleSwitch :model-value="muteActions" :loading="isPending" @update:model-value="updateDevice({ deviceId, patch: { muteActions: $event } })" />
+              <ToggleSwitch v-model="draft.muteActions" />
             </CuiToggleRow>
           </div>
 
-          <div v-if="sensors" class="flex flex-col field-gap">
+          <div v-if="draft.sensors" class="flex flex-col field-gap">
             <label for="push-view-sensors" class="cui-label">{{ $t('notification_settings.push_view.sensors') }}</label>
-            <Select input-id="push-view-sensors" :model-value="sensors" :options="modes" option-label="label" option-value="value" @update:model-value="saveSensors" />
+            <Select v-model="draft.sensors" input-id="push-view-sensors" :options="modes" option-label="label" option-value="value" />
             <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('notification_settings.push_view.sensors_hint') }}</Message>
+          </div>
+
+          <div class="flex">
+            <Button type="button" :loading="saving" :disabled="!dirty || saving" class="cui-button-medium ml-auto" :label="$t('common.action.save')" @click="save" />
           </div>
         </div>
       </template>
@@ -32,29 +36,50 @@ import type { CuiPushViewSettingsProps } from './types.js';
 
 const notificationsQuery = new NotificationsQuery();
 
-defineProps<CuiPushViewSettingsProps>();
+const props = defineProps<CuiPushViewSettingsProps>();
 
 const { t } = useI18n();
 const toast = useCuiToast();
 
-const { mutate: updateDevice, isPending } = notificationsQuery.updateDeviceQuery();
+const { mutateAsync: updateDevice } = notificationsQuery.updateDeviceQuery();
 
-const sensors = ref<PushSensorMode>();
+const savedSensors = ref<PushSensorMode>();
+const draft = reactive<{ muteActions: boolean; sensors?: PushSensorMode }>({ muteActions: props.muteActions });
+const saving = ref(false);
 
 const modes = computed(() => PUSH_SENSOR_MODES.map((value) => ({ label: t(`notification_settings.push_sensors.${value}`), value })));
+const dirty = computed(() => draft.muteActions !== props.muteActions || draft.sensors !== savedSensors.value);
 
-async function saveSensors(next: PushSensorMode) {
-  const previous = sensors.value;
-  sensors.value = next;
+async function save() {
+  saving.value = true;
   try {
-    await setPushSensors(next);
-  } catch (err: any) {
-    sensors.value = previous;
-    toast.add({ severity: 'error', detail: err, life: 3000 });
+    if (draft.muteActions !== props.muteActions) await updateDevice({ deviceId: props.deviceId, patch: { muteActions: draft.muteActions } });
+    if (draft.sensors && draft.sensors !== savedSensors.value) await saveSensors(draft.sensors);
+    toast.add({ severity: 'success', detail: t('common.message.settings_saved'), life: 3000 });
+  } catch {
+    // the failed step shows the error
+  } finally {
+    saving.value = false;
   }
 }
 
+async function saveSensors(next: PushSensorMode) {
+  try {
+    await setPushSensors(next);
+    savedSensors.value = next;
+  } catch (err: any) {
+    toast.add({ severity: 'error', detail: err, life: 3000 });
+    throw err;
+  }
+}
+
+watch(
+  () => props.muteActions,
+  (value) => (draft.muteActions = value),
+);
+
 onMounted(async () => {
-  sensors.value = await getPushSensors();
+  savedSensors.value = await getPushSensors();
+  draft.sensors = savedSensors.value;
 });
 </script>
