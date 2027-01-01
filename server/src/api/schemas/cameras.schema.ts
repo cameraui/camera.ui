@@ -129,6 +129,15 @@ export const alertZoneSchema = zod
   })
   .array();
 
+export const autotrackZoneSchema = zod
+  .object({
+    name: zod.string().trim().min(1),
+    points: pointsSchema.array().min(3),
+    labels: detectionLabelSchema.array(),
+    color: zoneColorSchema,
+  })
+  .array();
+
 export const detectionLineSchema = zod
   .object({
     name: zod.string().trim().min(1),
@@ -150,6 +159,7 @@ export const zoneConfigSchema = zod
     object: objectZoneSchema.default([]),
     privacy: privacyZoneSchema.default([]),
     alert: alertZoneSchema.default([]),
+    autotrack: autotrackZoneSchema.default([]),
     lines: detectionLineSchema.default([]),
   })
   .strict();
@@ -211,29 +221,23 @@ export const timeWindowSchema = zod.object({
 export const DEFAULT_PTZ_AUTOTRACK_SETTINGS = {
   enabled: false,
   targetLabels: ['person'],
-  minConfidence: 0.5,
   triggerDeadZone: 0.05,
   trackingSpeed: 2,
   leadMs: 1500,
   panRate: 0.85,
   returnToHome: false,
   homeWaitMs: 10000,
-  minTargetSize: 0,
-  maxTargetSize: 0,
 };
 
 export const ptzAutotrackSettingsSchema = zod.object({
   enabled: zod.boolean().default(false),
   targetLabels: zod.string().trim().min(1).array().default(['person']),
-  minConfidence: zod.number().min(0.3).max(1).default(0.5),
   triggerDeadZone: zod.number().min(0).max(0.3).default(0.05),
   trackingSpeed: zod.number().min(1).max(5).default(2),
   leadMs: zod.number().min(0).max(4000).default(1500),
   panRate: zod.number().min(0.1).max(3).default(0.85),
   returnToHome: zod.boolean().default(false),
   homeWaitMs: zod.number().min(1000).max(60000).default(10000),
-  minTargetSize: zod.number().min(0).max(0.5).default(0),
-  maxTargetSize: zod.number().min(0).max(1).default(0),
   activeHours: timeWindowSchema.optional(),
 });
 

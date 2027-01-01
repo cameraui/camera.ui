@@ -630,15 +630,6 @@ export const CAMERA_CONTROL_PROPERTY_DEFINITIONS: CameraControlPropertyDefinitio
     options: OBJECT_LABEL_OPTIONS,
     defaultValue: '["person"]',
   },
-  {
-    key: 'ptzAutotrack.minConfidence',
-    labelKey: 'camera_settings.ptz.min_confidence_long',
-    inputType: 'number',
-    min: 0.3,
-    max: 1,
-    step: 0.05,
-    defaultValue: '0.5',
-  },
   ...OBJECT_DETECTION_LABELS.map((label) => ({
     key: `detectionSettings.object.confidences.${label}`,
     labelKey: `camera_settings.detection.confidence_${label}` as const,

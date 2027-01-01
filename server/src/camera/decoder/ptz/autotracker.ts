@@ -2,11 +2,22 @@ import { PTZCapability, PTZProperty } from '@camera.ui/sdk';
 import { WRITE_CALL_TIMEOUT_MS } from '@camera.ui/sdk/internal';
 
 import { NamespaceManager } from '../../../rpc/namespaces.js';
+import { boxAnchorInPolygon, normalizePolygon } from '../../utils/filter.js';
 import { PAN_TO_IMAGE_RATIO } from '../detection-pipeline.js';
 
 import type { Logger } from '@camera.ui/common/logger';
 import type { Promisify, RPCClient } from '@camera.ui/rpc';
-import type { Detection, PtzAutotrackSettings, PTZPosition, PTZRelativeMove, SensorLike, TimeWindow, TrackedDetection } from '@camera.ui/sdk';
+import type {
+  AutotrackZone,
+  Detection,
+  DetectionLabel,
+  PtzAutotrackSettings,
+  PTZPosition,
+  PTZRelativeMove,
+  SensorLike,
+  TimeWindow,
+  TrackedDetection,
+} from '@camera.ui/sdk';
 import type { PropertyChangedEvent } from '@camera.ui/sdk/internal';
 
 export interface PtzPoseDelta {
@@ -31,6 +42,8 @@ const EDGE_TOUCH_MARGIN = 0.02;
 const EDGE_ERR_FLOOR = 0.3;
 const POST_STOP_MOTION_SETTLE_MS = 1200;
 const MOVE_WATCHDOG_MS = 5000;
+const HOME_WATCHDOG_MS = 20_000;
+const HOME_RETRY_MS = 60_000;
 const TARGET_MISS_GRACE_MS = 3000;
 const CONTINUATION_GATE = 0.08;
 const CONTINUATION_MAX_S = 6;
@@ -88,6 +101,7 @@ export interface PtzAutotrackerDeps {
   proxy: RPCClient;
   cameraId: string;
   settings?: PtzAutotrackSettings;
+  zones: AutotrackZone[];
   onSuppressionActivated: () => void;
 }
 
@@ -95,6 +109,7 @@ export class PtzAutotracker {
   private sensorInfo?: PtzSensorInfo;
   private watcherUnsubscribe?: () => void;
   private settings?: PtzAutotrackSettings;
+  private zones: AutotrackZone[] = [];
 
   private isPtzMoving = false;
   private state: AutotrackState = 'idle';
@@ -108,6 +123,8 @@ export class PtzAutotracker {
   private stopTimer?: NodeJS.Timeout;
   private moveWatchdog?: NodeJS.Timeout;
   private homeTimer?: NodeJS.Timeout;
+  private atHome = false;
+  private homing = false;
   private lastStopIssuedAt = 0;
   private ownMoveUntil = 0;
   private externalControlUntil = 0;
@@ -124,11 +141,18 @@ export class PtzAutotracker {
 
   constructor(private readonly deps: PtzAutotrackerDeps) {
     this.settings = deps.settings;
+    this.updateZones(deps.zones);
   }
 
   public updateSettings(settings: PtzAutotrackSettings | undefined): void {
     this.settings = settings;
     if (!settings?.enabled) this.reset();
+    this.waitForHome();
+  }
+
+  public updateZones(zones: AutotrackZone[]): void {
+    this.zones = zones.map((zone) => ({ ...zone, points: normalizePolygon(zone.points) }));
+    this.waitForHome();
   }
 
   public get suppressionActive(): boolean {
@@ -138,8 +162,7 @@ export class PtzAutotracker {
   }
 
   public get following(): string | undefined {
-    if (this.state !== 'active' || Date.now() < this.externalControlUntil) return undefined;
-    return this.aim?.label;
+    return this.state === 'active' ? this.aim?.label : undefined;
   }
 
   public isBoundTo(sensorId: string): boolean {
@@ -170,6 +193,7 @@ export class PtzAutotracker {
         this.handlePositionChange(msg.data.value as PTZPosition | undefined);
       }
     });
+    this.waitForHome();
   }
 
   public unbind(sensorId: string): void {
@@ -180,6 +204,7 @@ export class PtzAutotracker {
   public setCapabilities(sensorId: string, capabilities: string[]): void {
     if (this.sensorInfo?.sensorId !== sensorId) return;
     this.sensorInfo.capabilities = [...capabilities];
+    this.waitForHome();
   }
 
   public handleObjectDetections(detections: readonly TrackedDetection[]): void {
@@ -191,7 +216,10 @@ export class PtzAutotracker {
     const now = Date.now();
 
     if (!withinWindow(settings.activeHours, now)) {
-      this.leaveActiveHours(ptz, settings);
+      if (this.state === 'active') {
+        this.deps.logger.trace('[autotracker] outside the active hours, resting');
+        this.letGo(now);
+      }
       return;
     }
 
@@ -211,13 +239,13 @@ export class PtzAutotracker {
 
     switch (this.state) {
       case 'idle':
-        this.stepIdle(targets, settings, now);
+        this.stepIdle(targets, now);
         return;
       case 'active':
         this.stepActive(ptz, targets, settings, now);
         return;
       case 'lost':
-        this.stepLost(targets, settings, now);
+        this.stepLost(targets, now);
         return;
     }
   }
@@ -228,16 +256,8 @@ export class PtzAutotracker {
     if (!this.sensorInfo) return;
     if (!withinWindow(settings.activeHours, Date.now())) return;
 
-    let present = false;
-    for (const d of detections) {
-      if (!settings.targetLabels.includes(d.label)) continue;
-      if (d.confidence < settings.minConfidence) continue;
-      present = true;
-      break;
-    }
-
     // external sensors only extend the LOST grace, never drive the motor
-    if (present && this.state === 'lost') {
+    if (this.state === 'lost' && this.filterTargets(detections, settings).length > 0) {
       this.lostSinceTs = Date.now();
     }
   }
@@ -255,12 +275,27 @@ export class PtzAutotracker {
     };
   }
 
-  private pickLargestFresh(targets: readonly TrackedDetection[], minSize = 0): TrackedDetection | undefined {
+  private get zoned(): boolean {
+    // the zones are drawn on the picture of the home position
+    return this.zones.length > 0 && !!this.sensorInfo?.capabilities.includes(PTZCapability.Home);
+  }
+
+  private inZone(target: TrackedDetection): boolean {
+    return this.zones.some((zone) => this.followedIn(zone, target.label) && boxAnchorInPolygon(target.box, zone.points));
+  }
+
+  private followedIn(zone: AutotrackZone, label: DetectionLabel): boolean {
+    return zone.labels.length === 0 || zone.labels.includes(label);
+  }
+
+  private pickLargestFresh(targets: readonly TrackedDetection[]): TrackedDetection | undefined {
+    const { zoned } = this;
+    if (zoned && !this.atHome) return undefined;
     let best: TrackedDetection | undefined;
     let bestArea = -1;
     for (const t of targets) {
       if (typeof t.trackId !== 'number') continue;
-      if (minSize > 0 && t.box.height < minSize) continue;
+      if (zoned && !this.inZone(t)) continue;
       const area = t.box.width * t.box.height;
       if (area > bestArea) {
         best = t;
@@ -328,8 +363,8 @@ export class PtzAutotracker {
     return best;
   }
 
-  private stepIdle(targets: readonly TrackedDetection[], settings: PtzAutotrackSettings, now: number): void {
-    const best = this.pickLargestFresh(targets, settings.minTargetSize ?? 0);
+  private stepIdle(targets: readonly TrackedDetection[], now: number): void {
+    const best = this.pickLargestFresh(targets);
     if (!best) return;
     this.deps.logger.trace(`[autotracker] following ${best.label}#${best.trackId}`);
     this.follow(best, now);
@@ -350,10 +385,7 @@ export class PtzAutotracker {
       this.missingSince ||= now;
       if (now - this.missingSince < TARGET_MISS_GRACE_MS) return;
       this.deps.logger.trace(`[autotracker] lost target #${this.activeTrackId}`);
-      this.state = 'lost';
-      this.lostSinceTs = now;
-      this.missingSince = 0;
-      this.waitForHome(settings.homeWaitMs);
+      this.letGo(now);
       return;
     }
     this.missingSince = 0;
@@ -377,30 +409,14 @@ export class PtzAutotracker {
     let errX = cx + leadX - 0.5;
     let errY = cy + leadY - 0.5;
 
-    // clipped box at a frame edge: keep pushing toward that edge
-    if (target.box.x <= EDGE_TOUCH_MARGIN && errX < 0) {
-      errX = Math.min(errX, -EDGE_ERR_FLOOR);
-    } else if (target.box.x + target.box.width >= 1 - EDGE_TOUCH_MARGIN && errX > 0) {
-      errX = Math.max(errX, EDGE_ERR_FLOOR);
-    }
-    if (target.box.y <= EDGE_TOUCH_MARGIN && errY < 0) {
-      errY = Math.min(errY, -EDGE_ERR_FLOOR);
-    } else if (target.box.y + target.box.height >= 1 - EDGE_TOUCH_MARGIN && errY > 0) {
-      errY = Math.max(errY, EDGE_ERR_FLOOR);
-    }
+    errX = this.pushToEdge(errX, target.box.x, target.box.width);
+    errY = this.pushToEdge(errY, target.box.y, target.box.height);
 
     const deadZone = settings.triggerDeadZone;
 
     const outsideDeadZone = Math.abs(errX) > deadZone || Math.abs(errY) > deadZone;
     if (!outsideDeadZone) {
       this.targetCentered = true;
-      this.resetAimStreak();
-      return;
-    }
-
-    // too close to read anything off the picture, hold the pose and keep the track
-    const maxSize = settings.maxTargetSize ?? 0;
-    if (maxSize > 0 && target.box.height >= maxSize) {
       this.resetAimStreak();
       return;
     }
@@ -493,6 +509,15 @@ export class PtzAutotracker {
     }, pulseMs);
   }
 
+  private pushToEdge(err: number, start: number, size: number): number {
+    // a box clipped at one edge goes on beyond it, one that fills the picture does not
+    const clippedStart = start <= EDGE_TOUCH_MARGIN;
+    const clippedEnd = start + size >= 1 - EDGE_TOUCH_MARGIN;
+    if (clippedStart === clippedEnd) return err;
+    if (clippedStart) return err < 0 ? Math.min(err, -EDGE_ERR_FLOOR) : err;
+    return err > 0 ? Math.max(err, EDGE_ERR_FLOOR) : err;
+  }
+
   private confirmAxis(axis: 'x' | 'y', err: number, deadZone: number): boolean {
     const streak = this.aimStreak[axis];
     if (Math.abs(err) <= deadZone) {
@@ -511,13 +536,6 @@ export class PtzAutotracker {
   private resetAimStreak(): void {
     this.aimStreak.x = { dir: 0, frames: 0 };
     this.aimStreak.y = { dir: 0, frames: 0 };
-  }
-
-  private leaveActiveHours(ptz: PtzSensorInfo, settings: PtzAutotrackSettings): void {
-    if (this.state === 'idle') return;
-    this.deps.logger.trace('[autotracker] outside the active hours, resting');
-    this.reset();
-    if (settings.returnToHome && ptz.capabilities.includes(PTZCapability.Home)) this.sendHome(ptz);
   }
 
   private clearStopTimer(): void {
@@ -577,11 +595,15 @@ export class PtzAutotracker {
   private markOwnMoveStart(): void {
     const was = this.isPtzMoving;
     this.isPtzMoving = true;
-    this.ownMoveUntil = Date.now() + MOVE_WATCHDOG_MS;
+    this.leaveHome();
     if (!was) {
       this.deps.onSuppressionActivated();
     }
+    this.watchMove(MOVE_WATCHDOG_MS);
+  }
 
+  private watchMove(ms: number): void {
+    this.ownMoveUntil = Date.now() + ms;
     this.clearMoveWatchdog();
     this.moveWatchdog = setTimeout(() => {
       this.moveWatchdog = undefined;
@@ -589,7 +611,8 @@ export class PtzAutotracker {
         this.isPtzMoving = false;
         this.lastStopIssuedAt = Date.now();
       }
-    }, MOVE_WATCHDOG_MS);
+      this.arriveHome();
+    }, ms);
   }
 
   private clearMoveWatchdog(): void {
@@ -599,7 +622,7 @@ export class PtzAutotracker {
     }
   }
 
-  private stepLost(targets: readonly TrackedDetection[], settings: PtzAutotrackSettings, now: number): void {
+  private stepLost(targets: readonly TrackedDetection[], now: number): void {
     const reappeared = targets.find((t) => t.trackId === this.activeTrackId);
     if (reappeared) {
       this.state = 'active';
@@ -607,46 +630,70 @@ export class PtzAutotracker {
     }
 
     // same person under a new id or a new person, beats staring at an empty spot until the home timeout
-    const successor = this.continuation(targets, now) ?? this.pickLargestFresh(targets, settings.minTargetSize ?? 0);
+    const successor = this.continuation(targets, now) ?? this.pickLargestFresh(targets);
     if (successor) {
       this.deps.logger.trace(`[autotracker] reacquired ${successor.label}#${successor.trackId} (was #${this.activeTrackId})`);
       this.follow(successor, now);
     }
   }
 
-  private waitForHome(ms: number): void {
+  private letGo(now: number): void {
+    this.state = 'lost';
+    this.lostSinceTs = now;
+    this.missingSince = 0;
+    this.waitForHome();
+  }
+
+  private waitForHome(ms = this.settings?.homeWaitMs): void {
     // not counted in ticks, the detection stops in a quiet scene
     clearTimeout(this.homeTimer);
+    if (!this.sensorInfo || !this.settings?.enabled) return;
     this.homeTimer = setTimeout(() => this.returnHome(), ms);
   }
 
   private returnHome(): void {
     const ptz = this.sensorInfo;
     const settings = this.settings;
-    if (this.state !== 'lost' || !ptz || !settings?.returnToHome) return;
+    if (!ptz?.capabilities.includes(PTZCapability.Home) || !settings?.enabled || this.state === 'active') return;
+    // without a zone the camera only goes back from a target it followed
+    const goesBack = this.state === 'lost' ? this.zoned || settings.returnToHome : this.zoned && !this.atHome;
+    if (!goesBack) return;
 
     const left = Math.max(this.lostSinceTs + settings.homeWaitMs, this.externalControlUntil) - Date.now();
-    if (left > 0) {
-      this.waitForHome(left);
+    if (left > 0 || this.isPtzMoving) {
+      this.waitForHome(Math.max(left, 1000));
+      return;
+    }
+    // a camera moved by hand at other times stays where it was put
+    if (this.state === 'idle' && !withinWindow(settings.activeHours, Date.now())) {
+      this.waitForHome(HOME_RETRY_MS);
       return;
     }
 
-    if (ptz.capabilities.includes(PTZCapability.Home)) {
-      this.deps.logger.trace('[autotracker] returning to the home position');
-      this.sendHome(ptz);
-    }
     this.activeTrackId = undefined;
     this.state = 'idle';
+    if (this.atHome) return;
+
+    this.deps.logger.trace('[autotracker] returning to the home position');
+    this.sendHome(ptz);
   }
 
-  private filterTargets(detections: readonly TrackedDetection[], settings: PtzAutotrackSettings): readonly TrackedDetection[] {
-    const out: TrackedDetection[] = [];
-    for (const d of detections) {
-      if (!settings.targetLabels.includes(d.label)) continue;
-      if (d.confidence < settings.minConfidence) continue;
-      out.push(d);
-    }
-    return out;
+  private leaveHome(): void {
+    this.atHome = false;
+    this.homing = false;
+  }
+
+  private arriveHome(): void {
+    if (!this.homing) return;
+    this.homing = false;
+    this.atHome = true;
+    // a hand on the joystick right after the arrival is not ours
+    this.ownMoveUntil = Date.now() + POST_STOP_MOTION_SETTLE_MS;
+  }
+
+  private filterTargets<T extends Detection>(detections: readonly T[], settings: PtzAutotrackSettings): readonly T[] {
+    if (this.zoned) return detections.filter((d) => this.zones.some((zone) => this.followedIn(zone, d.label)));
+    return detections.filter((d) => settings.targetLabels.includes(d.label));
   }
 
   private handlePositionChange(pos: PTZPosition | undefined): void {
@@ -674,10 +721,16 @@ export class PtzAutotracker {
         this.deps.logger.trace(`[autotracker] external ptz control, backing off for ${EXTERNAL_COOLDOWN_MS / 1000}s`);
       }
       this.externalControlUntil = now + EXTERNAL_COOLDOWN_MS;
+      this.leaveHome();
+      if (this.state === 'active') this.letGo(now);
+      else this.waitForHome();
     } else if (!moving && now < this.externalControlUntil) {
       // cooldown counts from the last external stop
       this.externalControlUntil = now + EXTERNAL_COOLDOWN_MS;
     }
+
+    // the way home can take longer than a tracking move
+    if (moving && this.homing) this.watchMove(HOME_WATCHDOG_MS);
 
     if (was === moving) return;
     this.deps.logger.trace(`[autotracker] camera ${moving ? 'moving' : 'stopped'} (reported)`);
@@ -688,10 +741,13 @@ export class PtzAutotracker {
       // external stops get the same settle window as our own
       this.lastStopIssuedAt = now;
       this.clearMoveWatchdog();
+      this.arriveHome();
     }
   }
 
   private reset(): void {
+    // a pulse is cut off by a second command, without it the camera would pan on
+    if (this.stopTimer && this.sensorInfo) this.sendVelocity(this.sensorInfo, { panSpeed: 0, tiltSpeed: 0, zoomSpeed: 0 });
     this.state = 'idle';
     this.activeTrackId = undefined;
     this.targetCentered = false;
@@ -709,7 +765,6 @@ export class PtzAutotracker {
     this.pinnedTilt = undefined;
     this.resetAimStreak();
     this.clearStopTimer();
-    this.clearMoveWatchdog();
     clearTimeout(this.homeTimer);
   }
 
@@ -722,11 +777,13 @@ export class PtzAutotracker {
       }
       this.watcherUnsubscribe = undefined;
     }
+    this.reset();
+    this.clearMoveWatchdog();
+    this.leaveHome();
     this.sensorInfo = undefined;
     this.isPtzMoving = false;
     this.currentPose = { pan: 0, tilt: 0, zoom: 0 };
     this.referencePose = undefined;
-    this.reset();
   }
 
   private sendVelocity(ptz: PtzSensorInfo, v: { panSpeed: number; tiltSpeed: number; zoomSpeed: number }): void {
@@ -739,16 +796,22 @@ export class PtzAutotracker {
     }
     if (isStop) {
       this.lastStopIssuedAt = Date.now();
+    } else {
+      this.leaveHome();
     }
     this.write(ptz, PTZProperty.Velocity, v);
   }
 
   private sendHome(ptz: PtzSensorInfo): void {
     this.markOwnMoveStart();
-    this.write(ptz, PTZProperty.Home, true);
+    this.homing = true;
+    this.write(ptz, PTZProperty.Home, true, () => {
+      this.homing = false;
+      this.waitForHome(HOME_RETRY_MS);
+    });
   }
 
-  private write(ptz: PtzSensorInfo, property: string, value: unknown): void {
+  private write(ptz: PtzSensorInfo, property: string, value: unknown, onRefused?: () => void): void {
     this.getPtzRpc(ptz)
       .updateValue(property, value)
       .then(
@@ -756,6 +819,7 @@ export class PtzAutotracker {
           this.writeRefused = false;
         },
         (error: unknown) => {
+          onRefused?.();
           // the tracker writes several times a second, one line until a write goes through again
           if (this.writeRefused) return;
           this.writeRefused = true;

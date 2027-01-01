@@ -67,6 +67,7 @@ async function migrateZones(ctx: MigrationContext): Promise<void> {
         object,
         privacy,
         alert: (legacy.alertZones ?? []) as CameraZones['alert'],
+        autotrack: [],
         lines: (legacy.detectionLines ?? []) as CameraZones['lines'],
       };
       delete legacy.detectionZones;

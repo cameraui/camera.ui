@@ -1,8 +1,8 @@
-import type { AlertZone, CameraZones, DetectionLine, MotionZone, ObjectZone, PrivacyZone } from '@camera.ui/sdk';
+import type { AlertZone, AutotrackZone, CameraZones, DetectionLine, MotionZone, ObjectZone, PrivacyZone } from '@camera.ui/sdk';
 
-export type ZoneEditorTab = 'motion' | 'object' | 'alert' | 'privacy' | 'lines';
+export type ZoneEditorTab = 'motion' | 'object' | 'alert' | 'privacy' | 'lines' | 'autotrack';
 
-export type EditorPolygon = MotionZone | ObjectZone | AlertZone | PrivacyZone;
+export type EditorPolygon = MotionZone | ObjectZone | AlertZone | PrivacyZone | AutotrackZone;
 
 export interface ZoneEditorProps {
   cameraName: string;

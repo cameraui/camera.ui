@@ -223,6 +223,15 @@
             <template v-if="activeTab !== 'lines'">
               <p class="cui-input-hint w-full self-stretch text-pretty">{{ $t(`zones.tab.${activeTab}_hint`) }}</p>
 
+              <Button
+                v-if="activeTab === 'autotrack' && canGoHome"
+                fluid
+                severity="secondary"
+                class="cui-button-medium"
+                :label="$t('live.ptz.go_home')"
+                @click="goToHome"
+              />
+
               <div class="flex flex-col field-gap w-full">
                 <label :for="`zone[${selectedZone}].name`" class="cui-label">{{ $t('common.field.name') }}</label>
                 <InputGroup>
@@ -512,13 +521,14 @@ import { CamerasQuery } from '@/api/routes/cameras.js';
 import { eventKindKey } from '@/common/eventLabels.js';
 import { formatList } from '@/common/format.js';
 import { deepToRaw } from '@/common/utils.js';
+import { useCameraPtz } from '@/components/CuiPTZControl/useCameraPtz.js';
 import { centerInScroller } from '@/utils/scrollCenter.js';
 import { cameraCreatePatchLines, cameraCreatePatchObjectZones } from '@/schemas/cameras.schema.js';
 import { NON_TRACKED_LABELS } from './types.js';
 import ZoneEditorShapes from './ZoneEditorShapes.vue';
 
 import type { DialogRefProps } from '@/composables/useCuiDialog.js';
-import type { AlertZone, DetectionLabel, DetectionLine, LineDirection, MotionZone, ObjectZone, Point, PrivacyFallback, PrivacyZone } from '@camera.ui/sdk';
+import type { AlertZone, AutotrackZone, DetectionLabel, DetectionLine, LineDirection, MotionZone, ObjectZone, Point, PrivacyFallback, PrivacyZone } from '@camera.ui/sdk';
 import type { ComponentPublicInstance, ComputedRef } from 'vue';
 import type { CoordsPosition, EditorPolygon, LabelGroup, ZoneEditorProps, ZoneEditorTab } from './types.js';
 
@@ -535,6 +545,9 @@ const dialogRefProps = inject<DialogRefProps>('dialogRefProps')!;
 const { mutateAsync: patchZoneConfig, isPending: patchZoneConfigLoading } = camerasQuery.patchZoneConfigQuery();
 
 const { cameraName, zones } = toRefs(props);
+const { camera: cameraDevice } = useCameraById(cameraName);
+const ptzSensorId = computed(() => cameraDevice.value?.camera.value?.assignments?.ptz?.sensorId);
+const { hasHome, goToHome } = useCameraPtz(cameraDevice, ptzSensorId);
 const cameraCardRef = useTemplateRef<{ videoBoxRef: HTMLElement | null }>('cameraCardRef');
 const containerRef = useTemplateRef('container');
 const draggablesRef = useTemplateRef<HTMLElement[]>('draggablesRef');
@@ -550,6 +563,7 @@ const objectZones = ref<ObjectZone[]>([]);
 const privacyZones = ref<PrivacyZone[]>([]);
 const privacyFallback = ref<PrivacyFallback>('send');
 const alertZones = ref<AlertZone[]>([]);
+const autotrackZones = ref<AutotrackZone[]>([]);
 const detectionLines = ref<DetectionLine[]>([]);
 const customizing = ref(false);
 const coords = ref<CoordsPosition[]>([]);
@@ -588,12 +602,17 @@ function polygonsFor(tab: ZoneEditorTab): EditorPolygon[] {
   if (tab === 'motion') return motionZones.value as EditorPolygon[];
   if (tab === 'object') return objectZones.value as EditorPolygon[];
   if (tab === 'privacy') return privacyZones.value as EditorPolygon[];
+  if (tab === 'autotrack') return autotrackZones.value as EditorPolygon[];
   return alertZones.value as EditorPolygon[];
 }
 
 const polygons = computed(() => polygonsFor(activeTab.value)) as ComputedRef<EditorPolygon[]>;
 
-const tabHasLabels = computed(() => activeTab.value === 'object' || activeTab.value === 'alert');
+const tabHasLabels = computed(() => activeTab.value === 'object' || activeTab.value === 'alert' || activeTab.value === 'autotrack');
+
+// a server from before 2.7.0 knows no autotrack zones and refuses them
+const autotrackTab = computed(() => Boolean(zones.value.autotrack) && (hasHome.value || autotrackZones.value.length > 0));
+const canGoHome = computed(() => hasHome.value && Boolean(cameraDevice.value && can('ptz:write', cameraDevice.value.id)));
 
 const undetectedAlertLabels = computed(() => {
   if (activeTab.value !== 'alert' || selectedZone.value < 0) return [];
@@ -607,13 +626,14 @@ const undetectedAlertLabels = computed(() => {
 
 const polygonDashed = computed(() => activeTab.value === 'alert' || activeTab.value === 'motion');
 
-function labelledZone(index: number): ObjectZone | AlertZone | undefined {
+function labelledZone(index: number): ObjectZone | AlertZone | AutotrackZone | undefined {
   if (activeTab.value === 'object') return objectZones.value[index];
   if (activeTab.value === 'alert') return alertZones.value[index];
+  if (activeTab.value === 'autotrack') return autotrackZones.value[index];
   return undefined;
 }
 
-function colouredZone(index: number): MotionZone | ObjectZone | AlertZone | undefined {
+function colouredZone(index: number): MotionZone | ObjectZone | AlertZone | AutotrackZone | undefined {
   const zone = polygons.value[index];
   return zone && 'color' in zone ? zone : undefined;
 }
@@ -654,6 +674,7 @@ const tabOptions = computed(() => [
   { label: t('zones.tab.alert'), value: 'alert' as const },
   { label: t('zones.tab.privacy'), value: 'privacy' as const },
   { label: t('zones.tab.lines'), value: 'lines' as const },
+  ...(autotrackTab.value ? [{ label: t('zones.tab.autotrack'), value: 'autotrack' as const }] : []),
 ]);
 
 const spatialLabelOptions = computed<LabelGroup[]>(() => {
@@ -893,6 +914,8 @@ function addZone(points: [number, number][]): void {
     objectZones.value.push({ name: `object-${stamp}`, points: [...points], type: 'intersect', labels: [], color });
   } else if (activeTab.value === 'privacy') {
     privacyZones.value.push({ name: `privacy-${stamp}`, points: [...points], dropDetections: true });
+  } else if (activeTab.value === 'autotrack') {
+    autotrackZones.value.push({ name: `autotrack-${stamp}`, points: [...points], labels: ['person'], color });
   } else {
     alertZones.value.push({ name: `alert-${stamp}`, points: [...points], labels: [], match: 'contain', color });
   }
@@ -1254,7 +1277,9 @@ function removeLine(): void {
 }
 
 async function onConfirm(): Promise<void | null> {
-  const incomplete = [...motionZones.value, ...objectZones.value, ...privacyZones.value, ...alertZones.value].filter((zone) => zone.points.length < 3);
+  const incomplete = [...motionZones.value, ...objectZones.value, ...privacyZones.value, ...alertZones.value, ...autotrackZones.value].filter(
+    (zone) => zone.points.length < 3,
+  );
 
   if (incomplete.length) {
     toast.add({ severity: 'error', detail: t('zones.editor.incomplete', { zones: formatList(incomplete.map((zone) => zone.name)) }), life: 5000 });
@@ -1270,6 +1295,7 @@ async function onConfirm(): Promise<void | null> {
         object: objectZones.value,
         privacy: privacyZones.value,
         alert: alertZones.value,
+        autotrack: zones.value.autotrack && autotrackZones.value,
         lines: detectionLines.value,
       },
     });
@@ -1317,6 +1343,7 @@ watch(
     privacyZones.value = deepToRaw(zones.value.privacy ?? []);
     privacyFallback.value = zones.value.privacyFallback ?? 'send';
     alertZones.value = deepToRaw(zones.value.alert ?? []);
+    autotrackZones.value = deepToRaw(zones.value.autotrack ?? []);
     detectionLines.value = deepToRaw(zones.value.lines ?? []);
     updateCoordinatesFromZones();
   },

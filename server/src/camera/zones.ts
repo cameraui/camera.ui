@@ -7,6 +7,7 @@ export function normalizeZones(zones?: Partial<CameraZones> | null): CameraZones
     object: zones?.object ?? [],
     privacy: zones?.privacy ?? [],
     alert: zones?.alert ?? [],
+    autotrack: zones?.autotrack ?? [],
     lines: zones?.lines ?? [],
   };
 }

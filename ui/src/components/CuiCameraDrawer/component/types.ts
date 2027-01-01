@@ -25,7 +25,7 @@ export interface CameraOptionsTabEmits {
 }
 
 export interface ZoneEntry {
-  kind: 'motion' | 'object' | 'alert' | 'privacy' | 'lines';
+  kind: 'motion' | 'object' | 'alert' | 'privacy' | 'lines' | 'autotrack';
   index: number;
   name: string;
   color: string;

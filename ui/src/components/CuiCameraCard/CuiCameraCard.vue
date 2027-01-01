@@ -354,6 +354,7 @@
                   :camera-lines
                   :motion-zones="cameraMotionZones"
                   :alert-zones="cameraAlertZones"
+                  :autotrack-zones="cameraAutotrackZones"
                   show-labels
                 />
 
@@ -1475,6 +1476,7 @@ const hasObjectDetector = computed(() => cameraDevice.value?.hasObjectSensor.val
 const cameraZones = computed(() => cameraDevice.value?.camera.value?.zones?.object ?? []);
 const cameraMotionZones = computed(() => cameraDevice.value?.camera.value?.zones?.motion ?? []);
 const cameraAlertZones = computed(() => cameraDevice.value?.camera.value?.zones?.alert ?? []);
+const cameraAutotrackZones = computed(() => cameraDevice.value?.camera.value?.zones?.autotrack ?? []);
 const cameraLines = computed(() => cameraDevice.value?.camera.value?.zones?.lines ?? []);
 const cameraPrivacyZones = computed(() => cameraDevice.value?.camera.value?.zones?.privacy ?? []);
 

@@ -389,6 +389,7 @@ export class DetectionCoordinator {
       proxy: this.proxy,
       cameraId: this.config.cameraId,
       settings: this.config.ptzAutotrack,
+      zones: this.config.zones.autotrack,
       onSuppressionActivated: () => this.handleSuppressionActivated(),
     });
 
@@ -569,6 +570,7 @@ export class DetectionCoordinator {
     this.detectionWindow.setZones(this.windowZones());
     this.privacy.update(zones);
     this.pipeline.updateLines(zones.lines, this.videoAspectRatio);
+    this.ptzAutotracker.updateZones(zones.autotrack);
   }
 
   public updateDetectionSettings(settings: CameraDetectionSettings): void {

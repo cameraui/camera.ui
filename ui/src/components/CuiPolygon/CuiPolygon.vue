@@ -65,6 +65,17 @@
     />
 
     <path
+      v-for="(zone, i) in autotrackZones ?? []"
+      :key="`autotrack-${i}`"
+      :d="convertToSvgPath(zone.points.map((coord: [number, number]) => coord))"
+      :style="{
+        fill: `${zone.color}26`,
+        stroke: zone.color,
+        'stroke-width': '2',
+      }"
+    />
+
+    <path
       v-for="(zone, i) in privacyZones ?? []"
       :key="`privacy-${i}`"
       :d="convertToSvgPath(zone.points.map((coord: [number, number]) => coord))"
@@ -110,7 +121,7 @@
 </template>
 
 <script lang="ts" setup>
-import type { AlertZone, DetectionLine, MotionZone, ObjectZone } from '@camera.ui/sdk';
+import type { AlertZone, AutotrackZone, DetectionLine, MotionZone, ObjectZone } from '@camera.ui/sdk';
 import type { CuiPolygonProps, ZoneKind } from './types.js';
 
 interface ZoneLabel {
@@ -136,7 +147,13 @@ const zoneRef = useTemplateRef<SVGSVGElement>('zoneRef');
 const zoneElement = useElementSize(zoneRef);
 
 const privacyOnly = computed(
-  () => !props.cameraZones.length && !props.cameraLines?.length && !props.motionZones?.length && !props.alertZones?.length && Boolean(props.privacyZones?.length),
+  () =>
+    !props.cameraZones.length &&
+    !props.cameraLines?.length &&
+    !props.motionZones?.length &&
+    !props.alertZones?.length &&
+    !props.autotrackZones?.length &&
+    Boolean(props.privacyZones?.length),
 );
 
 const zoneLabels = computed<ZoneLabel[]>(() => {
@@ -145,7 +162,7 @@ const zoneLabels = computed<ZoneLabel[]>(() => {
   if (!w || !h) return [];
 
   const labels: ZoneLabel[] = [];
-  const place = (kind: ZoneKind, zone: MotionZone | ObjectZone | AlertZone, index: number) => {
+  const place = (kind: ZoneKind, zone: MotionZone | ObjectZone | AlertZone | AutotrackZone, index: number) => {
     if (zone.points.length < 3) return;
     const top = zone.points.reduce((best, point) => (point[1] < best[1] ? point : best), zone.points[0]);
     const text = `${t(`zones.kind.${kind}`)} · ${zone.name}`;
@@ -160,6 +177,7 @@ const zoneLabels = computed<ZoneLabel[]>(() => {
   props.motionZones?.forEach((zone, i) => place('motion', zone, i));
   cameraZones.value.forEach((zone, i) => place('object', zone, i));
   props.alertZones?.forEach((zone, i) => place('alert', zone, i));
+  props.autotrackZones?.forEach((zone, i) => place('autotrack', zone, i));
   return labels;
 });
 

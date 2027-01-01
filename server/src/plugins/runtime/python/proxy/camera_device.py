@@ -278,7 +278,7 @@ class CameraDeviceProxy(Subscribed, CameraDeviceInterface):
         return deepcopy(
             self._camera_subject.value.get(
                 "zones",
-                CameraZones(motion=[], object=[], privacy=[], alert=[], lines=[]),
+                CameraZones(privacyFallback="send", motion=[], object=[], privacy=[], alert=[], autotrack=[], lines=[]),
             )
         )
 

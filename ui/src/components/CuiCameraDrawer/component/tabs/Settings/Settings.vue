@@ -1503,7 +1503,22 @@
           </Field>
 
           <template v-if="cameraForm.ptzAutotrack?.enabled">
-            <Field v-slot="{ errors }" :model-value="cameraForm.ptzAutotrack?.targetLabels" name="ptzAutotrack.targetLabels" as="div" class="flex flex-col field-gap">
+            <Message v-if="lacksHome" severity="secondary" variant="simple" size="small" class="cui-banner cui-banner-info">
+              {{ $t('camera_settings.ptz.no_home') }}
+            </Message>
+
+            <Message v-if="followsFromZone" severity="secondary" variant="simple" size="small" class="cui-input-hint">
+              {{ $t('camera_settings.ptz.zoned_hint') }}
+            </Message>
+
+            <Field
+              v-else
+              v-slot="{ errors }"
+              :model-value="cameraForm.ptzAutotrack?.targetLabels"
+              name="ptzAutotrack.targetLabels"
+              as="div"
+              class="flex flex-col field-gap"
+            >
               <label class="cui-label">{{ $t('camera_settings.ptz.target_labels') }}</label>
               <MultiSelect
                 :model-value="cameraForm.ptzAutotrack?.targetLabels"
@@ -1522,26 +1537,15 @@
               <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('camera_settings.ptz.target_labels_hint') }}</Message>
             </Field>
 
-            <Field v-slot="{ errors }" :model-value="cameraForm.ptzAutotrack?.minConfidence" name="ptzAutotrack.minConfidence" as="div" class="flex flex-col field-gap">
-              <label class="cui-label">{{ $t('camera_settings.ptz.min_confidence') }}</label>
-              <CuiNumberStepper
-                :model-value="cameraForm.ptzAutotrack?.minConfidence"
-                :min="0.3"
-                :max="1"
-                :step="0.05"
-                :min-fraction-digits="2"
-                :max-fraction-digits="2"
-                :invalid="errors.length > 0"
-                :loading="isLoading"
-                class="w-full"
-                @value-change="
-                  (e) => {
-                    if (cameraForm.ptzAutotrack && e != null) cameraForm.ptzAutotrack.minConfidence = e;
-                  }
-                "
-              />
-              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('camera_settings.ptz.min_confidence_hint') }}</Message>
-            </Field>
+            <Button
+              v-if="hasHome && camera.zones?.autotrack"
+              fluid
+              severity="secondary"
+              class="cui-button-medium"
+              :loading="isLoading"
+              :label="$t(followsFromZone ? 'camera_settings.ptz.edit_zones' : 'camera_settings.ptz.draw_zone')"
+              @click="openZoneEditor('autotrack')"
+            />
 
             <Field
               v-slot="{ errors }"
@@ -1638,6 +1642,7 @@
             </Field>
 
             <Field
+              v-if="!lacksHome"
               v-slot="{ field, errors }"
               :model-value="cameraForm.ptzAutotrack?.returnToHome"
               :value="true"
@@ -1647,13 +1652,14 @@
             >
               <CuiToggleRow
                 :label="$t('camera_settings.ptz.return_home')"
-                :hint="$t('camera_settings.ptz.return_home_hint')"
+                :hint="$t(followsFromZone ? 'camera_settings.ptz.return_home_zoned_hint' : 'camera_settings.ptz.return_home_hint')"
                 label-for="ptzAutotrack.returnToHome"
                 error-name="ptzAutotrack.returnToHome"
               >
                 <ToggleSwitch
-                  :model-value="cameraForm.ptzAutotrack?.returnToHome"
+                  :model-value="followsFromZone || cameraForm.ptzAutotrack?.returnToHome"
                   v-bind="field"
+                  :disabled="followsFromZone"
                   :invalid="errors.length > 0"
                   :loading="isLoading"
                   @value-change="
@@ -1666,7 +1672,7 @@
             </Field>
 
             <Field
-              v-if="cameraForm.ptzAutotrack?.returnToHome"
+              v-if="!lacksHome && (followsFromZone || cameraForm.ptzAutotrack?.returnToHome)"
               v-slot="{ errors }"
               :model-value="cameraForm.ptzAutotrack?.homeWaitMs"
               name="ptzAutotrack.homeWaitMs"
@@ -1690,46 +1696,6 @@
                 "
               />
               <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('camera_settings.ptz.home_wait_hint') }}</Message>
-            </Field>
-
-            <Field v-slot="{ errors }" :model-value="cameraForm.ptzAutotrack?.minTargetSize" name="ptzAutotrack.minTargetSize" as="div" class="flex flex-col field-gap">
-              <label class="cui-label">{{ $t('camera_settings.ptz.min_object_size') }}</label>
-              <CuiNumberStepper
-                :model-value="Math.round((cameraForm.ptzAutotrack?.minTargetSize ?? 0) * 100)"
-                :min="0"
-                :max="50"
-                :step="1"
-                suffix=" %"
-                :invalid="errors.length > 0"
-                :loading="isLoading"
-                class="w-full"
-                @value-change="
-                  (e) => {
-                    if (cameraForm.ptzAutotrack && e != null) cameraForm.ptzAutotrack.minTargetSize = e / 100;
-                  }
-                "
-              />
-              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('camera_settings.ptz.min_object_size_hint') }}</Message>
-            </Field>
-
-            <Field v-slot="{ errors }" :model-value="cameraForm.ptzAutotrack?.maxTargetSize" name="ptzAutotrack.maxTargetSize" as="div" class="flex flex-col field-gap">
-              <label class="cui-label">{{ $t('camera_settings.ptz.max_object_size') }}</label>
-              <CuiNumberStepper
-                :model-value="Math.round((cameraForm.ptzAutotrack?.maxTargetSize ?? 0) * 100)"
-                :min="0"
-                :max="100"
-                :step="1"
-                suffix=" %"
-                :invalid="errors.length > 0"
-                :loading="isLoading"
-                class="w-full"
-                @value-change="
-                  (e) => {
-                    if (cameraForm.ptzAutotrack && e != null) cameraForm.ptzAutotrack.maxTargetSize = e / 100;
-                  }
-                "
-              />
-              <Message severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('camera_settings.ptz.max_object_size_hint') }}</Message>
             </Field>
 
             <Field :model-value="cameraForm.ptzAutotrack?.activeHours" name="ptzAutotrack.activeHours">
@@ -1885,7 +1851,7 @@
 
           <span v-else class="text-sm text-muted text-center min-h-[30px]">{{ $t('zones.editor.empty') }}</span>
 
-          <Button fluid class="cui-button-medium" :loading="isLoading" :label="$t('zones.editor.edit')" @click="openEditZoneDialog()"></Button>
+          <Button fluid class="cui-button-medium" :loading="isLoading" :label="$t('zones.editor.edit')" @click="openZoneEditor()"></Button>
         </div>
       </AccordionContent>
     </AccordionPanel>
@@ -2043,9 +2009,10 @@ import {
 import { audioLabelKey, eventKindKey, NOTIFY_SENSOR_TYPES } from '@/common/eventLabels.js';
 import { clockHours, formatDayTime } from '@/common/format.js';
 import { actionDurations } from '@/components/CuiHomeDashboard/actions.js';
+import { useCameraPtz } from '@/components/CuiPTZControl/useCameraPtz.js';
 
 import type { AspectRatioProps } from '@/components/CuiDialog/templates/AspectRatio/types.js';
-import type { ZoneEditorProps } from '@/components/CuiDialog/templates/ZoneEditor/types.js';
+import type { ZoneEditorProps, ZoneEditorTab } from '@/components/CuiDialog/templates/ZoneEditor/types.js';
 import type { MenuItem } from '@/components/CuiMenu/types.js';
 import type { VideoStreamingMode } from '@camera.ui/browser';
 import type { InterfaceKey } from '@camera.ui/locales/interface';
@@ -2186,6 +2153,10 @@ const decoderHardwareOptions = computed<{ label: string; value: FrameWorkerDecod
 const ZONE_EDITOR_DIALOG_SIZE = { desktop: { maxWidth: '1280px', width: '85vw' } };
 
 const hasPtzCapability = computed(() => Boolean(camera.value.assignments.ptz?.sensorId));
+const { hasHome, hasPanTilt } = useCameraPtz(cameraDevice, () => camera.value.assignments.ptz?.sensorId);
+// a camera that has not reported what it can do yet is not one without a home position
+const lacksHome = computed(() => hasPanTilt.value && !hasHome.value);
+const followsFromZone = computed(() => hasHome.value && Boolean(camera.value.zones?.autotrack?.length));
 
 const decoderDeviceVisible = computed(() => {
   const hardware = cameraForm.value.frameWorkerSettings.decoder?.hardware;
@@ -2203,7 +2174,7 @@ const hasNvrPlugin = computed(() => (cameraExtensions.value ?? []).some((p) => p
 
 const zoneEntryDeleting = computed(() => zoneConfigPatching.value);
 
-const cameraZones = computed(() => camera.value.zones ?? { motion: [], object: [], privacy: [], alert: [], lines: [] });
+const cameraZones = computed(() => camera.value.zones ?? { motion: [], object: [], privacy: [], alert: [], autotrack: [], lines: [] });
 
 const zoneEntries = computed<ZoneEntry[]>(() => [
   ...cameraZones.value.motion.map((zone, index) => ({
@@ -2240,6 +2211,13 @@ const zoneEntries = computed<ZoneEntry[]>(() => [
     name: line.name,
     color: line.color,
     typeLabel: t('zones.entry.line'),
+  })),
+  ...(cameraZones.value.autotrack ?? []).map((zone, index) => ({
+    kind: 'autotrack' as const,
+    index,
+    name: zone.name,
+    color: zone.color,
+    typeLabel: t('zones.entry.autotrack'),
   })),
 ]);
 
@@ -2402,7 +2380,7 @@ function deleteCamera() {
   });
 }
 
-function openEditZoneDialog() {
+function openZoneEditor(initialTab?: ZoneEditorTab, initialSelection?: number) {
   dialog.openComponentDialog<ZoneEditorProps>(ZoneEditorDialog, {
     data: {
       title: t('zones.editor.edit'),
@@ -2410,6 +2388,8 @@ function openEditZoneDialog() {
       contentProps: {
         cameraName: camera.value.name,
         zones: cameraZones.value,
+        initialTab,
+        initialSelection,
       },
     },
     dialogSize: ZONE_EDITOR_DIALOG_SIZE,
@@ -2441,7 +2421,7 @@ function zoneMenuItems(row: HTMLElement): MenuItem[] {
   const entry = zoneEntries.value.find((item) => zoneEntryKey(item) === row.dataset.zoneEntry);
   if (!entry) return [];
   return [
-    { key: 'edit', label: t('common.action.edit'), icon: EditIcon, onClick: () => openEditZoneEntry(entry) },
+    { key: 'edit', label: t('common.action.edit'), icon: EditIcon, onClick: () => openZoneEditor(entry.kind, entry.index) },
     {
       key: 'delete',
       label: t('common.action.delete'),
@@ -2451,22 +2431,6 @@ function zoneMenuItems(row: HTMLElement): MenuItem[] {
       onClick: () => confirmDeleteZoneEntry(entry),
     },
   ];
-}
-
-function openEditZoneEntry(entry: ZoneEntry) {
-  dialog.openComponentDialog<ZoneEditorProps>(ZoneEditorDialog, {
-    data: {
-      title: t('zones.editor.edit'),
-      loading: isLoading,
-      contentProps: {
-        cameraName: camera.value.name,
-        zones: cameraZones.value,
-        initialTab: entry.kind,
-        initialSelection: entry.index,
-      },
-    },
-    dialogSize: ZONE_EDITOR_DIALOG_SIZE,
-  });
 }
 
 function confirmDeleteZoneEntry(entry: ZoneEntry) {
