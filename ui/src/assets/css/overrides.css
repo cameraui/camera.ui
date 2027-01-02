@@ -164,6 +164,10 @@
   border-color: var(--border-color);
 }
 
+.p-accordioncontent-wrapper {
+  min-width: 0;
+}
+
 .p-popover:before {
   border-width: 0;
 }
