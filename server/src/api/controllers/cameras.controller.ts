@@ -1149,6 +1149,8 @@ function shownProbe(req: FastifyRequest<AuthLoginRequest>, camera: DBCamera, pro
       ...(url && { url: sourceOrigin(url) }),
       ...(source && { source: sourceOrigin(source) }),
     })),
+    // who else is watching
+    consumers: probe.consumers.map(({ remote_addr: _address, user_agent: _agent, sdp: _sdp, source: _source, ...consumer }) => consumer),
   };
 }
 

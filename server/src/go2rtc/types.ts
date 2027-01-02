@@ -181,8 +181,8 @@ export interface Go2RTCConsumer {
   id: number;
   format_name: string;
   protocol: string;
-  remote_addr: string;
-  user_agent: string;
+  remote_addr?: string;
+  user_agent?: string;
   medias: string[];
   source?: string;
   sdp?: string;
