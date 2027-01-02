@@ -41,7 +41,7 @@ export function proxyLogoutUrl(): string | null {
 }
 
 export function canSignOut(): boolean {
-  return !isHaIngress() && (!isProxySignIn() || proxyLogoutUrl() !== null);
+  return !isHomeAssistant() && (!isProxySignIn() || proxyLogoutUrl() !== null);
 }
 
 export function isHaCards(): boolean {

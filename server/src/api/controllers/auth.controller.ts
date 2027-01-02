@@ -215,8 +215,9 @@ export class AuthController {
       const accessToken = authorization?.[0] === 'Bearer' ? authorization[1] : undefined;
 
       const token = accessToken ? this.service.findByAccessToken(accessToken) : undefined;
-      if (token) {
-        req.locals = { access: Access.NONE, user: this.userService.findById(token.user_id), token };
+      const user = token && this.userService.findById(token.user_id);
+      if (token && !(user?.shared && token.type === 'api')) {
+        req.locals = { access: Access.NONE, user, token };
         await this.service.revoke([token]);
       }
 
@@ -238,7 +239,7 @@ export class AuthController {
       }
 
       const target = this.service.findById(targetId);
-      const hidden = requester.shared && target?.user_id === requester._id && target.id !== req.locals.token?.id;
+      const hidden = requester.shared && target?.user_id === requester._id && (target.id !== req.locals.token?.id || target.type === 'api');
       if (!target || hidden) {
         return reply.code(404).send({ statusCode: 404, message: 'Token not found' });
       }
