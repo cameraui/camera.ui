@@ -431,6 +431,7 @@ function onRowClick(pluginName: string, event?: Event) {
 }
 
 function selectPlugin(name: string) {
+  if (!edits.value) return;
   selectionMode.value = true;
   if (!selectedIds.value.has(name)) toggleSelection(name);
 }

@@ -119,7 +119,7 @@
             </template>
           </Button>
 
-          <CuiEntryMore :disabled="isLoading" @click="entryMenu.openFrom" />
+          <CuiEntryMore v-if="items.some((item) => !item.hide)" :disabled="isLoading" @click="entryMenu.openFrom" />
         </div>
       </template>
     </Card>

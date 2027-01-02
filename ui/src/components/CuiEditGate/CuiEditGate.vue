@@ -1,10 +1,10 @@
 <template>
-  <div class="min-w-0">
-    <div v-if="!editable && outer" class="flex items-center gap-2 mb-4 text-sm text-muted" :class="hintClass">
+  <div class="min-w-0" :class="{ 'flex flex-col': hinted }">
+    <div v-if="hinted" class="flex items-center gap-2 mb-4 text-sm text-muted" :class="hintClass">
       <i-mdi:eye-outline class="w-4 h-4 shrink-0" />
       <span>{{ right ? $t('access.message.needs_right', { right: rightName(right) }) : $t('access.message.view_only') }}</span>
     </div>
-    <div v-if="$slots.default" :key="String(editable)" ref="content" class="min-w-0 h-full" :class="{ 'cui-view-only': !editable }">
+    <div v-if="$slots.default" :key="String(editable)" ref="content" class="min-w-0 h-full" :class="{ 'cui-view-only': !editable, 'flex-1': hinted }">
       <slot />
     </div>
   </div>
@@ -23,6 +23,7 @@ const content = useTemplateRef('content');
 
 const outer = useEditable();
 const editable = computed(() => (props.right ? can(props.right) : props.editable));
+const hinted = computed(() => !editable.value && outer.value);
 
 let unlock: (() => void) | undefined;
 

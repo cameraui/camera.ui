@@ -288,7 +288,7 @@
         </Card>
       </div>
 
-      <div>
+      <div v-if="editable || form.mcpServers.length">
         <span class="card-title">{{ $t('assistant_settings.external.title') }}</span>
         <Card class="cui-card">
           <template #content>
@@ -812,6 +812,7 @@ const deleteScheduleMutation = assistantQuery.deleteScheduleMutation();
 const runScheduleMutation = assistantQuery.runScheduleMutation();
 const { data: cameras } = camerasQuery.getCamerasQuery({ page: 1, pageSize: -1 });
 
+const editable = useEditable();
 const form = ref<AssistantMaskedSettings | null>(null);
 const scheduleForm = ref<{
   title: string;

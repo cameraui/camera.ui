@@ -12,12 +12,13 @@
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
             <CuiSelectMark v-if="selectionMode" :selected />
-            <Button v-else severity="secondary" text rounded class="cui-icon-sm shrink-0 !ml-[calc(-0.25rem*2)]" @click.stop="emit('toggle-favorite')">
+            <Button v-else-if="edits" severity="secondary" text rounded class="cui-icon-sm shrink-0 !ml-[calc(-0.25rem*2)]" @click.stop="emit('toggle-favorite')">
               <template #icon>
                 <i-solar:star-bold v-if="instance.favorite" class="w-4 h-4 text-yellow-500" />
                 <i-solar:star-bold v-else class="w-4 h-4" />
               </template>
             </Button>
+            <i-solar:star-bold v-else-if="instance.favorite" class="w-4 h-4 shrink-0 text-yellow-500" />
             <h3 class="text-xl font-semibold truncate">{{ instance.name }}</h3>
           </div>
           <div class="flex items-center gap-1 shrink-0">
@@ -25,7 +26,7 @@
             <Tag v-if="instance.status === 'offline'" severity="danger" :value="$t('common.state.offline')" class="text-xs" />
             <Tag v-else-if="instance.status === 'blocked'" severity="warn" :value="$t('servers.card.blocked')" class="text-xs" />
             <Tag v-if="instance.active" severity="success" :value="$t('servers.card.active')" />
-            <CuiEntryMore v-if="!selectionMode" class="-mr-2" @click="emit('open-menu', $event)" />
+            <CuiEntryMore v-if="!selectionMode && edits" class="-mr-2" @click="emit('open-menu', $event)" />
           </div>
         </div>
 
@@ -113,6 +114,8 @@ const emit = defineEmits<CuiInstanceCardEmits>();
 const { instance } = toRefs(props);
 
 const MIB = 1024 ** 2;
+
+const edits = computed(() => can('instances:write'));
 
 const statusTimestamp = computed(() => (instance.value.lastUpdatedAt ? formatRelativeTime(instance.value.lastUpdatedAt, Date.now(), 'narrow') : ''));
 

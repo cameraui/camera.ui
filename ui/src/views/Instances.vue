@@ -328,7 +328,7 @@ function confirmBulkRemove() {
 }
 
 function onCardClick(instance: InstanceInfo, event: MouseEvent) {
-  if (!selectionMode.value && isSelectClick(event)) {
+  if (!selectionMode.value && edits.value && isSelectClick(event)) {
     selectInstance(instance);
     return;
   }

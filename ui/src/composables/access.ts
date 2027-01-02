@@ -88,7 +88,7 @@ export function hasFullAccess(): boolean {
 }
 
 export function isMasterAccount(): boolean {
-  return useAuthStore().user?.role === 'master';
+  return hasFullAccess() && useAuthStore().user?.role === 'master';
 }
 
 export function isSharedAccount(): boolean {
