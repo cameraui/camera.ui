@@ -101,6 +101,8 @@
               </CuiDataTable>
 
               <div v-if="edits" class="flex flex-row items-end justify-end gap-2">
+                <input ref="roleFileInput" type="file" accept=".json,application/json" class="hidden" @change="importRole" />
+                <Button severity="secondary" outlined class="cui-button-medium" :label="$t('access.roles.import')" @click="roleFileInput?.click()" />
                 <Button class="cui-button-medium mr-4 md:mr-0" :label="$t('access.roles.create')" @click="openRoleDialog({ name: '', rights: {}, users: 0 })" />
               </div>
             </div>
@@ -204,6 +206,7 @@ import DisconnectIcon from '~icons/mdi/link-variant-off';
 import LogoutIcon from '~icons/mdi/logout';
 import EditIcon from '~icons/mdi/account-edit';
 import CopyIcon from '~icons/mdi/content-copy';
+import DownloadIcon from '~icons/mdi/download';
 import PreviewIcon from '~icons/mdi/eye-outline';
 import LogIcon from '~icons/mdi/history';
 import PencilIcon from '~icons/mdi/pencil-outline';
@@ -213,7 +216,7 @@ import { CamerasQuery } from '@/api/routes/cameras.js';
 import { RolesQuery } from '@/api/routes/roles.js';
 import { RoomsQuery } from '@/api/routes/rooms.js';
 import { UsersQuery } from '@/api/routes/users.js';
-import { roleName } from '@/common/accessRights.js';
+import { readRoleFile, roleName } from '@/common/accessRights.js';
 import { asyncComponent } from '@/common/asyncComponent.js';
 import { entryRowId } from '@/common/entryMenu.js';
 import { formatList, formatRelativeTime } from '@/common/format.js';
@@ -234,6 +237,8 @@ const usersQuery = new UsersQuery();
 
 const dialog = useCuiDialog();
 const router = useRouter();
+const toast = useCuiToast();
+const { download } = useFileDownload();
 const { t } = useI18n();
 
 const authStore = useAuthStore();
@@ -259,6 +264,7 @@ const usersTableRef = useTemplateRef('usersTableRef');
 const rolesTableRef = useTemplateRef('rolesTableRef');
 const sessionsTableRef = useTemplateRef('sessionsTableRef');
 const appsTableRef = useTemplateRef('appsTableRef');
+const roleFileInput = useTemplateRef('roleFileInput');
 
 const userMenu = useEntryMenu(usersTableRef, { selector: '.p-datatable-tbody > tr', items: userMenuItems });
 const roleMenu = useEntryMenu(rolesTableRef, { selector: '.p-datatable-tbody > tr', items: roleMenuItems });
@@ -317,6 +323,7 @@ function roleMenuItems(entry: HTMLElement): MenuItem[] {
     { key: 'view', label: t('access.roles.view'), icon: PreviewIcon, hide: changes, onClick: () => openRoleDialog(role) },
     { key: 'edit', label: t('common.action.edit'), icon: PencilIcon, hide: !changes, onClick: () => openRoleDialog(role) },
     { key: 'copy', label: t('common.action.copy'), icon: CopyIcon, hide: !edits.value, onClick: () => copyRole(role) },
+    { key: 'export', label: t('access.roles.export'), icon: DownloadIcon, hide: role.builtin, onClick: () => exportRole(role) },
     {
       key: 'delete',
       label: t('access.roles.delete'),
@@ -353,11 +360,29 @@ function copyRole({ rights, ...role }: RoleView) {
   openRoleDialog({ name: t('access.roles.copy_name', { name: roleName(role) }), rights, users: 0 });
 }
 
-function openRoleDialog(role: RoleFormProps['role'] & Partial<Pick<RoleView, 'builtin'>>) {
+function exportRole({ name, rights }: RoleView) {
+  const blob = new Blob([JSON.stringify({ name, rights }, null, 2)], { type: 'application/json' });
+  download({ blob, filename: `${name.replace(/\s+/g, '_').toLowerCase()}.role.json` });
+}
+
+async function importRole(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+
+  try {
+    openRoleDialog({ ...readRoleFile(await file.text()), users: 0 }, t('access.roles.import'));
+  } catch {
+    toast.add({ severity: 'error', detail: t('access.roles.invalid_file'), life: 3000 });
+  }
+  input.value = '';
+}
+
+function openRoleDialog(role: RoleFormProps['role'] & Partial<Pick<RoleView, 'builtin'>>, title = t(role.id ? 'access.roles.edit' : 'access.roles.create')) {
   const readOnly = !edits.value || !!role.builtin;
   dialog.openComponentDialog<RoleFormProps>(RoleFormDialog, {
     data: {
-      title: readOnly ? roleName(role as RoleView) : t(role.id ? 'access.roles.edit' : 'access.roles.create'),
+      title: readOnly ? roleName(role as RoleView) : title,
       confirmText: t('common.action.save'),
       hideConfirmButton: readOnly,
       contentProps: {

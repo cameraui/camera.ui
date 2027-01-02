@@ -8,6 +8,8 @@ import type { AccessGrant, AccessOverrides, RoleView } from '@shared/types';
 
 export type AreaLevel = 'none' | 'read' | 'write';
 
+export const ROLE_NAME_LENGTH = 64;
+
 const LEVELS: AreaLevel[] = ['none', 'read', 'write'];
 const AREAS = Object.entries(ACCESS_AREAS) as [AccessArea, AccessAreaInfo][];
 
@@ -54,6 +56,15 @@ export function roleName({ id, name, builtin }: Pick<RoleView, 'id' | 'name' | '
 
 export function rightName(right: AccessRight): string {
   return i18n.global.t(`access.area.${right.split(':')[0] as AccessArea}`);
+}
+
+export function readRoleFile(text: string): Pick<RoleView, 'name' | 'rights'> {
+  const { name, rights } = JSON.parse(text) as { name?: unknown; rights?: Partial<Record<AccessArea, AreaLevel>> };
+  if (typeof name !== 'string' || typeof rights !== 'object') throw new Error('Not a role file');
+
+  // another version may know other areas
+  const known = AREAS.filter(([area, { levels }]) => levels.some((level) => level === rights[area]));
+  return { name: name.trim().slice(0, ROLE_NAME_LENGTH), rights: Object.fromEntries(known.map(([area]) => [area, rights[area]])) };
 }
 
 // nobody gives away more than they have themselves

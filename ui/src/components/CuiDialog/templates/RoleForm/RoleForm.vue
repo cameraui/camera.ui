@@ -2,7 +2,7 @@
   <div class="flex flex-col gap-6">
     <div v-if="!readOnly" class="flex flex-col field-gap">
       <label for="roleName" class="cui-label">{{ $t('common.field.name') }}</label>
-      <InputText id="roleName" v-model="name" :invalid="nameTaken" maxlength="64" fluid />
+      <InputText id="roleName" v-model="name" :invalid="nameTaken" :maxlength="ROLE_NAME_LENGTH" fluid />
       <Message v-if="nameTaken" severity="error" variant="simple" size="small" class="cui-input-hint">{{ $t('access.roles.name_taken') }}</Message>
     </div>
 
@@ -16,6 +16,7 @@
 
 <script setup lang="ts">
 import { RolesQuery } from '@/api/routes/roles.js';
+import { ROLE_NAME_LENGTH } from '@/common/accessRights.js';
 
 import type { CustomDialogComponent } from '@/composables/useCuiDialog.js';
 import type { RoleFormProps } from './types.js';
