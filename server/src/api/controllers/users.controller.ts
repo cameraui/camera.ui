@@ -59,11 +59,11 @@ export class UsersController {
       }
 
       const { passwordConfirm, access = defaultGrants(), ...record } = req.body;
-      const refusal = grantRefusal(req, { role: record.role, access });
+      const refusal = grantRefusal(req, { role: record.role, access }) ?? sharedRefusal(record);
       if (refusal) return reply.code(refusal.statusCode).send(refusal);
 
       const startPassword = req.body.password === undefined ? generateStartPassword() : undefined;
-      if (startPassword) record.firstLogin = true;
+      if (startPassword) record.firstLogin = !record.shared;
 
       const newUser = await this.service.createUser({ ...record, access, password: storedPassword(startPassword ?? req.body.password!) });
 
@@ -136,6 +136,12 @@ export class UsersController {
           statusCode: 403,
           message: 'Forbidden: only admins can change roles',
         });
+      }
+
+      if (req.body.shared !== undefined) {
+        const own = req.locals.user!._id === user._id;
+        const refusal = own && !req.locals.access.full ? { statusCode: 403, message: 'Forbidden' } : sharedRefusal({ role: user.role, ...req.body });
+        if (refusal) return reply.code(refusal.statusCode).send(refusal);
       }
 
       const credentials = req.body.password !== undefined || req.body.username !== undefined;
@@ -215,6 +221,9 @@ export class UsersController {
         req.body.firstLogin = false;
       }
 
+      if (req.body.shared) req.body.firstLogin = false;
+      if (newRole && req.body.role !== 'user') req.body.shared = false;
+
       const newUser = (await this.service.patchUser(req.params.username, req.body as DBUser))!;
 
       const patchedLanguage = req.body.preferences?.language;
@@ -252,7 +261,7 @@ export class UsersController {
       }
 
       const startPassword = generateStartPassword();
-      await this.service.patchUser(user.username, { password: storedPassword(startPassword), firstLogin: true });
+      await this.service.patchUser(user.username, { password: storedPassword(startPassword), firstLogin: !user.shared });
 
       const response: StartPasswordResponse = { startPassword };
       return reply.code(200).send(response);
@@ -786,10 +795,14 @@ export class UsersController {
   }
 }
 
-type UserView = Pick<DBUser, '_id' | 'avatar' | 'username' | 'role' | 'access' | 'firstLogin' | 'preferences'>;
+type UserView = Pick<DBUser, '_id' | 'avatar' | 'username' | 'role' | 'access' | 'firstLogin' | 'shared' | 'preferences'>;
 
-function userView({ _id, avatar, username, role, access, firstLogin, preferences }: DBUser): UserView {
-  return { _id, avatar, username, role, access, firstLogin, preferences };
+function userView({ _id, avatar, username, role, access, firstLogin, shared, preferences }: DBUser): UserView {
+  return { _id, avatar, username, role, access, firstLogin, shared: !!shared, preferences };
+}
+
+function sharedRefusal({ shared, role }: Partial<Pick<DBUser, 'shared' | 'role'>>): { statusCode: number; message: string } | undefined {
+  return shared && role !== 'user' ? { statusCode: 409, message: 'An admin account can not be shared' } : undefined;
 }
 
 function grantRefusal(

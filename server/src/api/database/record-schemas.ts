@@ -57,6 +57,7 @@ export const dbUserSchema = zod.object({
   role: dbRolesSchema,
   access: accessGrantSchema.array().default(defaultGrants),
   firstLogin: zod.boolean().default(false),
+  shared: zod.boolean().optional(),
   preferences: zod
     .object({
       language: userLanguageSchema.default('auto'),

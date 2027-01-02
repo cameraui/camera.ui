@@ -237,7 +237,7 @@ export class NotificationsQuery {
     return useQueryEnhanced({
       queryKey: ['notifications', 'devices'],
       queryFn: ({ signal }) => listNotifierDevicesFn({ signal }),
-      enabled: () => (enabled?.() ?? true) && this.queryActivator.value.some((q) => q.name === 'listDevicesQuery' && q.enabled),
+      enabled: () => (enabled?.() ?? true) && !isSharedAccount() && this.queryActivator.value.some((q) => q.name === 'listDevicesQuery' && q.enabled),
     });
   }
 

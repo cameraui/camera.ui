@@ -19,7 +19,7 @@
         :sensors="dockSensors"
         :room-names="roomNames"
         :editing
-        :editable="!kiosk"
+        :editable
         :inert="saving"
         inline
         @edit="startEdit"
@@ -47,7 +47,7 @@
           <template #icon>
             <i-bxs:cctv />
           </template>
-          <Button v-if="!kiosk" class="cui-button-medium" severity="secondary" :label="t('home.page.edit')" @click="startEdit">
+          <Button v-if="editable" class="cui-button-medium" severity="secondary" :label="t('home.page.edit')" @click="startEdit">
             <template #icon>
               <i-mdi:pencil-outline class="w-4 h-4" />
             </template>
@@ -61,7 +61,7 @@
             :ids="entries.map((entry) => entry.widget.id)"
             :gap
             :editing
-            :editable="!kiosk"
+            :editable
             :loading="!showContent"
             :inert="saving"
             @edit="startEdit"
@@ -97,7 +97,7 @@
             <i-mdi:home-outline v-if="pageId === HOME_PAGE" />
             <i-mdi:door-open v-else />
           </template>
-          <Button v-if="!kiosk" class="cui-button-medium" severity="secondary" :label="t('home.page.edit')" @click="startEdit">
+          <Button v-if="editable" class="cui-button-medium" severity="secondary" :label="t('home.page.edit')" @click="startEdit">
             <template #icon>
               <i-mdi:pencil-outline class="w-4 h-4" />
             </template>
@@ -111,7 +111,7 @@
           :columns
           :gap
           :editing
-          :editable="!kiosk"
+          :editable
           :group-action="groupAction"
           :inert="saving"
           @edit="startEdit"
@@ -147,7 +147,7 @@
         :sensors="dockSensors"
         :room-names="roomNames"
         :editing
-        :editable="!kiosk"
+        :editable
         :inert="saving"
         :inline="false"
         @edit="startEdit"
@@ -179,6 +179,7 @@
       :editing
       :saving
       :compact
+      :editable
       :bottom="!narrow && dockShown ? DOCK_CLEARANCE : undefined"
       :panel-open="panelOpen"
       :arrangeable="pageId !== CAMERAS_PAGE"
@@ -316,6 +317,7 @@ const narrow = computed(() => compact.value || breakpoint.value === 'sm');
 const layoutKnown = computed(() => loaded.value && width.value > 0);
 const gap = computed(() => homeGap(breakpoint.value));
 const showEvents = computed(() => hasNvr.value || nvrPlugin.value !== null);
+const editable = computed(() => !kiosk.value && !isSharedAccount());
 const editing = computed(() => drafts.value !== undefined);
 const switcher = computed(() => ({
   name: profileLabel(profile.value),
@@ -339,13 +341,15 @@ const profileItems = computed<MenuItem[]>(() => [
     label: profileLabel(entry),
     description: index ? (ruleLabel(entry.rule) ?? t('home.profile.no_rule')) : t('home.profile.default_hint'),
     active: pinned.value?.id === entry.id,
-    actions: [
-      { label: t('home.profile.edit'), icon: PencilIcon, onClick: () => editProfile(entry) },
-      ...(index ? [{ label: t('home.profile.delete'), icon: DeleteIcon, onClick: () => confirmRemove(entry) }] : []),
-    ],
+    actions: isSharedAccount()
+      ? undefined
+      : [
+          { label: t('home.profile.edit'), icon: PencilIcon, onClick: () => editProfile(entry) },
+          ...(index ? [{ label: t('home.profile.delete'), icon: DeleteIcon, onClick: () => confirmRemove(entry) }] : []),
+        ],
     onClick: () => choose(entry.id),
   })),
-  { key: 'new', position: 'footer', icon: PlusIcon, label: t('home.profile.new'), onClick: createProfile },
+  ...(isSharedAccount() ? [] : [{ key: 'new', position: 'footer' as const, icon: PlusIcon, label: t('home.profile.new'), onClick: createProfile }]),
 ]);
 const panelRight = computed(() => windowWidth.value - innerRight.value);
 

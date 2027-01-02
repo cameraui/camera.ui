@@ -23,7 +23,7 @@
           <h3 class="text-sm font-semibold text-color">{{ $t('notification_center.list.disabled') }}</h3>
           <p class="text-xs text-muted mt-1">{{ $t('notification_center.list.disabled_hint') }}</p>
         </div>
-        <Button class="cui-button-small" :label="$t('common.action.open_settings')" @click="goToSettings" />
+        <Button v-if="!isSharedAccount()" class="cui-button-small" :label="$t('common.action.open_settings')" @click="goToSettings" />
       </div>
 
       <template v-else>
@@ -34,6 +34,7 @@
           </div>
           <div class="flex items-center gap-1">
             <Button
+              v-if="!isSharedAccount()"
               v-tooltip.left="{ value: mutedUntil ? $t('quick_actions.mute.unmute') : $t('quick_actions.mute.for_hours', { count: 1 }) }"
               severity="secondary"
               text
@@ -60,7 +61,7 @@
               </template>
             </Button>
             <Button
-              v-if="notifications.length"
+              v-if="notifications.length && !isSharedAccount()"
               ref="clearButtonRef"
               v-tooltip.left="{ value: $t('notification_center.list.clear_bell') }"
               severity="danger"
@@ -170,7 +171,7 @@ const menuPopover = computed(() => ({
 
 useSwipeActions(listRef, {
   selector: '[data-notification-id]',
-  left: (entry) => withNotification(entry, removeNotification),
+  left: isSharedAccount() ? undefined : (entry) => withNotification(entry, removeNotification),
   right: (entry) => withNotification(entry, toggleSeen),
 });
 

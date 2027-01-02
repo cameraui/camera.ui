@@ -402,7 +402,7 @@
         </Card>
       </div>
 
-      <div v-if="can('assistant:write')" data-cui-usable>
+      <div v-if="can('assistant:write') && !isSharedAccount()" data-cui-usable>
         <span class="card-title">{{ $t('assistant_settings.schedule.title') }}</span>
         <Card class="cui-card">
           <template #content>

@@ -55,6 +55,7 @@ const QUERY_RIGHTS: Partial<Record<QueryName, AccessRight>> = {
 const SYSTEM_LOGS = new Set(['server', 'go2rtc', 'nats', 'tunnel']);
 const LOG_TAIL_BYTES = 64_000;
 const LOG_LINES_MAX = 300;
+const SHARED_INBOX = 'Several people share this account, its notifications stay.';
 
 const ANSI = /\u001b\[[0-9;]*[A-Za-z]/g;
 
@@ -196,7 +197,7 @@ async function runQuery(action: QueryName, args: Args, ctx: ToolContext): Promis
 
 async function runAction(action: ActionName, args: Args, ctx: ToolContext): Promise<unknown> {
   const proxy = inject('proxy');
-  const { access } = ctx.context;
+  const { access, shared } = ctx.context;
 
   switch (action) {
     case 'adopt_camera': {
@@ -222,9 +223,11 @@ async function runAction(action: ActionName, args: Args, ctx: ToolContext): Prom
       proxy.notificationManager.markSeen(ctx.context.userId, ctx.context.access);
       return { ok: true };
     case 'clear_notifications':
+      if (shared) return toolError(SHARED_INBOX);
       proxy.notificationManager.remove(ctx.context.userId, ctx.context.access);
       return { ok: true };
     case 'remove_notification': {
+      if (shared) return toolError(SHARED_INBOX);
       const id = text(args, 'id');
       if (!id) return toolError('id is required, take it from the notifications query.');
       proxy.notificationManager.remove(ctx.context.userId, ctx.context.access, [id]);

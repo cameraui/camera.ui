@@ -26,6 +26,7 @@ export interface CoreToolMetadata {
   everyCamera?: boolean;
   group?: string;
   chatOnly?: boolean;
+  personal?: boolean;
 }
 
 export function allowsTool(tool: CoreTool, access: Access): boolean {

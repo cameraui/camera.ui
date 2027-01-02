@@ -15,6 +15,7 @@ export interface PersistedUser {
   username: string;
   role: string;
   firstLogin?: boolean;
+  shared?: boolean;
   avatar?: string;
   navLayout?: NavLayoutSettings | null;
   access?: AccessView;
@@ -74,13 +75,15 @@ export const useAuthStore = defineStore('auth', () => {
       username: data.username,
       role: data.role,
       firstLogin: data.firstLogin,
+      shared: data.shared,
       avatar: data.avatar,
       navLayout: data.navLayout ?? null,
       access: data.access,
       previewOf: data.previewOf,
     };
 
-    if (data.language) {
+    // everyone on a shared account keeps the language of the own browser
+    if (data.language && !data.shared) {
       useLocaleStore().applyServerLanguage(data.language as UserLanguage);
     }
   }
@@ -146,7 +149,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function updateUser(userData?: PatchUserInput, formData?: FormData): Promise<void> {
-    if (!user.value) return;
+    if (!user.value || user.value.shared) return;
 
     if (userData) {
       await patchUserFn({ username: user.value.username, userData });

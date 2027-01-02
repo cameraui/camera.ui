@@ -36,7 +36,7 @@ export function provideTimelineFilter(): void {
 
   async function write(cameraId: string | undefined, change: DBTimelineFilter): Promise<void> {
     pending.value = merged(cameraId, change);
-    if (!username.value) return;
+    if (!username.value || isSharedAccount()) return;
 
     saving++;
     try {

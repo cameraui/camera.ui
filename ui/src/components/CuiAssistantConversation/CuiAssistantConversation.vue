@@ -70,7 +70,7 @@
               </Button>
               <span v-if="disabledGroups.length" class="cui-assistant-badge">{{ enabledGroups.length }}</span>
             </span>
-            <span class="relative shrink-0">
+            <span v-if="!isSharedAccount()" class="relative shrink-0">
               <Button v-tooltip.top="{ value: $t('assistant.memory.title') }" type="button" severity="secondary" text rounded @click="toggleTray('memory')">
                 <template #icon>
                   <i-mdi:brain class="w-4 h-4" />
@@ -246,7 +246,7 @@
               </Button>
               <span v-if="disabledGroups.length" class="cui-assistant-badge">{{ enabledGroups.length }}</span>
             </span>
-            <span class="relative shrink-0">
+            <span v-if="!isSharedAccount()" class="relative shrink-0">
               <Button v-tooltip.top="{ value: $t('assistant.memory.title') }" type="button" severity="secondary" text rounded @click="toggleTray('memory')">
                 <template #icon>
                   <i-mdi:brain class="w-4 h-4" />

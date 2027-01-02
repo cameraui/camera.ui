@@ -12,6 +12,14 @@ export async function onlyMasterCanDoThisAction(req: FastifyRequest<AuthLoginReq
   return {} as FastifyReply;
 }
 
+export async function notOnSharedAccount(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply | undefined> {
+  if (!req.locals.user?.shared) return undefined;
+  return reply.code(403).send({
+    statusCode: 403,
+    message: 'Several people share this account, nobody can change it from the inside',
+  });
+}
+
 export async function onlyTokenWithoutLimitCanDoThisAction(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
   if (req.locals.token?.limit) {
     return reply.code(403).send({

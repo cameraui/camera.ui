@@ -19,12 +19,14 @@ const rows = computed(() => {
   const isAdmin = hasFullAccess();
   const { everyone, user, cameras = [] } = automationMute.value ?? {};
 
-  if (mutedUntil.value) list.push({ key: 'own', label: muteLabel('muted_until', mutedUntil.value), end: () => unmute() });
+  const shared = isSharedAccount();
+
+  if (mutedUntil.value) list.push({ key: 'own', label: muteLabel('muted_until', mutedUntil.value), end: shared ? undefined : () => unmute() });
   // the widest mute covers the ones below it
   if (everyone) {
     list.push({ key: 'everyone', label: t('quick_actions.mute.automation_everyone'), end: isAdmin ? () => unmuteAutomation('everyone') : undefined });
   } else if (user) {
-    list.push({ key: 'user', label: t('quick_actions.mute.automation_user'), end: () => unmuteAutomation('user') });
+    list.push({ key: 'user', label: t('quick_actions.mute.automation_user'), end: shared ? undefined : () => unmuteAutomation('user') });
   } else if (cameras.length) {
     const label =
       cameras.length > MAX_NAMES

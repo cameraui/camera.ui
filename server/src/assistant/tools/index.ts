@@ -56,6 +56,10 @@ export function isChatOnlyTool(tool: Pick<CoreTool, 'metadata'>): boolean {
   return (tool.metadata as { chatOnly?: boolean } | undefined)?.chatOnly === true;
 }
 
+export function isPersonalTool(tool: Pick<CoreTool, 'metadata'>): boolean {
+  return (tool.metadata as { personal?: boolean } | undefined)?.personal === true;
+}
+
 function clientTools(): CoreTool[] {
   return ASSISTANT_CLIENT_TOOLS.map(
     (spec) =>

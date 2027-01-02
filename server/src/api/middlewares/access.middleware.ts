@@ -3,6 +3,7 @@ import { pluginSettingsRight } from '../../access/plugins.js';
 import { CamerasService } from '../services/cameras.service.js';
 import { UsersService } from '../services/users.service.js';
 import { resolvePluginName } from '../utils/plugin.js';
+import { notOnSharedAccount } from './authPermission.middleware.js';
 
 import type { AccessRight } from '@camera.ui/sdk';
 import type { FastifyReply, FastifyRequest } from 'fastify';
@@ -66,7 +67,8 @@ export function ownAccountOr(right: 'users:read' | 'users:write'): AccessHook {
   const onUser = needsOnUser(right);
   return withRights([right], async (req, reply) => {
     const own = (req.params as { username: string }).username === req.locals.user?.username;
-    return own ? undefined : onUser(req, reply);
+    if (!own) return onUser(req, reply);
+    return right === 'users:write' ? notOnSharedAccount(req, reply) : undefined;
   });
 }
 

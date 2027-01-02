@@ -1,5 +1,6 @@
 import { AssistantController } from '../controllers/assistant.controller.js';
 import { needs } from '../middlewares/access.middleware.js';
+import { notOnSharedAccount } from '../middlewares/authPermission.middleware.js';
 import { validJWTNeeded } from '../middlewares/authValidation.middleware.js';
 import {
   assistantChatCancelSchema,
@@ -292,7 +293,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.route({
     url: '/memory',
     method: 'GET',
-    onRequest: [validJWTNeeded, needs('assistant:write')],
+    onRequest: [validJWTNeeded, notOnSharedAccount, needs('assistant:write')],
     handler: controller.listMemory.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -303,7 +304,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.route({
     url: '/memory',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, needs('assistant:write')],
+    onRequest: [validJWTNeeded, notOnSharedAccount, needs('assistant:write')],
     handler: controller.deleteMemory.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -314,7 +315,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/memory/:factId',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, needs('assistant:write')],
+    onRequest: [validJWTNeeded, notOnSharedAccount, needs('assistant:write')],
     handler: controller.deleteMemoryFact.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -338,7 +339,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/profiles',
     method: 'POST',
-    onRequest: [validJWTNeeded, needs('assistant:write')],
+    onRequest: [validJWTNeeded, notOnSharedAccount, needs('assistant:write')],
     handler: controller.createProfile.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -350,7 +351,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/profiles/:profileId',
     method: 'PATCH',
-    onRequest: [validJWTNeeded, needs('assistant:write')],
+    onRequest: [validJWTNeeded, notOnSharedAccount, needs('assistant:write')],
     handler: controller.patchProfile.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -363,7 +364,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/profiles/:profileId',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, needs('assistant:write')],
+    onRequest: [validJWTNeeded, notOnSharedAccount, needs('assistant:write')],
     handler: controller.deleteProfile.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -375,7 +376,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.route({
     url: '/schedules',
     method: 'GET',
-    onRequest: [validJWTNeeded, needs('assistant:write')],
+    onRequest: [validJWTNeeded, notOnSharedAccount, needs('assistant:write')],
     handler: controller.listSchedules.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -386,7 +387,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/schedules',
     method: 'POST',
-    onRequest: [validJWTNeeded, needs('assistant:write')],
+    onRequest: [validJWTNeeded, notOnSharedAccount, needs('assistant:write')],
     handler: controller.createSchedule.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -398,7 +399,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/schedules/:scheduleId',
     method: 'PATCH',
-    onRequest: [validJWTNeeded, needs('assistant:write')],
+    onRequest: [validJWTNeeded, notOnSharedAccount, needs('assistant:write')],
     handler: controller.patchSchedule.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -411,7 +412,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/schedules/:scheduleId',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, needs('assistant:write')],
+    onRequest: [validJWTNeeded, notOnSharedAccount, needs('assistant:write')],
     handler: controller.deleteSchedule.bind(controller),
     schema: {
       tags: ['Assistant'],
@@ -423,7 +424,7 @@ export const AssistantRoute: FastifyPluginAsync = async (app: FastifyInstance): 
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/schedules/:scheduleId/run',
     method: 'POST',
-    onRequest: [validJWTNeeded, needs('assistant:write')],
+    onRequest: [validJWTNeeded, notOnSharedAccount, needs('assistant:write')],
     handler: controller.runSchedule.bind(controller),
     schema: {
       tags: ['Assistant'],

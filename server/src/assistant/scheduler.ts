@@ -199,6 +199,7 @@ export class AssistantScheduler {
       const current = this.dbs.assistantSchedulesDB.get(schedule._id) ?? schedule;
       const user = new UsersService().findById(current.userId);
       if (!user) throw new Error('The owner of this schedule no longer exists');
+      if (user.shared) throw new Error('Several people share the account of the owner, scheduled prompts are off there');
       if (!accessOf(user).can('assistant:write')) throw new Error('The owner of this schedule may no longer use the assistant');
 
       const profile = current.profileId ? this.manager.profiles.get(user._id, current.profileId) : undefined;

@@ -216,6 +216,7 @@
     "isRef": true,
     "isRestoreActive": true,
     "isShallow": true,
+    "isSharedAccount": true,
     "isSupported": true,
     "isTextEntryElement": true,
     "loadStartLanguage": true,

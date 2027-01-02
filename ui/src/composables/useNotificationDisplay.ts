@@ -142,7 +142,9 @@ export function useNotificationDisplay() {
         icon: CheckIcon,
         onClick: () => actions.toggleSeen(item),
       },
-      { key: 'delete', label: t('common.action.delete'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => actions.remove(item) },
+      ...(isSharedAccount()
+        ? []
+        : [{ key: 'delete', label: t('common.action.delete'), icon: TrashIcon, buttonProps: { severity: 'danger' }, onClick: () => actions.remove(item) }]),
     ];
   }
 

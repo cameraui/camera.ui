@@ -8,6 +8,7 @@ import { AssistantService } from '../services/assistant.service.js';
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { ReadableStream as NodeReadableStream } from 'node:stream/web';
+import type { ThreadViewer } from '../../assistant/threads.js';
 import type {
   AssistantChatCancelRequest,
   AssistantChatRequest,
@@ -106,7 +107,7 @@ export class AssistantController {
       response = await manager.run({
         body: { ...body, runId },
         user,
-        access: req.locals.access,
+        ...viewerOf(req),
         authorization: firstHeader(req.headers.authorization),
         language: firstHeader(req.headers['x-cui-language']),
         timezone: firstHeader(req.headers['x-cui-timezone']),
@@ -125,7 +126,7 @@ export class AssistantController {
     const user = req.locals.user!;
     const { runId, offset, threadId } = req.query;
     if (threadId) {
-      if (!this.service.opensThread(user._id, threadId, req.locals.access)) {
+      if (!this.service.opensThread(user._id, threadId, viewerOf(req))) {
         reply.code(404).send({ statusCode: 404, message: 'Thread not found' });
         return;
       }
@@ -176,7 +177,7 @@ export class AssistantController {
   }
 
   public async threadNeeded(req: FastifyRequest<AuthLoginRequest & AssistantThreadRequest>, reply: FastifyReply): Promise<FastifyReply> {
-    if (!this.service.opensThread(req.locals.user!._id, req.params.threadId, req.locals.access)) {
+    if (!this.service.opensThread(req.locals.user!._id, req.params.threadId, viewerOf(req))) {
       return reply.code(404).send({ statusCode: 404, message: 'Thread not found' });
     }
     return {} as FastifyReply;
@@ -184,7 +185,7 @@ export class AssistantController {
 
   public async listThreads(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      return reply.code(200).send(this.service.listThreads(req.locals.user!._id, req.locals.access));
+      return reply.code(200).send(this.service.listThreads(req.locals.user!._id, viewerOf(req)));
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
     }
@@ -386,12 +387,18 @@ export class AssistantController {
 
   public async deleteAllThreads(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      await this.service.deleteAllThreads(req.locals.user!._id, req.locals.access);
+      await this.service.deleteAllThreads(req.locals.user!._id, viewerOf(req));
       return reply.code(204).send();
     } catch (error: any) {
       return reply.code(500).send({ statusCode: 500, message: error.message });
     }
   }
+}
+
+function viewerOf(req: FastifyRequest<AuthLoginRequest>): ThreadViewer {
+  const { access, user, token } = req.locals;
+  // visitors can share one session too, behind a proxy that signs them in
+  return user!.shared ? { access, browser: firstHeader(req.headers['x-cui-browser'])?.slice(0, 64) ?? token?.id ?? 'unknown' } : { access };
 }
 
 function firstHeader(value: string | string[] | undefined): string | undefined {

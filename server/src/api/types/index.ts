@@ -252,6 +252,7 @@ export interface UserData {
   avatar: string;
   role: DBRoles;
   firstLogin: boolean;
+  shared?: boolean;
   language: UserLanguage;
   navLayout?: NavLayoutSettings | null;
   // missing from a server before 2.7

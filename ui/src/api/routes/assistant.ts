@@ -1,3 +1,4 @@
+import { BROWSER_HEADER } from '@/common/browserId.js';
 import { i18n } from '@/i18n/index.js';
 import { axiosInstance as api } from '..';
 
@@ -52,22 +53,22 @@ export async function listUnavailableAssistantModels({ signal }: { signal?: Abor
 }
 
 export async function listAssistantThreads({ signal }: { signal: AbortSignal }): Promise<AssistantThreadSummary[]> {
-  const response: AxiosResponse<AssistantThreadSummary[]> = await api.get('/assistant/threads', { signal });
+  const response: AxiosResponse<AssistantThreadSummary[]> = await api.get('/assistant/threads', { signal, headers: BROWSER_HEADER });
   return response.data;
 }
 
 export async function getAssistantThread(threadId: string, { signal }: { signal?: AbortSignal } = {}): Promise<DBAssistantThread> {
-  const response: AxiosResponse<DBAssistantThread> = await api.get(`/assistant/threads/${encodeURIComponent(threadId)}`, { signal });
+  const response: AxiosResponse<DBAssistantThread> = await api.get(`/assistant/threads/${encodeURIComponent(threadId)}`, { signal, headers: BROWSER_HEADER });
   return response.data;
 }
 
 export async function patchAssistantThread(threadId: string, patch: { title?: string; pinned?: boolean }): Promise<DBAssistantThread> {
-  const response: AxiosResponse<DBAssistantThread> = await api.patch(`/assistant/threads/${encodeURIComponent(threadId)}`, patch);
+  const response: AxiosResponse<DBAssistantThread> = await api.patch(`/assistant/threads/${encodeURIComponent(threadId)}`, patch, { headers: BROWSER_HEADER });
   return response.data;
 }
 
 export async function hydrateAssistantThread(threadId: string): Promise<AssistantHydration> {
-  const response: AxiosResponse<AssistantHydration> = await api.get('/assistant/chat', { params: { threadId } });
+  const response: AxiosResponse<AssistantHydration> = await api.get('/assistant/chat', { params: { threadId }, headers: BROWSER_HEADER });
   return response.data;
 }
 
@@ -77,21 +78,25 @@ export async function searchAssistantFilters(text: string, language: string, tim
 }
 
 export async function replaceAssistantThreadMessages(threadId: string, messages: UIMessage[]): Promise<DBAssistantThread> {
-  const response: AxiosResponse<DBAssistantThread> = await api.put(`/assistant/threads/${encodeURIComponent(threadId)}/messages`, { messages });
+  const response: AxiosResponse<DBAssistantThread> = await api.put(
+    `/assistant/threads/${encodeURIComponent(threadId)}/messages`,
+    { messages },
+    { headers: BROWSER_HEADER },
+  );
   return response.data;
 }
 
 export async function branchAssistantThread(threadId: string, until: number): Promise<DBAssistantThread> {
-  const response: AxiosResponse<DBAssistantThread> = await api.post(`/assistant/threads/${encodeURIComponent(threadId)}/branch`, { until });
+  const response: AxiosResponse<DBAssistantThread> = await api.post(`/assistant/threads/${encodeURIComponent(threadId)}/branch`, { until }, { headers: BROWSER_HEADER });
   return response.data;
 }
 
 export async function deleteAssistantThread(threadId: string): Promise<void> {
-  await api.delete(`/assistant/threads/${encodeURIComponent(threadId)}`);
+  await api.delete(`/assistant/threads/${encodeURIComponent(threadId)}`, { headers: BROWSER_HEADER });
 }
 
 export async function deleteAllAssistantThreads(): Promise<void> {
-  await api.delete('/assistant/threads');
+  await api.delete('/assistant/threads', { headers: BROWSER_HEADER });
 }
 
 export async function getAssistantUsage({ signal }: { signal: AbortSignal }): Promise<AssistantUsageRow[]> {
@@ -283,6 +288,7 @@ export class AssistantQuery {
       {
         queryKey: ['assistant', 'memory'],
         queryFn: ({ signal }) => listAssistantMemory({ signal }),
+        enabled: () => !isSharedAccount(),
         staleTime: 5000,
       },
       'assistant:write',
@@ -364,6 +370,7 @@ export class AssistantQuery {
       {
         queryKey: ['assistant', 'schedules'],
         queryFn: ({ signal }) => listAssistantSchedules({ signal }),
+        enabled: () => !isSharedAccount(),
         staleTime: 1000,
       },
       'assistant:write',

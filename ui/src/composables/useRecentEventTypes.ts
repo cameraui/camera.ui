@@ -15,6 +15,7 @@ const MOTION: string = EVENT_CATEGORIES.motion;
 
 export function useRecentEventTypes(cameras: MaybeRefOrGetter<DBCamera[] | undefined>) {
   const usersQuery = new UsersQuery();
+  const { queryClient } = usersQuery;
   const authStore = useAuthStore();
   const { user } = storeToRefs(authStore);
 
@@ -46,6 +47,11 @@ export function useRecentEventTypes(cameras: MaybeRefOrGetter<DBCamera[] | undef
   const saving = computed(() => saveHidden.isPending.value || saveShown.isPending.value);
 
   async function save(next: RecentEventTypes): Promise<void> {
+    if (isSharedAccount()) {
+      queryClient.setQueryData(['eventTypes', 'hidden', username.value], next.hidden);
+      queryClient.setQueryData(['eventTypes', 'shown', username.value], next.shown);
+      return;
+    }
     await Promise.all([
       saveHidden.mutateAsync({ username: username.value, kind: 'hidden', types: next.hidden }),
       saveShown.mutateAsync({ username: username.value, kind: 'shown', types: next.shown }),

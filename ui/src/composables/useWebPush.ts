@@ -68,7 +68,7 @@ async function refresh(): Promise<void> {
 async function restore(): Promise<void> {
   await refresh();
   const last = signedUp();
-  if (!last || last.userId !== useAuthStore().user?._id || Notification.permission !== 'granted') return;
+  if (!last || last.userId !== useAuthStore().user?._id || Notification.permission !== 'granted' || isSharedAccount()) return;
   if (deviceId.value !== last.deviceId) await signUp();
 }
 

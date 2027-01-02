@@ -6,6 +6,7 @@ interface RouteMetaAuth {
   requiresAuth: boolean;
   right: AccessRight | readonly AccessRight[] | 'none';
   edit?: AccessRight;
+  ownAccount?: boolean;
   returnAfterLogin?: boolean;
 }
 

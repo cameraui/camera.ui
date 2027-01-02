@@ -3,6 +3,7 @@ import { EventType, toolDefinition } from '@tanstack/ai';
 import { fetchServerSentEvents, useChat } from '@tanstack/ai-vue';
 
 import { hydrateAssistantThread } from '@/api/routes/assistant.js';
+import { BROWSER_HEADER } from '@/common/browserId.js';
 import { CONTINUE_MARK } from '@/components/CuiAssistantMessage/types.js';
 import { ASSISTANT_SETTING_KEYS } from '@/components/CuiAssistantSetting/types.js';
 import { fetchAuthHeaders } from '@/connection/fetchAuth.js';
@@ -91,7 +92,7 @@ function isSettingKey(value: unknown): value is AssistantSettingKey {
 
 async function authedFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const headers = new Headers(init?.headers ?? {});
-  for (const [key, value] of Object.entries(await fetchAuthHeaders())) headers.set(key, value);
+  for (const [key, value] of Object.entries({ ...(await fetchAuthHeaders()), ...BROWSER_HEADER })) headers.set(key, value);
   headers.set('X-Cui-Timezone', Intl.DateTimeFormat().resolvedOptions().timeZone);
   return fetch(input, { ...init, headers });
 }

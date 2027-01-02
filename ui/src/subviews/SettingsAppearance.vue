@@ -117,7 +117,7 @@
         </Card>
       </div>
 
-      <div v-if="!compact && !smBreakpoint">
+      <div v-if="!compact && !smBreakpoint && !isSharedAccount()">
         <span class="card-title">{{ $t('appearance.navigation.title') }}</span>
         <Card class="cui-card">
           <template #content>
@@ -143,7 +143,7 @@
         </Card>
       </div>
 
-      <div v-if="!compact && smBreakpoint">
+      <div v-if="!compact && smBreakpoint && !isSharedAccount()">
         <span class="card-title">{{ $t('appearance.navigation.title') }}</span>
         <Card class="cui-card">
           <template #content>

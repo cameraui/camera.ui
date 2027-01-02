@@ -64,8 +64,8 @@
         <div class="relative">
           <div class="image-upload rounded-full z-1">
             <label for="file-input">
-              <CuiAvatar :src="avatarSrc" :size="64" :show-border="false" class="cursor-pointer" />
-              <input id="file-input" type="file" class="hidden" accept="image/png,image/jpeg,image/jpg" @change="changeInput($event)" />
+              <CuiAvatar :src="avatarSrc" :size="64" :show-border="false" :class="{ 'cursor-pointer': !isSharedAccount() }" />
+              <input v-if="!isSharedAccount()" id="file-input" type="file" class="hidden" accept="image/png,image/jpeg,image/jpg" @change="changeInput($event)" />
             </label>
           </div>
 
@@ -73,7 +73,7 @@
           <Card class="cui-card">
             <template #content>
               <div class="flex flex-col gap-6">
-                <span class="text-sm pr-24">{{ $t('account.profile.description') }}</span>
+                <span class="text-sm pr-24">{{ $t(isSharedAccount() ? 'account.profile.shared_description' : 'account.profile.description') }}</span>
 
                 <div class="flex flex-col field-gap">
                   <label class="cui-label">{{ $t('common.field.username') }}</label>
@@ -82,7 +82,7 @@
                   </InputGroup>
                 </div>
 
-                <div v-if="!isIngress" class="flex gap-2 justify-end">
+                <div v-if="!isIngress && !isSharedAccount()" class="flex gap-2 justify-end">
                   <Button v-if="!isProxy" severity="secondary" class="cui-button-medium" :label="$t('account.profile.change_username')" @click="openUsernameDialog" />
                   <Button severity="secondary" class="cui-button-medium" :label="$t('account.password.change')" @click="openPasswordDialog" />
                 </div>
@@ -91,7 +91,7 @@
           </Card>
         </div>
 
-        <div>
+        <div v-if="!isSharedAccount()">
           <span class="card-title">{{ $t('account.two_factor.title') }}</span>
           <Card class="cui-card">
             <template #content>
@@ -288,7 +288,7 @@
           <Card class="cui-card">
             <template #content>
               <div class="flex flex-col gap-6">
-                <span class="text-sm">{{ $t('account.session.description') }}</span>
+                <span class="text-sm">{{ $t(isSharedAccount() ? 'account.session.shared_description' : 'account.session.description') }}</span>
 
                 <CuiDataTable ref="sessionsTableRef" :value="sessions ?? []" data-key="id" :loading="sessionsLoading" :pt="CUI_DATA_TABLE_PT" striped-rows scrollable>
                   <template #loading>
@@ -412,10 +412,10 @@ const { mutateAsync: enable2FAFn, isPending: enableLoading } = authQuery.enable2
 const { data: sessions, isBusy: sessionsLoading } = authQuery.toggleQueryActivator('listSessionsQuery', !firststeps.value).listSessionsQuery({ page: 1, pageSize: -1 });
 const { mutateAsync: revokeSession } = authQuery.revokeSessionQuery();
 const { mutateAsync: revokeOtherSessions } = authQuery.revokeOtherSessionsQuery();
-const { data: apiTokens, isBusy: apiTokensLoading } = authQuery.toggleQueryActivator('listApiTokensQuery', !firststeps.value).listApiTokensQuery();
+const { data: apiTokens, isBusy: apiTokensLoading } = authQuery.toggleQueryActivator('listApiTokensQuery', !firststeps.value && !isSharedAccount()).listApiTokensQuery();
 const { mutateAsync: createApiToken, isPending: createTokenLoading } = authQuery.createApiTokenQuery();
 const { mutateAsync: revokeApiToken } = authQuery.revokeApiTokenQuery();
-const { data: connectedApps } = authQuery.toggleQueryActivator('listConnectedAppsQuery', !firststeps.value).listConnectedAppsQuery();
+const { data: connectedApps } = authQuery.toggleQueryActivator('listConnectedAppsQuery', !firststeps.value && !isSharedAccount()).listConnectedAppsQuery();
 const { mutateAsync: removeConnectedApp } = authQuery.removeConnectedAppQuery();
 
 const firststepsSchema = z
@@ -456,7 +456,7 @@ const appMenu = useEntryMenu(appsTableRef, { selector: '.p-datatable-tbody > tr'
 const sessionMenu = useEntryMenu(sessionsTableRef, { selector: '.p-datatable-tbody > tr', items: sessionMenuItems });
 
 const biometricCardVisible = computed(() => __CAPACITOR__ && biometryAvailable.value && !firststeps.value);
-const apiTokensVisible = computed(() => !isIngress || user.value?.role === 'master');
+const apiTokensVisible = computed(() => !isSharedAccount() && (!isIngress || user.value?.role === 'master'));
 
 const otherSessionsCount = computed(() => (sessions.value ?? []).filter((s) => !s.is_current && !s.managed).length);
 

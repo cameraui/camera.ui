@@ -96,7 +96,7 @@
               </span>
             </button>
           </div>
-          <div class="flex gap-2">
+          <div v-if="!isSharedAccount()" class="flex gap-2">
             <Button
               type="button"
               size="small"

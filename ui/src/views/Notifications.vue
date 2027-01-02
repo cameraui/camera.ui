@@ -4,7 +4,7 @@
       <CuiSwipeRow
         :data-notification-id="item.id"
         :right-label="item.seenAt == null ? t('notification_center.list.mark_read') : t('notification_center.list.mark_unread')"
-        :left-label="t('common.action.delete')"
+        :left-label="isSharedAccount() ? '' : t('common.action.delete')"
       >
         <div
           class="notification-row group flex gap-3 sm:gap-4 px-2 cursor-pointer select-none"
@@ -94,6 +94,7 @@
         </InputGroupAddon>
       </InputGroup>
       <Button
+        v-if="!isSharedAccount()"
         v-tooltip.left="{ value: t('quick_actions.mute.action') }"
         severity="secondary"
         outlined
@@ -215,10 +216,10 @@
         :label="t('notification_center.list.select')"
         :close-label="t('common.action.cancel_selection')"
         @select-all="!allSelected && toggleSelectAll()"
-        @delete="selectedIds.size && deleteSelected()"
+        @delete="selectedIds.size && !isSharedAccount() && deleteSelected()"
       >
         <CuiFloatingButton
-          v-if="!selectedIds.size"
+          v-if="!selectedIds.size && !isSharedAccount()"
           :tooltip-props="{ value: t('notification_center.list.delete_all') }"
           :button-props="{ severity: 'secondary' }"
           :icon="CleanIcon"
@@ -226,7 +227,7 @@
           @click="deleteAll"
         />
         <CuiFloatingButton
-          v-if="selectedIds.size"
+          v-if="selectedIds.size && !isSharedAccount()"
           :tooltip-props="{ value: t('common.action.delete_selected') }"
           :button-props="{ severity: 'danger' }"
           :icon="TrashIcon"
@@ -486,7 +487,7 @@ useEntryMenu(listRef, {
 useSwipeActions(listRef, {
   selector: '[data-notification-id]',
   enabled: () => !selectionMode.value,
-  left: (entry) => withNotification(entry, deleteItem),
+  left: isSharedAccount() ? undefined : (entry) => withNotification(entry, deleteItem),
   right: (entry) => withNotification(entry, toggleSeen),
 });
 
@@ -504,7 +505,7 @@ function notificationMenuItems(entry: HTMLElement): MenuItem[] {
   const item = items.value.find((candidate) => candidate.id === entry.dataset.notificationId);
   if (!item) return [];
   const [seen, remove] = entryItems(item, { toggleSeen, remove: deleteItem });
-  return [seen, { key: 'select', label: t('common.action.select'), icon: CheckCircleIcon, onClick: () => selectItem(item) }, remove];
+  return [seen, { key: 'select', label: t('common.action.select'), icon: CheckCircleIcon, onClick: () => selectItem(item) }, ...(remove ? [remove] : [])];
 }
 
 function selectItem(item: StoredNotification) {

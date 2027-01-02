@@ -88,6 +88,12 @@
 
       <Message v-if="accessLocked" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('access.message.own_locked') }}</Message>
     </Field>
+
+    <div v-if="sharable" class="flex flex-col gap-2">
+      <CuiToggleRow :label="$t('account.user.shared')" :hint="$t('account.user.shared_hint')" label-for="sharedAccount">
+        <ToggleSwitch v-model="shared" input-id="sharedAccount" :loading="isLoading" />
+      </CuiToggleRow>
+    </div>
   </Form>
 </template>
 
@@ -135,6 +141,8 @@ const patchSchema = asksCurrentPassword
 const schema = props.user ? patchSchema : userCreateSchema;
 const isMaster = props.user?.role === 'master';
 const accessLocked = ownAccount && !hasFullAccess();
+// a server before 2.7 does not know it
+const extended = authStore.user?.shared !== undefined;
 const savedGrants = props.user?.access?.length ? props.user.access : [NEW_GRANT];
 
 const { user } = toRefs(props);
@@ -142,10 +150,12 @@ const formRef = useTemplateRef<InstanceType<typeof Form>>('formRef');
 const userData = ref<Partial<CreateUserInput | PatchUserInput>>({});
 const currentPassword = ref('');
 const admin = ref(props.user?.role === 'admin');
+const shared = ref(!!props.user?.shared);
 const grants = ref<AccessGrant[]>(structuredClone(toRaw(savedGrants)));
 
 const shownGrants = computed(() => (admin.value ? grants.value.slice(0, 1) : grants.value));
 const reachesNothing = computed(() => !admin.value && grants.value.some(({ scope }) => scope !== 'all' && !scope.rooms.length && !scope.cameras.length));
+const sharable = computed(() => extended && !ownAccount && !isMaster && !admin.value);
 const isLoading = computed(() => Boolean(dialogRefProps.loading?.value || addLoading.value || patchLoading.value));
 
 function setRole(index: number, roleId: string) {
@@ -168,6 +178,7 @@ async function onConfirm(): Promise<void | null> {
 
   const role = admin.value ? 'admin' : 'user';
   const access = grants.value;
+  const extras = { ...(sharable.value && shared.value !== !!user.value?.shared && { shared: shared.value }) };
 
   if (user.value) {
     await patchUser({
@@ -177,11 +188,12 @@ async function onConfirm(): Promise<void | null> {
         ...(currentPassword.value && { currentPassword: currentPassword.value }),
         ...(!isMaster && role !== user.value.role && { role }),
         ...(!isMaster && !admin.value && !isEqual(access, savedGrants) && { access }),
+        ...extras,
       },
     });
   } else {
-    const created = await addUser({ userData: { ...userData.value, role, ...(!admin.value && { access }) } as CreateUserInput });
-    if (created.startPassword) props.onStartPassword?.(created.username, created.startPassword);
+    const created = await addUser({ userData: { ...userData.value, role, ...(!admin.value && { access }), ...extras } as CreateUserInput });
+    if (created.startPassword) props.onStartPassword?.(created, created.startPassword);
   }
 }
 

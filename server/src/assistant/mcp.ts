@@ -72,7 +72,7 @@ export class AssistantMcp {
   constructor(private registry: AssistantToolRegistry) {}
 
   public async handle(request: FastifyRequest, reply: FastifyReply, ctx: AssistantRunContext, allowWrites: boolean): Promise<void> {
-    const tools = this.registry.toolsFor(ctx.access).filter((tool) => !isBrowserTool(tool) && !isChatOnlyTool(tool) && (allowWrites || !needsApproval(tool)));
+    const tools = this.registry.toolsFor(ctx.access, ctx.shared).filter((tool) => !isBrowserTool(tool) && !isChatOnlyTool(tool) && (allowWrites || !needsApproval(tool)));
 
     // eslint-disable-next-line @typescript-eslint/no-deprecated
     const server = new Server({ name: 'camera.ui', version: '1' }, { capabilities: { tools: {} } });

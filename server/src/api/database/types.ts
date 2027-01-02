@@ -47,6 +47,7 @@ export interface DBUser {
   role: DBRoles;
   access: AccessGrant[];
   firstLogin: boolean;
+  shared?: boolean;
   preferences: DBUserPreferences;
   twoFactor?: DBUserTwoFactor;
 }
@@ -544,6 +545,7 @@ export interface DBAssistantThreadMeta {
   modelId?: string;
   pinned?: boolean;
   access?: string;
+  browser?: string;
 }
 
 export interface DBAssistantThread extends DBAssistantThreadMeta {

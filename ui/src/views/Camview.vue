@@ -76,7 +76,7 @@
         </div>
 
         <div v-else-if="!currentView && !newView" class="flex flex-col w-full h-full">
-          <CuiEmptyState :title="$t('live.view.empty')" :hint="$t('live.view.empty_hint')">
+          <CuiEmptyState :title="$t('live.view.empty')" :hint="isSharedAccount() ? undefined : $t('live.view.empty_hint')">
             <template #icon>
               <i-mingcute:grid-fill />
             </template>
@@ -90,7 +90,7 @@
             :key="uiSettings.camview.viewid + (newView ? '-new' : '-view')"
             :cameras="cameras?.result || []"
             :edit-mode="newView || editView"
-            :editable="Boolean(currentView)"
+            :editable="Boolean(currentView) && !isSharedAccount()"
             :can-fill="canFillCameras"
             :selecting="selectionMode"
             :selected-ids="selectedIds"
@@ -242,7 +242,7 @@
       :style="editLayout ? undefined : fabLift"
     >
       <CuiFabMenu
-        v-if="placedCameras.length && (!editMode || selectingFromView)"
+        v-if="placedCameras.length && (!editMode || selectingFromView) && !isSharedAccount()"
         v-model:open="selectionMode"
         :count="selectedIds.size"
         :label="$t('cameras.page.select')"
@@ -307,7 +307,7 @@
         />
       </CuiEditBar>
       <CuiFloatingButton
-        v-if="currentView"
+        v-if="currentView && !isSharedAccount()"
         :tooltip-props="{ value: $t('live.view.edit') }"
         :button-props="{ severity: 'secondary', disabled: editMode }"
         :icon="PencilIcon"
@@ -315,7 +315,7 @@
         @click="editView = true"
       />
       <CuiFloatingButton
-        v-else-if="!viewPending"
+        v-else-if="!viewPending && !isSharedAccount()"
         :tooltip-props="{ value: $t('live.view.new') }"
         :button-props="{ class: 'text-white' }"
         :icon="NewViewIcon"
@@ -773,8 +773,8 @@ const items = computed<MenuItem[]>(() => [
     active: view._id === currentView.value?._id,
     onClick: () => selectView(view),
   })),
-  { key: 'new', label: t('live.view.new'), icon: markRaw(PlusIcon), position: 'footer', onClick: () => openDialog('newView') },
-  ...(currentView.value
+  ...(isSharedAccount() ? [] : [{ key: 'new', label: t('live.view.new'), icon: markRaw(PlusIcon), position: 'footer' as const, onClick: () => openDialog('newView') }]),
+  ...(currentView.value && !isSharedAccount()
     ? [{ key: 'delete', label: t('live.view.delete'), icon: markRaw(TrashIcon), position: 'footer' as const, onClick: () => openDialog('removeView') }]
     : []),
 ]);
@@ -1080,6 +1080,7 @@ async function setActivityMode(mode: CameraActivityMode | undefined): Promise<vo
   if (!view || !username || activityMode.value === mode) return;
 
   activityModeOverride.value = mode ?? null;
+  if (isSharedAccount()) return;
 
   try {
     await patchViewSilent({ username, viewid: view._id, viewData: { activityMode: mode ?? null } });
@@ -1094,6 +1095,7 @@ async function setCardFit(fit: DBCamviewCardFit): Promise<void> {
   if (!view || !username || cardFit.value === fit) return;
 
   cardFitOverride.value = fit;
+  if (isSharedAccount()) return;
 
   try {
     await patchViewSilent({ username, viewid: view._id, viewData: { cardFit: fit } });

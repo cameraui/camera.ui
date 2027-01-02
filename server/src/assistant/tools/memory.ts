@@ -16,7 +16,7 @@ const remember = toolDefinition({
     'Not for events. Requires user confirmation.',
   needsApproval: true,
   inputSchema: approvalSchema(rememberInput),
-  metadata: { chatOnly: true },
+  metadata: { chatOnly: true, personal: true },
 }).server<ToolContext['context']>(async (args, ctx) => {
   const parsed = rememberInput.safeParse(args);
   if (!parsed.success) return toolError(`Invalid arguments: ${parsed.error.issues.map((i) => i.message).join(', ')}`);
@@ -30,7 +30,7 @@ const forget = toolDefinition({
   description: 'Forget remembered facts that match the text. Requires user confirmation.',
   needsApproval: true,
   inputSchema: approvalSchema(forgetInput),
-  metadata: { chatOnly: true },
+  metadata: { chatOnly: true, personal: true },
 }).server<ToolContext['context']>(async (args, ctx) => {
   const parsed = forgetInput.safeParse(args);
   if (!parsed.success) return toolError(`Invalid arguments: ${parsed.error.issues.map((i) => i.message).join(', ')}`);

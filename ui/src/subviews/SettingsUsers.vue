@@ -31,7 +31,7 @@
                       <CuiAvatar :src="data.avatar" :size="54" />
                       <div class="flex min-w-0 flex-col">
                         <span class="truncate text-sm font-semibold text-color">{{ data.username }}</span>
-                        <span class="truncate text-xs text-muted">{{ accessLabel(data) }}</span>
+                        <span class="truncate text-xs text-muted">{{ data.shared ? `${$t('account.user.shared')} · ${accessLabel(data)}` : accessLabel(data) }}</span>
                       </div>
                     </div>
                   </template>
@@ -493,14 +493,14 @@ function confirmPasswordReset(user: DBUser) {
   dialog.openTextDialog({
     data: {
       title: t('account.password.reset'),
-      contentText: t('account.password.reset_confirm', { name: user.username }),
+      contentText: t(user.shared ? 'account.password.shared_reset_confirm' : 'account.password.reset_confirm', { name: user.username }),
       confirmText: t('account.password.reset'),
       confirmButtonProps: { severity: 'danger' },
     },
     onConfirm: async () => {
       try {
         const { startPassword } = await resetUserPassword({ username: user.username });
-        openStartPasswordDialog(user.username, startPassword);
+        openStartPasswordDialog(user, startPassword);
       } catch {
         // the mutation already shows the error
       }
@@ -508,7 +508,7 @@ function confirmPasswordReset(user: DBUser) {
   });
 }
 
-function openStartPasswordDialog(username: string, startPassword: string) {
+function openStartPasswordDialog({ username, shared }: Pick<DBUser, 'username' | 'shared'>, startPassword: string) {
   dialog.openComponentDialog<SecretCreatedProps>(SecretCreatedDialog, {
     data: {
       title: t('account.password.start'),
@@ -516,7 +516,7 @@ function openStartPasswordDialog(username: string, startPassword: string) {
       hideCancelButton: true,
       contentProps: {
         secret: startPassword,
-        warning: t('account.password.start_description', { name: username }),
+        warning: t(shared ? 'account.password.shared_start_description' : 'account.password.start_description', { name: username }),
       },
     },
   });

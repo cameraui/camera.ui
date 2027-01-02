@@ -1,6 +1,6 @@
 import { AuthController } from '../controllers/auth.controller.js';
 import { needs } from '../middlewares/access.middleware.js';
-import { onlySessionCanDoThisAction } from '../middlewares/authPermission.middleware.js';
+import { notOnSharedAccount, onlySessionCanDoThisAction } from '../middlewares/authPermission.middleware.js';
 import { isPasswordAndUserMatch, validJWTNeeded } from '../middlewares/authValidation.middleware.js';
 import { pages } from '../middlewares/pagination.middleware.js';
 import {
@@ -101,7 +101,7 @@ export const AuthRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
   app.route({
     url: '/sessions',
     method: 'DELETE',
-    onRequest: [validJWTNeeded],
+    onRequest: [validJWTNeeded, notOnSharedAccount],
     config: { audit: true },
     handler: authController.logoutOthers.bind(authController),
     schema: {
@@ -126,7 +126,7 @@ export const AuthRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
   app.route({
     url: '/tokens',
     method: 'GET',
-    onRequest: [validJWTNeeded],
+    onRequest: [validJWTNeeded, notOnSharedAccount],
     handler: authController.listApiTokens.bind(authController),
     schema: {
       tags: ['Auth'],
@@ -137,7 +137,7 @@ export const AuthRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/tokens',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlySessionCanDoThisAction],
+    onRequest: [validJWTNeeded, notOnSharedAccount, onlySessionCanDoThisAction],
     config: { audit: true },
     handler: authController.createApiToken.bind(authController),
     schema: {
@@ -150,7 +150,7 @@ export const AuthRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/push-token',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlySessionCanDoThisAction],
+    onRequest: [validJWTNeeded, notOnSharedAccount, onlySessionCanDoThisAction],
     handler: authController.ensurePushToken.bind(authController),
     schema: {
       tags: ['Auth'],
@@ -162,7 +162,7 @@ export const AuthRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/tokens/:id',
     method: 'DELETE',
-    onRequest: [validJWTNeeded],
+    onRequest: [validJWTNeeded, notOnSharedAccount],
     config: { audit: true },
     handler: authController.deleteApiToken.bind(authController),
     schema: {
@@ -233,7 +233,7 @@ export const AuthRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/2fa/setup',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlySessionCanDoThisAction],
+    onRequest: [validJWTNeeded, notOnSharedAccount, onlySessionCanDoThisAction],
     handler: authController.setup2FA.bind(authController),
     schema: {
       tags: ['Auth'],
@@ -245,7 +245,7 @@ export const AuthRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/2fa/enable',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlySessionCanDoThisAction],
+    onRequest: [validJWTNeeded, notOnSharedAccount, onlySessionCanDoThisAction],
     config: { audit: true },
     handler: authController.enable2FA.bind(authController),
     schema: {
@@ -258,7 +258,7 @@ export const AuthRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/2fa/disable',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlySessionCanDoThisAction],
+    onRequest: [validJWTNeeded, notOnSharedAccount, onlySessionCanDoThisAction],
     config: { audit: true },
     handler: authController.disable2FA.bind(authController),
     schema: {
@@ -271,7 +271,7 @@ export const AuthRoute: FastifyPluginAsync = async (app: FastifyInstance): Promi
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/2fa/backup-codes',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlySessionCanDoThisAction],
+    onRequest: [validJWTNeeded, notOnSharedAccount, onlySessionCanDoThisAction],
     config: { audit: true },
     handler: authController.regenerateBackupCodes.bind(authController),
     schema: {

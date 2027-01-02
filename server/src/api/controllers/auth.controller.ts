@@ -81,16 +81,18 @@ export class AuthController {
   public me(req: FastifyRequest<AuthLoginRequest>, reply: FastifyReply): FastifyReply {
     try {
       const user = req.locals.user!;
+      const previewed = this.previewedUser(req);
       return reply.code(200).send({
         _id: user._id,
         username: user.username,
         avatar: user.avatar,
         role: user.role,
         firstLogin: user.firstLogin,
+        shared: !!(previewed ?? user).shared,
         language: user.preferences.language ?? 'auto',
         navLayout: user.preferences.navLayout ?? null,
         access: req.locals.access.view(),
-        previewOf: this.previewedUser(req)?.username,
+        previewOf: previewed?.username,
       });
     } catch (error: any) {
       return reply.code(500).send({
@@ -125,8 +127,9 @@ export class AuthController {
 
   public list(req: FastifyRequest<AuthLoginRequest & PaginationRequest>, reply: FastifyReply): FastifyReply | SessionInfo[] {
     try {
-      const user = req.locals.user!;
-      const tokens = this.service.listSessionsByUserId(user._id);
+      const { user, token: own } = req.locals;
+      const { shared } = this.previewedUser(req) ?? user!;
+      const tokens = this.service.listSessionsByUserId(user!._id).filter((token) => !shared || token.id === own?.id);
       return this.toSessionInfos(tokens, req);
     } catch (error: any) {
       return reply.code(500).send({
@@ -235,7 +238,8 @@ export class AuthController {
       }
 
       const target = this.service.findById(targetId);
-      if (!target) {
+      const hidden = requester.shared && target?.user_id === requester._id && target.id !== req.locals.token?.id;
+      if (!target || hidden) {
         return reply.code(404).send({ statusCode: 404, message: 'Token not found' });
       }
 
@@ -752,6 +756,7 @@ export class AuthController {
       avatar: user.avatar,
       role: user.role,
       firstLogin: user.firstLogin,
+      shared: !!user.shared,
       language: user.preferences.language ?? 'auto',
       navLayout: user.preferences.navLayout ?? null,
       access: accessOf(user).view(),

@@ -320,6 +320,7 @@
                     shortcutsVisible &&
                     (!shortcutsEditMode || cameraStream.isFullscreen.value) &&
                     shortcutsAvailable &&
+                    !isSharedAccount() &&
                     !gridSearchActive &&
                     !timelineOverVideo &&
                     !showPtz &&

@@ -106,6 +106,7 @@ declare global {
   const isRef: typeof import('vue').isRef
   const isRestoreActive: typeof import('../composables/useBackupRestore').isRestoreActive
   const isShallow: typeof import('vue').isShallow
+  const isSharedAccount: typeof import('../composables/access').isSharedAccount
   const isSupported: typeof import('../composables/firebase-messaging-stub').isSupported
   const isTextEntryElement: typeof import('../composables/useKeyboardInset').isTextEntryElement
   const loadStartLanguage: typeof import('../stores/locale').loadStartLanguage
@@ -862,6 +863,7 @@ declare module 'vue' {
     readonly isRef: UnwrapRef<typeof import('vue')['isRef']>
     readonly isRestoreActive: UnwrapRef<typeof import('../composables/useBackupRestore')['isRestoreActive']>
     readonly isShallow: UnwrapRef<typeof import('vue')['isShallow']>
+    readonly isSharedAccount: UnwrapRef<typeof import('../composables/access')['isSharedAccount']>
     readonly isSupported: UnwrapRef<typeof import('../composables/firebase-messaging-stub')['isSupported']>
     readonly isTextEntryElement: UnwrapRef<typeof import('../composables/useKeyboardInset')['isTextEntryElement']>
     readonly loadStartLanguage: UnwrapRef<typeof import('../stores/locale')['loadStartLanguage']>

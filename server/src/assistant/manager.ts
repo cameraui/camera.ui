@@ -87,6 +87,7 @@ import type { AssistantQuestion } from './interrupts.js';
 import type { MemoryChange } from './memory.js';
 import type { WebSearchState } from './prompt.js';
 import type { AssistantAdapter } from './providers.js';
+import type { ThreadViewer } from './threads.js';
 import type { CoreTool, ToolImage } from './tools/shared.js';
 import type {
   AssistantAskRequest,
@@ -111,6 +112,7 @@ export interface AssistantRunRequest {
   authorization?: string;
   language?: string;
   timezone?: string;
+  browser?: string;
   signal?: AbortSignal;
   durability?: StreamDurability<string>;
 }
@@ -656,6 +658,7 @@ export class AssistantManager {
       userId: request.user._id,
       role: request.user.role,
       access: request.access,
+      shared: request.user.shared,
       language: request.language ?? settings.language ?? instanceLanguage(),
       timezone: pickString(forwarded.timezone) ?? request.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
       sendImages: model.sendImages,
@@ -667,6 +670,7 @@ export class AssistantManager {
     ctx.answers = new Map();
     ctx.calledTools = [];
 
+    const viewer: ThreadViewer = { access: request.access, browser: request.browser };
     const persistence = lmdbPersistence(this.dbs, this.threads, ctx.userId);
     const openInterrupts = new Set<string>();
     for (const item of params.resume ?? []) {
@@ -674,7 +678,7 @@ export class AssistantManager {
       if (record?.status === 'pending') openInterrupts.add(item.interruptId);
     }
     const resume = (params.resume ?? []).filter((item) => openInterrupts.has(item.interruptId));
-    if (params.threadId && !this.threads.opens(ctx.userId, params.threadId, ctx.access)) throw Object.assign(new Error('Thread not found'), { statusCode: 404 });
+    if (params.threadId && !this.threads.opens(ctx.userId, params.threadId, viewer)) throw Object.assign(new Error('Thread not found'), { statusCode: 404 });
     const stored = params.threadId ? this.threads.get(ctx.userId, params.threadId) : undefined;
     if (params.resume?.length ? !resume.length : forwarded.regenerate !== true && repeatsStored(stored?.messages, params.messages)) {
       throw Object.assign(new Error('The conversation changed since this device loaded it'), { statusCode: 409 });
@@ -683,7 +687,8 @@ export class AssistantManager {
     const adapter = this.chatAdapter(model, entry, ctx.language);
     const disabledGroups = new Set(Array.isArray(forwarded.disabledGroups) ? forwarded.disabledGroups.filter((group) => typeof group === 'string') : []);
     if (!settings.terminalEnabled) disabledGroups.add(TERMINAL_GROUP);
-    const available = entry.capabilities?.toolCalling === false ? [] : this.registry.toolsFor(ctx.access).filter((tool) => !disabledGroups.has(toolGroup(tool)));
+    const available =
+      entry.capabilities?.toolCalling === false ? [] : this.registry.toolsFor(ctx.access, ctx.shared).filter((tool) => !disabledGroups.has(toolGroup(tool)));
     const web = webSearchFor(settings, entry, disabledGroups);
     const sections = promptSections(ctx, this.promptFacts(request.user, ctx.access, web.state));
     const plan = this.plan(settings, entry, sections, available);
@@ -707,7 +712,7 @@ export class AssistantManager {
     const skillTools = skillRoom ? this.skillTools(model, entry, params.messages, hiddenTools, skillRoom, stats) : undefined;
     const contextBudget = Math.min(settings.contextTokens, plan.historyTokens - skillRoom);
     const rounds = settings.maxIterations + (plan.demoted && !routed ? DISCOVERY_ITERATIONS : 0);
-    const thread = await this.threads.ensure(request.user._id, params.threadId || randomUUID(), params.messages, ctx.access);
+    const thread = await this.threads.ensure(request.user._id, params.threadId || randomUUID(), params.messages, viewer);
     ctx.threadId = thread._id;
     await this.threads.setModel(ctx.userId, thread._id, entry._id);
     await this.storeUploads(ctx, thread._id, params.messages.length - 1);
@@ -736,7 +741,7 @@ export class AssistantManager {
         retry: MODEL_RETRY,
         middleware: [
           withPersistence(persistence),
-          settings.memoryEnabled ? this.memoryMiddleware : NO_MIDDLEWARE,
+          settings.memoryEnabled && !ctx.shared ? this.memoryMiddleware : NO_MIDDLEWARE,
           plan.skillsOnDemand ? (withSkills(skillSources()) as ChatMiddleware) : NO_MIDDLEWARE,
           withCompaction({
             maxTokens: budget,
@@ -792,6 +797,7 @@ export class AssistantManager {
       userId: opts.user._id,
       role: opts.user.role,
       access: opts.access,
+      shared: opts.user.shared,
       language: opts.language ?? settings.language ?? instanceLanguage(),
       timezone: opts.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
       sendImages: true,
@@ -823,6 +829,7 @@ export class AssistantManager {
       userId: user._id,
       role: user.role,
       access,
+      shared: user.shared,
       language: settings.language ?? instanceLanguage(),
       timezone: opts.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
       sendImages: model.sendImages,
@@ -833,7 +840,7 @@ export class AssistantManager {
       entry.capabilities?.toolCalling === false
         ? []
         : this.registry
-            .toolsFor(ctx.access)
+            .toolsFor(ctx.access, ctx.shared)
             .filter((tool) => !tool.needsApproval && !isBrowserTool(tool) && !isChatOnlyTool(tool) && !disabledGroups.has(toolGroup(tool)));
     const web = webSearchFor(settings, entry, disabledGroups);
     const sections = promptSections(ctx, this.promptFacts(user, access, web.state));

@@ -52,6 +52,7 @@
         />
       </template>
       <CuiFloatingButton
+        v-if="editable"
         :tooltip-props="{ value: t('home.page.edit') }"
         :button-props="{ severity: 'secondary', disabled: editing }"
         :icon="PencilIcon"

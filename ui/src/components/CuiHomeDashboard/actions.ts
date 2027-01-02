@@ -48,6 +48,7 @@ const RESUME: Record<PauseAction, BulkPatchCamerasInput['cameraData']> = {
 
 export function allowedActions(actions: readonly DBHomeAction[]): DBHomeAction[] {
   return actions.filter((action) => {
+    if (action === 'mute' && isSharedAccount()) return false;
     const { right } = HOME_ACTION_LOOKS[action];
     return !right || can(right);
   });

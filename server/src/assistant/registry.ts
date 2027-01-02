@@ -9,7 +9,7 @@ import { PluginModelClient, pluginProviderName } from './plugin-models.js';
 import { PluginToolClient } from './plugin-tools.js';
 import { recorded } from './recorded.js';
 import { leanInputSchema } from './tool-schema.js';
-import { coreTools } from './tools/index.js';
+import { coreTools, isPersonalTool } from './tools/index.js';
 import { allowsTool } from './tools/shared.js';
 
 import type { AccessRight, AssistantModelSpec, AssistantModelStatus, AssistantToolResult, AssistantToolSpec } from '@camera.ui/sdk';
@@ -162,8 +162,8 @@ export class AssistantToolRegistry {
     return servers.map((server) => this.external.get(server.id)?.status() ?? { id: server.id, name: server.name, state: 'disabled', toolCount: 0 });
   }
 
-  public toolsFor(access: Access): CoreTool[] {
-    return this.all().filter((tool) => allowsTool(tool, access));
+  public toolsFor(access: Access, shared = false): CoreTool[] {
+    return this.all().filter((tool) => allowsTool(tool, access) && !(shared && isPersonalTool(tool)));
   }
 
   public describe(access?: Access): AssistantToolInfo[] {

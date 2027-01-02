@@ -1268,6 +1268,7 @@ export const routes: RouteRecordRaw[] = [
           auth: {
             requiresAuth: true,
             right: 'none',
+            ownAccount: true,
           },
           ui: {
             showNavbar: true,

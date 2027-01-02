@@ -1,6 +1,6 @@
 import { NotificationsController } from '../controllers/notifications.controller.js';
 import { needs } from '../middlewares/access.middleware.js';
-import { onlyTokenWithoutLimitCanDoThisAction } from '../middlewares/authPermission.middleware.js';
+import { notOnSharedAccount, onlyTokenWithoutLimitCanDoThisAction } from '../middlewares/authPermission.middleware.js';
 import { validJWTNeeded } from '../middlewares/authValidation.middleware.js';
 import {
   deviceParamsSchema,
@@ -42,7 +42,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/',
     method: 'DELETE',
-    onRequest: [validJWTNeeded],
+    onRequest: [validJWTNeeded, notOnSharedAccount],
     handler: controller.clear.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -66,7 +66,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/delete',
     method: 'POST',
-    onRequest: [validJWTNeeded],
+    onRequest: [validJWTNeeded, notOnSharedAccount],
     handler: controller.removeMany.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -89,7 +89,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/settings',
     method: 'PUT',
-    onRequest: [validJWTNeeded, onlyTokenWithoutLimitCanDoThisAction],
+    onRequest: [validJWTNeeded, notOnSharedAccount, onlyTokenWithoutLimitCanDoThisAction],
     handler: controller.setSettings.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -101,7 +101,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/mute',
     method: 'PUT',
-    onRequest: [validJWTNeeded, onlyTokenWithoutLimitCanDoThisAction],
+    onRequest: [validJWTNeeded, notOnSharedAccount, onlyTokenWithoutLimitCanDoThisAction],
     handler: controller.mute.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -113,7 +113,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/mute',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, onlyTokenWithoutLimitCanDoThisAction],
+    onRequest: [validJWTNeeded, notOnSharedAccount, onlyTokenWithoutLimitCanDoThisAction],
     handler: controller.unmute.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -175,7 +175,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.route({
     url: '/devices',
     method: 'GET',
-    onRequest: [validJWTNeeded, onlyTokenWithoutLimitCanDoThisAction],
+    onRequest: [validJWTNeeded, notOnSharedAccount, onlyTokenWithoutLimitCanDoThisAction],
     handler: controller.listDevices.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -186,7 +186,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/devices',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlyTokenWithoutLimitCanDoThisAction],
+    onRequest: [validJWTNeeded, notOnSharedAccount, onlyTokenWithoutLimitCanDoThisAction],
     handler: controller.registerDevice.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -198,7 +198,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/devices/:id',
     method: 'DELETE',
-    onRequest: [validJWTNeeded, onlyTokenWithoutLimitCanDoThisAction],
+    onRequest: [validJWTNeeded, notOnSharedAccount, onlyTokenWithoutLimitCanDoThisAction],
     handler: controller.revokeDevice.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -210,7 +210,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/devices/:id',
     method: 'PATCH',
-    onRequest: [validJWTNeeded, onlyTokenWithoutLimitCanDoThisAction],
+    onRequest: [validJWTNeeded, notOnSharedAccount, onlyTokenWithoutLimitCanDoThisAction],
     handler: controller.updateDevice.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -245,7 +245,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.route({
     url: '/history',
     method: 'DELETE',
-    onRequest: [validJWTNeeded],
+    onRequest: [validJWTNeeded, notOnSharedAccount],
     handler: controller.clearHistory.bind(controller),
     schema: {
       tags: ['Notifications'],
@@ -338,7 +338,7 @@ export const NotificationsRoute: FastifyPluginAsync = async (app: FastifyInstanc
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:id',
     method: 'DELETE',
-    onRequest: [validJWTNeeded],
+    onRequest: [validJWTNeeded, notOnSharedAccount],
     handler: controller.remove.bind(controller),
     schema: {
       tags: ['Notifications'],

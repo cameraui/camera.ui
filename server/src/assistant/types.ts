@@ -10,6 +10,7 @@ export interface AssistantRunContext {
   userId: string;
   role: DBRoles;
   access: Access;
+  shared?: boolean;
   language: string;
   timezone: string;
   sendImages: boolean;

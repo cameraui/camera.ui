@@ -1,6 +1,6 @@
 import { OAuthController } from '../controllers/oauth.controller.js';
 import { needs } from '../middlewares/access.middleware.js';
-import { onlySessionCanDoThisAction } from '../middlewares/authPermission.middleware.js';
+import { notOnSharedAccount, onlySessionCanDoThisAction } from '../middlewares/authPermission.middleware.js';
 import { validJWTNeeded } from '../middlewares/authValidation.middleware.js';
 import { oauthAnswerSchema, oauthAppParamsSchema, oauthAuthorizeQuerySchema, oauthRequestParamsSchema } from '../schemas/oauth.schema.js';
 import { MCP_RESOURCE_PATH } from '../services/oauth.service.js';
@@ -69,7 +69,7 @@ export const OAuthRoute: FastifyPluginAsync = async (app) => {
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/requests/:id',
     method: 'POST',
-    onRequest: [validJWTNeeded, onlySessionCanDoThisAction],
+    onRequest: [validJWTNeeded, notOnSharedAccount, onlySessionCanDoThisAction],
     config: { audit: true },
     handler: controller.answer.bind(controller),
     schema: {
@@ -83,7 +83,7 @@ export const OAuthRoute: FastifyPluginAsync = async (app) => {
   app.route({
     url: '/apps',
     method: 'GET',
-    onRequest: [validJWTNeeded],
+    onRequest: [validJWTNeeded, notOnSharedAccount],
     handler: controller.listApps.bind(controller),
     schema: {
       tags: ['OAuth'],
@@ -105,7 +105,7 @@ export const OAuthRoute: FastifyPluginAsync = async (app) => {
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/apps/:id',
     method: 'DELETE',
-    onRequest: [validJWTNeeded],
+    onRequest: [validJWTNeeded, notOnSharedAccount],
     config: { audit: true },
     handler: controller.removeApp.bind(controller),
     schema: {

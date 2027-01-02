@@ -31,7 +31,7 @@
             <div v-if="navbarWidth === NAVBAR_SIZE.EXPANDED" class="ml-2 w-full flex flex-row items-center">
               <RouterLink to="/" class="text-white font-bold text-lg text-shadow">camera.ui</RouterLink>
               <Button
-                v-if="!navEditMode"
+                v-if="!navEditMode && !isSharedAccount()"
                 v-tooltip.bottom="$t('navigation.menu.edit')"
                 text
                 rounded

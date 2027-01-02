@@ -208,6 +208,7 @@ function openFilter(): void {
 }
 
 async function saveFilter(result: CameraRecordingsFilterState): Promise<void> {
+  if (isSharedAccount()) return;
   await authStore.updateUser({ preferences: { recordings: { cameras: { [props.cameraId]: savedSelection(result) } } } });
   await queryClient.invalidateQueries({ queryKey: ['users', username.value] });
 }

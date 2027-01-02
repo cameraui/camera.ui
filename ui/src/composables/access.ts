@@ -73,7 +73,8 @@ export function canControlAll(sensors: readonly ReactiveSensor[]): boolean {
 }
 
 export function canOpen(route: RouteRecordRaw | RouteLocationNormalizedLoaded): boolean {
-  const right = route.meta?.auth?.right;
+  const { right, ownAccount } = route.meta?.auth ?? {};
+  if (ownAccount && isSharedAccount()) return false;
   if (!right || right === 'none') return true;
   return Array.isArray(right) ? canOneOf(right) : can(right as AccessRight);
 }
@@ -84,4 +85,8 @@ export function hasFullAccess(): boolean {
 
 export function isMasterAccount(): boolean {
   return useAuthStore().user?.role === 'master';
+}
+
+export function isSharedAccount(): boolean {
+  return useAuthStore().user?.shared === true;
 }

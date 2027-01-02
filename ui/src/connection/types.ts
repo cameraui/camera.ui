@@ -124,6 +124,7 @@ export interface LoginUserData {
   readonly username?: string;
   readonly role?: string;
   readonly firstLogin?: boolean;
+  readonly shared?: boolean;
   readonly avatar?: string;
   readonly language?: string;
   readonly navLayout?: NavLayoutSettings | null;

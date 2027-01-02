@@ -70,7 +70,7 @@
 
         <div class="flex gap-2 ml-auto">
           <Button
-            v-if="cameraId"
+            v-if="cameraId && !isSharedAccount()"
             v-tooltip.top="{
               value: cameraMuteEnd ? muteLabel('unmute_camera', cameraMuteEnd) : $t('quick_actions.mute.mute_camera'),
             }"
@@ -96,7 +96,14 @@
               <i-mdi:email-open-outline v-else class="w-4.5 h-4.5" />
             </template>
           </Button>
-          <Button v-tooltip.top="{ value: $t('common.action.delete') }" severity="danger" outlined class="cui-button-medium" @click="emit('remove', notification)">
+          <Button
+            v-if="!isSharedAccount()"
+            v-tooltip.top="{ value: $t('common.action.delete') }"
+            severity="danger"
+            outlined
+            class="cui-button-medium"
+            @click="emit('remove', notification)"
+          >
             <template #icon>
               <i-mdi:delete-outline class="w-4.5 h-4.5" />
             </template>

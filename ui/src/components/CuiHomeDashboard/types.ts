@@ -415,6 +415,7 @@ export interface CuiHomeActionsProps {
   panelOpen: boolean;
   arrangeable: boolean;
   compact: boolean;
+  editable: boolean;
   bottom?: string;
 }
 

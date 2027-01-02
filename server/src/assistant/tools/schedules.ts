@@ -12,6 +12,7 @@ const listScheduledPrompts = toolDefinition({
   lazy: true,
   description: 'List the scheduled prompts of the user, for example a daily summary at 20:00, with next run and last result.',
   inputSchema: zod.object({}),
+  metadata: { personal: true },
 }).server<ToolContext['context']>((_input, ctx) => {
   const scheduler = inject('assistantManager').scheduler;
   return scheduler.list(ctx.context.userId).map((schedule) => ({
@@ -42,6 +43,7 @@ const saveScheduledPrompt = toolDefinition({
     'Schedule a prompt the assistant answers regularly and delivers as push or saved conversation, for example a summary every evening. Requires user confirmation.',
   needsApproval: true,
   inputSchema: approvalSchema(saveInput),
+  metadata: { personal: true },
 }).server<ToolContext['context']>(async (args, ctx) => {
   const parsed = saveInput.safeParse(args);
   if (!parsed.success) return toolError(`Invalid arguments: ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join(', ')}`);
@@ -71,6 +73,7 @@ const deleteScheduledPrompt = toolDefinition({
   description: 'Delete a scheduled prompt. Requires user confirmation.',
   needsApproval: true,
   inputSchema: approvalSchema(zod.object({ id: zod.string().describe('Schedule id from list_scheduled_prompts') })),
+  metadata: { personal: true },
 }).server<ToolContext['context']>(async (args, ctx) => {
   const raw = (args as { id?: unknown }).id;
   const id = typeof raw === 'string' ? raw : '';

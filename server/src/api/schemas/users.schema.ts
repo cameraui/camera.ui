@@ -382,6 +382,7 @@ export const createUserSchema = zod
     role: zod.union([zod.literal('admin'), zod.literal('user')]),
     access: accessGrantSchema.array().max(MAX_GRANTS).optional(),
     firstLogin: zod.boolean().default(true),
+    shared: zod.boolean().optional(),
     preferences: userPreferences.default({
       language: 'auto',
       camview: {
@@ -427,6 +428,7 @@ export const patchUserSchema = zod
     upload: zod.optional(uploadSchema(MAX_IMAGE_FILE_SIZE, ACCEPTED_IMAGE_TYPES, 'Max file size is 5MB.', '.jpg, .jpeg, .png files are accepted.')),
     firstLogin: zod.boolean().optional(),
     setupPlugins: setupPluginNamesSchema.optional(),
+    shared: zod.boolean().optional(),
     preferences: userPreferences.partial().optional(),
   })
   .strict()

@@ -34,7 +34,7 @@ export function usePushSync() {
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
   // the push keys belong to the home server, a remote's device list says nothing about them
-  const active = computed(() => __CAPACITOR__ && isLoggedIn.value && instanceStore.isHomeActive && settings.value?.enabled === true);
+  const active = computed(() => __CAPACITOR__ && isLoggedIn.value && instanceStore.isHomeActive && !isSharedAccount() && settings.value?.enabled === true);
 
   async function evaluate(list: NotifierDeviceWithSource[] | undefined = devices.value): Promise<void> {
     if (!active.value || evaluating) return;

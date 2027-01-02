@@ -107,7 +107,13 @@
           size="small"
           expand-in-place
         >
-          <Button severity="secondary" size="small" :label="$t('sensor_controls.tile.remove_from_image')" @click="removeSensor(hoveredSensor.shortcut)" />
+          <Button
+            v-if="!isSharedAccount()"
+            severity="secondary"
+            size="small"
+            :label="$t('sensor_controls.tile.remove_from_image')"
+            @click="removeSensor(hoveredSensor.shortcut)"
+          />
         </CuiSensorTile>
         <div v-else class="sensor-tooltip">
           <div class="sensor-tooltip-name">{{ $t(`sensor_types.type.${hoveredSensor.shortcut.sensorType}`) }}</div>
@@ -117,7 +123,13 @@
     </Popover>
 
     <CuiSensorTileSheet v-if="sheetSensor?.sensor" ref="sensorSheetRef" :key="sheetSensor.shortcut._id" :sensor="sheetSensor.sensor">
-      <Button severity="secondary" size="small" :label="$t('sensor_controls.tile.remove_from_image')" @click="removeSensor(sheetSensor.shortcut)" />
+      <Button
+        v-if="!isSharedAccount()"
+        severity="secondary"
+        size="small"
+        :label="$t('sensor_controls.tile.remove_from_image')"
+        @click="removeSensor(sheetSensor.shortcut)"
+      />
     </CuiSensorTileSheet>
 
     <div
@@ -445,7 +457,7 @@ function onSensorLongPress(id: string, event: PointerEvent): void {
   longPressTriggeredMap.value[id] = true;
   hapticImpact('medium');
   if (resolved.sensor) openSensorLarge(resolved, event);
-  else removeSensor(resolved.shortcut);
+  else if (!isSharedAccount()) removeSensor(resolved.shortcut);
 }
 
 function onSensorMouseUp(id: string, event: PointerEvent): void {

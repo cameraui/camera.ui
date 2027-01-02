@@ -6,6 +6,7 @@ import { UsersService } from './users.service.js';
 
 import type { Access } from '../../access/access.js';
 import type { AssistantManager } from '../../assistant/manager.js';
+import type { ThreadViewer } from '../../assistant/threads.js';
 import type { AssistantInfo, AssistantModelsResult, AssistantStatus, AssistantTestResult, AssistantThreadSummary, AssistantUsageRow } from '../../assistant/types.js';
 import type { Database } from '../database/index.js';
 import type {
@@ -75,12 +76,12 @@ export class AssistantService {
     return this.manager.unavailableModels();
   }
 
-  public opensThread(userId: string, threadId: string, access: Access): boolean {
-    return this.manager.threads.opens(userId, threadId, access);
+  public opensThread(userId: string, threadId: string, viewer: ThreadViewer): boolean {
+    return this.manager.threads.opens(userId, threadId, viewer);
   }
 
-  public listThreads(userId: string, access: Access): AssistantThreadSummary[] {
-    return this.manager.threads.list(userId, access).map((thread) => {
+  public listThreads(userId: string, viewer: ThreadViewer): AssistantThreadSummary[] {
+    return this.manager.threads.list(userId, viewer).map((thread) => {
       const runId = this.manager.runningRun(thread.id);
       return runId ? { ...thread, runId } : thread;
     });
@@ -106,8 +107,8 @@ export class AssistantService {
     return this.manager.threads.remove(userId, threadId);
   }
 
-  public async deleteAllThreads(userId: string, access: Access): Promise<void> {
-    return this.manager.threads.removeAll(userId, access);
+  public async deleteAllThreads(userId: string, viewer: ThreadViewer): Promise<void> {
+    return this.manager.threads.removeAll(userId, viewer);
   }
 
   public listSchedules(userId: string): (DBAssistantSchedule & { nextRun: number | null })[] {
