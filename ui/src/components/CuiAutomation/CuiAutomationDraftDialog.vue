@@ -18,6 +18,7 @@
 
 <script setup lang="ts">
 import { AutomationsQuery } from '@/api/routes/automations.js';
+import { assistantLimitText } from '@/utils/assistantLimit.js';
 
 import type { CuiAutomationDraftDialogProps } from './types.js';
 
@@ -39,7 +40,7 @@ async function onConfirm() {
     props.onDraft(draft);
     return draft;
   } catch (err: any) {
-    error.value = err?.response?.data?.message ?? t('automations.draft.failed');
+    error.value = assistantLimitText(err) ?? err?.response?.data?.message ?? t('automations.draft.failed');
     return null;
   }
 }

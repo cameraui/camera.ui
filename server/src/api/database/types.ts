@@ -6,6 +6,7 @@ import type { NotificationSource } from '../../manager/types.js';
 import type { WorkerUpdate } from '../../workers/lifecycle/update.js';
 import type { NotificationBellSettings } from '../schemas/notifications.schema.js';
 import type {
+  AssistantLimit,
   HOME_ACTIONS,
   HOME_BREAKPOINTS,
   HOME_CAMERA_FOLLOW,
@@ -48,6 +49,7 @@ export interface DBUser {
   access: AccessGrant[];
   firstLogin: boolean;
   shared?: boolean;
+  assistantLimit?: AssistantLimit | null;
   preferences: DBUserPreferences;
   twoFactor?: DBUserTwoFactor;
 }
@@ -460,6 +462,13 @@ export interface DBAssistantUsageMonth {
   reasoningTokens: number;
   costUsd: number;
   updatedAt: number;
+}
+
+export interface DBAssistantSpending {
+  day: string;
+  dayUsd: number;
+  month: string;
+  monthUsd: number;
 }
 
 export interface DBAssistantProfile {

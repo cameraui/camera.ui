@@ -37,6 +37,7 @@ export const ASSISTANT_THREAD_ATTACHMENTS_ID = 'assistant-thread-attachments';
 export const ASSISTANT_SCHEDULES_ID = 'assistant-schedules';
 export const ASSISTANT_PROFILES_ID = 'assistant-profiles';
 export const ASSISTANT_USAGE_ID = 'assistant-usage';
+export const ASSISTANT_SPENDING_ID = 'assistant-spending';
 export const ASSISTANT_MEMORY_ID = 'assistant-memory';
 export const ASSISTANT_STATE_ID = 'assistant-state';
 export const WEB_PUSH_KEYS_ID = 'web-push-keys';

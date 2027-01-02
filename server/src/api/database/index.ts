@@ -31,6 +31,7 @@ import {
   ASSISTANT_MEMORY_ID,
   ASSISTANT_PROFILES_ID,
   ASSISTANT_SCHEDULES_ID,
+  ASSISTANT_SPENDING_ID,
   ASSISTANT_STATE_ID,
   ASSISTANT_THREAD_ATTACHMENTS_ID,
   ASSISTANT_THREAD_MESSAGES_ID,
@@ -103,6 +104,7 @@ import type {
   DBAssistantMemoryFact,
   DBAssistantProfile,
   DBAssistantSchedule,
+  DBAssistantSpending,
   DBAssistantThreadMeta,
   DBAssistantUsageMonth,
   DBAutomation,
@@ -182,6 +184,7 @@ export class Database {
   public assistantSchedulesDB!: DB<DBAssistantSchedule, string>;
   public assistantProfilesDB!: DB<DBAssistantProfile, string>;
   public assistantUsageDB!: DB<DBAssistantUsageMonth, string>;
+  public assistantSpendingDB!: DB<DBAssistantSpending, string>;
   public assistantMemoryDB!: DB<DBAssistantMemoryFact, string>;
   public assistantStateDB!: DB<unknown, string>;
 
@@ -238,6 +241,7 @@ export class Database {
     this.assistantSchedulesDB = this.lowdb.openDB({ name: ASSISTANT_SCHEDULES_ID });
     this.assistantProfilesDB = this.lowdb.openDB({ name: ASSISTANT_PROFILES_ID });
     this.assistantUsageDB = this.lowdb.openDB({ name: ASSISTANT_USAGE_ID });
+    this.assistantSpendingDB = this.lowdb.openDB({ name: ASSISTANT_SPENDING_ID });
     this.assistantMemoryDB = this.lowdb.openDB({ name: ASSISTANT_MEMORY_ID });
     this.assistantStateDB = this.lowdb.openDB({ name: ASSISTANT_STATE_ID });
     this.sharesDB = this.lowdb.openDB({ name: SHARES_ID });

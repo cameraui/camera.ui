@@ -138,7 +138,7 @@ export class UsersController {
         });
       }
 
-      if (req.body.shared !== undefined) {
+      if (req.body.shared !== undefined || req.body.assistantLimit !== undefined) {
         const own = req.locals.user!._id === user._id;
         const refusal = own && !req.locals.access.full ? { statusCode: 403, message: 'Forbidden' } : sharedRefusal({ role: user.role, ...req.body });
         if (refusal) return reply.code(refusal.statusCode).send(refusal);
@@ -795,10 +795,10 @@ export class UsersController {
   }
 }
 
-type UserView = Pick<DBUser, '_id' | 'avatar' | 'username' | 'role' | 'access' | 'firstLogin' | 'shared' | 'preferences'>;
+type UserView = Pick<DBUser, '_id' | 'avatar' | 'username' | 'role' | 'access' | 'firstLogin' | 'shared' | 'assistantLimit' | 'preferences'>;
 
-function userView({ _id, avatar, username, role, access, firstLogin, shared, preferences }: DBUser): UserView {
-  return { _id, avatar, username, role, access, firstLogin, shared: !!shared, preferences };
+function userView({ _id, avatar, username, role, access, firstLogin, shared, assistantLimit, preferences }: DBUser): UserView {
+  return { _id, avatar, username, role, access, firstLogin, shared: !!shared, assistantLimit: assistantLimit ?? null, preferences };
 }
 
 function sharedRefusal({ shared, role }: Partial<Pick<DBUser, 'shared' | 'role'>>): { statusCode: number; message: string } | undefined {

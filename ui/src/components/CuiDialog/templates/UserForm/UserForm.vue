@@ -89,9 +89,30 @@
       <Message v-if="accessLocked" severity="secondary" variant="simple" size="small" class="cui-input-hint">{{ $t('access.message.own_locked') }}</Message>
     </Field>
 
-    <div v-if="sharable" class="flex flex-col gap-2">
-      <CuiToggleRow :label="$t('account.user.shared')" :hint="$t('account.user.shared_hint')" label-for="sharedAccount">
+    <div v-if="sharable || limitable" class="flex flex-col gap-2">
+      <CuiToggleRow v-if="sharable" :label="$t('account.user.shared')" :hint="$t('account.user.shared_hint')" label-for="sharedAccount">
         <ToggleSwitch v-model="shared" input-id="sharedAccount" :loading="isLoading" />
+      </CuiToggleRow>
+
+      <CuiToggleRow v-if="limitable" :label="$t('account.user.assistant_limit')" :hint="$t('account.user.assistant_limit_hint')" label-for="assistantLimited">
+        <ToggleSwitch v-model="limited" input-id="assistantLimited" :loading="isLoading" />
+        <template #below>
+          <div v-if="limited" class="flex gap-2">
+            <CuiNumberStepper
+              v-model="limitUsd"
+              input-id="assistantLimit"
+              mode="currency"
+              currency="USD"
+              currency-display="narrowSymbol"
+              :min="0.01"
+              :max="100000"
+              :invalid="!limitUsd"
+              :loading="isLoading"
+              fluid
+            />
+            <Select v-model="limitPeriod" :options="limitPeriods" option-label="label" option-value="value" :loading="isLoading" fluid />
+          </div>
+        </template>
       </CuiToggleRow>
     </div>
   </Form>
@@ -104,10 +125,11 @@ import { ErrorMessage, Field, Form } from 'vee-validate';
 
 import { RolesQuery } from '@/api/routes/roles.js';
 import { UsersQuery } from '@/api/routes/users.js';
+import { areaLevel, rightsOfGrant } from '@/common/accessRights.js';
 import { isHaIngress, isProxySignIn } from '@/common/base.js';
 import { userCreateSchema, userPatchSchema } from '@/schemas/users.schema.js';
 
-import type { AccessGrant } from '@shared/types';
+import type { AccessGrant, AssistantLimit } from '@shared/types';
 import type { CustomDialogComponent, DialogRefProps } from '@/composables/useCuiDialog.js';
 import type { CreateUserInput, PatchUserInput } from '@/schemas/users.schema.js';
 import type { UserFormProps } from './types.js';
@@ -127,6 +149,7 @@ const { mutateAsync: addUser, isPending: addLoading } = usersQuery.createUserQue
 const { mutateAsync: patchUser, isPending: patchLoading } = usersQuery.patchUserQuery();
 const { data: roles } = new RolesQuery().getRolesQuery();
 
+const NEW_LIMIT_USD = 5;
 const NEW_GRANT: AccessGrant = { roleId: 'user', scope: 'all', overrides: {} };
 
 const ownAccount = !!props.user && props.user._id === authStore.user?._id;
@@ -141,8 +164,10 @@ const patchSchema = asksCurrentPassword
 const schema = props.user ? patchSchema : userCreateSchema;
 const isMaster = props.user?.role === 'master';
 const accessLocked = ownAccount && !hasFullAccess();
-// a server before 2.7 does not know it
+// a server before 2.7 knows neither
 const extended = authStore.user?.shared !== undefined;
+const setsLimit = extended && !accessLocked;
+const savedLimit = props.user?.assistantLimit ?? null;
 const savedGrants = props.user?.access?.length ? props.user.access : [NEW_GRANT];
 
 const { user } = toRefs(props);
@@ -151,12 +176,25 @@ const userData = ref<Partial<CreateUserInput | PatchUserInput>>({});
 const currentPassword = ref('');
 const admin = ref(props.user?.role === 'admin');
 const shared = ref(!!props.user?.shared);
+const limited = ref(!!savedLimit);
+const limitUsd = ref<number | null>(savedLimit?.usd ?? NEW_LIMIT_USD);
+const limitPeriod = ref(savedLimit?.period ?? 'month');
 const grants = ref<AccessGrant[]>(structuredClone(toRaw(savedGrants)));
 
 const shownGrants = computed(() => (admin.value ? grants.value.slice(0, 1) : grants.value));
 const reachesNothing = computed(() => !admin.value && grants.value.some(({ scope }) => scope !== 'all' && !scope.rooms.length && !scope.cameras.length));
 const sharable = computed(() => extended && !ownAccount && !isMaster && !admin.value);
+const usesAssistant = computed(() => admin.value || grants.value.some((grant) => areaLevel(rightsOf(grant), 'assistant') === 'write'));
+const limitable = computed(() => setsLimit && usesAssistant.value);
+const limitPeriods = computed<{ label: string; value: AssistantLimit['period'] }[]>(() => [
+  { label: t('account.user.limit_per_day'), value: 'day' },
+  { label: t('account.user.limit_per_month'), value: 'month' },
+]);
 const isLoading = computed(() => Boolean(dialogRefProps.loading?.value || addLoading.value || patchLoading.value));
+
+function rightsOf(grant: AccessGrant) {
+  return rightsOfGrant(grant, roles.value?.find(({ id }) => id === grant.roleId)?.rights ?? {});
+}
 
 function setRole(index: number, roleId: string) {
   if (!index) admin.value = roleId === 'admin';
@@ -170,7 +208,7 @@ function addGrant() {
 async function onConfirm(): Promise<void | null> {
   const result = await formRef.value?.validate();
 
-  if (!result?.valid || reachesNothing.value) {
+  if (!result?.valid || reachesNothing.value || (limitable.value && limited.value && !limitUsd.value)) {
     log.error('Validation failed', result);
     toast.add({ severity: 'error', detail: t('common.message.validation_failed'), life: 3000 });
     return null;
@@ -178,7 +216,11 @@ async function onConfirm(): Promise<void | null> {
 
   const role = admin.value ? 'admin' : 'user';
   const access = grants.value;
-  const extras = { ...(sharable.value && shared.value !== !!user.value?.shared && { shared: shared.value }) };
+  const assistantLimit = limited.value && limitUsd.value ? { usd: limitUsd.value, period: limitPeriod.value } : null;
+  const extras = {
+    ...(sharable.value && shared.value !== !!user.value?.shared && { shared: shared.value }),
+    ...(limitable.value && !isEqual(assistantLimit, savedLimit) && { assistantLimit }),
+  };
 
   if (user.value) {
     await patchUser({

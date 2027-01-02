@@ -152,7 +152,8 @@ export class AssistantController {
     try {
       return reply.code(200).send(await manager.search(req.locals.user!, req.locals.access, req.body.text, { language: req.body.language, timezone: req.body.timezone }));
     } catch (error: any) {
-      return reply.code(400).send({ statusCode: 400, message: error.message });
+      const statusCode = error.statusCode ?? 400;
+      return reply.code(statusCode).send({ statusCode, message: error.message });
     }
   }
 

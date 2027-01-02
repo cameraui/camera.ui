@@ -370,6 +370,11 @@ export const passwordSchema = zod
   .regex(/[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/, validationError('password_special'))
   .max(32);
 
+export const assistantLimitSchema = zod.object({
+  usd: zod.number().min(0.01).max(100_000),
+  period: zod.enum(['day', 'month']),
+});
+
 export const createUserSchema = zod
   .object({
     _id: zod
@@ -383,6 +388,7 @@ export const createUserSchema = zod
     access: accessGrantSchema.array().max(MAX_GRANTS).optional(),
     firstLogin: zod.boolean().default(true),
     shared: zod.boolean().optional(),
+    assistantLimit: assistantLimitSchema.nullable().optional(),
     preferences: userPreferences.default({
       language: 'auto',
       camview: {
@@ -429,6 +435,7 @@ export const patchUserSchema = zod
     firstLogin: zod.boolean().optional(),
     setupPlugins: setupPluginNamesSchema.optional(),
     shared: zod.boolean().optional(),
+    assistantLimit: assistantLimitSchema.nullable().optional(),
     preferences: userPreferences.partial().optional(),
   })
   .strict()
@@ -461,6 +468,7 @@ export const viewsListParamsSchema = zod.object({
   username: zod.string(),
 });
 
+export type AssistantLimit = zod.output<typeof assistantLimitSchema>;
 export type CreateUserInput = zod.output<typeof createUserSchema>;
 export type LoginUserInput = zod.output<typeof loginUserSchema>;
 export type PatchUserInput = zod.output<typeof patchUserSchema>;

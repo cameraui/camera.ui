@@ -273,6 +273,7 @@ import { triggerQuery, vehicleAttributeLabels } from '@/components/CuiRecordings
 import { buildUngroupedItems, newestFirst, selectableEvents } from '@/components/CuiRecordings/ungrouped.js';
 import { mergeSimilarItems, similarItems } from '@/components/CuiSimilarResults/utils.js';
 import { provideEventHoverPreview } from '@/composables/provideEventHoverPreview.js';
+import { assistantLimitText } from '@/utils/assistantLimit.js';
 import { episodeCameraIds } from '@/utils/episodeCameras.js';
 import { defaultMotionTypes } from '@/utils/motionDefault.js';
 
@@ -778,7 +779,7 @@ async function onAssistantSearch(text: string): Promise<void> {
     else clearSemantic();
     assistantNote.value = result.note;
   } catch (error: any) {
-    toast.add({ severity: 'error', detail: error?.response?.data?.message ?? t('search.text.assistant_failed'), life: 5000 });
+    toast.add({ severity: 'error', detail: assistantLimitText(error) ?? error?.response?.data?.message ?? t('search.text.assistant_failed'), life: 5000 });
   } finally {
     assistantSearching.value = false;
   }

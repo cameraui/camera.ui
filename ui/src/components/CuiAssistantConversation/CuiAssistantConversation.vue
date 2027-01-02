@@ -269,6 +269,7 @@ import { AssistantQuery, branchAssistantThread, getAssistantThread, replaceAssis
 import { defaultModel, enabledModels } from '@/common/assistantModels.js';
 import { hapticImpact } from '@/common/haptics.js';
 import { isContinueMark } from '@/components/CuiAssistantMessage/types.js';
+import { assistantLimitText } from '@/utils/assistantLimit.js';
 import { BUILTIN_TOOL_GROUPS, KEYBOARD_EASING, KEYBOARD_GAP, KEYBOARD_MS, PENDING_ANSWER } from './types.js';
 
 import type CuiAssistantComposer from '@/components/CuiAssistantComposer/CuiAssistantComposer.vue';
@@ -574,7 +575,7 @@ function onChatError(error: Error): void {
     reloadThread();
     return;
   }
-  toast.add({ severity: 'error', detail: chat.failureText(error), life: 5000 });
+  toast.add({ severity: 'error', detail: (error instanceof StreamHttpError && assistantLimitText(error)) || chat.failureText(error), life: 5000 });
 }
 
 async function reloadThread(): Promise<void> {

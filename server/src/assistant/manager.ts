@@ -648,6 +648,7 @@ export class AssistantManager {
     const settings = this.settings();
     if (!settings.enabled) throw new Error('The assistant is disabled');
     if (this.status(request.access).state !== 'ready') throw new Error('The assistant is not configured');
+    this.usage.admit(request.user);
 
     const params = await chatParamsFromRequestBody(request.body);
     const forwarded = (params as { forwardedProps?: Record<string, unknown> }).forwardedProps ?? {};
@@ -821,6 +822,7 @@ export class AssistantManager {
     const settings = this.settings();
     const access = accessOf(user);
     if (!settings.enabled || this.status(access).state !== 'ready') throw new Error('The assistant is not ready');
+    this.usage.admit(user);
     const entry = this.resolveModel(user._id, access, { modelId: opts.modelId, profileId: opts.profile?._id })!;
     await this.ensureModel(entry);
     const model = this.modelSettings(settings, entry);
@@ -911,6 +913,7 @@ export class AssistantManager {
   public async search(user: DBUser, access: Access, text: string, opts: { language?: string; timezone?: string }): Promise<AssistantSearchResult> {
     const settings = this.settings();
     if (!settings.enabled || this.status(access).state !== 'ready') throw new Error('The assistant is not ready');
+    this.usage.admit(user);
     const entry = this.resolveModel(user._id, access)!;
     await this.ensureModel(entry);
     const model = this.modelSettings(settings, entry);
@@ -953,6 +956,7 @@ export class AssistantManager {
   public async draftAutomation(user: DBUser, access: Access, text: string, opts: { language?: string }): Promise<AutomationDraft> {
     const settings = this.settings();
     if (!settings.enabled || this.status(access).state !== 'ready') throw new Error('The assistant is not ready');
+    this.usage.admit(user);
     const entry = this.resolveModel(user._id, access)!;
     await this.ensureModel(entry);
     const model = this.modelSettings(settings, entry);
@@ -1080,9 +1084,10 @@ export class AssistantManager {
   }
 
   private async extractFacts(userId: string, turn: MemoryTurn, existing: string[]): Promise<MemoryChange> {
+    const user = this.dbs.usersDB.get(userId);
     const entry = this.resolveModel(userId, accessOfUser(userId));
     await this.ensureModel(entry);
-    if (!entry) return { add: [], remove: [] };
+    if (!user || !entry || this.usage.usedUp(user)) return { add: [], remove: [] };
     const model = this.modelSettings(this.settings(), entry);
     if (model.contextTokens < EXTRACT_MIN_CONTEXT_TOKENS) return { add: [], remove: [] };
     const abort = new AbortController();

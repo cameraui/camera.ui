@@ -8,6 +8,7 @@ import { assistantModelPriceSchema, assistantProviderSchema } from '../schemas/a
 import { activityModeSchema, pointsSchema } from '../schemas/cameras.schema.js';
 import {
   LANGUAGES,
+  assistantLimitSchema,
   camviewCardFitSchema,
   camviewViewSizeSchema,
   camviewViewTypeSchema,
@@ -58,6 +59,7 @@ export const dbUserSchema = zod.object({
   access: accessGrantSchema.array().default(defaultGrants),
   firstLogin: zod.boolean().default(false),
   shared: zod.boolean().optional(),
+  assistantLimit: assistantLimitSchema.nullable().optional(),
   preferences: zod
     .object({
       language: userLanguageSchema.default('auto'),
