@@ -743,9 +743,6 @@ declare global {
   export type { StreamStatus, CameraStreamStatus, CameraStreamConnections, StreamCodecs, CameraStreamCodecs, CameraStreamBitrates, CameraStreamDelta } from '../composables/sockets/useStreamStatus'
   import('../composables/sockets/useStreamStatus')
   // @ts-ignore
-  export type { TrainingCandidatesChange } from '../composables/sockets/useTrainingSocket'
-  import('../composables/sockets/useTrainingSocket')
-  // @ts-ignore
   export type { PublicUpdatesStatus } from '../composables/sockets/useUpdatesSocket'
   import('../composables/sockets/useUpdatesSocket')
   // @ts-ignore

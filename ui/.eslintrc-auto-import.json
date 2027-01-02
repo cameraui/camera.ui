@@ -118,7 +118,6 @@
     "SwipeActionsOptions": true,
     "SwipeDismissOptions": true,
     "TopbarPosition": true,
-    "TrainingCandidatesChange": true,
     "UpdateBlockedReason": true,
     "UpdateItem": true,
     "UpdateItemStatus": true,

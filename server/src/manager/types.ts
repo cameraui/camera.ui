@@ -1,6 +1,7 @@
 import { Severity } from '@camera.ui/sdk';
 
 import type { Notification, NotifierDevice } from '@camera.ui/sdk';
+import type { DBTrainingCandidate } from '../api/database/types.js';
 import type { NotificationBellGroup, NotificationBellSettings, NotificationFilter } from '../api/schemas/notifications.schema.js';
 
 export type NotificationSourceKind = 'plugin' | 'system' | 'automation' | 'sensor';
@@ -162,6 +163,7 @@ export interface TrainingSubmitProgress {
 export interface TrainingCandidatesChanged {
   cameraId?: string;
   removed?: string[];
+  upload?: Pick<DBTrainingCandidate, 'id' | 'upload' | 'uploadError'>;
 }
 
 export interface TrainingSubmissionBox {

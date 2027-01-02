@@ -274,6 +274,7 @@ const trainingSocket = useTrainingSocket();
 const { data: camerasData } = camerasQuery.getCamerasQuery({ page: 1, pageSize: -1 });
 
 const PAGE_SIZE = 40;
+const REFETCH_INTERVAL_MS = 5_000;
 
 const searchQuery = ref('');
 const statusFilter = useLocalStorage<'all' | 'new' | 'verified'>('cui-training-status-filter', 'all');
@@ -567,14 +568,23 @@ watch([searchQuery, statusFilter], () => {
   visibleCount.value = PAGE_SIZE;
 });
 
+let refetchedAt = 0;
+const { isPending: refetchPending, start: refetchSoon } = useTimeoutFn(
+  () => {
+    refetchedAt = Date.now();
+    candidates.refetch();
+  },
+  () => Math.max(0, refetchedAt + REFETCH_INTERVAL_MS - Date.now()),
+  { immediate: false },
+);
+
 useIntersectionObserver(loadMoreRef, ([entry]) => {
   if (entry?.isIntersecting) loadMore();
 });
 
 trainingSocket.connect();
 const stopCandidatesListener = trainingSocket.onCandidatesChanged((change) => {
-  if (change.onlyRemoved && trainingQuery.removeCandidatesFromCache(change.removed ?? [])) return;
-  candidates.refetch();
+  if (!trainingQuery.applyCandidatesChange(change) && !refetchPending.value) refetchSoon();
 });
 
 onBeforeUnmount(() => {

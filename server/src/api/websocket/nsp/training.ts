@@ -23,9 +23,8 @@ export class TrainingNamespace {
     return progress;
   }
 
-  public emitCandidatesChanged(cameraId?: string, removed?: string[]): void {
-    const payload: TrainingCandidatesChanged = { cameraId, removed };
-    emitShown(this.nsp, 'candidates-changed', payload, (change, access) => (!cameraId || access.can('events:read', cameraId) ? change : undefined));
+  public emitCandidatesChanged(change: TrainingCandidatesChanged): void {
+    emitShown(this.nsp, 'candidates-changed', change, (shown, access) => (!shown.cameraId || access.can('events:read', shown.cameraId) ? shown : undefined));
   }
 
   public emitSubmitProgress(progress: TrainingSubmitProgress): void {

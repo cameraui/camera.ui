@@ -5,6 +5,7 @@ import type {
   DBTrainingSettings,
   TrainingCandidateListQuery,
   TrainingCandidatePatchInput,
+  TrainingCandidatesChanged,
   TrainingSettingsPatchInput,
   TrainingSubmissionPage,
   TrainingSubmissionsQuery,
@@ -70,17 +71,18 @@ export class TrainingQuery {
     );
   }
 
-  public removeCandidatesFromCache(ids: string[]): boolean {
+  public applyCandidatesChange({ removed = [], upload }: TrainingCandidatesChanged): boolean {
     const queryKey = ['training-candidates'];
     const state = this.queryClient.getQueryState<DBTrainingCandidate[]>(queryKey);
-    if (!state?.data || state.status !== 'success' || state.fetchStatus !== 'idle' || state.isInvalidated) return false;
-    const removed = new Set(ids);
-    if (state.data.some((candidate) => removed.has(candidate.id) && candidate.status !== 'verified')) return false;
+    if (!state?.data || (!removed.length && !upload)) return false;
+    // an unchecked picture also goes to make room for a new one, which only the server knows
+    if (state.data.some((candidate) => removed.includes(candidate.id) && candidate.status !== 'verified')) return false;
     this.queryClient.setQueryData<DBTrainingCandidate[]>(
       queryKey,
-      state.data.filter((candidate) => !removed.has(candidate.id)),
+      state.data.filter((candidate) => !removed.includes(candidate.id)).map((candidate) => (candidate.id === upload?.id ? { ...candidate, ...upload } : candidate)),
     );
-    return true;
+    // the answer of a fetch under way can be older than this change
+    return state.status === 'success' && state.fetchStatus === 'idle' && !state.isInvalidated;
   }
 
   public getSettingsQuery() {

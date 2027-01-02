@@ -13,7 +13,7 @@ import type { DBTrainingCandidate, DBTrainingCandidateBox, DBTrainingCandidateMe
 import type { TrainingSubmissionsQuery } from '../api/schemas/training.schema.js';
 import type { TrainingNamespace } from '../api/websocket/nsp/training.js';
 import type { TrainingCandidateIngest, TrainingIngestResult } from '../rpc/interfaces/core.js';
-import type { TrainingSubmissionPage, TrainingSubmitProgress, TrainingSubmitResult } from './types.js';
+import type { TrainingCandidatesChanged, TrainingSubmissionPage, TrainingSubmitProgress, TrainingSubmitResult } from './types.js';
 
 const DEFAULT_SETTINGS: DBTrainingSettings = { enabled: true, secondLook: true, perCameraLimit: 200, minIntervalSeconds: 10, retentionDays: 14 };
 const SUBMIT_ITEM_DELAY_MS = 750;
@@ -96,7 +96,7 @@ export class TrainingCandidateManager {
       return { ...candidate, boxes, status: patch.status ?? candidate.status, reviewMs, upload: undefined, uploadError: undefined };
     });
     const updated = this.dbs.trainingCandidatesDB.get(id);
-    this.emitChanged(updated?.cameraId);
+    this.emitChanged({ cameraId: updated?.cameraId });
     return updated;
   }
 
@@ -159,7 +159,7 @@ export class TrainingCandidateManager {
     if (!candidate) return false;
     await this.dbs.trainingCandidatesDB.remove(id);
     await unlink(join(this.imagesDir, `${id}.jpg`)).catch(() => {});
-    this.emitChanged(candidate.cameraId, [id]);
+    this.emitChanged({ cameraId: candidate.cameraId, removed: [id] });
     return true;
   }
 
@@ -197,7 +197,7 @@ export class TrainingCandidateManager {
     });
 
     const evicted = await this.enforceCameraLimit(payload.cameraId, settings.perCameraLimit);
-    this.emitChanged(payload.cameraId, evicted);
+    this.emitChanged({ cameraId: payload.cameraId, removed: evicted });
     return 'stored';
   }
 
@@ -229,7 +229,7 @@ export class TrainingCandidateManager {
     }
     if (removed.length > 0) {
       this.logger.debug(`Training: pruned ${removed.length} expired candidates`);
-      this.emitChanged(undefined, removed);
+      this.emitChanged({ removed });
     }
   }
 
@@ -255,23 +255,24 @@ export class TrainingCandidateManager {
       if (candidate?.status !== 'verified') continue;
 
       await this.dbs.commit(this.dbs.trainingCandidatesDB, id, (c) => (c ? { ...c, upload: 'uploading' as const } : undefined));
-      this.emitChanged(candidate.cameraId);
+      this.emitChanged({ cameraId: candidate.cameraId, upload: { id, upload: 'uploading' } });
 
-      let removed: string[] | undefined;
+      let change: TrainingCandidatesChanged;
       try {
         const image = await readFile(join(this.imagesDir, `${id}.jpg`));
         const instanceId = this.dbs.settingsDB.get('settings')?.instanceId ?? '';
         await cloudApi.trainRoute.submit(buildTrainSubmission(candidate, image, instanceId, ConfigService.RUNNING_VERSION), image);
         await this.dbs.trainingCandidatesDB.remove(id);
         await unlink(join(this.imagesDir, `${id}.jpg`)).catch(() => {});
-        removed = [id];
+        change = { removed: [id] };
         this.submitProgress.done++;
       } catch (error: any) {
         const message = error?.message ?? String(error);
         await this.dbs.commit(this.dbs.trainingCandidatesDB, id, (c) => (c ? { ...c, upload: 'failed' as const, uploadError: message } : undefined));
+        change = { upload: { id, upload: 'failed', uploadError: message } };
         this.submitProgress.failed++;
       }
-      this.emitChanged(candidate.cameraId, removed);
+      this.emitChanged({ cameraId: candidate.cameraId, ...change });
       this.emitSubmitProgress(true);
 
       if (this.submitQueue.length > 0) await new Promise((resolve) => setTimeout(resolve, SUBMIT_ITEM_DELAY_MS));
@@ -308,7 +309,7 @@ export class TrainingCandidateManager {
     return tryInject('socketService')?.namespaces.get('/training') as TrainingNamespace | undefined;
   }
 
-  private emitChanged(cameraId?: string, removed?: string[]): void {
-    this.trainingNamespace()?.emitCandidatesChanged(cameraId, removed);
+  private emitChanged(change: TrainingCandidatesChanged = {}): void {
+    this.trainingNamespace()?.emitCandidatesChanged(change);
   }
 }
