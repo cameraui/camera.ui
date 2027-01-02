@@ -1,3 +1,4 @@
+import { CAMERA_LOG_RIGHTS } from '../../access/catalog.js';
 import { CamerasController } from '../controllers/cameras.controller.js';
 import { needs, needsOnCamera } from '../middlewares/access.middleware.js';
 import { validJWTNeeded, validStreamTokenNeeded } from '../middlewares/authValidation.middleware.js';
@@ -221,7 +222,7 @@ export const CamerasRoute: FastifyPluginAsync = async (app: FastifyInstance): Pr
   app.withTypeProvider<ZodTypeProvider>().route({
     url: '/:cameraname/log/download',
     method: 'GET',
-    onRequest: [validJWTNeeded, needsOnCamera('settings:read')],
+    onRequest: [validJWTNeeded, needsOnCamera(...CAMERA_LOG_RIGHTS)],
     handler: camerasController.downloadLog.bind(camerasController),
     schema: {
       tags: ['Cameras'],

@@ -3,6 +3,7 @@ import { sensorAccess } from '@camera.ui/sdk/internal';
 import { inject } from '../container.js';
 import { forViewer } from '../sensors/privacy.js';
 import { sensorRoomId } from '../sensors/room.js';
+import { CAMERA_LOG_RIGHTS } from './catalog.js';
 
 import type { CameraRight, SensorType } from '@camera.ui/sdk';
 import type { DBFloorPlan, DBRoomCatalog } from '../api/database/types.js';
@@ -19,6 +20,10 @@ export interface PlacedSensor {
 }
 
 const DETECTION_RIGHTS: CameraRight[] = ['live:read', 'events:read'];
+
+export function readsCameraLog(access: Access, cameraId: string): boolean {
+  return CAMERA_LOG_RIGHTS.some((right) => access.can(right, cameraId));
+}
 
 export function readsDetections(access: Access, cameraId: string): boolean {
   return DETECTION_RIGHTS.some((right) => access.can(right, cameraId));

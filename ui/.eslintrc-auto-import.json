@@ -150,6 +150,7 @@
     "canOneOf": true,
     "canOpen": true,
     "canOpenSettings": true,
+    "canReadLog": true,
     "canUseNvr": true,
     "changesPluginSettings": true,
     "checkAppUpdate": true,

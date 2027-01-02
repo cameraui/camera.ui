@@ -2,6 +2,7 @@ import { Logger } from '@camera.ui/common/logger';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { readsCameraLog } from '../../../access/visible.js';
 import { inject, tryInject } from '../../../container.js';
 import { readLogAround, readLogChunk, readLogTail, stampTime } from '../../../services/logger/logReader.js';
 import { paint } from '../../../utils/colors.js';
@@ -401,6 +402,6 @@ export function emitLogCleared(io: Server, target: string): void {
 }
 
 function readsLog(access: Access, target: string): boolean {
-  if (target.startsWith('camera:')) return access.can('settings:read', target.slice('camera:'.length));
+  if (target.startsWith('camera:')) return readsCameraLog(access, target.slice('camera:'.length));
   return access.can('logs:read') || (target.startsWith('plugin:') && access.can('plugins:write'));
 }

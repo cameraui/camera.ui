@@ -60,7 +60,7 @@ watch(
 
     router.replace({ query: { ...route.query, console: undefined } });
     const camera = cams.result.find((cam) => cam._id === cameraId);
-    if (camera) openCameraConsole(camera);
+    if (camera && canReadLog(camera._id)) openCameraConsole(camera);
   },
   { immediate: true },
 );

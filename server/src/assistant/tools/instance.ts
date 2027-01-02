@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import * as zod from 'zod';
 
-import { addsCamera } from '../../access/visible.js';
+import { addsCamera, readsCameraLog } from '../../access/visible.js';
 import { PluginsService } from '../../api/services/plugins.service.js';
 import { UsersService } from '../../api/services/users.service.js';
 import { adoptDiscovered } from '../../api/utils/new-camera.js';
@@ -297,7 +297,7 @@ function logFile(access: Access, source: string, config: ConfigService): string 
   if (source === 'all') return config.LOG_FILE;
   if (SYSTEM_LOGS.has(source)) return join(config.LOGS_PATH, `system-${source}.log`);
   const camera = inject('api').getCamera(source);
-  if (camera) return access.can('settings:read', camera.id) ? camera.logPath : undefined;
+  if (camera) return readsCameraLog(access, camera.id) ? camera.logPath : undefined;
   const plugins = inject('pluginManager').plugins;
   const needle = source.toLowerCase();
   const plugin = plugins.get(source) ?? Array.from(plugins.values()).find((p) => p.displayName.toLowerCase() === needle || p.pluginName.toLowerCase() === needle);

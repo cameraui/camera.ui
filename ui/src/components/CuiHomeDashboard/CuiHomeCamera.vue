@@ -275,7 +275,6 @@ const states = computed<HomeCameraState[]>(() => {
 const tools = computed<HomeCameraTool[]>(() => {
   const camera = shown.value;
   const seesSettings = canOpenSettings(camera._id);
-  const seesLog = can('settings:read', camera._id);
   const changes = can('settings:write', camera._id);
   const switchesPrivacy = !camera.disabled && can('privacy:write', camera._id);
   const switchesSnooze = !camera.disabled && changes;
@@ -285,7 +284,7 @@ const tools = computed<HomeCameraTool[]>(() => {
 
   const tools: (HomeCameraTool | false | undefined)[] = [
     seesSettings && { key: 'settings', label: t('common.section.settings'), icon: SettingsIcon, run: () => drawer.open({ cameraName: camera.name }) },
-    seesLog && !camera.disabled && { key: 'log', label: t('common.section.log'), icon: LogIcon, run: () => openCameraConsole(camera) },
+    !camera.disabled && canReadLog(camera._id) && { key: 'log', label: t('common.section.log'), icon: LogIcon, run: () => openCameraConsole(camera) },
     switchesSnooze && {
       key: 'snooze',
       label: t(snoozed ? 'quick_actions.snooze.resume' : 'quick_actions.snooze.label'),

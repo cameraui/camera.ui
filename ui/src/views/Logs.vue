@@ -136,7 +136,7 @@ const sourceList = computed(() => {
   for (const plugin of plugins.value?.result ?? []) {
     list.push({ id: `plugin:${plugin.id}`, label: plugin.pluginName, group: t('common.noun.plugins') });
   }
-  for (const camera of (cameras.value?.result ?? []).filter(({ _id }) => can('settings:read', _id))) {
+  for (const camera of (cameras.value?.result ?? []).filter(({ _id }) => canReadLog(_id))) {
     list.push({ id: `camera:${camera._id}`, label: camera.name, group: t('common.noun.cameras') });
   }
 

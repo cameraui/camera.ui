@@ -64,6 +64,10 @@ export function canOpenSettings(cameraId?: string): boolean {
   return canOneOf(['settings:read', 'sources:read'], cameraId);
 }
 
+export function canReadLog(cameraId: string): boolean {
+  return canOneOf(['logs:read', 'settings:write'], cameraId);
+}
+
 export function canConfigure({ assignedCameraIds }: { assignedCameraIds: readonly string[] }): boolean {
   return assignedCameraIds.length ? canOnAll('settings:write', assignedCameraIds) : can('sensors:write');
 }

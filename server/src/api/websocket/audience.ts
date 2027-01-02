@@ -1,3 +1,4 @@
+import { CAMERA_LOG_RIGHTS } from '../../access/catalog.js';
 import { recordAction } from '../../audit/calls.js';
 
 import type { AccessRight } from '@camera.ui/sdk';
@@ -14,7 +15,7 @@ export const PLUGIN_STATUS_RIGHTS: AccessRight[] = ['plugins:read', 'workers:rea
 
 // one of them opens the namespace, without an entry every account may connect
 const NAMESPACE_RIGHTS: Partial<Record<SocketNsp, AccessRight[]>> = {
-  '/logs': [...INSTALL_LOG_RIGHTS, 'settings:read'],
+  '/logs': [...INSTALL_LOG_RIGHTS, ...CAMERA_LOG_RIGHTS],
   '/status': [...CORE_STATUS_RIGHTS, ...PLUGIN_STATUS_RIGHTS, 'settings:read'],
   '/metrics': ['metrics:read'],
   '/plugins': ['plugins:read'],

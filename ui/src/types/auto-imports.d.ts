@@ -37,6 +37,7 @@ declare global {
   const canOneOf: typeof import('../composables/access').canOneOf
   const canOpen: typeof import('../composables/access').canOpen
   const canOpenSettings: typeof import('../composables/access').canOpenSettings
+  const canReadLog: typeof import('../composables/access').canReadLog
   const canUseNvr: typeof import('../composables/nvrRights').canUseNvr
   const changesPluginSettings: typeof import('../composables/settingsStorage').changesPluginSettings
   const checkAppUpdate: typeof import('../composables/useAppUpdate').checkAppUpdate
@@ -797,6 +798,7 @@ declare module 'vue' {
     readonly canOneOf: UnwrapRef<typeof import('../composables/access')['canOneOf']>
     readonly canOpen: UnwrapRef<typeof import('../composables/access')['canOpen']>
     readonly canOpenSettings: UnwrapRef<typeof import('../composables/access')['canOpenSettings']>
+    readonly canReadLog: UnwrapRef<typeof import('../composables/access')['canReadLog']>
     readonly canUseNvr: UnwrapRef<typeof import('../composables/nvrRights')['canUseNvr']>
     readonly changesPluginSettings: UnwrapRef<typeof import('../composables/settingsStorage')['changesPluginSettings']>
     readonly checkAppUpdate: UnwrapRef<typeof import('../composables/useAppUpdate')['checkAppUpdate']>
